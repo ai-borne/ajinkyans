@@ -1,0 +1,11 @@
+---
+description: Branch, phase, test, and tech-debt gates
+alwaysApply: true
+---
+
+# Workflow
+
+- Do all work on a new branch named `feature/<name>`, cut from current `main`. Never commit feature work directly to `main`.
+- Ship in phases. A phase ends only when `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm --filter web build` all succeed. Do not start the next phase from a broken tree.
+- Test-driven: write the failing unit or integration test first, then the code that makes it pass. Behavior changes need both unit tests and an integration test at the boundary they cross (schema, API route, or view-model hook).
+- Before closing a phase, list every technical debt item that phase introduced, fix all of them in that same phase, and re-run the checks. Do not defer debt to a later phase.

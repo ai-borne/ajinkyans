@@ -1,0 +1,10 @@
+---
+description: Centralized copy and color tokens
+alwaysApply: true
+---
+
+# UI resources
+
+- User-visible strings live in `apps/web/content/`, grouped by screen. Components import them. Do not write new sentences inside JSX.
+- Colors are the tokens in `apps/web/app/globals.css` (`maroon`, `cream`, `ink`, `gold`). Use those Tailwind tokens. Do not add raw hex, `rgb()`, or one-off palette classes in components.
+- The footer disclaimer is the `DISCLAIMER` constant. Do not copy that sentence into a second place.

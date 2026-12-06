@@ -1,0 +1,13 @@
+---
+description: Secure coding rules for the archive
+alwaysApply: true
+---
+
+# Security
+
+- Validate every request body with the Zod schema from `@ajinkyans/core` before it touches the database or R2.
+- Keep photos out of Supabase Storage. Serve them only through short-lived signed URLs. Do not log object bodies, tokens, or raw IP addresses.
+- Do not commit secrets. `.env` and `.dev.vars` stay gitignored. Example files contain empty values only.
+- No `dangerouslySetInnerHTML`, no SVG uploads, no trust of client-reported file types. Keep the magic-byte check and the re-encode that strips EXIF.
+- Authorization stays in RLS and the route checks (`vouched`, captain, admin). Do not add a subscription or payment check to photo read or upload policies.
+- New code must not weaken Turnstile, the robots header on member routes, or the daily upload and tag-email caps.

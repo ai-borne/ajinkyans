@@ -1,0 +1,20 @@
+---
+description: MVVM, SOLID, file size, and dependency rules
+alwaysApply: true
+---
+
+# Architecture
+
+Use MVVM. Do not put fetching or business rules in presentational components.
+
+- **Model** — `packages/core` types, Zod schemas, and query functions, plus server functions under `apps/web/lib` that talk to Supabase or R2. Models do not import React.
+- **View-model** — a hook per screen (`useArchiveBrowser`, `useUploadForm`) that owns state and calls the model or `/api/v1`. Pages call one view-model hook.
+- **View** — `apps/web/app` and `apps/web/components` render props and forward events. A view file does not call Supabase.
+
+Also:
+
+- Keep each `.ts` and `.tsx` file under 300 lines. Split by responsibility, not by arbitrary chunks.
+- One source of truth for each fact (school number rules, houses, copy, colors). Do not re-declare them.
+- No singletons and no module-level mutable clients. Create the Supabase client per request on the server, or once per React tree via `AppProviders`.
+- No circular imports. Core must not import `apps/web`.
+- Prefer small functions with one reason to change. Pass dependencies in; do not reach for hidden globals.
