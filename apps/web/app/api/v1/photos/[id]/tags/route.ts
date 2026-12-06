@@ -1,4 +1,5 @@
 import { parseSchoolNumberList, schoolNumberSchema } from "@ajinkyans/core";
+import { apiErrors } from "@/content/api";
 import { siteUrl, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
 import { deliverTagEmails } from "@/lib/tags";
@@ -11,7 +12,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const raw = Array.isArray(body?.schoolNumbers) ? body.schoolNumbers.join(",") : String(body?.schoolNumbers ?? "");
   const numbers = parseSchoolNumberList(raw);
   if (numbers.length === 0 || numbers.some((number) => !schoolNumberSchema.safeParse(number).success)) {
-    return json({ error: "Enter school numbers as digits" }, 400);
+    return json({ error: apiErrors.badSchoolNumbers }, 400);
   }
   const { error } = await auth.client.from("photo_tags").insert(
     numbers.map((schoolNumber) => ({

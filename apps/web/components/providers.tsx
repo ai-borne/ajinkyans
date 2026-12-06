@@ -5,13 +5,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import type { CoreClient } from "@ajinkyans/core/client";
+import { copy } from "@/content/copy";
 import type { Database } from "@ajinkyans/core";
 
 const SupabaseContext = createContext<CoreClient | null>(null);
 
 export function useSupabase() {
   const client = useContext(SupabaseContext);
-  if (!client) throw new Error("Supabase is not configured");
+  if (!client) throw new Error(copy.errors.supabaseMissing);
   return client;
 }
 

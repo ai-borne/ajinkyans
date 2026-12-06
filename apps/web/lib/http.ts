@@ -2,17 +2,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@ajinkyans/core";
+import { copy } from "@/content/copy";
 import { configured, workerEnv, type CloudflareEnv } from "./env";
+import { json } from "./responses";
 
-export function json(body: unknown, status = 200) {
-  return Response.json(body, {
-    status,
-    headers: {
-      "X-Robots-Tag": "noindex, noimageindex, noarchive",
-      "Cache-Control": "private, no-store",
-    },
-  });
-}
+export { json };
 
 export function clientIp(request: Request): string {
   return (
@@ -55,7 +49,7 @@ export async function authedClient(request: Request): Promise<
   | { error: Response }
 > {
   const env = workerEnv();
-  if (!configured(env)) return { error: json({ error: "Supabase is not configured" }, 503) };
+  if (!configured(env)) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
   const header = request.headers.get("authorization");
   if (header?.toLowerCase().startsWith("bearer ")) {
     const token = header.slice(7).trim();
@@ -64,13 +58,13 @@ export async function authedClient(request: Request): Promise<
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data, error } = await client.auth.getUser(token);
-    if (error || !data.user) return { error: json({ error: "Sign in required" }, 401) };
+    if (error || !data.user) return { error: json({ error: copy.errors.signInRequired }, 401) };
     return { client, userId: data.user.id, email: data.user.email ?? null };
   }
 
   const client = await createSupabaseServer();
-  if (!client) return { error: json({ error: "Supabase is not configured" }, 503) };
+  if (!client) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) return { error: json({ error: "Sign in required" }, 401) };
+  if (error || !data.user) return { error: json({ error: copy.errors.signInRequired }, 401) };
   return { client, userId: data.user.id, email: data.user.email ?? null };
 }

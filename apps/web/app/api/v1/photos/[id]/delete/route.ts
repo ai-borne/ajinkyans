@@ -1,3 +1,4 @@
+import { apiErrors } from "@/content/api";
 import { authedClient, json } from "@/lib/http";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -10,6 +11,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .eq("id", id)
     .select("id");
   if (error) return json({ error: error.message }, 400);
-  if (!data?.length) return json({ error: "You cannot remove this photograph" }, 403);
+  if (!data?.length) return json({ error: apiErrors.cannotRemove }, 403);
   return json({ ok: true });
 }

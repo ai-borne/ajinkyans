@@ -1,20 +1,18 @@
 import { redirect } from "next/navigation";
+import { copy } from "@/content/copy";
+import { waitingPath } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata = { title: "Waiting", robots: { index: false, follow: false } };
+export const metadata = { title: copy.nav.waiting, robots: { index: false, follow: false } };
 
 export default async function WaitingPage() {
   const viewer = await getViewer();
-  if (!viewer.userId) redirect("/login");
-  if (!viewer.profile) redirect("/onboarding");
-  if (viewer.profile.status === "vouched") redirect("/archive");
+  const elsewhere = waitingPath(viewer);
+  if (elsewhere) redirect(elsewhere);
   return (
     <main className="grid max-w-xl gap-4">
-      <h1 className="text-4xl text-maroon-950">Waiting for a vouch</h1>
-      <p>
-        School No. {viewer.profile.school_number} is not in the archive yet. One verified Ajinkyan has to confirm they
-        know you. Until then the photographs stay closed.
-      </p>
+      <h1 className="text-4xl text-maroon-950">{copy.waiting.title}</h1>
+      <p>{copy.waiting.body(viewer.profile!.school_number)}</p>
     </main>
   );
 }

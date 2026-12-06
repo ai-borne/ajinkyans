@@ -1,7 +1,7 @@
 "use client";
 
-import { usePhotoUrl } from "@ajinkyans/core/client";
-import { useSupabase } from "./providers";
+import { copy } from "@/content/copy";
+import { usePhotoFrame } from "@/view-models/use-photo-frame";
 
 export function PhotoFrame({
   id,
@@ -12,15 +12,14 @@ export function PhotoFrame({
   alt: string;
   variant?: "display" | "master";
 }) {
-  const client = useSupabase();
-  const query = usePhotoUrl(client, id, variant);
+  const query = usePhotoFrame(id, variant);
   if (query.isLoading) {
     return <div className="aspect-[4/3] animate-pulse rounded-md bg-cream-100" />;
   }
   if (query.error || !query.data) {
     return (
       <div className="flex aspect-[4/3] items-center rounded-md bg-cream-100 p-3 text-sm">
-        {query.error instanceof Error ? query.error.message : "Photograph unavailable"}
+        {query.error instanceof Error ? query.error.message : copy.photo.unavailable}
       </div>
     );
   }

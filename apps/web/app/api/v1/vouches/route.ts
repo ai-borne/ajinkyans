@@ -1,4 +1,5 @@
 import { hashIp } from "@ajinkyans/core";
+import { apiErrors } from "@/content/api";
 import { workerEnv } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -15,9 +16,9 @@ export async function POST(request: Request) {
     hostnames: env.TURNSTILE_HOSTNAMES ?? "",
     remoteIp: clientIp(request),
   });
-  if (!allowed) return json({ error: "Vouch check failed" }, 403);
-  if (typeof body?.subjectId !== "string") return json({ error: "Choose a person to vouch for" }, 400);
-  if (!env.IP_HASH_SALT) return json({ error: "IP hash salt is not configured" }, 503);
+  if (!allowed) return json({ error: apiErrors.vouchCheckFailed }, 403);
+  if (typeof body?.subjectId !== "string") return json({ error: apiErrors.choosePerson }, 400);
+  if (!env.IP_HASH_SALT) return json({ error: apiErrors.saltMissing }, 503);
   const ipHash = await hashIp(clientIp(request), env.IP_HASH_SALT);
   const { error } = await auth.client.rpc("vouch_for", { subject: body.subjectId, ip_hash: ipHash });
   if (error) return json({ error: error.message }, 400);

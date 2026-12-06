@@ -22,6 +22,7 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
+      "max-lines": ["error", { max: 300, skipBlankLines: false }],
     },
   },
 );

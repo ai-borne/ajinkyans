@@ -3,20 +3,21 @@ import { AppProviders } from "@/components/providers";
 import { ServiceWorkerRegister } from "@/components/service-worker";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { copy } from "@/content/copy";
 import { configured, workerEnv } from "@/lib/env";
-import { createSupabaseServer } from "@/lib/http";
+import { unreadCount } from "@/lib/notices";
 import { getViewer } from "@/lib/viewer";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { default: "Ajinkyans", template: "%s · Ajinkyans" },
-  description: "A private alumni archive of Sainik School Satara. Photographs stay off search engines.",
+  title: { default: copy.meta.title, template: `%s · ${copy.meta.title}` },
+  description: copy.meta.description,
   metadataBase: new URL("https://ajinkyans.com"),
   openGraph: {
-    title: "Ajinkyans",
-    description: "A private alumni archive of Sainik School Satara.",
+    title: copy.meta.title,
+    description: copy.meta.social,
     url: "https://ajinkyans.com",
     siteName: "Ajinkyans",
     images: [{ url: "/og.png", width: 1200, height: 630 }],
@@ -27,16 +28,8 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const env = workerEnv();
   const viewer = await getViewer();
-  let unread = 0;
-  if (viewer.profile?.status === "vouched" && viewer.userId) {
-    const supabase = await createSupabaseServer();
-    const { count } = await supabase!
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", viewer.userId)
-      .is("read_at", null);
-    unread = count ?? 0;
-  }
+  const unread =
+    viewer.profile?.status === "vouched" && viewer.userId ? await unreadCount(viewer.userId) : 0;
   const ready = configured(env);
   return (
     <html lang="en">
