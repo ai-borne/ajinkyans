@@ -72,8 +72,7 @@ export async function POST(request: Request) {
   });
   if (error) {
     await env.PHOTOS_BUCKET.delete([keys.display, keys.master]).catch(() => undefined);
-    const message = error.message.includes("daily upload limit") ? apiErrors.dailyLimit : error.message;
-    return json({ error: message }, 400);
+    return json({ error: error.message }, 400);
   }
 
   if (parsed.fields.schoolNumbers.length > 0) {
