@@ -1,4 +1,4 @@
-import { DISCLAIMER } from "@/lib/utils";
+import { DISCLAIMER } from "@/content/copy";
 
 export function SiteFooter() {
   return (

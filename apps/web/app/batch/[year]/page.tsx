@@ -3,41 +3,44 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { yearMax, YEAR_MIN } from "@ajinkyans/core";
 import { ArchiveBrowser } from "@/components/archive-browser";
+import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/viewer";
 
-export async function generateMetadata({ params }: { params: Promise<{ year: string }> }): Promise<Metadata> {
-  const { year } = await params;
+function validYear(year: string) {
   const yearNumber = Number(year);
-  if (!Number.isInteger(yearNumber) || yearNumber < YEAR_MIN || yearNumber > yearMax()) {
-    return { title: "Not found", robots: { index: false, follow: false } };
-  }
+  return Number.isInteger(yearNumber) && yearNumber >= YEAR_MIN && yearNumber <= yearMax() ? yearNumber : null;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ year: string }> }): Promise<Metadata> {
+  const yearNumber = validYear((await params).year);
+  if (yearNumber == null) return { title: copy.notFound, robots: { index: false, follow: false } };
+  const year = String(yearNumber);
   return {
-    title: `Batch ${year}`,
+    title: copy.meta.batch(year),
     robots: { index: false, follow: false },
     openGraph: {
-      title: `Ajinkyans · Batch ${year}`,
-      description: `Reunion photographs for the ${year} batch of Sainik School Satara.`,
+      title: copy.meta.batchSocial(year),
+      description: copy.meta.batchDescription(year),
       images: [{ url: "/og.png", width: 1200, height: 630 }],
     },
   };
 }
 
 export default async function BatchPage({ params }: { params: Promise<{ year: string }> }) {
-  const { year } = await params;
-  const yearNumber = Number(year);
-  if (!Number.isInteger(yearNumber) || yearNumber < YEAR_MIN || yearNumber > yearMax()) notFound();
+  const yearNumber = validYear((await params).year);
+  if (yearNumber == null) notFound();
   const viewer = await getViewer();
   const open = viewer.profile?.status === "vouched";
   return (
     <main className="grid gap-6">
-      <h1 className="text-4xl text-maroon-950">Batch {yearNumber}</h1>
+      <h1 className="text-4xl text-maroon-950">{copy.batch.title(yearNumber)}</h1>
       {open ? (
         <ArchiveBrowser presetBatch={yearNumber} />
       ) : (
         <div className="max-w-xl rounded-lg border border-maroon-800/10 bg-white p-6">
-          <p>Photographs from Batch {yearNumber} are visible to vouched alumni.</p>
+          <p>{copy.batch.closed(yearNumber)}</p>
           <Link className="mt-4 inline-flex text-maroon-800" href="/login">
-            Sign in to view this batch
+            {copy.batch.signIn}
           </Link>
         </div>
       )}

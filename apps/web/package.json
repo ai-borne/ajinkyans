@@ -41,6 +41,7 @@
     "build": "vite build",
     "start": "vite preview",
     "deploy": "vinext-cloudflare deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./test-register.mjs --experimental-strip-types --test content/*.test.ts lib/*.test.ts"
   }
 }

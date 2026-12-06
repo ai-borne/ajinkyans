@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { copy } from "@/content/copy";
 
 export default function NotFound() {
   return (
     <main className="grid gap-3">
-      <h1 className="text-4xl text-maroon-950">Not found</h1>
+      <h1 className="text-4xl text-maroon-950">{copy.notFound}</h1>
       <Link href="/" className="text-maroon-800">
-        Return home
+        {copy.returnHome}
       </Link>
     </main>
   );

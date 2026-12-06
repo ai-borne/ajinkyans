@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { copy } from "@/content/copy";
 
 type TurnstileApi = {
   render: (
@@ -71,7 +72,7 @@ export function TurnstileField({
   }, [action, onToken, siteKey]);
 
   if (!siteKey) {
-    return <p className="text-sm text-maroon-800">Add TURNSTILE_SITE_KEY before this action can run.</p>;
+    return <p className="text-sm text-maroon-800">{copy.turnstile.missing}</p>;
   }
   return <div ref={host} />;
 }
