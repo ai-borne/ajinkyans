@@ -1,0 +1,26 @@
+import { parseSchoolNumberList, schoolNumberSchema } from "@ajinkyans/core";
+import { siteUrl, workerEnv } from "@/lib/env";
+import { authedClient, json } from "@/lib/http";
+import { deliverTagEmails } from "@/lib/tags";
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  const auth = await authedClient(request);
+  if ("error" in auth) return auth.error;
+  const body = (await request.json().catch(() => null)) as { schoolNumbers?: unknown } | null;
+  const raw = Array.isArray(body?.schoolNumbers) ? body.schoolNumbers.join(",") : String(body?.schoolNumbers ?? "");
+  const numbers = parseSchoolNumberList(raw);
+  if (numbers.length === 0 || numbers.some((number) => !schoolNumberSchema.safeParse(number).success)) {
+    return json({ error: "Enter school numbers as digits" }, 400);
+  }
+  const { error } = await auth.client.from("photo_tags").insert(
+    numbers.map((schoolNumber) => ({
+      photo_id: id,
+      school_number: schoolNumber,
+      created_by: auth.userId,
+    })),
+  );
+  if (error && error.code !== "23505") return json({ error: error.message }, 400);
+  await deliverTagEmails(auth.client, workerEnv(), id, siteUrl(request, workerEnv()));
+  return json({ ok: true });
+}

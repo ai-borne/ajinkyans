@@ -1,0 +1,57 @@
+name: Weekly database backup
+
+on:
+  schedule:
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Require backup secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BACKUP_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL BACKUP_PASSPHRASE R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BACKUP_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "Missing GitHub secret: ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Install Postgres client and AWS CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client gnupg
+          python3 -m pip install --user awscli
+
+      - name: Dump, encrypt, and upload
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BACKUP_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          pg_dump --no-owner --no-acl --format=custom "$SUPABASE_DB_URL" --file "backup-${stamp}.dump"
+          gpg --symmetric --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --cipher-algo AES256 --output "backup-${stamp}.dump.gpg" "backup-${stamp}.dump"
+          rm -f "backup-${stamp}.dump"
+          aws s3 cp "backup-${stamp}.dump.gpg" "s3://${R2_BACKUP_BUCKET}/weekly/backup-${stamp}.dump.gpg" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          rm -f "backup-${stamp}.dump.gpg"

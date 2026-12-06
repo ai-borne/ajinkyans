@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Avenir Next", "Segoe UI", sans-serif;
+  --font-serif: "Iowan Old Style", Palatino, Georgia, serif;
+  --color-maroon-950: #3a1016;
+  --color-maroon-800: #6b1d2a;
+  --color-maroon-700: #7c2433;
+  --color-cream-50: #fbf7f0;
+  --color-cream-100: #f3eadc;
+  --color-ink-900: #1c1917;
+  --color-gold-500: #a6854e;
+}
+
+body {
+  margin: 0;
+  background: var(--color-cream-50);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+}
+
+a {
+  color: inherit;
+}

@@ -1,0 +1,81 @@
+const COOKIE = "aj_turnstile_login";
+
+export function turnstileCookieName() {
+  return COOKIE;
+}
+
+async function hmac(payload: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function signLoginClearance(secret: string): Promise<string> {
+  const payload = String(Date.now() + 10 * 60 * 1000);
+  return `${payload}.${await hmac(payload, secret)}`;
+}
+
+export async function loginClearanceValid(value: string | undefined, secret: string): Promise<boolean> {
+  if (!value || !secret) return false;
+  const dot = value.lastIndexOf(".");
+  if (dot <= 0) return false;
+  const payload = value.slice(0, dot);
+  const signature = value.slice(dot + 1);
+  const expected = await hmac(payload, secret);
+  if (expected.length !== signature.length) return false;
+  let diff = 0;
+  for (let index = 0; index < expected.length; index += 1) {
+    diff |= expected.charCodeAt(index) ^ signature.charCodeAt(index);
+  }
+  if (diff !== 0) return false;
+  return Number(payload) > Date.now();
+}
+
+export async function verifyTurnstile(options: {
+  token: unknown;
+  action: string;
+  secret: string;
+  hostnames: string;
+  remoteIp: string | null;
+}): Promise<boolean> {
+  const expected = new Set(
+    options.hostnames
+      .split(",")
+      .map((hostname) => hostname.trim())
+      .filter(Boolean),
+  );
+  if (
+    typeof options.token !== "string" ||
+    options.token.length === 0 ||
+    options.token.length > 2048 ||
+    expected.size === 0 ||
+    !options.secret
+  ) {
+    return false;
+  }
+
+  try {
+    const body = new URLSearchParams({
+      secret: options.secret,
+      response: options.token,
+    });
+    if (options.remoteIp) body.set("remoteip", options.remoteIp);
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body,
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return false;
+    const result = (await response.json()) as { success?: boolean; action?: string; hostname?: string };
+    return Boolean(result.success && result.action === options.action && result.hostname && expected.has(result.hostname));
+  } catch {
+    return false;
+  }
+}

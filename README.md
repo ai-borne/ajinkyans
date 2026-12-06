@@ -1,0 +1,52 @@
+# Ajinkyans
+
+Private, school-number archive for alumni of Sainik School Satara. Browsing and uploading stay free. This repository is the Phase 0 web app: Google sign-in, a peer vouch, photograph upload, and batch browsing.
+
+`apps/mobile` is reserved for a later Expo Router + NativeWind app. Do not add a WebView wrapper.
+
+## What you configure
+
+The app runs without these values, but sign-in, vouching, upload, and email stay closed until you add them. Put local values in `apps/web/.dev.vars` (gitignored). Names are listed in [`.env.example`](.env.example). Never commit secrets.
+
+1. Create a Supabase project in a region close to India. Enable the Google provider and add redirect URLs for `http://localhost:5173/auth/callback` and `https://ajinkyans.com/auth/callback`.
+2. In the Supabase SQL editor, run [`supabase/migrations/20261206120000_phase0.sql`](supabase/migrations/20261206120000_phase0.sql).
+3. Create two private R2 buckets: `ajinkyans-photos` and `ajinkyans-backups`. Do not enable public access. Create an R2 API token that can read and write both buckets. The photos bucket is also bound to the Worker as `PHOTOS_BUCKET`.
+4. Create a Cloudflare Turnstile widget for `localhost`, `127.0.0.1`, and `ajinkyans.com`. Store the secret as `TURNSTILE_SECRET`. Local `TURNSTILE_HOSTNAMES` is `localhost,127.0.0.1`. Production must be `ajinkyans.com` only, not localhost.
+5. Set `FOUNDER_EMAILS` to the Google addresses that should become admins, comma-separated. Set `IP_HASH_SALT` to a long random string.
+6. Add a Resend API key and a verified `RESEND_FROM` address. Tag emails link back to the site and do not attach photographs.
+7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`.
+8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. Image re-encoding needs the Workers Paid plan ($5/month) because the free CPU limit cannot decode a photograph.
+9. Supabase Free has no automatic backups and pauses after 7 days without traffic. Do not add a keep-alive ping. Move to Supabase Pro when the first paid batch covers $25/month.
+
+Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SITE_URL`.
+
+## Local development
+
+```bash
+pnpm install
+cp apps/web/.dev.vars.example apps/web/.dev.vars
+pnpm dev
+```
+
+## Restore a backup
+
+Supabase Free will not restore itself. Download the `.gpg` object from the private `ajinkyans-backups` bucket and decrypt it with the passphrase that only you hold:
+
+```bash
+gpg --decrypt backup.dump.gpg > backup.dump
+pg_restore --no-owner --no-acl --clean --if-exists --dbname "$SUPABASE_DB_URL" backup.dump
+```
+
+Run that against a new database, then point the Worker at the restored project. Check a known profile and a photograph row before sending alumni back to the site.
+
+## Later phases
+
+Phase 1 is operational: invite 8–10 alumni from the 1970s through the 2010s, load 200–300 photographs, and share `/batch/YYYY` with anniversary batches. Move on after about 500–1,000 verified alumni and 3,000 tagged photographs.
+
+Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.webp`. Photograph read and upload policies stay free of any subscription check.
+
+Phase 3 adds an opt-in directory listing table. City and profession on the profile stay free. No ads and no donation prompts.
+
+## Red lines
+
+Do not paywall viewing or uploading. Do not place ads over the archive. Do not ask alumni to cover server costs. Do not use the school crest.
