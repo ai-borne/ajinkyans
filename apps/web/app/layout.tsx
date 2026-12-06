@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const ready = configured(env);
   return (
     <html lang="en">
-      <body>
+      <body suppressHydrationWarning>
         <AppProviders url={ready ? env.SUPABASE_URL : ""} anonKey={ready ? env.SUPABASE_ANON_KEY : ""}>
           <ServiceWorkerRegister />
           <SiteHeader profile={viewer.profile} unread={unread} />

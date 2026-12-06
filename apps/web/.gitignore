@@ -3,6 +3,8 @@ node_modules
 .env.*
 !.env.example
 .dev.vars
+.turnstile.local
+.r2.local
 .next
 next-env.d.ts
 /dist/

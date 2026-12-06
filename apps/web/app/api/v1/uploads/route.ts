@@ -3,7 +3,7 @@ import { apiErrors } from "@/content/api";
 import { workerEnv, siteUrl } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
 import { reencodeWebp } from "@/lib/images";
-import { photoObjectKeys } from "@/lib/r2";
+import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
 import { deliverTagEmails } from "@/lib/tags";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { assessUpload } from "@/lib/upload-gate";
@@ -53,8 +53,8 @@ export async function POST(request: Request) {
   const id = crypto.randomUUID();
   const keys = photoObjectKeys(id);
   try {
-    await env.PHOTOS_BUCKET.put(keys.display, encoded.display, { httpMetadata: { contentType: "image/webp" } });
-    await env.PHOTOS_BUCKET.put(keys.master, encoded.master, { httpMetadata: { contentType: "image/webp" } });
+    await putPhotoObject(env, keys.display, encoded.display);
+    await putPhotoObject(env, keys.master, encoded.master);
   } catch {
     return json({ error: apiErrors.storage }, 503);
   }
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     occasion_note: parsed.fields.occasionNote,
   });
   if (error) {
-    await env.PHOTOS_BUCKET.delete([keys.display, keys.master]).catch(() => undefined);
+    await deletePhotoObjects(env, [keys.display, keys.master]).catch(() => undefined);
     return json({ error: error.message }, 400);
   }
 
