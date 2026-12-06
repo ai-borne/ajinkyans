@@ -4,7 +4,6 @@ export const YEAR_MIN = 1961;
 export const CAPTURE_YEAR_MIN = 1900;
 export const YEAR_MAX_ABSOLUTE = 2100;
 
-export const DAILY_UPLOAD_LIMIT = 20;
 export const DAILY_TAG_EMAIL_LIMIT = 20;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_TAGS_PER_PHOTO = 20;

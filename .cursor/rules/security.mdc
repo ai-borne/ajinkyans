@@ -10,4 +10,4 @@ alwaysApply: true
 - Do not commit secrets. `.env` and `.dev.vars` stay gitignored. Example files contain empty values only.
 - No `dangerouslySetInnerHTML`, no SVG uploads, no trust of client-reported file types. Keep the magic-byte check and the re-encode that strips EXIF.
 - Authorization stays in RLS and the route checks (`vouched`, captain, admin). Do not add a subscription or payment check to photo read or upload policies.
-- New code must not weaken Turnstile, the robots header on member routes, or the daily upload and tag-email caps.
+- New code must not weaken Turnstile, the robots header on member routes, or the daily tag-email cap. There is no daily photograph cap.

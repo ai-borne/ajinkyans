@@ -7,7 +7,6 @@ export const apiErrors = {
   checkDetails: "Check the photograph details",
   unreadable: "Could not read that photograph",
   storage: "Photo storage is not configured",
-  dailyLimit: "You have reached today's upload limit of 20 photographs",
   captainInput: "Choose a vouched alumnus and a pass-out year",
   vouchCheckFailed: "Vouch check failed",
   choosePerson: "Choose a person to vouch for",
