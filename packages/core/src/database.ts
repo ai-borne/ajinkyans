@@ -97,6 +97,7 @@ export type Database = {
           display_key: string;
           master_key: string;
           capture_year: number | null;
+          capture_on: string | null;
           decade: number | null;
           batch_year: number | null;
           house: PhotoHouse | null;
@@ -112,6 +113,7 @@ export type Database = {
           display_key: string;
           master_key: string;
           capture_year?: number | null;
+          capture_on?: string | null;
           batch_year?: number | null;
           house?: PhotoHouse | null;
           occasion?: Occasion | null;
@@ -232,6 +234,10 @@ export type Database = {
         }[];
       };
       tag_emails_sent_today: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      upload_burst_count: {
         Args: Record<string, never>;
         Returns: number;
       };

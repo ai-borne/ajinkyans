@@ -3,6 +3,7 @@ import {
   CAPTURE_YEAR_MIN,
   JUNIOR_HOUSES,
   MAX_TAGS_PER_PHOTO,
+  OCCASION_NOTE_MAX,
   OCCASIONS,
   PHOTO_HOUSES,
   SCHOOL_NUMBER_PATTERN,
@@ -106,19 +107,14 @@ const captureYearField = z
 
 export function createUploadFieldsSchema(now = new Date()) {
   const max = yearMax(now);
-  return z
-    .object({
-      captureYear: captureYearField.max(max).nullable(),
-      batchYear: yearField(now).nullable(),
-      house: z.enum(photoHouseValues).nullable(),
-      occasion: z.enum(occasionValues).nullable(),
-      occasionNote: z.string().trim().max(80).nullable(),
-      schoolNumbers: z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO),
-    })
-    .refine((value) => value.occasion === "other" || !value.occasionNote, {
-      message: "A note is only used when the occasion is Other",
-      path: ["occasionNote"],
-    });
+  return z.object({
+    captureYear: captureYearField.max(max).nullable(),
+    batchYear: yearField(now).nullable(),
+    house: z.enum(photoHouseValues).nullable(),
+    occasion: z.enum(occasionValues).nullable(),
+    occasionNote: z.string().trim().max(OCCASION_NOTE_MAX).nullable(),
+    schoolNumbers: z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO),
+  });
 }
 
 export const uploadFieldsSchema = createUploadFieldsSchema();

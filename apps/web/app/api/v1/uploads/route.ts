@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList, readVouchingEnabled } from "@ajinkyans/core";
+import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList, readCaptureDate, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { workerEnv, siteUrl } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
@@ -6,7 +6,7 @@ import { reencodeWebp } from "@/lib/images";
 import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
 import { deliverTagEmails } from "@/lib/tags";
 import { verifyTurnstile } from "@/lib/turnstile";
-import { assessUpload } from "@/lib/upload-gate";
+import { assessUpload, savedUploadError } from "@/lib/upload-gate";
 
 export async function POST(request: Request) {
   const auth = await authedClient(request);
@@ -29,14 +29,23 @@ export async function POST(request: Request) {
   const file = form.get("file");
   if (!(file instanceof File)) return json({ error: apiErrors.choosePhoto }, 400);
   if (file.size > MAX_UPLOAD_BYTES) return json({ error: apiErrors.tooLarge }, 400);
-  const bytes = new Uint8Array(await file.arrayBuffer());
+
+  const [bytes, burst] = await Promise.all([
+    file.arrayBuffer().then((buffer) => new Uint8Array(buffer)),
+    auth.client.rpc("upload_burst_count"),
+  ]);
+  if (burst.error || typeof burst.data !== "number") return json({ error: apiErrors.saveFailed }, 400);
+
+  const captured = await readCaptureDate(bytes);
   const assessed = assessUpload({
     profileStatus: profile?.status ?? null,
     vouchingEnabled: readVouchingEnabled(flag.error ? null : flag.data),
     size: file.size,
     bytes,
+    contentType: file.type,
+    recentUploads: burst.data,
     fields: {
-      captureYear: numberOrNull(form.get("captureYear")),
+      captureYear: captured.capture_year,
       batchYear: numberOrNull(form.get("batchYear")),
       house: emptyToNull(form.get("house")),
       occasion: emptyToNull(form.get("occasion")),
@@ -45,7 +54,6 @@ export async function POST(request: Request) {
     },
   });
   if (!assessed.ok) return json({ error: assessed.error }, assessed.status);
-  const parsed = assessed;
 
   let encoded: { display: Uint8Array; master: Uint8Array };
   try {
@@ -56,10 +64,14 @@ export async function POST(request: Request) {
 
   const id = crypto.randomUUID();
   const keys = photoObjectKeys(id);
+  const written: string[] = [];
   try {
     await putPhotoObject(env, keys.display, encoded.display);
+    written.push(keys.display);
     await putPhotoObject(env, keys.master, encoded.master);
+    written.push(keys.master);
   } catch {
+    if (written.length > 0) await deletePhotoObjects(env, written).catch(() => undefined);
     return json({ error: apiErrors.storage }, 503);
   }
 
@@ -68,20 +80,22 @@ export async function POST(request: Request) {
     uploader_id: auth.userId,
     display_key: keys.display,
     master_key: keys.master,
-    capture_year: parsed.fields.captureYear,
-    batch_year: parsed.fields.batchYear,
-    house: parsed.fields.house,
-    occasion: parsed.fields.occasion,
-    occasion_note: parsed.fields.occasionNote,
+    capture_year: assessed.fields.captureYear,
+    capture_on: captured.capture_on,
+    batch_year: assessed.fields.batchYear,
+    house: assessed.fields.house,
+    occasion: assessed.fields.occasion,
+    occasion_note: assessed.fields.occasionNote,
   });
   if (error) {
-    await deletePhotoObjects(env, [keys.display, keys.master]).catch(() => undefined);
-    return json({ error: error.message }, 400);
+    await deletePhotoObjects(env, written).catch(() => undefined);
+    const failure = savedUploadError(error.code, error.message);
+    return json({ error: failure.error }, failure.status);
   }
 
-  if (parsed.fields.schoolNumbers.length > 0) {
+  if (assessed.fields.schoolNumbers.length > 0) {
     await auth.client.from("photo_tags").insert(
-      parsed.fields.schoolNumbers.map((schoolNumber) => ({
+      assessed.fields.schoolNumbers.map((schoolNumber) => ({
         photo_id: id,
         school_number: schoolNumber,
         created_by: auth.userId,

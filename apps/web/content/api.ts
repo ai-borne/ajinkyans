@@ -1,5 +1,9 @@
+import { UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
+
 export const apiErrors = {
   uploadCheckFailed: "Upload check failed",
+  burst: `That is ${UPLOAD_BURST_LIMIT} photographs in ${UPLOAD_BURST_WINDOW_MINUTES} minutes. Wait and try the rest.`,
+  saveFailed: "Could not save that photograph",
   vouchRequired: "A vouch is required before uploading",
   choosePhoto: "Choose a photograph",
   tooLarge: "Photographs must be 10 MB or smaller",
