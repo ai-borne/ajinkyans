@@ -2,22 +2,24 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Toaster } from "sonner";
 import type { CoreClient } from "@ajinkyans/core/client";
-import { copy } from "@/content/copy";
 import type { Database } from "@ajinkyans/core";
+import { SupabaseContext } from "./providers-context";
 
-const SupabaseContext = createContext<CoreClient | null>(null);
+export { useOptionalSupabase, useSupabase } from "./providers-context";
 
-export function useSupabase() {
-  const client = useContext(SupabaseContext);
-  if (!client) throw new Error(copy.errors.supabaseMissing);
-  return client;
-}
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+const browsers = new Map<string, CoreClient>();
 
-export function useOptionalSupabase() {
-  return useContext(SupabaseContext);
+function browserClient(url: string, anonKey: string): CoreClient {
+  const key = `${url}\n${anonKey}`;
+  const existing = browsers.get(key);
+  if (existing) return existing;
+  const created = createBrowserClient<Database>(url, anonKey);
+  browsers.set(key, created);
+  return created;
 }
 
 export function AppProviders({
@@ -29,10 +31,7 @@ export function AppProviders({
   anonKey: string;
   children: ReactNode;
 }) {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
-  const [client] = useState(() =>
-    url && anonKey ? createBrowserClient<Database>(url, anonKey) : null,
-  );
+  const client = url && anonKey ? browserClient(url, anonKey) : null;
   return (
     <QueryClientProvider client={queryClient}>
       <SupabaseContext.Provider value={client}>

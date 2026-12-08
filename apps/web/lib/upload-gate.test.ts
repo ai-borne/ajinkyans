@@ -32,8 +32,27 @@ describe("upload gate", () => {
     if (decision.ok) assert.deepEqual(decision.fields.schoolNumbers, ["1204"]);
   });
 
+  it("admits a pending member while vouching is suppressed", () => {
+    const pending = assessUpload({
+      profileStatus: "pending",
+      vouchingEnabled: false,
+      size: jpeg.byteLength,
+      bytes: jpeg,
+      fields: fields(),
+      now,
+    });
+    assert.equal(pending.ok, true);
+  });
+
   it("refuses a pending member, an SVG, an oversized file, and a note on the wrong occasion", () => {
-    const pending = assessUpload({ profileStatus: "pending", size: jpeg.byteLength, bytes: jpeg, fields: fields(), now });
+    const pending = assessUpload({
+      profileStatus: "pending",
+      vouchingEnabled: true,
+      size: jpeg.byteLength,
+      bytes: jpeg,
+      fields: fields(),
+      now,
+    });
     assert.deepEqual(pending, { ok: false, status: 403, error: apiErrors.vouchRequired });
 
     const svg = new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'></svg>");

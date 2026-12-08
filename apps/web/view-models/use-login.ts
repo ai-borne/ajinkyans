@@ -1,19 +1,21 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { useOptionalSupabase } from "@/components/providers";
 
 export function useLogin() {
   const supabase = useOptionalSupabase();
-  const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
-  const onToken = useCallback((value: string) => setToken(value), []);
+  const waiting = useRef(false);
+  const execute = useRef<(() => void) | null>(null);
+  const startRef = useRef<(token: string) => Promise<void>>(async () => undefined);
 
-  async function signIn() {
+  const start = useCallback(async (token: string) => {
     if (!supabase) {
       toast.error(copy.login.missingKeys);
+      setBusy(false);
       return;
     }
     setBusy(true);
@@ -25,17 +27,56 @@ export function useLogin() {
       });
       if (!clearance.ok) {
         toast.error(copy.login.checkFailed);
+        setBusy(false);
         return;
       }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: `${window.location.origin}/auth/callback?next=/enter` },
       });
-      if (error) toast.error(error.message);
-    } finally {
+      if (error) {
+        toast.error(error.message);
+        setBusy(false);
+      }
+    } catch {
+      toast.error(copy.login.checkFailed);
       setBusy(false);
     }
+  }, [supabase]);
+
+  useEffect(() => {
+    startRef.current = start;
+  }, [start]);
+
+  const onToken = useCallback((value: string) => {
+    if (!value) {
+      if (waiting.current) {
+        waiting.current = false;
+        setBusy(false);
+        toast.error(copy.login.checkFailed);
+      }
+      return;
+    }
+    if (waiting.current) {
+      waiting.current = false;
+      void startRef.current(value);
+    }
+  }, []);
+
+  const onReady = useCallback((run: () => void) => {
+    execute.current = run;
+    if (waiting.current) run();
+  }, []);
+
+  function signIn() {
+    if (!supabase) {
+      toast.error(copy.login.missingKeys);
+      return;
+    }
+    waiting.current = true;
+    setBusy(true);
+    execute.current?.();
   }
 
-  return { token, busy, onToken, signIn, ready: Boolean(supabase) };
+  return { busy, onToken, onReady, signIn, ready: Boolean(supabase) };
 }

@@ -9,11 +9,14 @@ type TurnstileApi = {
     options: {
       sitekey: string;
       action: string;
+      execution?: "render" | "execute";
+      appearance?: "always" | "execute" | "interaction-only";
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
     },
   ) => string;
+  execute: (id: string) => void;
   remove: (id: string) => void;
 };
 
@@ -27,10 +30,16 @@ export function TurnstileField({
   siteKey,
   action,
   onToken,
+  onReady,
+  execution = "render",
+  appearance,
 }: {
   siteKey: string;
   action: "login" | "vouch" | "upload";
   onToken: (token: string) => void;
+  onReady?: (execute: () => void) => void;
+  execution?: "render" | "execute";
+  appearance?: "always" | "execute" | "interaction-only";
 }) {
   const host = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
@@ -42,13 +51,18 @@ export function TurnstileField({
     const render = () => {
       if (cancelled || !host.current || !window.turnstile) return;
       if (widget.current) window.turnstile.remove(widget.current);
-      widget.current = window.turnstile.render(host.current, {
+      const turnstile = window.turnstile;
+      widget.current = turnstile.render(host.current, {
         sitekey: siteKey,
         action,
+        execution,
+        ...(appearance ? { appearance } : {}),
         callback: onToken,
         "expired-callback": () => onToken(""),
         "error-callback": () => onToken(""),
       });
+      const id = widget.current;
+      onReady?.(() => turnstile.execute(id));
     };
 
     if (window.turnstile) render();
@@ -69,7 +83,7 @@ export function TurnstileField({
       cancelled = true;
       if (widget.current && window.turnstile) window.turnstile.remove(widget.current);
     };
-  }, [action, onToken, siteKey]);
+  }, [action, appearance, execution, onReady, onToken, siteKey]);
 
   if (!siteKey) {
     return <p className="text-sm text-maroon-800">{copy.turnstile.missing}</p>;

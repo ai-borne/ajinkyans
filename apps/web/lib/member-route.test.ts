@@ -18,7 +18,14 @@ describe("member routes", () => {
   });
 
   it("opens the archive only after a vouch", () => {
-    const viewer = { userId: "u", profile: { status: "vouched" as const } };
+    const viewer = { userId: "u", profile: { status: "vouched" as const }, vouchingEnabled: true };
+    assert.equal(enterPath(viewer), "/archive");
+    assert.equal(waitingPath(viewer), "/archive");
+    assert.equal(onboardingPath(viewer), "/archive");
+  });
+
+  it("opens the archive for a pending profile while vouching is suppressed", () => {
+    const viewer = { userId: "u", profile: { status: "pending" as const }, vouchingEnabled: false };
     assert.equal(enterPath(viewer), "/archive");
     assert.equal(waitingPath(viewer), "/archive");
     assert.equal(onboardingPath(viewer), "/archive");

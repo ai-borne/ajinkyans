@@ -1,5 +1,8 @@
 name: Weekly database backup
 
+# SUPABASE_DB_URL is the session pooler on port 5432. GitHub runners are IPv4.
+# The direct database host is IPv6-only, and the transaction pooler cannot run pg_dump.
+
 on:
   schedule:
     - cron: "0 2 * * 0"

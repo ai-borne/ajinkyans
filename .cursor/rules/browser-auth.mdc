@@ -1,0 +1,42 @@
+---
+description: OAuth, passkeys, and login — Playwright Chrome only; never cursor-ide-browser for auth.
+alwaysApply: true
+---
+
+# Browser authentication
+
+## Hard rule: no IDE browser for auth
+
+Never use **`cursor-ide-browser`** for authentication or anything that depends on a logged-in session. Use **`user-playwright`** (Playwright MCP) only.
+
+The IDE tab is an Electron webview. It cannot open the macOS passkey sheet, breaks popup OAuth (`window.opener` is null), and often triggers Google “This browser or app may not be secure.” Do not navigate it to:
+
+- `accounts.google.com` or any Google / Microsoft / Supabase OAuth URL
+- Ajinkyans `/login`, `/auth/callback`, or localhost flows that use Turnstile + Google sign-in
+- Meta, banking, or any site that requires passkeys, WebAuthn, or platform biometrics
+
+If a task needs a signed-in page, **start with `user-playwright`**. Do not “try IDE browser first.”
+
+## Required: Playwright + agent Chrome profile
+
+`user-playwright` is configured with real **Google Chrome** and a persistent profile:
+
+`~/Library/Application Support/Cursor/playwright-agent-profile`
+
+Use it for all Ajinkyans dev (`http://localhost:5173`), Google Account checks, and OAuth. Cookies and Supabase sessions persist across agent runs.
+
+Optional **`playwright-extension`** (same profile + Playwright Chrome extension) is for tab-bridge control; **`playwright-profile`** is the same persistent profile if named separately.
+
+## Allowed uses of cursor-ide-browser
+
+Only for **non-auth** UI checks when Playwright is unnecessary: static marketing pages, read-only public content, layout screenshots with **no** sign-in, **no** `accounts.google.com`, **no** `/login`.
+
+If OAuth or passkeys appear, stop immediately and switch to `user-playwright`.
+
+## When blocked
+
+Do not retry the IDE browser. Do not ask the user to type passwords in chat. Say clearly: complete sign-in in Playwright’s Chrome window, or use **Try another way** in a system browser if they chose the IDE tab manually.
+
+## Google Workspace in agents
+
+Prefer Google MCP plugins (Calendar, Drive, Docs) over browser login.

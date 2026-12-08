@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { yearMax, YEAR_MIN } from "@ajinkyans/core";
+import { hasArchiveAccess, yearMax, YEAR_MIN } from "@ajinkyans/core";
 import { ArchiveBrowser } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/viewer";
@@ -30,7 +30,7 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
   const yearNumber = validYear((await params).year);
   if (yearNumber == null) notFound();
   const viewer = await getViewer();
-  const open = viewer.profile?.status === "vouched";
+  const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
   return (
     <main className="grid gap-6">
       <h1 className="text-4xl text-maroon-950">{copy.batch.title(yearNumber)}</h1>

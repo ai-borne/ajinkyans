@@ -1,4 +1,4 @@
-import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon";
+import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon/workerd";
 
 const MAX_DIMENSION = 12_000;
 const MAX_PIXELS = 40_000_000;

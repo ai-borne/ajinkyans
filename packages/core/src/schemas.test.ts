@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createProfileInputSchema, schoolNumberSchema } from "./schemas";
+import { createProfileInputSchema, displayNameFromGoogle, schoolNumberSchema } from "./schemas";
 
 describe("school numbers", () => {
   it("accepts 1 to 6 digits", () => {
@@ -40,5 +40,18 @@ describe("profile years", () => {
   it("rejects years before the school opened and more than one year ahead", () => {
     expect(schema.safeParse({ ...base, joiningYear: 1960, passoutYear: 1966 }).success).toBe(false);
     expect(schema.safeParse({ ...base, joiningYear: 2026, passoutYear: 2028 }).success).toBe(false);
+  });
+
+  it("accepts a school number and pass-out year without a joining year", () => {
+    expect(schema.parse({ ...base, joiningYear: null }).joiningYear).toBeNull();
+  });
+});
+
+describe("google display names", () => {
+  it("keeps a person's name and drops one the profile cannot store", () => {
+    expect(displayNameFromGoogle("  Sunil   Pawar ")).toBe("Sunil Pawar");
+    expect(displayNameFromGoogle("Sunil@Pawar")).toBeNull();
+    expect(displayNameFromGoogle("")).toBeNull();
+    expect(displayNameFromGoogle(null)).toBeNull();
   });
 });

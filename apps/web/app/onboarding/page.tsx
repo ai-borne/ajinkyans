@@ -13,8 +13,10 @@ export default async function OnboardingPage() {
   return (
     <main className="grid gap-4">
       <h1 className="text-4xl text-maroon-950">{copy.profile.onboardingTitle}</h1>
-      <p className="max-w-xl text-ink-900/80">{copy.profile.onboardingLede}</p>
-      <ProfileForm mode="create" profile={null} />
+      <p className="max-w-xl text-ink-900/80">
+        {viewer.vouchingEnabled ? copy.profile.onboardingLede : copy.profile.openOnboardingLede}
+      </p>
+      <ProfileForm mode="create" profile={null} suggestedName={viewer.suggestedName} />
     </main>
   );
 }

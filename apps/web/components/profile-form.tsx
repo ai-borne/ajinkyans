@@ -8,28 +8,53 @@ import { Input } from "./ui/input";
 
 const selectClass = "h-10 rounded-md border border-maroon-800/20 bg-white px-3";
 
-export function ProfileForm({ mode, profile }: { mode: "create" | "edit"; profile: Profile | null }) {
+export function ProfileForm({
+  mode,
+  profile,
+  suggestedName,
+}: {
+  mode: "create" | "edit";
+  profile: Profile | null;
+  suggestedName?: string | null;
+}) {
   const form = useProfileForm(mode, profile);
   return (
     <form className="grid max-w-xl gap-4" onSubmit={form.onSubmit}>
       <label className="grid gap-1 text-sm">
-        {copy.profile.username}
-        <Input name="username" required defaultValue={profile?.username ?? ""} />
+        {copy.profile.schoolNumber}
+        <Input
+          name="schoolNumber"
+          inputMode="numeric"
+          required
+          autoFocus={mode === "create"}
+          readOnly={mode === "edit"}
+          defaultValue={profile?.school_number ?? ""}
+        />
       </label>
       <label className="grid gap-1 text-sm">
-        {copy.profile.schoolNumber}
-        <Input name="schoolNumber" inputMode="numeric" required readOnly={mode === "edit"} defaultValue={profile?.school_number ?? ""} />
+        {copy.profile.passout}
+        <Input name="passoutYear" inputMode="numeric" required defaultValue={profile?.passout_year ?? ""} />
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm">
-          {copy.profile.joining}
-          <Input name="joiningYear" inputMode="numeric" required defaultValue={profile?.joining_year ?? ""} />
-        </label>
-        <label className="grid gap-1 text-sm">
-          {copy.profile.passout}
-          <Input name="passoutYear" inputMode="numeric" required defaultValue={profile?.passout_year ?? ""} />
-        </label>
-      </div>
+      <label className="grid gap-1 text-sm">
+        {copy.profile.username}
+        <Input name="username" required defaultValue={profile?.username ?? suggestedName ?? ""} />
+      </label>
+      {mode === "edit" ? <ProfileDetails profile={profile} /> : null}
+      {form.error ? <p className="text-sm text-maroon-800">{form.error}</p> : null}
+      <Button disabled={form.busy} type="submit">
+        {form.busy ? copy.profile.saving : mode === "create" ? copy.profile.enter : copy.profile.save}
+      </Button>
+    </form>
+  );
+}
+
+function ProfileDetails({ profile }: { profile: Profile | null }) {
+  return (
+    <>
+      <label className="grid gap-1 text-sm">
+        {copy.profile.joining}
+        <Input name="joiningYear" inputMode="numeric" defaultValue={profile?.joining_year ?? ""} />
+      </label>
       <label className="grid gap-1 text-sm">
         {copy.profile.junior}
         <select name="juniorHouse" defaultValue={profile?.junior_house ?? ""} className={selectClass}>
@@ -64,10 +89,6 @@ export function ProfileForm({ mode, profile }: { mode: "create" | "edit"; profil
         {copy.profile.profession}
         <Input name="profession" defaultValue={profile?.profession ?? ""} />
       </label>
-      {form.error ? <p className="text-sm text-maroon-800">{form.error}</p> : null}
-      <Button disabled={form.busy} type="submit">
-        {form.busy ? copy.profile.saving : mode === "create" ? copy.profile.create : copy.profile.save}
-      </Button>
-    </form>
+    </>
   );
 }

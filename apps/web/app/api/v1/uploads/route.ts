@@ -1,9 +1,9 @@
-import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList } from "@ajinkyans/core";
+import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { workerEnv, siteUrl } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
 import { reencodeWebp } from "@/lib/images";
-import { photoObjectKeys } from "@/lib/r2";
+import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
 import { deliverTagEmails } from "@/lib/tags";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { assessUpload } from "@/lib/upload-gate";
@@ -22,13 +22,17 @@ export async function POST(request: Request) {
   });
   if (!allowed) return json({ error: apiErrors.uploadCheckFailed }, 403);
 
-  const { data: profile } = await auth.client.from("profiles").select("status").eq("id", auth.userId).maybeSingle();
+  const [{ data: profile }, flag] = await Promise.all([
+    auth.client.from("profiles").select("status").eq("id", auth.userId).maybeSingle(),
+    auth.client.rpc("vouching_enabled"),
+  ]);
   const file = form.get("file");
   if (!(file instanceof File)) return json({ error: apiErrors.choosePhoto }, 400);
   if (file.size > MAX_UPLOAD_BYTES) return json({ error: apiErrors.tooLarge }, 400);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const assessed = assessUpload({
     profileStatus: profile?.status ?? null,
+    vouchingEnabled: readVouchingEnabled(flag.error ? null : flag.data),
     size: file.size,
     bytes,
     fields: {
@@ -53,8 +57,8 @@ export async function POST(request: Request) {
   const id = crypto.randomUUID();
   const keys = photoObjectKeys(id);
   try {
-    await env.PHOTOS_BUCKET.put(keys.display, encoded.display, { httpMetadata: { contentType: "image/webp" } });
-    await env.PHOTOS_BUCKET.put(keys.master, encoded.master, { httpMetadata: { contentType: "image/webp" } });
+    await putPhotoObject(env, keys.display, encoded.display);
+    await putPhotoObject(env, keys.master, encoded.master);
   } catch {
     return json({ error: apiErrors.storage }, 503);
   }
@@ -71,7 +75,7 @@ export async function POST(request: Request) {
     occasion_note: parsed.fields.occasionNote,
   });
   if (error) {
-    await env.PHOTOS_BUCKET.delete([keys.display, keys.master]).catch(() => undefined);
+    await deletePhotoObjects(env, [keys.display, keys.master]).catch(() => undefined);
     return json({ error: error.message }, 400);
   }
 

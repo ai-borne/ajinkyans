@@ -46,6 +46,12 @@ export const usernameSchema = z
   .max(40, "Username must be at most 40 characters")
   .regex(/^[A-Za-z0-9][A-Za-z0-9 .'-]*$/, "Use letters, numbers, spaces, apostrophes, periods, or hyphens");
 
+export function displayNameFromGoogle(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const parsed = usernameSchema.safeParse(value.replace(/\s+/g, " "));
+  return parsed.success ? parsed.data : null;
+}
+
 function yearField(now = new Date()) {
   const max = yearMax(now);
   return z
@@ -60,7 +66,7 @@ function profileObject(now = new Date()) {
   return z.object({
     username: usernameSchema,
     schoolNumber: schoolNumberSchema,
-    joiningYear: year,
+    joiningYear: year.nullable(),
     passoutYear: year,
     juniorHouse: z.enum(juniorValues).nullable(),
     seniorHouse: z.enum(seniorValues).nullable(),
@@ -71,7 +77,7 @@ function profileObject(now = new Date()) {
 }
 
 export function createProfileInputSchema(now = new Date()) {
-  return profileObject(now).refine((value) => value.joiningYear <= value.passoutYear, {
+  return profileObject(now).refine((value) => value.joiningYear == null || value.joiningYear <= value.passoutYear, {
     message: "Joining year must be on or before pass-out year",
     path: ["passoutYear"],
   });
@@ -83,7 +89,7 @@ export type ProfileInput = z.infer<typeof profileInputSchema>;
 export function createProfileUpdateSchema(now = new Date()) {
   return profileObject(now)
     .omit({ schoolNumber: true })
-    .refine((value) => value.joiningYear <= value.passoutYear, {
+    .refine((value) => value.joiningYear == null || value.joiningYear <= value.passoutYear, {
       message: "Joining year must be on or before pass-out year",
       path: ["passoutYear"],
     });

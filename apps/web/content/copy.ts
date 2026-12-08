@@ -15,9 +15,18 @@ export const copy = {
     eyebrow: "Sainik School Satara alumni",
     title: "The archive of Ajinkyans",
     lede: "A school-number index of photographs from the houses, parades, and batches of Sainik School Satara. Browsing and uploading stay free. Outsiders stay out until one verified alumnus recognises your school number.",
+    openLede:
+      "A school-number index of photographs from the houses, parades, and batches of Sainik School Satara. Browsing and uploading stay free. Sign in with Google and add your school number.",
     signIn: "Sign in with Google",
+    enter: "Enter the archive",
+    finish: "Add your school number",
     points: [
       { title: "Peer vouch", body: "A new member waits until one verified Ajinkyan confirms their school number." },
+      { title: "Batch years", body: "Every pass-out year has a stable address, ready for a reunion." },
+      { title: "Private photographs", body: "Pictures are stripped of location data and are not offered to search engines." },
+    ],
+    openPoints: [
+      { title: "School number", body: "Your school number is how batchmates find you. It locks once you save your profile." },
       { title: "Batch years", body: "Every pass-out year has a stable address, ready for a reunion." },
       { title: "Private photographs", body: "Pictures are stripped of location data and are not offered to search engines." },
     ],
@@ -42,11 +51,12 @@ export const copy = {
   },
   login: {
     title: "Sign in",
-    lede: "Google is the only sign-in. You will add your school number on the next screen.",
+    lede: "Google is the only sign-in.",
     expired: "Sign-in check expired. Try again.",
     missingKeys: "Add Supabase keys before signing in",
     checkFailed: "The sign-in check failed. Try again.",
     continue: "Continue with Google",
+    opening: "Opening Google…",
   },
   archive: {
     title: "Archive",
@@ -107,6 +117,11 @@ export const copy = {
     updated: "Profile updated",
     onboardingTitle: "Your school number",
     onboardingLede: "This is how batchmates will recognise you. The school number locks once someone vouches for you.",
+    openOnboardingLede:
+      "Enter your school number and pass-out year. The school number locks once you save it. Houses and city can wait on your profile.",
+    enter: "Enter the archive",
+    numberTaken: "That school number already belongs to a profile.",
+    nameTaken: "That name is already taken. Change it slightly so batchmates can tell you apart.",
     meTitle: "Your profile",
     locked: (schoolNumber: string) => `School No. ${schoolNumber} is locked.`,
   },
@@ -136,8 +151,10 @@ export const copy = {
     schoolNumber: "School number",
     loading: "Loading…",
     empty: "No one is waiting on a vouch.",
-    span: (schoolNumber: string, joining: number, passout: number) =>
-      `School No. ${schoolNumber} · ${joining}–${passout}`,
+    span: (schoolNumber: string, joining: number | null, passout: number) =>
+      joining == null
+        ? `School No. ${schoolNumber} · ${passout}`
+        : `School No. ${schoolNumber} · ${joining}–${passout}`,
     vouch: (schoolNumber: string) => `I know School No. ${schoolNumber}`,
     confirmed: (schoolNumber: string) => `You confirmed School No. ${schoolNumber}`,
     failed: "Vouch failed",

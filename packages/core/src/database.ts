@@ -20,7 +20,7 @@ export type Profile = {
   id: string;
   username: string;
   school_number: string;
-  joining_year: number;
+  joining_year: number | null;
   passout_year: number;
   junior_house: JuniorHouse | null;
   senior_house: SeniorHouse | null;
@@ -68,7 +68,7 @@ export type Database = {
           id: string;
           username: string;
           school_number: string;
-          joining_year: number;
+          joining_year?: number | null;
           passout_year: number;
           junior_house?: JuniorHouse | null;
           senior_house?: SeniorHouse | null;
@@ -80,7 +80,7 @@ export type Database = {
         };
         Update: {
           username?: string;
-          joining_year?: number;
+          joining_year?: number | null;
           passout_year?: number;
           junior_house?: JuniorHouse | null;
           senior_house?: SeniorHouse | null;
@@ -205,6 +205,10 @@ export type Database = {
           p_limit?: number;
         };
         Returns: PhotoCard[];
+      };
+      vouching_enabled: {
+        Args: Record<string, never>;
+        Returns: boolean;
       };
       vouch_for: {
         Args: { subject: string; ip_hash: string };
