@@ -2,7 +2,9 @@ import {
   MAX_UPLOAD_BYTES,
   createUploadFieldsSchema,
   detectImageKind,
+  hasArchiveAccess,
   looksLikeSvg,
+  readVouchingEnabled,
   type UploadFields,
 } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
@@ -23,9 +25,10 @@ export function assessUpload(input: {
     occasionNote: string | null;
     schoolNumbers: string[];
   };
+  vouchingEnabled?: boolean;
   now?: Date;
 }): UploadDecision {
-  if (input.profileStatus !== "vouched") {
+  if (!hasArchiveAccess(input.profileStatus, readVouchingEnabled(input.vouchingEnabled))) {
     return { ok: false, status: 403, error: apiErrors.vouchRequired };
   }
   if (input.size > MAX_UPLOAD_BYTES || input.bytes.byteLength > MAX_UPLOAD_BYTES) {

@@ -19,7 +19,7 @@ export function useProfileForm(mode: "create" | "edit", profile: Profile | null)
     const raw = {
       username: String(form.get("username") ?? ""),
       schoolNumber: String(form.get("schoolNumber") ?? profile?.school_number ?? ""),
-      joiningYear: Number(form.get("joiningYear")),
+      joiningYear: optionalYear(form.get("joiningYear")),
       passoutYear: Number(form.get("passoutYear")),
       juniorHouse: emptyToNull(form.get("juniorHouse")),
       seniorHouse: emptyToNull(form.get("seniorHouse")),
@@ -56,7 +56,7 @@ export function useProfileForm(mode: "create" | "edit", profile: Profile | null)
           role: "alumnus",
         });
         if (insertError) {
-          setError(insertError.message);
+          setError(profileWriteError(insertError));
           return;
         }
         const founder = await fetch("/api/v1/auth/founder", { method: "POST" });
@@ -85,7 +85,7 @@ export function useProfileForm(mode: "create" | "edit", profile: Profile | null)
         })
         .eq("id", profile?.id ?? "");
       if (updateError) {
-        setError(updateError.message);
+        setError(profileWriteError(updateError));
         return;
       }
       toast.success(copy.profile.updated);
@@ -96,4 +96,16 @@ export function useProfileForm(mode: "create" | "edit", profile: Profile | null)
   }
 
   return { error, busy, onSubmit };
+}
+
+function optionalYear(value: FormDataEntryValue | null): number | null {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  return Number(text);
+}
+
+function profileWriteError(error: { code?: string; message: string }): string {
+  if (error.code === "23505" && /school_number/i.test(error.message)) return copy.profile.numberTaken;
+  if (error.code === "23505" && /username/i.test(error.message)) return copy.profile.nameTaken;
+  return error.message;
 }

@@ -3,6 +3,7 @@ import { AppProviders } from "@/components/providers";
 import { ServiceWorkerRegister } from "@/components/service-worker";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { hasArchiveAccess } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { configured, workerEnv } from "@/lib/env";
 import { unreadCount } from "@/lib/notices";
@@ -29,14 +30,22 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const env = workerEnv();
   const viewer = await getViewer();
   const unread =
-    viewer.profile?.status === "vouched" && viewer.userId ? await unreadCount(viewer.userId) : 0;
+    hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled) && viewer.userId
+      ? await unreadCount(viewer.userId)
+      : 0;
   const ready = configured(env);
   return (
     <html lang="en">
       <body suppressHydrationWarning>
         <AppProviders url={ready ? env.SUPABASE_URL : ""} anonKey={ready ? env.SUPABASE_ANON_KEY : ""}>
           <ServiceWorkerRegister />
-          <SiteHeader profile={viewer.profile} unread={unread} />
+          <SiteHeader
+            profile={viewer.profile}
+            userId={viewer.userId}
+            unread={unread}
+            vouchingEnabled={viewer.vouchingEnabled}
+            siteKey={env.TURNSTILE_SITE_KEY ?? ""}
+          />
           <div className="mx-auto min-h-[70vh] max-w-6xl px-4 py-8">{children}</div>
           <SiteFooter />
         </AppProviders>

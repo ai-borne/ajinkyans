@@ -9,6 +9,7 @@ export const apiErrors = {
   storage: "Photo storage is not configured",
   captainInput: "Choose a vouched alumnus and a pass-out year",
   vouchCheckFailed: "Vouch check failed",
+  vouchClosed: "Vouching is turned off",
   choosePerson: "Choose a person to vouch for",
   saltMissing: "IP hash salt is not configured",
   badSchoolNumbers: "Enter school numbers as digits",

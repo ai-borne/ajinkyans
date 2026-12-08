@@ -1,5 +1,16 @@
 {
   "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser",
+        "chrome",
+        "--user-data-dir",
+        "/Users/sunil/Library/Application Support/Cursor/playwright-agent-profile"
+      ]
+    },
     "supabase": {
       "url": "https://mcp.supabase.com/mcp?project_ref=adpszguxhpuvnmajradg&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cfeedback%2Cnotebooks"
     }

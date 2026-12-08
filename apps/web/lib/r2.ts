@@ -33,9 +33,11 @@ export async function putPhotoObject(env: CloudflareEnv, key: string, body: Uint
     await env.PHOTOS_BUCKET.put(key, body, { httpMetadata: { contentType: "image/webp" } });
     return;
   }
+  const payload = new ArrayBuffer(body.byteLength);
+  new Uint8Array(payload).set(body);
   const response = await r2Client(env).fetch(objectUrl(env, key), {
     method: "PUT",
-    body,
+    body: payload,
     headers: { "content-type": "image/webp" },
   });
   if (!response.ok) throw new Error("storage");

@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList } from "@ajinkyans/core";
+import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { workerEnv, siteUrl } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
@@ -22,13 +22,17 @@ export async function POST(request: Request) {
   });
   if (!allowed) return json({ error: apiErrors.uploadCheckFailed }, 403);
 
-  const { data: profile } = await auth.client.from("profiles").select("status").eq("id", auth.userId).maybeSingle();
+  const [{ data: profile }, flag] = await Promise.all([
+    auth.client.from("profiles").select("status").eq("id", auth.userId).maybeSingle(),
+    auth.client.rpc("vouching_enabled"),
+  ]);
   const file = form.get("file");
   if (!(file instanceof File)) return json({ error: apiErrors.choosePhoto }, 400);
   if (file.size > MAX_UPLOAD_BYTES) return json({ error: apiErrors.tooLarge }, 400);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const assessed = assessUpload({
     profileStatus: profile?.status ?? null,
+    vouchingEnabled: readVouchingEnabled(flag.error ? null : flag.data),
     size: file.size,
     bytes,
     fields: {

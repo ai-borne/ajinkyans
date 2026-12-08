@@ -1,4 +1,4 @@
-import { hashIp } from "@ajinkyans/core";
+import { hashIp, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { workerEnv } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
@@ -7,6 +7,8 @@ import { verifyTurnstile } from "@/lib/turnstile";
 export async function POST(request: Request) {
   const auth = await authedClient(request);
   if ("error" in auth) return auth.error;
+  const flag = await auth.client.rpc("vouching_enabled");
+  if (!readVouchingEnabled(flag.error ? null : flag.data)) return json({ error: apiErrors.vouchClosed }, 403);
   const env = workerEnv();
   const body = (await request.json().catch(() => null)) as { subjectId?: unknown; turnstileToken?: unknown } | null;
   const allowed = await verifyTurnstile({
