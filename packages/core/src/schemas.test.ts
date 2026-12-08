@@ -2,8 +2,14 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { OCCASION_NOTE_MAX, OCCASIONS, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "./constants";
-import { createProfileInputSchema, createUploadFieldsSchema, displayNameFromGoogle, schoolNumberSchema } from "./schemas";
+import { OCCASION_NOTE_MAX, OCCASIONS, PHOTO_PAGE_MAX, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "./constants";
+import {
+  createProfileInputSchema,
+  createUploadFieldsSchema,
+  displayNameFromGoogle,
+  displayUrlsSchema,
+  schoolNumberSchema,
+} from "./schemas";
 
 describe("school numbers", () => {
   it("accepts 1 to 6 digits", () => {
@@ -81,6 +87,18 @@ describe("photograph captions", () => {
     expect(migration).toContain(`char_length(occasion_note) <= ${OCCASION_NOTE_MAX}`);
     expect(migration).toContain(`uploads >= ${UPLOAD_BURST_LIMIT}`);
     expect(migration).toContain(`interval '${UPLOAD_BURST_WINDOW_MINUTES} minutes'`);
+  });
+});
+
+describe("display url batch", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+
+  it("accepts a page of photograph ids and rejects a master variant", () => {
+    expect(displayUrlsSchema.parse({ ids: [id] }).ids).toEqual([id]);
+    expect(displayUrlsSchema.safeParse({ ids: [] }).success).toBe(false);
+    expect(displayUrlsSchema.safeParse({ ids: ["photo-1"] }).success).toBe(false);
+    expect(displayUrlsSchema.safeParse({ ids: Array.from({ length: PHOTO_PAGE_MAX + 1 }, () => id) }).success).toBe(false);
+    expect(displayUrlsSchema.safeParse({ ids: [id], variant: "master" }).success).toBe(false);
   });
 });
 

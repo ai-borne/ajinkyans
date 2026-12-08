@@ -19,6 +19,7 @@ export const apiErrors = {
   badSchoolNumbers: "Enter school numbers as digits",
   cannotRemove: "You cannot remove this photograph",
   notFound: "Not found",
+  badPhotoRequest: "Choose photographs from the archive",
   signedUrls: "Signed photo URLs are not configured",
   notFounder: "Not a founder",
   serviceRole: "Service role is not configured",

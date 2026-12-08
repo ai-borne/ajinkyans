@@ -10,6 +10,8 @@ export const MAX_TAGS_PER_PHOTO = 20;
 export const OCCASION_NOTE_MAX = 160;
 export const UPLOAD_BURST_LIMIT = 40;
 export const UPLOAD_BURST_WINDOW_MINUTES = 10;
+export const PHOTO_PAGE_SIZE = 24;
+export const PHOTO_PAGE_MAX = 48;
 export const SIGNED_URL_SECONDS = 20 * 60;
 
 export const JUNIOR_HOUSES = [

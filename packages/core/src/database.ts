@@ -39,12 +39,14 @@ export type PhotoCard = {
   uploader_username: string;
   uploader_school_number: string;
   capture_year: number | null;
+  capture_on: string | null;
   decade: number | null;
   batch_year: number | null;
   house: PhotoHouse | null;
   occasion: Occasion | null;
   occasion_note: string | null;
   created_at: string;
+  tagged_usernames: string[];
 };
 
 export type NotificationRow = {
@@ -202,8 +204,9 @@ export type Database = {
           p_house?: PhotoHouse | null;
           p_occasion?: Occasion | null;
           p_school_number?: string | null;
-          p_before?: string | null;
-          p_before_id?: string | null;
+          p_cursor_capture_on?: string | null;
+          p_cursor_created_at?: string | null;
+          p_cursor_id?: string | null;
           p_limit?: number;
         };
         Returns: PhotoCard[];

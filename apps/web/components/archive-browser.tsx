@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { OCCASIONS, PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { photoAlt, photoCaption, useArchive } from "@/view-models/use-archive";
-import { PhotoFrame } from "./photo-frame";
+import { ArchiveLightbox } from "./archive-lightbox";
+import { ArchiveTile } from "./archive-tile";
+import { ArchiveYearGroup } from "./archive-year-group";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -61,21 +62,37 @@ export function ArchiveBrowser({ presetBatch }: { presetBatch?: number }) {
       </form>
       {archive.loading ? <p>{copy.archive.loading}</p> : null}
       {archive.error ? <p className="text-maroon-800">{archive.error}</p> : null}
-      {!archive.loading && archive.photos.length === 0 ? <p>{copy.archive.empty}</p> : null}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {archive.photos.map((photo) => (
-          <li key={photo.id}>
-            <Link href={`/photo/${photo.id}`} className="block">
-              <PhotoFrame id={photo.id} alt={photoAlt(photo)} />
-              <p className="mt-2 text-sm">{photoCaption(photo)}</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {archive.canLoadEarlier ? (
-        <Button variant="outline" onClick={archive.loadEarlier}>
-          {copy.archive.loadEarlier}
+      {!archive.loading && archive.groups.length === 0 ? <p>{copy.archive.empty}</p> : null}
+      {archive.groups.map((group) => (
+        <ArchiveYearGroup key={group.year ?? "undated"} label={group.year == null ? copy.undated : String(group.year)}>
+          {group.photos.map((photo) => (
+            <ArchiveTile
+              key={photo.id}
+              url={archive.urls[photo.id] ?? null}
+              alt={photoAlt(photo)}
+              caption={photoCaption(photo)}
+              onOpen={() => archive.openPhotograph(photo.id)}
+            />
+          ))}
+        </ArchiveYearGroup>
+      ))}
+      {archive.canLoadMore ? (
+        <Button variant="outline" onClick={archive.loadMore}>
+          {copy.archive.loadMore}
         </Button>
+      ) : null}
+      {archive.openPhoto ? (
+        <ArchiveLightbox
+          alt={photoAlt(archive.openPhoto)}
+          url={archive.urls[archive.openPhoto.id] ?? null}
+          caption={photoCaption(archive.openPhoto)}
+          detailHref={`/photo/${archive.openPhoto.id}`}
+          hasPrevious={archive.hasPrevious}
+          hasNext={archive.hasNext}
+          onClose={archive.closePhotograph}
+          onPrevious={archive.previousPhotograph}
+          onNext={archive.nextPhotograph}
+        />
       ) : null}
     </div>
   );

@@ -4,6 +4,7 @@ import {
   JUNIOR_HOUSES,
   MAX_TAGS_PER_PHOTO,
   OCCASION_NOTE_MAX,
+  PHOTO_PAGE_MAX,
   OCCASIONS,
   PHOTO_HOUSES,
   SCHOOL_NUMBER_PATTERN,
@@ -119,6 +120,13 @@ export function createUploadFieldsSchema(now = new Date()) {
 
 export const uploadFieldsSchema = createUploadFieldsSchema();
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
+
+export const displayUrlsSchema = z
+  .object({
+    ids: z.array(z.string().uuid()).min(1).max(PHOTO_PAGE_MAX),
+  })
+  .strict();
+export type DisplayUrlsInput = z.infer<typeof displayUrlsSchema>;
 
 export function emptyToNull(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string") return null;
