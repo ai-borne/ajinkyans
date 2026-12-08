@@ -18,7 +18,6 @@ export const copy = {
     openLede:
       "A school-number index of photographs from the houses, parades, and batches of Sainik School Satara. Browsing and uploading stay free. Sign in with Google and add your school number.",
     signIn: "Sign in with Google",
-    enter: "Enter the archive",
     finish: "Add your school number",
     points: [
       { title: "Peer vouch", body: "A new member waits until one verified Ajinkyan confirms their school number." },

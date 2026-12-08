@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adminPath, enterPath, onboardingPath, waitingPath } from "./member-route.ts";
+import { copy } from "@/content/copy";
+import { adminPath, enterPath, homePath, loginErrorCopy, onboardingPath, waitingPath } from "./member-route.ts";
 
 describe("member routes", () => {
   it("sends a signed-out visitor to sign in", () => {
@@ -34,5 +35,18 @@ describe("member routes", () => {
   it("keeps captain appointment on the admin role", () => {
     assert.equal(adminPath("admin"), null);
     assert.equal(adminPath("captain"), "/archive");
+  });
+
+  it("sends a signed-in viewer with a profile from home to enter and leaves a signed-out viewer on the home page", () => {
+    assert.equal(homePath({ userId: "u", profile: { status: "vouched" } }), "/enter");
+    assert.equal(homePath({ userId: "u", profile: { status: "pending" } }), "/enter");
+    assert.equal(homePath({ userId: null, profile: null }), "/");
+    assert.equal(homePath({ userId: "u", profile: null }), enterPath({ userId: "u", profile: null }));
+  });
+
+  it("maps a turnstile failure and an unknown code to the same sign-in sentence", () => {
+    assert.equal(loginErrorCopy("turnstile"), copy.login.expired);
+    assert.equal(loginErrorCopy("oauth"), copy.login.expired);
+    assert.equal(loginErrorCopy(undefined), null);
   });
 });

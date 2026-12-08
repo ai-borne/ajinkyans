@@ -1,20 +1,17 @@
 import Link from "next/link";
 import { hasArchiveAccess, type Profile } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { LoginForm } from "./login-form";
 
 export function SiteHeader({
   profile,
   userId,
   unread,
   vouchingEnabled,
-  siteKey,
 }: {
   profile: Profile | null;
   userId: string | null;
   unread: number;
   vouchingEnabled: boolean;
-  siteKey: string;
 }) {
   const open = hasArchiveAccess(profile?.status, vouchingEnabled);
   return (
@@ -44,7 +41,7 @@ export function SiteHeader({
             ) : userId ? (
               <Link href="/onboarding">{copy.home.finish}</Link>
             ) : (
-              <LoginForm siteKey={siteKey} label={copy.signIn} variant="ghost" />
+              <Link href="/login">{copy.signIn}</Link>
             )}
             {profile ? (
               <form action="/auth/sign-out" method="post">

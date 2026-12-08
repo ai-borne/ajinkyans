@@ -44,7 +44,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             userId={viewer.userId}
             unread={unread}
             vouchingEnabled={viewer.vouchingEnabled}
-            siteKey={env.TURNSTILE_SITE_KEY ?? ""}
           />
           <div className="mx-auto min-h-[70vh] max-w-6xl px-4 py-8">{children}</div>
           <SiteFooter />
