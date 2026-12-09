@@ -18,7 +18,7 @@ export function PhotographGallery({
   detailHref,
   hasPrevious,
   hasNext,
-  captionFor,
+  linesFor,
   altFor,
   onLoadMore,
   onOpen,
@@ -36,7 +36,7 @@ export function PhotographGallery({
   detailHref: string | null;
   hasPrevious: boolean;
   hasNext: boolean;
-  captionFor: (photo: PhotoCard) => string;
+  linesFor: (photo: PhotoCard) => readonly string[];
   altFor: (photo: PhotoCard) => string;
   onLoadMore: () => void;
   onOpen: (id: string) => void;
@@ -50,13 +50,17 @@ export function PhotographGallery({
       {error ? <p className="text-maroon-800">{error}</p> : null}
       {!loading && groups.length === 0 ? <p>{empty}</p> : null}
       {groups.map((group) => (
-        <ArchiveYearGroup key={group.year ?? "undated"} label={group.year == null ? copy.undated : String(group.year)}>
+        <ArchiveYearGroup
+          key={group.year ?? "undated"}
+          label={group.year == null ? copy.undated : String(group.year)}
+          count={group.photos.length}
+        >
           {group.photos.map((photo) => (
             <ArchiveTile
               key={photo.id}
               url={urls[photo.id] ?? null}
               alt={altFor(photo)}
-              caption={captionFor(photo)}
+              lines={linesFor(photo)}
               onOpen={() => onOpen(photo.id)}
             />
           ))}
@@ -71,7 +75,7 @@ export function PhotographGallery({
         <ArchiveLightbox
           alt={altFor(openPhoto)}
           url={urls[openPhoto.id] ?? null}
-          caption={captionFor(openPhoto)}
+          lines={linesFor(openPhoto)}
           detailHref={detailHref}
           hasPrevious={hasPrevious}
           hasNext={hasNext}

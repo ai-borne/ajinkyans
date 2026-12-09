@@ -2,7 +2,7 @@
 
 import { OCCASIONS, PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { photoAlt, photoCaption, useArchive } from "@/view-models/use-archive";
+import { photoAlt, photoCaptionLines, useArchive } from "@/view-models/use-archive";
 import { PhotographGallery } from "./photograph-gallery";
 import { Input } from "./ui/input";
 
@@ -68,7 +68,7 @@ export function ArchiveBrowser({ presetBatch }: { presetBatch?: number }) {
         detailHref={archive.openPhoto ? `/photo/${archive.openPhoto.id}` : null}
         hasPrevious={archive.hasPrevious}
         hasNext={archive.hasNext}
-        captionFor={photoCaption}
+        linesFor={photoCaptionLines}
         altFor={photoAlt}
         onLoadMore={archive.loadMore}
         onOpen={archive.openPhotograph}

@@ -12,7 +12,7 @@ export type CaptionTag = {
   username: string | null;
 };
 
-export function buildPhotographCaption(input: {
+export type CaptionInput = {
   captureOn: string | null;
   batchLabel?: string | null;
   occasion: Occasion | null;
@@ -20,15 +20,21 @@ export function buildPhotographCaption(input: {
   note: string | null;
   tags: readonly CaptionTag[];
   undatedLabel: string;
-}): string {
+};
+
+export function photographCaptionLines(input: CaptionInput): string[] {
   const names = input.tags.flatMap((tag) => (tag.username ? [tag.username] : [])).sort(byUsername);
-  const parts = [
-    input.captureOn ?? input.undatedLabel,
-    input.batchLabel?.trim() ?? "",
-    labelFor(OCCASIONS, input.occasion),
-    labelFor(PHOTO_HOUSES, input.house),
-    input.note?.trim() ?? "",
-    names.join(", "),
-  ];
-  return parts.filter((part) => part.length > 0).join(" · ");
+  const details = [input.batchLabel?.trim() ?? "", labelFor(OCCASIONS, input.occasion), labelFor(PHOTO_HOUSES, input.house)].filter(
+    (part) => part.length > 0,
+  );
+  const note = input.note?.trim() ?? "";
+  const lines = [input.captureOn ?? input.undatedLabel];
+  if (details.length > 0) lines.push(details.join(" · "));
+  if (note.length > 0) lines.push(note);
+  if (names.length > 0) lines.push(names.join(", "));
+  return lines;
+}
+
+export function buildPhotographCaption(input: CaptionInput): string {
+  return photographCaptionLines(input).join(" · ");
 }

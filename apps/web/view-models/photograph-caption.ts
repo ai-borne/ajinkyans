@@ -1,4 +1,4 @@
-import { buildPhotographCaption, type PhotoCard } from "@ajinkyans/core";
+import { photographCaptionLines, type PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 
 export function photoAlt(photo: PhotoCard) {
@@ -6,8 +6,8 @@ export function photoAlt(photo: PhotoCard) {
   return copy.archive.alt(when);
 }
 
-export function photoCaption(photo: PhotoCard, options?: { includeBatch?: boolean }) {
-  return buildPhotographCaption({
+export function photoCaptionLines(photo: PhotoCard, options?: { includeBatch?: boolean }) {
+  return photographCaptionLines({
     captureOn: photo.capture_on,
     batchLabel: options?.includeBatch && photo.batch_year != null ? copy.archive.batchNamed(photo.batch_year) : null,
     occasion: photo.occasion,
@@ -16,4 +16,8 @@ export function photoCaption(photo: PhotoCard, options?: { includeBatch?: boolea
     tags: (photo.tagged_usernames ?? []).map((username) => ({ schoolNumber: username, username })),
     undatedLabel: copy.undated,
   });
+}
+
+export function photoCaption(photo: PhotoCard, options?: { includeBatch?: boolean }) {
+  return photoCaptionLines(photo, options).join(" · ");
 }

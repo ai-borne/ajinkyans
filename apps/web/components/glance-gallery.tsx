@@ -1,7 +1,7 @@
 "use client";
 
 import { copy } from "@/content/copy";
-import { photoAlt, photoCaption } from "@/view-models/photograph-caption";
+import { photoAlt, photoCaptionLines } from "@/view-models/photograph-caption";
 import { useGlance } from "@/view-models/use-glance";
 import { PhotographGallery } from "./photograph-gallery";
 
@@ -19,7 +19,7 @@ export function GlanceGallery() {
       detailHref={null}
       hasPrevious={glance.hasPrevious}
       hasNext={glance.hasNext}
-      captionFor={(photo) => photoCaption(photo, { includeBatch: true })}
+      linesFor={(photo) => photoCaptionLines(photo, { includeBatch: true })}
       altFor={photoAlt}
       onLoadMore={glance.loadMore}
       onOpen={glance.openPhotograph}

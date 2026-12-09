@@ -1,7 +1,7 @@
 import { GLANCE_GUESS_WINDOW_MS, hashIp } from "@ajinkyans/core";
 import { clientIp } from "./http";
 import { workerEnv } from "./env";
-import { assessGlanceGuess, recentGlanceFailures } from "./glance-rate";
+import { assessGlanceGuess, glanceRedirectNotice, recentGlanceFailures } from "./glance-rate";
 import { glanceService, presentedGlanceHash, type GlanceDb } from "./glance-store";
 
 async function guessRows(service: GlanceDb, clientHash: string, now: number) {
@@ -14,8 +14,10 @@ async function guessRows(service: GlanceDb, clientHash: string, now: number) {
   return (data ?? []).map((row) => ({ clientHash: row.client_hash, at: new Date(row.created_at).getTime() }));
 }
 
+export type GlanceTokenResult = { hash: string } | { notice: "replaced" | "limited" };
+
 /** Returns the stored hash when the token is current. The token itself is not returned or recorded. */
-export async function acceptGlanceToken(request: Request, token: string): Promise<string | null> {
+export async function acceptGlanceToken(request: Request, token: string): Promise<GlanceTokenResult | null> {
   const env = workerEnv();
   const service = glanceService();
   if (!service || !env.IP_HASH_SALT) return null;
@@ -28,7 +30,8 @@ export async function acceptGlanceToken(request: Request, token: string): Promis
   const decision = assessGlanceGuess({ token, recentFailures: recent, matches: hash != null });
   if (!decision.ok) {
     await service.from("glance_guesses").insert({ client_hash: clientHash });
-    return null;
+    return { notice: glanceRedirectNotice(decision) ?? "replaced" };
   }
-  return hash;
+  if (!hash) return { notice: "replaced" };
+  return { hash };
 }

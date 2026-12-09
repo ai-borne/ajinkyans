@@ -5,11 +5,11 @@ import { PHOTO_PAGE_SIZE, cursorFromPhotograph, groupPhotographsByCaptureYear, t
 import { usePhotos, type PhotoCard } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
-import { photoAlt, photoCaption } from "./photograph-caption";
+import { photoAlt, photoCaption, photoCaptionLines } from "./photograph-caption";
 import { useDisplayUrlMap } from "./use-display-urls";
 import { useLightbox } from "./use-lightbox";
 
-export { photoAlt, photoCaption };
+export { photoAlt, photoCaption, photoCaptionLines };
 
 const noPhotos: PhotoCard[] = [];
 

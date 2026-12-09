@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { GLANCE_COOKIE, glanceCookieOptions } from "@/lib/glance-cookie";
 import { acceptGlanceToken } from "@/lib/glance-entry";
 
-function privateRedirect(url: URL) {
-  const response = NextResponse.redirect(new URL("/glance", url.origin));
+function privateRedirect(url: URL, notice?: "replaced" | "limited") {
+  const target = new URL("/glance", url.origin);
+  if (notice) target.searchParams.set("notice", notice);
+  const response = NextResponse.redirect(target);
   response.headers.set("X-Robots-Tag", "noindex, noimageindex, noarchive");
   response.headers.set("Referrer-Policy", "no-referrer");
   response.headers.set("Cache-Control", "private, no-store");
@@ -14,10 +16,11 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   const url = new URL(request.url);
   const { token } = await context.params;
   try {
-    const hash = await acceptGlanceToken(request, token);
+    const accepted = await acceptGlanceToken(request, token);
+    if (!accepted) return privateRedirect(url);
+    if ("notice" in accepted) return privateRedirect(url, accepted.notice);
     const response = privateRedirect(url);
-    if (!hash) return response;
-    response.cookies.set(GLANCE_COOKIE, hash, glanceCookieOptions(url.protocol));
+    response.cookies.set(GLANCE_COOKIE, accepted.hash, glanceCookieOptions(url.protocol));
     return response;
   } catch {
     return privateRedirect(url);

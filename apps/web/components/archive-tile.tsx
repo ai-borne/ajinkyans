@@ -5,12 +5,12 @@ import { ArchiveCaption } from "./archive-caption";
 export function ArchiveTile({
   url,
   alt,
-  caption,
+  lines,
   onOpen,
 }: {
   url: string | null;
   alt: string;
-  caption: string;
+  lines: readonly string[];
   onOpen: () => void;
 }) {
   return (
@@ -18,6 +18,7 @@ export function ArchiveTile({
       <button
         type="button"
         onClick={onOpen}
+        aria-label={lines.join(" · ")}
         className="block w-full bg-cream-100 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon-800"
       >
         {url ? (
@@ -25,7 +26,7 @@ export function ArchiveTile({
         ) : (
           <div className="aspect-[4/3] animate-pulse rounded-md bg-cream-100" />
         )}
-        <ArchiveCaption text={caption} />
+        <ArchiveCaption lines={lines} />
       </button>
     </li>
   );

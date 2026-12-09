@@ -147,6 +147,9 @@ export const copy = {
     failed: "Upload failed",
     added: "Photograph added",
     addedMany: (count: number) => `${count} photographs added`,
+    addedHeld: "Photograph added. It stays held until a captain or an admin allows it.",
+    addedManyHeld: (count: number) =>
+      `${count} photographs added. They stay held until a captain or an admin allows it.`,
     heic: "This device could not read that HEIC photograph",
     rowFailed: "That photograph was not added",
     busy: "Uploading…",
@@ -208,6 +211,8 @@ export const copy = {
   glance: {
     title: "Photographs",
     missing: "This link is not current.",
+    useLink: "Open the link you were sent.",
+    keep: "This album stays on this phone. Someone else needs the original message.",
     empty: "No photographs yet.",
     copy: "Copy family link",
     rotate: "Replace family link",

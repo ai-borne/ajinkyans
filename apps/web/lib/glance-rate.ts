@@ -11,11 +11,18 @@ export function recentGlanceFailures(
   ).length;
 }
 
+export type GlanceGuess = { ok: true } | { ok: false; status: 401 | 429; error: string };
+
+export function glanceRedirectNotice(decision: GlanceGuess): "replaced" | "limited" | null {
+  if (decision.ok) return null;
+  return decision.status === 429 ? "limited" : "replaced";
+}
+
 export function assessGlanceGuess(input: {
   token: string;
   recentFailures: number;
   matches: boolean;
-}): { ok: true } | { ok: false; status: 401 | 429; error: string } {
+}): GlanceGuess {
   if (input.recentFailures >= GLANCE_GUESS_LIMIT) {
     return { ok: false, status: 429, error: apiErrors.glanceLimited };
   }

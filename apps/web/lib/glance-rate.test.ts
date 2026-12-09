@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { GLANCE_GUESS_LIMIT, GLANCE_GUESS_WINDOW_MS } from "@ajinkyans/core";
-import { assessGlanceGuess, recentGlanceFailures } from "./glance-rate.ts";
+import { assessGlanceGuess, glanceRedirectNotice, recentGlanceFailures } from "./glance-rate.ts";
 
 describe("glance guesses", () => {
   it("rejects repeated bad tokens for one client and leaves the token out of the error", () => {
@@ -35,5 +35,16 @@ describe("glance guesses", () => {
     assert.equal(stillBlocked.ok, false);
     if (stillBlocked.ok) return;
     assert.equal(stillBlocked.error.includes(token), false);
+  });
+
+  it("sends a rejected token to a notice and keeps the token out of it", () => {
+    const token = "raw-glance-token-should-not-leak";
+    assert.equal(glanceRedirectNotice({ ok: true }), null);
+    const replaced = glanceRedirectNotice({ ok: false, status: 401, error: "That link is not current." });
+    const limited = glanceRedirectNotice({ ok: false, status: 429, error: "Too many attempts." });
+    assert.equal(replaced, "replaced");
+    assert.equal(limited, "limited");
+    assert.equal(String(replaced).includes(token), false);
+    assert.equal(String(limited).includes(token), false);
   });
 });

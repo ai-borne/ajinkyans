@@ -4,11 +4,12 @@ import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MAX_UPLOAD_BYTES } from "@ajinkyans/core";
-import { copy } from "@/content/copy";
 import { useSupabase } from "@/components/providers";
+import { copy } from "@/content/copy";
+import { uploadSavedCopy } from "@/lib/upload-saved";
 import { prepareImage } from "./prepare-image";
-import { createTokenQueue, type TurnstileWidget } from "./upload-token";
 import { prepareUploadFile, runUploadQueue, type UploadRow } from "./upload-queue";
+import { createTokenQueue, type TurnstileWidget } from "./upload-token";
 
 type SharedFields = {
   batchYear: string;
@@ -114,13 +115,13 @@ export function useUpload(siteKey: string) {
         onBusy: setBusy,
       });
       if (failed === 0 && saved.length === 1 && saved[0]) {
-        toast.success(copy.upload.added);
+        toast.success(uploadSavedCopy(1));
         setFiles([]);
         setPicker((value) => value + 1);
         router.push(`/photo/${saved[0]}`);
         router.refresh();
       } else if (failed === 0 && saved.length > 1) {
-        toast.success(copy.upload.addedMany(saved.length));
+        toast.success(uploadSavedCopy(saved.length));
         setFiles([]);
         setPicker((value) => value + 1);
         router.refresh();
