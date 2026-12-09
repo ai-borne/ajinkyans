@@ -5,5 +5,6 @@ export * from "./magic";
 export * from "./capture-year";
 export * from "./photograph-order";
 export * from "./caption";
+export * from "./moderation";
 export * from "./ip-hash";
 export * from "./database";

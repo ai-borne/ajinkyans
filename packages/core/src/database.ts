@@ -3,6 +3,7 @@ export type ProfileRole = "alumnus" | "captain" | "admin";
 export type JuniorHouse = "nehru" | "shivaji";
 export type SeniorHouse = "karve" | "rana_pratap" | "tilak" | "shastri";
 export type PhotoHouse = JuniorHouse | SeniorHouse | "savitribai_phule";
+export type ModerationStatus = "pending" | "clear" | "quarantined" | "rejected";
 export type Occasion =
   | "passing_out"
   | "republic_day"
@@ -47,6 +48,20 @@ export type PhotoCard = {
   occasion_note: string | null;
   created_at: string;
   tagged_usernames: string[];
+};
+
+export type HeldPhoto = {
+  id: string;
+  uploader_id: string;
+  uploader_username: string;
+  capture_year: number | null;
+  capture_on: string | null;
+  batch_year: number | null;
+  house: PhotoHouse | null;
+  occasion: Occasion | null;
+  occasion_note: string | null;
+  moderation_status: ModerationStatus;
+  created_at: string;
 };
 
 export type NotificationRow = {
@@ -105,6 +120,7 @@ export type Database = {
           house: PhotoHouse | null;
           occasion: Occasion | null;
           occasion_note: string | null;
+          moderation_status: ModerationStatus;
           deleted_at: string | null;
           deleted_by: string | null;
           created_at: string;
@@ -120,10 +136,12 @@ export type Database = {
           house?: PhotoHouse | null;
           occasion?: Occasion | null;
           occasion_note?: string | null;
+          moderation_status?: ModerationStatus;
         };
         Update: {
           deleted_at?: string | null;
           deleted_by?: string | null;
+          moderation_status?: ModerationStatus;
         };
         Relationships: [];
       };
@@ -244,6 +262,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: number;
       };
+      held_photos: {
+        Args: Record<string, never>;
+        Returns: HeldPhoto[];
+      };
       complete_tag_email: {
         Args: { notification_id: string; status: string };
         Returns: undefined;
@@ -256,6 +278,7 @@ export type Database = {
       senior_house: SeniorHouse;
       photo_house: PhotoHouse;
       occasion: Occasion;
+      moderation_status: ModerationStatus;
     };
     CompositeTypes: Record<string, never>;
   };

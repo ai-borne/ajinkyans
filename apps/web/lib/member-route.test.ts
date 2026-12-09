@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "@/content/copy";
-import { adminPath, enterPath, homePath, loginErrorCopy, onboardingPath, waitingPath } from "./member-route.ts";
+import { adminPath, enterPath, homePath, loginErrorCopy, onboardingPath, reviewPath, waitingPath } from "./member-route.ts";
 
 describe("member routes", () => {
   it("sends a signed-out visitor to sign in", () => {
@@ -35,6 +35,12 @@ describe("member routes", () => {
   it("keeps captain appointment on the admin role", () => {
     assert.equal(adminPath("admin"), null);
     assert.equal(adminPath("captain"), "/archive");
+  });
+
+  it("opens review for an admin or a captain and sends an alumnus back to the archive", () => {
+    assert.equal(reviewPath("admin"), null);
+    assert.equal(reviewPath("captain"), null);
+    assert.equal(reviewPath("alumnus"), "/archive");
   });
 
   it("sends a signed-in viewer with a profile from home to enter and leaves a signed-out viewer on the home page", () => {

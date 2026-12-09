@@ -18,6 +18,7 @@ export const apiErrors = {
   saltMissing: "IP hash salt is not configured",
   badSchoolNumbers: "Enter school numbers as digits",
   cannotRemove: "You cannot remove this photograph",
+  cannotAllow: "You cannot allow this photograph",
   notFound: "Not found",
   badPhotoRequest: "Choose photographs from the archive",
   signedUrls: "Signed photo URLs are not configured",

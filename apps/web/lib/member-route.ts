@@ -38,6 +38,11 @@ export function adminPath(role: string): "/archive" | null {
   return role === "admin" ? null : "/archive";
 }
 
+export function reviewPath(role: string): "/archive" | null {
+  if (role === "admin" || role === "captain") return null;
+  return "/archive";
+}
+
 /** Public home. A profile continues at `/enter`, which applies `enterPath`. */
 export function homePath(viewer: MemberViewer): "/" | "/enter" | "/onboarding" | "/waiting" | "/archive" | "/login" {
   if (!viewer.userId) return "/";

@@ -27,6 +27,9 @@ export function SiteHeader({
             {vouchingEnabled ? <Link href="/directory">{copy.nav.directory}</Link> : null}
             <Link href="/notifications">{unread > 0 ? copy.nav.noticesCount(unread) : copy.nav.notices}</Link>
             <Link href="/me">{profile.username}</Link>
+            {profile.role === "admin" || profile.role === "captain" ? (
+              <Link href="/review">{copy.nav.review}</Link>
+            ) : null}
             {profile.role === "admin" ? <Link href="/admin">{copy.nav.captains}</Link> : null}
             <form action="/auth/sign-out" method="post">
               <button className="text-maroon-800" type="submit">

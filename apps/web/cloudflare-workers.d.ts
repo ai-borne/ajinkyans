@@ -16,8 +16,12 @@ type CloudflareEnv = {
   R2_SECRET_ACCESS_KEY: string;
   R2_BUCKET_NAME: string;
   SITE_URL: string;
+  AI?: {
+    run: (model: "@cf/cloudflare/clef-flash", input: Record<string, unknown>) => Promise<unknown>;
+  };
 };
 
 declare module "cloudflare:workers" {
   export const env: CloudflareEnv;
+  export function waitUntil(promise: Promise<unknown>): void;
 }

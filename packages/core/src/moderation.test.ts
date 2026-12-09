@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { decideModeration } from "./moderation";
+
+const clear = { sexual: 0.49, nudity: 0.49, violence: 0.69 };
+
+describe("decideModeration", () => {
+  it("quarantines sexual content or nudity at or above 0.5", () => {
+    expect(decideModeration({ ...clear, sexual: 0.5 })).toBe("quarantined");
+    expect(decideModeration({ ...clear, nudity: 0.5 })).toBe("quarantined");
+    expect(decideModeration({ ...clear, sexual: 0.49, nudity: 0.49 })).toBe("clear");
+  });
+
+  it("quarantines graphic violence at or above 0.7", () => {
+    expect(decideModeration({ ...clear, violence: 0.7 })).toBe("quarantined");
+    expect(decideModeration({ ...clear, violence: 0.69 })).toBe("clear");
+  });
+
+  it("clears scores under both thresholds", () => {
+    expect(decideModeration(clear)).toBe("clear");
+  });
+
+  it("quarantines a missing model result", () => {
+    expect(decideModeration(null)).toBe("quarantined");
+    expect(decideModeration(undefined)).toBe("quarantined");
+    expect(decideModeration({ sexual: Number.NaN, nudity: 0, violence: 0 })).toBe("quarantined");
+  });
+
+  it("quarantines a thrown error", async () => {
+    await expect(
+      decideModeration(() => {
+        throw new Error("model down");
+      }),
+    ).resolves.toBe("quarantined");
+    await expect(decideModeration(() => Promise.reject(new Error("model down")))).resolves.toBe("quarantined");
+    await expect(decideModeration(async () => null)).resolves.toBe("quarantined");
+  });
+});

@@ -46,6 +46,7 @@ export const copy = {
     notices: "Notices",
     noticesCount: (count: number) => `Notices (${count})`,
     captains: "Captains",
+    review: "Review",
     waiting: "Waiting",
   },
   login: {
@@ -176,6 +177,17 @@ export const copy = {
     failed: "Could not appoint a captain",
     appointed: (year: number) => `Batch ${year} captain appointed`,
     row: (year: number, profileId: string) => `Batch ${year}: profile ${profileId}`,
+  },
+  review: {
+    title: "Held photographs",
+    lede: "A photograph stays held until a captain or an admin allows it.",
+    loading: "Loading held photographs…",
+    empty: "No photographs are held.",
+    failed: "Could not load held photographs",
+    held: "Held",
+    allow: "Allow",
+    allowed: "Photograph allowed",
+    allowFailed: "Could not allow the photograph",
   },
   notices: {
     title: "Notices",

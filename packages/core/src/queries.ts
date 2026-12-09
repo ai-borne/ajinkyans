@@ -188,3 +188,21 @@ export function captainsQueryOptions(client: CoreClient) {
 export function useCaptains(client: CoreClient) {
   return useQuery(captainsQueryOptions(client));
 }
+
+export function heldPhotosQueryOptions(client: CoreClient) {
+  return queryOptions({
+    queryKey: ["held-photos"] as const,
+    queryFn: async () => {
+      const { data, error } = await client.rpc("held_photos");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useHeldPhotos(client: CoreClient | null) {
+  return useQuery({
+    ...heldPhotosQueryOptions(client as CoreClient),
+    enabled: Boolean(client),
+  });
+}

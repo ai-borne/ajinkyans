@@ -12,6 +12,7 @@ const PRIVATE_PREFIXES = [
   "/directory",
   "/me",
   "/admin",
+  "/review",
   "/notifications",
   "/enter",
   "/api",

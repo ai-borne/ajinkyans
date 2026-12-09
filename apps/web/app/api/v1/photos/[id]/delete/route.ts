@@ -10,7 +10,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .update({ deleted_at: new Date().toISOString(), deleted_by: auth.userId })
     .eq("id", id)
     .select("id");
-  if (error) return json({ error: error.message }, 400);
+  if (error) return json({ error: apiErrors.cannotRemove }, 400);
   if (!data?.length) return json({ error: apiErrors.cannotRemove }, 403);
   return json({ ok: true });
 }

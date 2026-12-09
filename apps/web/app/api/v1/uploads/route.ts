@@ -1,8 +1,11 @@
+import { waitUntil } from "cloudflare:workers";
 import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList, readCaptureDate, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { workerEnv, siteUrl } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
 import { reencodeWebp } from "@/lib/images";
+import { markPhotoModeration } from "@/lib/mark-moderation";
+import { clefScorer, moderateStoredPhoto } from "@/lib/moderate-photo";
 import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
 import { deliverTagEmails } from "@/lib/tags";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -86,6 +89,7 @@ export async function POST(request: Request) {
     house: assessed.fields.house,
     occasion: assessed.fields.occasion,
     occasion_note: assessed.fields.occasionNote,
+    moderation_status: "pending",
   });
   if (error) {
     await deletePhotoObjects(env, written).catch(() => undefined);
@@ -103,6 +107,13 @@ export async function POST(request: Request) {
     );
     await deliverTagEmails(auth.client, env, id, siteUrl(request, env));
   }
+  waitUntil(
+    moderateStoredPhoto({
+      bytes: encoded.display,
+      scorer: clefScorer(env.AI),
+      mark: (status) => markPhotoModeration(env, id, status),
+    }),
+  );
   return json({ id });
 }
 
