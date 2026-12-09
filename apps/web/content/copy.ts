@@ -15,17 +15,15 @@ export const copy = {
     eyebrow: "Sainik School Satara alumni",
     title: "The archive of Ajinkyans",
     lede: "A school-number index of photographs from the houses, parades, and batches of Sainik School Satara. Browsing and uploading stay free. Outsiders stay out until one verified alumnus recognises your school number.",
-    openLede:
-      "A school-number index of photographs from the houses, parades, and batches of Sainik School Satara. Browsing and uploading stay free. Sign in with Google and add your school number.",
-    signIn: "Sign in with Google",
+    lines: [
+      "Ajinkyans is a private photograph archive built by alumni of Sainik School Satara.",
+      "It is free. The school does not run it.",
+      "There are no photographs yet. The ones on your phone are how it starts.",
+      "You will need your school number and the year you passed out.",
+    ],
     finish: "Add your school number",
     points: [
       { title: "Peer vouch", body: "A new member waits until one verified Ajinkyan confirms their school number." },
-      { title: "Batch years", body: "Every pass-out year has a stable address, ready for a reunion." },
-      { title: "Private photographs", body: "Pictures are stripped of location data and are not offered to search engines." },
-    ],
-    openPoints: [
-      { title: "School number", body: "Your school number is how batchmates find you. It locks once you save your profile." },
       { title: "Batch years", body: "Every pass-out year has a stable address, ready for a reunion." },
       { title: "Private photographs", body: "Pictures are stripped of location data and are not offered to search engines." },
     ],

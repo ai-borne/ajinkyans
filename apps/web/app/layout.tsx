@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               vouchingEnabled={viewer.vouchingEnabled}
             />
           ) : null}
-          <div className="mx-auto min-h-[70vh] max-w-6xl px-4 py-8">{children}</div>
+          <div className="peer mx-auto min-h-[70vh] max-w-6xl px-4 py-8 has-[[data-home]]:min-h-0 has-[[data-home]]:py-4">{children}</div>
           <SiteFooter />
         </AppProviders>
       </body>
