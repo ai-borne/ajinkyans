@@ -117,7 +117,7 @@ export const copy = {
     founderSkipped: "Profile saved. Founder promotion did not run.",
     updated: "Profile updated",
     onboardingTitle: "Your school number",
-    onboardingLede: "This is how batchmates will recognise you. The school number locks once someone vouches for you.",
+    onboardingLede: "This is how batchmates will recognise you.",
     openOnboardingLede: "Enter your school number and pass-out year. Houses and city can wait on your profile.",
     schoolNumberExample: "The number in your old records, such as 1204.",
     passoutExample: "The year you left, such as 1978.",

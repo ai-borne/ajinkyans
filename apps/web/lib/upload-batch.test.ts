@@ -32,6 +32,7 @@ describe("upload batch boundary", () => {
     assert.doesNotMatch(page, /YEAR_MIN/);
 
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
+    assert.match(form, /key=\{batchYear \?\? "empty"\}/);
     assert.match(form, /defaultValue=\{batchYear \?\? ""\}/);
 
     const batch = readFileSync(join(root, "app/batch/[year]/page.tsx"), "utf8");

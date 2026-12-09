@@ -74,7 +74,7 @@ describe("profile write errors", () => {
 
     const name = profileWriteError({
       code: "23505",
-      message: 'duplicate key value violates unique constraint "profiles_username_key"',
+      message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
     });
     assert.equal(name.message, copy.profile.nameTaken);
     assert.equal(name.nameTaken, true);
@@ -105,6 +105,8 @@ describe("join boundary", () => {
     assert.equal(copy.profile.numberLocks, NUMBER_LOCKS);
     assert.equal(copy.profile.addPhotograph, "Add a photograph");
     assert.equal(copy.profile.openOnboardingLede.includes("locks"), false);
+    assert.equal(copy.profile.onboardingLede.includes("locks"), false);
+    assert.equal(copy.profile.onboardingLede, "This is how batchmates will recognise you.");
 
     const form = readFileSync(join(root, "components/profile-form.tsx"), "utf8");
     assert.match(form, /copy\.profile\.schoolNumberExample/);
