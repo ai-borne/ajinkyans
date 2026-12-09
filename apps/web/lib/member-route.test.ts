@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adminPath, enterPath, onboardingPath, waitingPath } from "./member-route.ts";
+import { copy } from "@/content/copy";
+import {
+  adminPath,
+  archiveEntry,
+  enterPath,
+  homePath,
+  loginErrorCopy,
+  memberRouteAllows,
+  onboardingPath,
+  reviewPath,
+  waitingPath,
+} from "./member-route.ts";
 
 describe("member routes", () => {
   it("sends a signed-out visitor to sign in", () => {
@@ -34,5 +45,35 @@ describe("member routes", () => {
   it("keeps captain appointment on the admin role", () => {
     assert.equal(adminPath("admin"), null);
     assert.equal(adminPath("captain"), "/archive");
+  });
+
+  it("opens review for an admin or a captain and sends an alumnus back to the archive", () => {
+    assert.equal(reviewPath("admin"), null);
+    assert.equal(reviewPath("captain"), null);
+    assert.equal(reviewPath("alumnus"), "/archive");
+  });
+
+  it("sends a signed-in viewer with a profile from home to enter and leaves a signed-out viewer on the home page", () => {
+    assert.equal(homePath({ userId: "u", profile: { status: "vouched" } }), "/enter");
+    assert.equal(homePath({ userId: "u", profile: { status: "pending" } }), "/enter");
+    assert.equal(homePath({ userId: null, profile: null }), "/");
+    assert.equal(homePath({ userId: "u", profile: null }), enterPath({ userId: "u", profile: null }));
+  });
+
+  it("maps a turnstile failure and an unknown code to the same sign-in sentence", () => {
+    assert.equal(loginErrorCopy("turnstile"), copy.login.expired);
+    assert.equal(loginErrorCopy("oauth"), copy.login.expired);
+    assert.equal(loginErrorCopy(undefined), null);
+  });
+
+  it("does not let a glance cookie satisfy enterPath, the archive, or a member photo URL", () => {
+    const glanceCookie = "ab".repeat(32);
+    const signedOut = { userId: null, profile: null };
+    assert.equal(enterPath(signedOut), "/login");
+    assert.equal(archiveEntry(signedOut, glanceCookie), "/login");
+    assert.equal(memberRouteAllows({ userId: null, glanceCookie }), false);
+    const member = { userId: "u", profile: { status: "vouched" as const }, vouchingEnabled: true };
+    assert.equal(archiveEntry(member, glanceCookie), "/archive");
+    assert.equal(memberRouteAllows({ userId: member.userId, glanceCookie }), true);
   });
 });

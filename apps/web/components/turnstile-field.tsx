@@ -17,7 +17,13 @@ type TurnstileApi = {
     },
   ) => string;
   execute: (id: string) => void;
+  reset: (id: string) => void;
   remove: (id: string) => void;
+};
+
+type TurnstileWidget = {
+  execute: () => void;
+  reset: () => void;
 };
 
 declare global {
@@ -37,7 +43,7 @@ export function TurnstileField({
   siteKey: string;
   action: "login" | "vouch" | "upload";
   onToken: (token: string) => void;
-  onReady?: (execute: () => void) => void;
+  onReady?: (widget: TurnstileWidget) => void;
   execution?: "render" | "execute";
   appearance?: "always" | "execute" | "interaction-only";
 }) {
@@ -62,7 +68,10 @@ export function TurnstileField({
         "error-callback": () => onToken(""),
       });
       const id = widget.current;
-      onReady?.(() => turnstile.execute(id));
+      onReady?.({
+        execute: () => turnstile.execute(id),
+        reset: () => turnstile.reset(id),
+      });
     };
 
     if (window.turnstile) render();

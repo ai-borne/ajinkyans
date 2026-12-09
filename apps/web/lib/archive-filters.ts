@@ -1,4 +1,4 @@
-import { schoolNumberSchema } from "@ajinkyans/core";
+import { schoolNumberSchema, type PhotoCursor } from "@ajinkyans/core";
 import type { PhotoFilters } from "@ajinkyans/core/client";
 
 export function decadeOptions(now = new Date()): number[] {
@@ -14,7 +14,7 @@ export function toPhotoFilters(input: {
   house: string;
   occasion: string;
   schoolNumber: string;
-  cursor: { before: string; beforeId: string } | null;
+  cursor: PhotoCursor | null;
 }): PhotoFilters {
   return {
     batchYear: Number(input.batch) || null,
@@ -22,7 +22,6 @@ export function toPhotoFilters(input: {
     house: (input.house || null) as PhotoFilters["house"],
     occasion: (input.occasion || null) as PhotoFilters["occasion"],
     schoolNumber: schoolNumberSchema.safeParse(input.schoolNumber).success ? input.schoolNumber : null,
-    before: input.cursor?.before ?? null,
-    beforeId: input.cursor?.beforeId ?? null,
+    cursor: input.cursor,
   };
 }

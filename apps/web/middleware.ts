@@ -12,21 +12,31 @@ const PRIVATE_PREFIXES = [
   "/directory",
   "/me",
   "/admin",
+  "/review",
   "/notifications",
   "/enter",
   "/api",
+  "/g",
+  "/glance",
 ];
 
 function isPrivate(pathname: string) {
   return PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
+function isGlance(pathname: string) {
+  return pathname === "/glance" || pathname.startsWith("/glance/") || pathname === "/g" || pathname.startsWith("/g/");
+}
+
 export async function middleware(request: NextRequest) {
-  const response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-ajinkyans-glance", isGlance(request.nextUrl.pathname) ? "1" : "0");
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
   if (isPrivate(request.nextUrl.pathname)) {
     response.headers.set("X-Robots-Tag", "noindex, noimageindex, noarchive");
     response.headers.set("Cache-Control", "private, no-store");
   }
+  if (isGlance(request.nextUrl.pathname)) response.headers.set("Referrer-Policy", "no-referrer");
   if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY) {
     const supabase = createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
       cookies: {

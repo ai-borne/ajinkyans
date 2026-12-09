@@ -1,5 +1,9 @@
+import { UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
+
 export const apiErrors = {
   uploadCheckFailed: "Upload check failed",
+  burst: `That is ${UPLOAD_BURST_LIMIT} photographs in ${UPLOAD_BURST_WINDOW_MINUTES} minutes. Wait and try the rest.`,
+  saveFailed: "Could not save that photograph",
   vouchRequired: "A vouch is required before uploading",
   choosePhoto: "Choose a photograph",
   tooLarge: "Photographs must be 10 MB or smaller",
@@ -14,9 +18,14 @@ export const apiErrors = {
   saltMissing: "IP hash salt is not configured",
   badSchoolNumbers: "Enter school numbers as digits",
   cannotRemove: "You cannot remove this photograph",
+  cannotAllow: "You cannot allow this photograph",
   notFound: "Not found",
+  badPhotoRequest: "Choose photographs from the archive",
   signedUrls: "Signed photo URLs are not configured",
   notFounder: "Not a founder",
   serviceRole: "Service role is not configured",
   forbidden: "Forbidden",
+  glanceDenied: "That link is not current.",
+  glanceLimited: "Too many attempts. Wait and try the link again.",
+  glanceUnavailable: "The family link is not available.",
 } as const;

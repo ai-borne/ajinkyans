@@ -15,9 +15,12 @@ export default function robots(): MetadataRoute.Robots {
         "/directory",
         "/me",
         "/admin",
+        "/review",
         "/notifications",
         "/enter",
         "/api/",
+        "/g",
+        "/glance",
       ],
     },
   };

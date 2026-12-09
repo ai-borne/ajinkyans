@@ -3,6 +3,8 @@ import {
   CAPTURE_YEAR_MIN,
   JUNIOR_HOUSES,
   MAX_TAGS_PER_PHOTO,
+  OCCASION_NOTE_MAX,
+  PHOTO_PAGE_MAX,
   OCCASIONS,
   PHOTO_HOUSES,
   SCHOOL_NUMBER_PATTERN,
@@ -106,23 +108,35 @@ const captureYearField = z
 
 export function createUploadFieldsSchema(now = new Date()) {
   const max = yearMax(now);
-  return z
-    .object({
-      captureYear: captureYearField.max(max).nullable(),
-      batchYear: yearField(now).nullable(),
-      house: z.enum(photoHouseValues).nullable(),
-      occasion: z.enum(occasionValues).nullable(),
-      occasionNote: z.string().trim().max(80).nullable(),
-      schoolNumbers: z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO),
-    })
-    .refine((value) => value.occasion === "other" || !value.occasionNote, {
-      message: "A note is only used when the occasion is Other",
-      path: ["occasionNote"],
-    });
+  return z.object({
+    captureYear: captureYearField.max(max).nullable(),
+    batchYear: yearField(now).nullable(),
+    house: z.enum(photoHouseValues).nullable(),
+    occasion: z.enum(occasionValues).nullable(),
+    occasionNote: z.string().trim().max(OCCASION_NOTE_MAX).nullable(),
+    schoolNumbers: z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO),
+  });
 }
 
 export const uploadFieldsSchema = createUploadFieldsSchema();
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
+
+export const glanceLinkSchema = z.object({}).strict();
+
+export const glanceCursorSchema = z
+  .object({
+    captureOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "cursor").nullable(),
+    id: z.string().uuid().nullable(),
+  })
+  .strict();
+
+export const displayUrlsSchema = z
+  .object({
+    ids: z.array(z.string().uuid()).min(1).max(PHOTO_PAGE_MAX),
+  })
+  .strict();
+export type DisplayUrlsInput = z.infer<typeof displayUrlsSchema>;
 
 export function emptyToNull(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string") return null;

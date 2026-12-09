@@ -1,20 +1,17 @@
 import Link from "next/link";
 import { hasArchiveAccess, type Profile } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { LoginForm } from "./login-form";
 
 export function SiteHeader({
   profile,
   userId,
   unread,
   vouchingEnabled,
-  siteKey,
 }: {
   profile: Profile | null;
   userId: string | null;
   unread: number;
   vouchingEnabled: boolean;
-  siteKey: string;
 }) {
   const open = hasArchiveAccess(profile?.status, vouchingEnabled);
   return (
@@ -30,6 +27,9 @@ export function SiteHeader({
             {vouchingEnabled ? <Link href="/directory">{copy.nav.directory}</Link> : null}
             <Link href="/notifications">{unread > 0 ? copy.nav.noticesCount(unread) : copy.nav.notices}</Link>
             <Link href="/me">{profile.username}</Link>
+            {profile.role === "admin" || profile.role === "captain" ? (
+              <Link href="/review">{copy.nav.review}</Link>
+            ) : null}
             {profile.role === "admin" ? <Link href="/admin">{copy.nav.captains}</Link> : null}
             <form action="/auth/sign-out" method="post">
               <button className="text-maroon-800" type="submit">
@@ -44,7 +44,7 @@ export function SiteHeader({
             ) : userId ? (
               <Link href="/onboarding">{copy.home.finish}</Link>
             ) : (
-              <LoginForm siteKey={siteKey} label={copy.signIn} variant="ghost" />
+              <Link href="/login">{copy.signIn}</Link>
             )}
             {profile ? (
               <form action="/auth/sign-out" method="post">

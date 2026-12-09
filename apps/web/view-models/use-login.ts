@@ -63,9 +63,9 @@ export function useLogin() {
     }
   }, []);
 
-  const onReady = useCallback((run: () => void) => {
-    execute.current = run;
-    if (waiting.current) run();
+  const onReady = useCallback((widget: { execute: () => void; reset: () => void }) => {
+    execute.current = widget.execute;
+    if (waiting.current) widget.execute();
   }, []);
 
   function signIn() {

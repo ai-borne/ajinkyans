@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captureYearFromExif, readCaptureYear } from "./capture-year";
+import { captureFieldsFromExif, captureYearFromExif, readCaptureDate, readCaptureYear } from "./capture-year";
 
 const now = new Date("2026-06-01T00:00:00Z");
 
@@ -20,3 +20,78 @@ describe("capture year parsing", () => {
     expect(await readCaptureYear(jpeg.buffer, now)).toBeNull();
   });
 });
+
+describe("capture date", () => {
+  it("turns an EXIF date into capture_on and capture_year and omits GPS", () => {
+    const stamped = captureFieldsFromExif(
+      {
+        DateTimeOriginal: "1998:06:21 10:30:00",
+        GPSLatitude: [17, 41, 0],
+        GPSLongitude: [73, 59, 0],
+        latitude: 17.68,
+        longitude: 73.99,
+      },
+      now,
+    );
+    expect(stamped).toEqual({ capture_on: "1998-06-21", capture_year: 1998 });
+    expect(Object.keys(stamped).sort()).toEqual(["capture_on", "capture_year"]);
+  });
+
+  it("keeps a missing date null", () => {
+    expect(captureFieldsFromExif({ GPSLatitude: 17.6, longitude: 74 }, now)).toEqual({
+      capture_on: null,
+      capture_year: null,
+    });
+    expect(captureFieldsFromExif(null, now)).toEqual({ capture_on: null, capture_year: null });
+  });
+
+  it("reads an EXIF date from the file and does not return its GPS tags", async () => {
+    const stamped = await readCaptureDate(jpegWithDateAndGps(), now);
+    expect(stamped).toEqual({ capture_on: "1998-06-21", capture_year: 1998 });
+    expect(Object.keys(stamped).sort()).toEqual(["capture_on", "capture_year"]);
+  });
+
+  it("returns a null date when the file has no EXIF", async () => {
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
+    await expect(readCaptureDate(jpeg.buffer, now)).resolves.toEqual({
+      capture_on: null,
+      capture_year: null,
+    });
+  });
+});
+
+function u16(value: number) {
+  return [value & 255, (value >> 8) & 255];
+}
+
+function u32(value: number) {
+  return [value & 255, (value >> 8) & 255, (value >> 16) & 255, (value >> 24) & 255];
+}
+
+function jpegWithDateAndGps(): Uint8Array {
+  const date = [...Buffer.from("1998:06:21 10:30:00", "ascii"), 0];
+  const exifIfd = 58;
+  const gpsIfd = 102;
+  const dateAt = 38;
+  const latitudeAt = 78;
+  const tiff = [
+    0x49, 0x49, ...u16(42), ...u32(8),
+    ...u16(2),
+    ...u16(0x8769), ...u16(4), ...u32(1), ...u32(exifIfd),
+    ...u16(0x8825), ...u16(4), ...u32(1), ...u32(gpsIfd),
+    ...u32(0),
+    ...date,
+    ...u16(1),
+    ...u16(0x9003), ...u16(2), ...u32(20), ...u32(dateAt),
+    ...u32(0),
+    0x4e, 0x00,
+    ...u32(17), ...u32(1), ...u32(41), ...u32(1), ...u32(0), ...u32(1),
+    ...u16(2),
+    ...u16(1), ...u16(2), ...u32(2), 0x4e, 0x00, 0x00, 0x00,
+    ...u16(2), ...u16(5), ...u32(3), ...u32(latitudeAt),
+    ...u32(0),
+  ];
+  const body = [...Buffer.from("Exif\0\0", "ascii"), ...tiff];
+  const size = body.length + 2;
+  return Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, (size >> 8) & 255, size & 255, ...body, 0xff, 0xd9]);
+}

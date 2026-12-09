@@ -1,4 +1,5 @@
 import { hasArchiveAccess, readVouchingEnabled } from "@ajinkyans/core";
+import { copy } from "@/content/copy";
 
 type ProfileStatus = "pending" | "vouched";
 
@@ -35,4 +36,38 @@ export function onboardingPath(viewer: MemberViewer): "/login" | "/archive" | "/
 
 export function adminPath(role: string): "/archive" | null {
   return role === "admin" ? null : "/archive";
+}
+
+export function reviewPath(role: string): "/archive" | null {
+  if (role === "admin" || role === "captain") return null;
+  return "/archive";
+}
+
+/** A glance cookie never upgrades a visitor into the archive. */
+export function archiveEntry(
+  viewer: MemberViewer,
+  glanceCookie: string | null,
+): "/login" | "/onboarding" | "/waiting" | "/archive" {
+  const path = enterPath(viewer);
+  if (glanceCookie && path !== "/archive") return path;
+  return path;
+}
+
+/** Member photo URLs require a signed-in member. The glance cookie is not that session. */
+export function memberRouteAllows(input: { userId: string | null; glanceCookie: string | null }): boolean {
+  if (input.glanceCookie && !input.userId) return false;
+  return input.userId != null;
+}
+
+/** Public home. A profile continues at `/enter`, which applies `enterPath`. */
+export function homePath(viewer: MemberViewer): "/" | "/enter" | "/onboarding" | "/waiting" | "/archive" | "/login" {
+  if (!viewer.userId) return "/";
+  if (viewer.profile) return "/enter";
+  return enterPath(viewer);
+}
+
+/** Failed sign-in codes share one sentence. The code itself is not shown. */
+export function loginErrorCopy(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return copy.login.expired;
 }

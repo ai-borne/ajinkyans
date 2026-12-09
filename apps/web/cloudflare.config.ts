@@ -14,6 +14,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       PHOTOS_BUCKET: bindings.r2({ name: "ajinkyans-photos" }),
+      AI: bindings.ai(),
       SUPABASE_URL: bindings.secret(),
       SUPABASE_ANON_KEY: bindings.secret(),
       SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
@@ -29,6 +30,7 @@ export default defineConfig({
       R2_SECRET_ACCESS_KEY: bindings.secret(),
       R2_BUCKET_NAME: bindings.secret(),
       SITE_URL: bindings.secret(),
+      GLANCE_TOKEN_SECRET: bindings.secret(),
     },
   }),
 });

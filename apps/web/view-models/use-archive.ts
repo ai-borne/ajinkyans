@@ -1,23 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { OCCASIONS, PHOTO_HOUSES, labelFor } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, cursorFromPhotograph, groupPhotographsByCaptureYear, type PhotoCursor } from "@ajinkyans/core";
 import { usePhotos, type PhotoCard } from "@ajinkyans/core/client";
-import { copy } from "@/content/copy";
-import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
 import { useOptionalSupabase } from "@/components/providers";
+import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
+import { photoAlt, photoCaption, photoCaptionLines } from "./photograph-caption";
+import { useDisplayUrlMap } from "./use-display-urls";
+import { useLightbox } from "./use-lightbox";
 
-export function photoAlt(photo: PhotoCard) {
-  return copy.archive.alt(photo.capture_year ? String(photo.capture_year) : copy.photo.missingYear);
-}
+export { photoAlt, photoCaption, photoCaptionLines };
 
-export function photoCaption(photo: PhotoCard) {
-  const parts = [photo.capture_year == null ? copy.undated : String(photo.capture_year)];
-  if (photo.batch_year) parts.push(copy.archive.batchNamed(photo.batch_year));
-  if (photo.house) parts.push(labelFor(PHOTO_HOUSES, photo.house));
-  if (photo.occasion) parts.push(labelFor(OCCASIONS, photo.occasion));
-  return parts.join(" · ");
-}
+const noPhotos: PhotoCard[] = [];
 
 export function useArchive(presetBatch?: number) {
   const client = useOptionalSupabase();
@@ -26,24 +20,30 @@ export function useArchive(presetBatch?: number) {
   const [occasion, setOccasion] = useState("");
   const [batch, setBatch] = useState(presetBatch ? String(presetBatch) : "");
   const [schoolNumber, setSchoolNumber] = useState("");
-  const [cursor, setCursor] = useState<{ before: string; beforeId: string } | null>(null);
+  const [cursor, setCursor] = useState<PhotoCursor | null>(null);
   const [earlier, setEarlier] = useState<PhotoCard[]>([]);
   const decades = useMemo(() => decadeOptions(), []);
   const query = usePhotos(client, toPhotoFilters({ batch, decade, house, occasion, schoolNumber, cursor }));
-  const page = query.data ?? [];
-  const photos = cursor ? [...earlier, ...page] : page;
+  const page = query.data ?? noPhotos;
+  const photos = useMemo(() => (cursor ? [...earlier, ...page] : page), [cursor, earlier, page]);
+  const ids = useMemo(() => photos.map((photo) => photo.id), [photos]);
+  const urlQuery = useDisplayUrlMap(client, ids);
+  const groups = useMemo(() => groupPhotographsByCaptureYear(photos), [photos]);
+  const lightbox = useLightbox(photos.length);
+  const openPhoto = lightbox.index == null ? null : (photos[lightbox.index] ?? null);
 
   function reset(setter: (value: string) => void, value: string) {
     setter(value);
     setCursor(null);
     setEarlier([]);
+    lightbox.close();
   }
 
-  function loadEarlier() {
+  function loadMore() {
     const last = page[page.length - 1];
     if (!last) return;
     setEarlier(photos);
-    setCursor({ before: last.created_at, beforeId: last.id });
+    setCursor(cursorFromPhotograph(last));
   }
 
   return {
@@ -55,15 +55,28 @@ export function useArchive(presetBatch?: number) {
     batch,
     schoolNumber,
     lockedBatch: presetBatch != null,
-    photos,
+    groups,
+    urls: urlQuery.data ?? {},
     loading: query.isLoading,
-    error: query.error instanceof Error ? query.error.message : null,
-    canLoadEarlier: page.length === 24,
+    error:
+      query.error instanceof Error
+        ? query.error.message
+        : urlQuery.error instanceof Error
+          ? urlQuery.error.message
+          : null,
+    canLoadMore: page.length === PHOTO_PAGE_SIZE,
     setDecade: (value: string) => reset(setDecade, value),
     setHouse: (value: string) => reset(setHouse, value),
     setOccasion: (value: string) => reset(setOccasion, value),
     setBatch: (value: string) => reset(setBatch, value),
     setSchoolNumber: (value: string) => reset(setSchoolNumber, value),
-    loadEarlier,
+    loadMore,
+    openPhotograph: (id: string) => lightbox.open(photos.findIndex((photo) => photo.id === id)),
+    closePhotograph: lightbox.close,
+    previousPhotograph: lightbox.previous,
+    nextPhotograph: lightbox.next,
+    hasPrevious: lightbox.hasPrevious,
+    hasNext: lightbox.hasNext,
+    openPhoto,
   };
 }

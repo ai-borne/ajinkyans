@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { OCCASIONS, PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { photoAlt, photoCaption, useArchive } from "@/view-models/use-archive";
-import { PhotoFrame } from "./photo-frame";
-import { Button } from "./ui/button";
+import { photoAlt, photoCaptionLines, useArchive } from "@/view-models/use-archive";
+import { PhotographGallery } from "./photograph-gallery";
 import { Input } from "./ui/input";
 
 const selectClass = "h-10 rounded-md border border-maroon-800/20 bg-white px-3";
@@ -59,24 +57,25 @@ export function ArchiveBrowser({ presetBatch }: { presetBatch?: number }) {
           <Input inputMode="numeric" value={archive.schoolNumber} onChange={(event) => archive.setSchoolNumber(event.target.value)} />
         </label>
       </form>
-      {archive.loading ? <p>{copy.archive.loading}</p> : null}
-      {archive.error ? <p className="text-maroon-800">{archive.error}</p> : null}
-      {!archive.loading && archive.photos.length === 0 ? <p>{copy.archive.empty}</p> : null}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {archive.photos.map((photo) => (
-          <li key={photo.id}>
-            <Link href={`/photo/${photo.id}`} className="block">
-              <PhotoFrame id={photo.id} alt={photoAlt(photo)} />
-              <p className="mt-2 text-sm">{photoCaption(photo)}</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {archive.canLoadEarlier ? (
-        <Button variant="outline" onClick={archive.loadEarlier}>
-          {copy.archive.loadEarlier}
-        </Button>
-      ) : null}
+      <PhotographGallery
+        groups={archive.groups}
+        urls={archive.urls}
+        loading={archive.loading}
+        error={archive.error}
+        empty={copy.archive.empty}
+        canLoadMore={archive.canLoadMore}
+        openPhoto={archive.openPhoto}
+        detailHref={archive.openPhoto ? `/photo/${archive.openPhoto.id}` : null}
+        hasPrevious={archive.hasPrevious}
+        hasNext={archive.hasNext}
+        linesFor={photoCaptionLines}
+        altFor={photoAlt}
+        onLoadMore={archive.loadMore}
+        onOpen={archive.openPhotograph}
+        onClose={archive.closePhotograph}
+        onPrevious={archive.previousPhotograph}
+        onNext={archive.nextPhotograph}
+      />
     </div>
   );
 }

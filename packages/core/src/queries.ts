@@ -1,6 +1,8 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PHOTO_PAGE_MAX, PHOTO_PAGE_SIZE } from "./constants";
 import type { Database, Occasion, PhotoHouse } from "./database";
+import type { PhotoCursor } from "./photograph-order";
 
 export type CoreClient = SupabaseClient<Database>;
 
@@ -10,8 +12,7 @@ export type PhotoFilters = {
   house?: PhotoHouse | null;
   occasion?: Occasion | null;
   schoolNumber?: string | null;
-  before?: string | null;
-  beforeId?: string | null;
+  cursor?: PhotoCursor | null;
 };
 
 export function photoFiltersKey(filters: PhotoFilters) {
@@ -22,8 +23,9 @@ export function photoFiltersKey(filters: PhotoFilters) {
     filters.house ?? null,
     filters.occasion ?? null,
     filters.schoolNumber ?? null,
-    filters.before ?? null,
-    filters.beforeId ?? null,
+    filters.cursor?.captureOn ?? null,
+    filters.cursor?.createdAt ?? null,
+    filters.cursor?.id ?? null,
   ] as const;
 }
 
@@ -34,9 +36,10 @@ export async function fetchPhotos(client: CoreClient, filters: PhotoFilters) {
     p_house: filters.house ?? null,
     p_occasion: filters.occasion ?? null,
     p_school_number: filters.schoolNumber ?? null,
-    p_before: filters.before ?? null,
-    p_before_id: filters.beforeId ?? null,
-    p_limit: 24,
+    p_cursor_capture_on: filters.cursor?.captureOn ?? null,
+    p_cursor_created_at: filters.cursor?.createdAt ?? null,
+    p_cursor_id: filters.cursor?.id ?? null,
+    p_limit: PHOTO_PAGE_SIZE,
   });
   if (error) throw error;
   return data ?? [];
@@ -95,6 +98,15 @@ export function useNotifications(client: CoreClient, userId: string | null) {
   return useQuery(notificationsQueryOptions(client, userId));
 }
 
+const photoOpenError = "Could not open this photo";
+
+async function sessionHeaders(client: CoreClient, init?: HeadersInit) {
+  const headers = new Headers(init);
+  const { data } = await client.auth.getSession();
+  if (data.session?.access_token) headers.set("authorization", `Bearer ${data.session.access_token}`);
+  return headers;
+}
+
 export function photoUrlQueryOptions(
   client: CoreClient,
   photoId: string,
@@ -104,15 +116,12 @@ export function photoUrlQueryOptions(
   return queryOptions({
     queryKey: ["photo-url", photoId, variant] as const,
     queryFn: async () => {
-      const { data } = await client.auth.getSession();
-      const headers = new Headers();
-      if (data.session?.access_token) headers.set("authorization", `Bearer ${data.session.access_token}`);
       const response = await fetch(`${apiBase}/api/v1/photos/${photoId}/urls?variant=${variant}`, {
         credentials: "include",
-        headers,
+        headers: await sessionHeaders(client),
       });
       const body = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok) throw new Error(body.error ?? "Could not open this photo");
+      if (!response.ok) throw new Error(body.error ?? photoOpenError);
       return body.url ?? null;
     },
     staleTime: 10 * 60 * 1000,
@@ -121,6 +130,23 @@ export function photoUrlQueryOptions(
 
 export function usePhotoUrl(client: CoreClient, photoId: string, variant: "display" | "master", apiBase = "") {
   return useQuery(photoUrlQueryOptions(client, photoId, variant, apiBase));
+}
+
+export async function fetchDisplayUrls(client: CoreClient, ids: readonly string[], apiBase = "") {
+  const urls: Record<string, string> = {};
+  for (let start = 0; start < ids.length; start += PHOTO_PAGE_MAX) {
+    const chunk = ids.slice(start, start + PHOTO_PAGE_MAX);
+    const response = await fetch(`${apiBase}/api/v1/photos/display-urls`, {
+      method: "POST",
+      credentials: "include",
+      headers: await sessionHeaders(client, { "content-type": "application/json" }),
+      body: JSON.stringify({ ids: chunk }),
+    });
+    const body = (await response.json()) as { urls?: { id: string; url: string }[]; error?: string };
+    if (!response.ok) throw new Error(body.error ?? photoOpenError);
+    for (const item of body.urls ?? []) urls[item.id] = item.url;
+  }
+  return urls;
 }
 
 export function pendingProfilesQueryOptions(client: CoreClient, schoolNumber?: string | null) {
@@ -161,4 +187,22 @@ export function captainsQueryOptions(client: CoreClient) {
 
 export function useCaptains(client: CoreClient) {
   return useQuery(captainsQueryOptions(client));
+}
+
+export function heldPhotosQueryOptions(client: CoreClient) {
+  return queryOptions({
+    queryKey: ["held-photos"] as const,
+    queryFn: async () => {
+      const { data, error } = await client.rpc("held_photos");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useHeldPhotos(client: CoreClient | null) {
+  return useQuery({
+    ...heldPhotosQueryOptions(client as CoreClient),
+    enabled: Boolean(client),
+  });
 }

@@ -1,0 +1,28 @@
+import { PHOTO_PAGE_SIZE, glanceCursorSchema } from "@ajinkyans/core";
+import { apiErrors } from "@/content/api";
+import { GLANCE_COOKIE, readCookie } from "@/lib/glance-cookie";
+import { glanceService, matchingGlanceHash } from "@/lib/glance-store";
+import { json } from "@/lib/http";
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const parsed = glanceCursorSchema.safeParse({
+    captureOn: url.searchParams.get("captureOn"),
+    createdAt: url.searchParams.get("createdAt"),
+    id: url.searchParams.get("id"),
+  });
+  if (!parsed.success) return json({ error: apiErrors.glanceDenied }, 400);
+  const service = glanceService();
+  if (!service) return json({ error: apiErrors.glanceUnavailable }, 503);
+  const hash = await matchingGlanceHash(service, readCookie(request.headers.get("cookie"), GLANCE_COOKIE));
+  if (!hash) return json({ error: apiErrors.glanceDenied }, 401);
+  const { data, error } = await service.rpc("glance_photos", {
+    p_token_hash: hash,
+    p_cursor_capture_on: parsed.data.captureOn,
+    p_cursor_created_at: parsed.data.createdAt,
+    p_cursor_id: parsed.data.id,
+    p_limit: PHOTO_PAGE_SIZE,
+  });
+  if (error) return json({ error: apiErrors.glanceUnavailable }, 400);
+  return json({ photos: data ?? [] });
+}
