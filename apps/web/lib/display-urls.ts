@@ -18,3 +18,13 @@ export function selectableDisplayPhotos(
   }
   return selected;
 }
+
+export function glanceDisplayRows(
+  ids: readonly string[],
+  rows: readonly { id: string; display_key: string; moderation_status: string; deleted_at: string | null }[],
+) {
+  return selectableDisplayPhotos(
+    ids,
+    rows.filter((row) => row.moderation_status === "clear" && row.deleted_at == null),
+  );
+}

@@ -14,6 +14,7 @@ export type CaptionTag = {
 
 export function buildPhotographCaption(input: {
   captureOn: string | null;
+  batchLabel?: string | null;
   occasion: Occasion | null;
   house: PhotoHouse | null;
   note: string | null;
@@ -23,6 +24,7 @@ export function buildPhotographCaption(input: {
   const names = input.tags.flatMap((tag) => (tag.username ? [tag.username] : [])).sort(byUsername);
   const parts = [
     input.captureOn ?? input.undatedLabel,
+    input.batchLabel?.trim() ?? "",
     labelFor(OCCASIONS, input.occasion),
     labelFor(PHOTO_HOUSES, input.house),
     input.note?.trim() ?? "",

@@ -3,10 +3,7 @@
 import { OCCASIONS, PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { photoAlt, photoCaption, useArchive } from "@/view-models/use-archive";
-import { ArchiveLightbox } from "./archive-lightbox";
-import { ArchiveTile } from "./archive-tile";
-import { ArchiveYearGroup } from "./archive-year-group";
-import { Button } from "./ui/button";
+import { PhotographGallery } from "./photograph-gallery";
 import { Input } from "./ui/input";
 
 const selectClass = "h-10 rounded-md border border-maroon-800/20 bg-white px-3";
@@ -60,40 +57,25 @@ export function ArchiveBrowser({ presetBatch }: { presetBatch?: number }) {
           <Input inputMode="numeric" value={archive.schoolNumber} onChange={(event) => archive.setSchoolNumber(event.target.value)} />
         </label>
       </form>
-      {archive.loading ? <p>{copy.archive.loading}</p> : null}
-      {archive.error ? <p className="text-maroon-800">{archive.error}</p> : null}
-      {!archive.loading && archive.groups.length === 0 ? <p>{copy.archive.empty}</p> : null}
-      {archive.groups.map((group) => (
-        <ArchiveYearGroup key={group.year ?? "undated"} label={group.year == null ? copy.undated : String(group.year)}>
-          {group.photos.map((photo) => (
-            <ArchiveTile
-              key={photo.id}
-              url={archive.urls[photo.id] ?? null}
-              alt={photoAlt(photo)}
-              caption={photoCaption(photo)}
-              onOpen={() => archive.openPhotograph(photo.id)}
-            />
-          ))}
-        </ArchiveYearGroup>
-      ))}
-      {archive.canLoadMore ? (
-        <Button variant="outline" onClick={archive.loadMore}>
-          {copy.archive.loadMore}
-        </Button>
-      ) : null}
-      {archive.openPhoto ? (
-        <ArchiveLightbox
-          alt={photoAlt(archive.openPhoto)}
-          url={archive.urls[archive.openPhoto.id] ?? null}
-          caption={photoCaption(archive.openPhoto)}
-          detailHref={`/photo/${archive.openPhoto.id}`}
-          hasPrevious={archive.hasPrevious}
-          hasNext={archive.hasNext}
-          onClose={archive.closePhotograph}
-          onPrevious={archive.previousPhotograph}
-          onNext={archive.nextPhotograph}
-        />
-      ) : null}
+      <PhotographGallery
+        groups={archive.groups}
+        urls={archive.urls}
+        loading={archive.loading}
+        error={archive.error}
+        empty={copy.archive.empty}
+        canLoadMore={archive.canLoadMore}
+        openPhoto={archive.openPhoto}
+        detailHref={archive.openPhoto ? `/photo/${archive.openPhoto.id}` : null}
+        hasPrevious={archive.hasPrevious}
+        hasNext={archive.hasNext}
+        captionFor={photoCaption}
+        altFor={photoAlt}
+        onLoadMore={archive.loadMore}
+        onOpen={archive.openPhotograph}
+        onClose={archive.closePhotograph}
+        onPrevious={archive.previousPhotograph}
+        onNext={archive.nextPhotograph}
+      />
     </div>
   );
 }

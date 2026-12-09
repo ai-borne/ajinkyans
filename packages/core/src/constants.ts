@@ -13,6 +13,8 @@ export const UPLOAD_BURST_WINDOW_MINUTES = 10;
 export const PHOTO_PAGE_SIZE = 24;
 export const PHOTO_PAGE_MAX = 48;
 export const SIGNED_URL_SECONDS = 20 * 60;
+export const GLANCE_GUESS_LIMIT = 8;
+export const GLANCE_GUESS_WINDOW_MS = 10 * 60 * 1000;
 
 export const JUNIOR_HOUSES = [
   { value: "nehru", label: "Nehru" },

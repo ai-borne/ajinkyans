@@ -21,6 +21,20 @@ describe("photograph caption", () => {
     ).toBe("1998-06-21 · Sports · Karve · Final match · Ada, Bev");
   });
 
+  it("adds the batch label when one is provided", () => {
+    expect(
+      buildPhotographCaption({
+        captureOn: "1998-06-21",
+        batchLabel: "Batch 2001",
+        occasion: "sports",
+        house: "karve",
+        note: "Final match",
+        tags: [],
+        undatedLabel,
+      }),
+    ).toBe("1998-06-21 · Batch 2001 · Sports · Karve · Final match");
+  });
+
   it("omits a tagged school number with no profile", () => {
     const caption = buildPhotographCaption({
       captureOn: null,

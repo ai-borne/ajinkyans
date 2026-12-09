@@ -1,0 +1,69 @@
+import type { HeldPhoto, Occasion, PhotoCard, PhotoHouse } from "./database";
+
+export type DatabaseFunctions = {
+  search_photos: {
+    Args: {
+      p_batch?: number | null;
+      p_decade?: number | null;
+      p_house?: PhotoHouse | null;
+      p_occasion?: Occasion | null;
+      p_school_number?: string | null;
+      p_cursor_capture_on?: string | null;
+      p_cursor_created_at?: string | null;
+      p_cursor_id?: string | null;
+      p_limit?: number;
+    };
+    Returns: PhotoCard[];
+  };
+  glance_photos: {
+    Args: {
+      p_token_hash: string;
+      p_cursor_capture_on?: string | null;
+      p_cursor_created_at?: string | null;
+      p_cursor_id?: string | null;
+      p_limit?: number;
+    };
+    Returns: PhotoCard[];
+  };
+  vouching_enabled: {
+    Args: Record<string, never>;
+    Returns: boolean;
+  };
+  vouch_for: {
+    Args: { subject: string; ip_hash: string };
+    Returns: undefined;
+  };
+  appoint_captain: {
+    Args: { target: string; year: number };
+    Returns: undefined;
+  };
+  promote_founder: {
+    Args: { target: string };
+    Returns: undefined;
+  };
+  tag_email_candidates: {
+    Args: { p_photo_id: string };
+    Returns: {
+      notification_id: string;
+      to_email: string;
+      school_number: string;
+      photo_id: string;
+    }[];
+  };
+  tag_emails_sent_today: {
+    Args: Record<string, never>;
+    Returns: number;
+  };
+  upload_burst_count: {
+    Args: Record<string, never>;
+    Returns: number;
+  };
+  held_photos: {
+    Args: Record<string, never>;
+    Returns: HeldPhoto[];
+  };
+  complete_tag_email: {
+    Args: { notification_id: string; status: string };
+    Returns: undefined;
+  };
+};

@@ -121,6 +121,16 @@ export function createUploadFieldsSchema(now = new Date()) {
 export const uploadFieldsSchema = createUploadFieldsSchema();
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
+export const glanceLinkSchema = z.object({}).strict();
+
+export const glanceCursorSchema = z
+  .object({
+    captureOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "cursor").nullable(),
+    id: z.string().uuid().nullable(),
+  })
+  .strict();
+
 export const displayUrlsSchema = z
   .object({
     ids: z.array(z.string().uuid()).min(1).max(PHOTO_PAGE_MAX),

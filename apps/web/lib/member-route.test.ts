@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "@/content/copy";
-import { adminPath, enterPath, homePath, loginErrorCopy, onboardingPath, reviewPath, waitingPath } from "./member-route.ts";
+import {
+  adminPath,
+  archiveEntry,
+  enterPath,
+  homePath,
+  loginErrorCopy,
+  memberRouteAllows,
+  onboardingPath,
+  reviewPath,
+  waitingPath,
+} from "./member-route.ts";
 
 describe("member routes", () => {
   it("sends a signed-out visitor to sign in", () => {
@@ -54,5 +64,16 @@ describe("member routes", () => {
     assert.equal(loginErrorCopy("turnstile"), copy.login.expired);
     assert.equal(loginErrorCopy("oauth"), copy.login.expired);
     assert.equal(loginErrorCopy(undefined), null);
+  });
+
+  it("does not let a glance cookie satisfy enterPath, the archive, or a member photo URL", () => {
+    const glanceCookie = "ab".repeat(32);
+    const signedOut = { userId: null, profile: null };
+    assert.equal(enterPath(signedOut), "/login");
+    assert.equal(archiveEntry(signedOut, glanceCookie), "/login");
+    assert.equal(memberRouteAllows({ userId: null, glanceCookie }), false);
+    const member = { userId: "u", profile: { status: "vouched" as const }, vouchingEnabled: true };
+    assert.equal(archiveEntry(member, glanceCookie), "/archive");
+    assert.equal(memberRouteAllows({ userId: member.userId, glanceCookie }), true);
   });
 });

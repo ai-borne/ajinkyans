@@ -8,6 +8,7 @@ import {
   createUploadFieldsSchema,
   displayNameFromGoogle,
   displayUrlsSchema,
+  glanceLinkSchema,
   schoolNumberSchema,
 } from "./schemas";
 
@@ -99,6 +100,13 @@ describe("display url batch", () => {
     expect(displayUrlsSchema.safeParse({ ids: ["photo-1"] }).success).toBe(false);
     expect(displayUrlsSchema.safeParse({ ids: Array.from({ length: PHOTO_PAGE_MAX + 1 }, () => id) }).success).toBe(false);
     expect(displayUrlsSchema.safeParse({ ids: [id], variant: "master" }).success).toBe(false);
+  });
+});
+
+describe("family link body", () => {
+  it("accepts an empty body and rejects a token field", () => {
+    expect(glanceLinkSchema.parse({})).toEqual({});
+    expect(glanceLinkSchema.safeParse({ token: "secret" }).success).toBe(false);
   });
 });
 

@@ -30,6 +30,7 @@ export default defineConfig({
       R2_SECRET_ACCESS_KEY: bindings.secret(),
       R2_BUCKET_NAME: bindings.secret(),
       SITE_URL: bindings.secret(),
+      GLANCE_TOKEN_SECRET: bindings.secret(),
     },
   }),
 });

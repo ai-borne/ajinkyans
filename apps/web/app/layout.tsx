@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { AppProviders } from "@/components/providers";
 import { ServiceWorkerRegister } from "@/components/service-worker";
 import { SiteFooter } from "@/components/site-footer";
@@ -28,9 +29,10 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const env = workerEnv();
-  const viewer = await getViewer();
+  const glancePage = (await headers()).get("x-ajinkyans-glance") === "1";
+  const viewer = glancePage ? null : await getViewer();
   const unread =
-    hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled) && viewer.userId
+    viewer && hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled) && viewer.userId
       ? await unreadCount(viewer.userId)
       : 0;
   const ready = configured(env);
@@ -39,12 +41,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body suppressHydrationWarning>
         <AppProviders url={ready ? env.SUPABASE_URL : ""} anonKey={ready ? env.SUPABASE_ANON_KEY : ""}>
           <ServiceWorkerRegister />
-          <SiteHeader
-            profile={viewer.profile}
-            userId={viewer.userId}
-            unread={unread}
-            vouchingEnabled={viewer.vouchingEnabled}
-          />
+          {viewer ? (
+            <SiteHeader
+              profile={viewer.profile}
+              userId={viewer.userId}
+              unread={unread}
+              vouchingEnabled={viewer.vouchingEnabled}
+            />
+          ) : null}
           <div className="mx-auto min-h-[70vh] max-w-6xl px-4 py-8">{children}</div>
           <SiteFooter />
         </AppProviders>

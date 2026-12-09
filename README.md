@@ -18,7 +18,7 @@ The app runs without these values, but sign-in, vouching, upload, and email stay
 8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. Image re-encoding needs the Workers Paid plan ($5/month) because the free CPU limit cannot decode a photograph.
 9. Supabase Free has no automatic backups and pauses after 7 days without traffic. Do not add a keep-alive ping. Move to Supabase Pro when the first paid batch covers $25/month.
 
-Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SITE_URL`.
+Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SITE_URL`, `GLANCE_TOKEN_SECRET`.
 
 ## Local development
 

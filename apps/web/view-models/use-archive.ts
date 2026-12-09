@@ -1,37 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  PHOTO_PAGE_SIZE,
-  buildPhotographCaption,
-  cursorFromPhotograph,
-  groupPhotographsByCaptureYear,
-  type PhotoCursor,
-} from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, cursorFromPhotograph, groupPhotographsByCaptureYear, type PhotoCursor } from "@ajinkyans/core";
 import { usePhotos, type PhotoCard } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
-import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
+import { photoAlt, photoCaption } from "./photograph-caption";
 import { useDisplayUrlMap } from "./use-display-urls";
 import { useLightbox } from "./use-lightbox";
 
+export { photoAlt, photoCaption };
+
 const noPhotos: PhotoCard[] = [];
-
-export function photoAlt(photo: PhotoCard) {
-  const when = photo.capture_on ?? (photo.capture_year == null ? copy.photo.missingYear : String(photo.capture_year));
-  return copy.archive.alt(when);
-}
-
-export function photoCaption(photo: PhotoCard) {
-  return buildPhotographCaption({
-    captureOn: photo.capture_on,
-    occasion: photo.occasion,
-    house: photo.house,
-    note: photo.occasion_note,
-    tags: (photo.tagged_usernames ?? []).map((username) => ({ schoolNumber: username, username })),
-    undatedLabel: copy.undated,
-  });
-}
 
 export function useArchive(presetBatch?: number) {
   const client = useOptionalSupabase();

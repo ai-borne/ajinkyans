@@ -205,6 +205,18 @@ export const copy = {
   turnstile: {
     missing: "Add TURNSTILE_SITE_KEY before this action can run.",
   },
+  glance: {
+    title: "Photographs",
+    missing: "This link is not current.",
+    empty: "No photographs yet.",
+    copy: "Copy family link",
+    rotate: "Replace family link",
+    copying: "Preparing the family link…",
+    copied: "Family link copied.",
+    replaced: "Family link replaced.",
+    ready: "The family link is ready to copy.",
+    failed: "Could not prepare the family link.",
+  },
   errors: {
     supabaseMissing: "Supabase is not configured",
     signInRequired: "Sign in required",

@@ -25,4 +25,7 @@ export const apiErrors = {
   notFounder: "Not a founder",
   serviceRole: "Service role is not configured",
   forbidden: "Forbidden",
+  glanceDenied: "That link is not current.",
+  glanceLimited: "Too many attempts. Wait and try the link again.",
+  glanceUnavailable: "The family link is not available.",
 } as const;

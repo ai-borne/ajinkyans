@@ -19,7 +19,7 @@ export function ArchiveLightbox({
   alt: string;
   url: string | null;
   caption: string;
-  detailHref: string;
+  detailHref: string | null;
   hasPrevious: boolean;
   hasNext: boolean;
   onClose: () => void;
@@ -54,9 +54,11 @@ export function ArchiveLightbox({
           <Button type="button" variant="outline" onClick={onClose}>
             {copy.archive.close}
           </Button>
-          <Button variant="outline" asChild>
-            <Link href={detailHref}>{copy.archive.open}</Link>
-          </Button>
+          {detailHref ? (
+            <Button variant="outline" asChild>
+              <Link href={detailHref}>{copy.archive.open}</Link>
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>
