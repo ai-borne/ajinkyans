@@ -16,7 +16,7 @@ function rowStatus(row: { status: string; error: string | null }) {
   return copy.upload.busy;
 }
 
-export function UploadForm({ siteKey }: { siteKey: string }) {
+export function UploadForm({ siteKey, batchYear }: { siteKey: string; batchYear: number | null }) {
   const upload = useUpload(siteKey);
   return (
     <form
@@ -54,7 +54,7 @@ export function UploadForm({ siteKey }: { siteKey: string }) {
       ) : null}
       <label className="grid gap-1 text-sm">
         {copy.upload.batch}
-        <Input name="batchYear" inputMode="numeric" />
+        <Input name="batchYear" inputMode="numeric" defaultValue={batchYear ?? ""} />
       </label>
       <label className="grid gap-1 text-sm">
         {copy.upload.house}

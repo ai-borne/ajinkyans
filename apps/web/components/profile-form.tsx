@@ -12,16 +12,19 @@ export function ProfileForm({
   mode,
   profile,
   suggestedName,
+  vouchingEnabled,
 }: {
   mode: "create" | "edit";
   profile: Profile | null;
   suggestedName?: string | null;
+  vouchingEnabled?: boolean;
 }) {
-  const form = useProfileForm(mode, profile);
+  const form = useProfileForm(mode, profile, { suggestedName, vouchingEnabled });
   return (
     <form className="grid max-w-xl gap-4" onSubmit={form.onSubmit}>
       <label className="grid gap-1 text-sm">
         {copy.profile.schoolNumber}
+        {mode === "create" ? <span className="text-ink-900/70">{copy.profile.schoolNumberExample}</span> : null}
         <Input
           name="schoolNumber"
           inputMode="numeric"
@@ -30,19 +33,23 @@ export function ProfileForm({
           readOnly={mode === "edit"}
           defaultValue={profile?.school_number ?? ""}
         />
+        {mode === "create" ? <span className="text-ink-900/70">{copy.profile.numberLocks}</span> : null}
       </label>
       <label className="grid gap-1 text-sm">
         {copy.profile.passout}
+        {mode === "create" ? <span className="text-ink-900/70">{copy.profile.passoutExample}</span> : null}
         <Input name="passoutYear" inputMode="numeric" required defaultValue={profile?.passout_year ?? ""} />
       </label>
-      <label className="grid gap-1 text-sm">
-        {copy.profile.username}
-        <Input name="username" required defaultValue={profile?.username ?? suggestedName ?? ""} />
-      </label>
+      {form.showUsername ? (
+        <label className="grid gap-1 text-sm">
+          {copy.profile.username}
+          <Input name="username" required defaultValue={form.username} />
+        </label>
+      ) : null}
       {mode === "edit" ? <ProfileDetails profile={profile} /> : null}
       {form.error ? <p className="text-sm text-maroon-800">{form.error}</p> : null}
       <Button disabled={form.busy} type="submit">
-        {form.busy ? copy.profile.saving : mode === "create" ? copy.profile.enter : copy.profile.save}
+        {form.busy ? copy.profile.saving : mode === "create" ? copy.profile.addPhotograph : copy.profile.save}
       </Button>
     </form>
   );

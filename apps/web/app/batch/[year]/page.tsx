@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hasArchiveAccess, yearMax, YEAR_MIN } from "@ajinkyans/core";
+import { hasArchiveAccess } from "@ajinkyans/core";
 import { ArchiveBrowser } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
+import { uploadBatchPrefill } from "@/lib/upload-batch";
 import { getViewer } from "@/lib/viewer";
 
 function validYear(year: string) {
-  const yearNumber = Number(year);
-  return Number.isInteger(yearNumber) && yearNumber >= YEAR_MIN && yearNumber <= yearMax() ? yearNumber : null;
+  return uploadBatchPrefill(year);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ year: string }> }): Promise<Metadata> {
