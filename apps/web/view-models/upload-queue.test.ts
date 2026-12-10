@@ -81,6 +81,30 @@ describe("upload queue", () => {
     assert.equal(flags[flags.length - 1], false);
   });
 
+  it("records a thrown prepare on the second file and still uploads the first", async () => {
+    const uploaded: string[] = [];
+    const rows: UploadRow[] = [];
+    await runUploadQueue({
+      files: [namedFile("a.jpg"), namedFile("b.jpg"), namedFile("c.png", "image/png")],
+      prepare: async (file) => {
+        if (file.name === "b.jpg") throw new Error(copy.upload.rowFailed);
+        return file;
+      },
+      upload: async (file) => {
+        uploaded.push(file.name);
+      },
+      onRow: (row) => rows.push(row),
+      onBusy: () => undefined,
+    });
+    const final = new Map<string, UploadRow>();
+    for (const row of rows) final.set(row.name, row);
+    assert.equal(final.get("a.jpg")?.status, "done");
+    assert.equal(final.get("b.jpg")?.status, "error");
+    assert.equal(final.get("b.jpg")?.error, copy.upload.rowFailed);
+    assert.equal(final.get("c.png")?.status, "done");
+    assert.deepEqual(uploaded, ["a.jpg", "c.png"]);
+  });
+
   it("leaves JPEG, PNG, and WebP on the original file", async () => {
     let decoded = 0;
     const jpeg = namedFile("a.jpg", "image/jpeg");

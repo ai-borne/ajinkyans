@@ -1,15 +1,27 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MAX_UPLOAD_BYTES } from "@ajinkyans/core";
 import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
+import {
+  addSelection,
+  applyProgressRow,
+  attachRowStatus,
+  canSubmit,
+  finishedCount,
+  progressIndex,
+  removeSelection,
+  uploadProgress,
+} from "@/lib/upload-selection";
 import { uploadSavedCopy } from "@/lib/upload-saved";
 import { prepareImage } from "./prepare-image";
 import { prepareUploadFile, runUploadQueue, type UploadRow } from "./upload-queue";
 import { createTokenQueue, type TurnstileWidget } from "./upload-token";
+
+type Item = { id: string; file: File; previewUrl: string };
 
 type SharedFields = {
   batchYear: string;
@@ -23,27 +35,57 @@ export function useUpload(siteKey: string) {
   const supabase = useSupabase();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
+  const [turnstileReady, setTurnstileReady] = useState(false);
+  const [items, setItems] = useState<Item[]>([]);
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [picker, setPicker] = useState(0);
   const tokens = useRef(createTokenQueue(copy.upload.failed));
+  const busyRef = useRef(false);
+  const itemsRef = useRef<Item[]>([]);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => {
+    return () => {
+      for (const item of itemsRef.current) URL.revokeObjectURL(item.previewUrl);
+    };
+  }, []);
 
   const onToken = useCallback((value: string) => tokens.current.onToken(value), []);
-  const onReady = useCallback((widget: TurnstileWidget) => tokens.current.onReady(widget), []);
+  const onReady = useCallback((widget: TurnstileWidget) => {
+    tokens.current.onReady(widget);
+    setTurnstileReady(true);
+  }, []);
 
   function onFiles(list: FileList | File[]) {
-    setFiles(Array.from(list));
-    setRows([]);
+    if (busyRef.current) return;
+    const incoming = Array.from(list);
+    if (incoming.length === 0) return;
+    const created = incoming.map((file) => URL.createObjectURL(file));
+    const kept = new Set(addSelection(itemsRef.current, incoming).map((item) => item.id));
+    setItems((current) => {
+      const selected = addSelection(current, incoming);
+      const known = new Map(current.map((item) => [item.id, item.previewUrl]));
+      let fresh = 0;
+      return selected.map((item) => {
+        const existing = known.get(item.id);
+        if (existing) return { id: item.id, file: item.file, previewUrl: existing };
+        const previewUrl = created[fresh] ?? URL.createObjectURL(item.file);
+        fresh += 1;
+        return { id: item.id, file: item.file, previewUrl };
+      });
+    });
+    setRows((current) => current.filter((row) => kept.has(row.id)));
   }
 
-  function remember(row: UploadRow) {
-    setRows((current) => {
-      const index = current.findIndex((item) => item.id === row.id);
-      if (index === -1) return [...current, row];
-      const next = current.slice();
-      next[index] = row;
-      return next;
-    });
+  function onRemove(id: string) {
+    if (busyRef.current) return;
+    const removed = itemsRef.current.find((item) => item.id === id);
+    if (removed) URL.revokeObjectURL(removed.previewUrl);
+    setItems((current) => removeSelection(current, id));
+    setRows((current) => removeSelection(current, id));
   }
 
   async function prepare(file: File) {
@@ -76,14 +118,21 @@ export function useUpload(siteKey: string) {
     return payload.id;
   }
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const submitEnabled = canSubmit({
+    fileCount: items.length,
+    turnstileReady,
+    busy,
+  });
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busyRef.current) return;
     if (!siteKey) {
       toast.error(copy.turnstile.missing);
       return;
     }
-    if (files.length === 0) {
-      toast.error(copy.upload.choose);
+    if (!submitEnabled) {
+      if (items.length === 0) toast.error(copy.upload.choose);
       return;
     }
     const data = new FormData(event.currentTarget);
@@ -94,7 +143,10 @@ export function useUpload(siteKey: string) {
       occasionNote: String(data.get("occasionNote") ?? ""),
       schoolNumbers: String(data.get("schoolNumbers") ?? ""),
     };
+    const snapshot = items;
+    busyRef.current = true;
     setBusy(true);
+    setRows([]);
     const saved: string[] = [];
     let failed = 0;
     try {
@@ -103,35 +155,67 @@ export function useUpload(siteKey: string) {
         ? { authorization: `Bearer ${sessionData.session.access_token}` }
         : undefined;
       await runUploadQueue({
-        files,
+        files: snapshot.map((item) => item.file),
         prepare,
         upload: async (file, body) => {
           saved.push(await postFile(file, body, shared, headers));
         },
         onRow: (row) => {
-          remember(row);
-          if (row.status === "error") failed += 1;
+          const source = snapshot[progressIndex(row.id)];
+          const recorded: UploadRow = source ? { ...row, id: source.id } : row;
+          setRows((current) => applyProgressRow(current, recorded));
+          if (recorded.status === "error") failed += 1;
         },
-        onBusy: setBusy,
+        onBusy: (value) => {
+          // The queue clears its flag before the redirect. Stay busy until this handler finishes.
+          if (value) setBusy(true);
+        },
       });
       if (failed === 0 && saved.length === 1 && saved[0]) {
         toast.success(uploadSavedCopy(1));
-        setFiles([]);
-        setPicker((value) => value + 1);
+        release(snapshot);
         router.push(`/photo/${saved[0]}`);
         router.refresh();
       } else if (failed === 0 && saved.length > 1) {
         toast.success(uploadSavedCopy(saved.length));
-        setFiles([]);
-        setPicker((value) => value + 1);
+        release(snapshot);
         router.refresh();
       }
     } catch {
       toast.error(copy.upload.failed);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
 
-  return { busy, files, rows, picker, onToken, onReady, onFiles, onSubmit };
+  function release(snapshot: Item[]) {
+    for (const item of snapshot) URL.revokeObjectURL(item.previewUrl);
+    setItems([]);
+    setRows([]);
+    setPicker((value) => value + 1);
+  }
+
+  const done = finishedCount(rows);
+  const progress = busy || rows.length > 0 ? uploadProgress({ done, total: items.length }) : null;
+  const previews = attachRowStatus(items, rows).map((item) => ({
+    id: item.id,
+    name: item.file.name,
+    previewUrl: item.previewUrl,
+    status: item.status,
+    error: item.error,
+  }));
+
+  return {
+    busy,
+    picker,
+    previews,
+    progress,
+    submitEnabled,
+    onToken,
+    onReady,
+    onFiles,
+    onRemove,
+    onSubmit,
+  };
 }

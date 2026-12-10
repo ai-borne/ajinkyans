@@ -1,3 +1,5 @@
+import { progressRowId } from "@/lib/upload-selection";
+
 export type UploadRow = {
   id: string;
   name: string;
@@ -37,7 +39,7 @@ export async function runUploadQueue(options: {
           const file = options.files[index];
           if (!file) return;
           const row: UploadRow = {
-            id: `${index}:${file.name}`,
+            id: progressRowId(index, file.name),
             name: file.name,
             status: "uploading",
             error: null,
