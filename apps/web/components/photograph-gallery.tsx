@@ -19,6 +19,7 @@ export function PhotographGallery({
   hasPrevious,
   hasNext,
   linesFor,
+  captionsOnTile = false,
   altFor,
   onLoadMore,
   onOpen,
@@ -37,6 +38,7 @@ export function PhotographGallery({
   hasPrevious: boolean;
   hasNext: boolean;
   linesFor: (photo: PhotoCard) => readonly string[];
+  captionsOnTile?: boolean;
   altFor: (photo: PhotoCard) => string;
   onLoadMore: () => void;
   onOpen: (id: string) => void;
@@ -60,7 +62,7 @@ export function PhotographGallery({
               key={photo.id}
               url={urls[photo.id] ?? null}
               alt={altFor(photo)}
-              lines={linesFor(photo)}
+              lines={captionsOnTile ? linesFor(photo) : undefined}
               onOpen={() => onOpen(photo.id)}
             />
           ))}

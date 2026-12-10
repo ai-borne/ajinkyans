@@ -22,7 +22,7 @@ export function NotificationList({ userId }: { userId: string }) {
               </Link>
             ) : null}
             {row.read_at ? null : (
-              <Button size="sm" variant="outline" onClick={() => void notices.markRead(row.id)} type="button">
+              <Button variant="outline" onClick={() => void notices.markRead(row.id)} type="button">
                 {copy.notices.markRead}
               </Button>
             )}

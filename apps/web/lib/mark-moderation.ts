@@ -3,7 +3,7 @@ import type { CloudflareEnv } from "./env";
 import { createServiceClient } from "./http";
 
 export async function markPhotoModeration(env: CloudflareEnv, photoId: string, status: ModerationDecision) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return;
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("moderation");
   const client = createServiceClient(env);
   const { error } = await client
     .from("photos")

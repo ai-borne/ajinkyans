@@ -1,4 +1,3 @@
-import { waitUntil } from "cloudflare:workers";
 import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList, readCaptureDate, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { workerEnv, siteUrl } from "@/lib/env";
@@ -107,14 +106,12 @@ export async function POST(request: Request) {
     );
     await deliverTagEmails(auth.client, env, id, siteUrl(request, env));
   }
-  waitUntil(
-    moderateStoredPhoto({
-      bytes: encoded.display,
-      scorer: clefScorer(env.AI),
-      mark: (status) => markPhotoModeration(env, id, status),
-    }),
-  );
-  return json({ id });
+  const moderation = await moderateStoredPhoto({
+    bytes: encoded.display,
+    scorer: clefScorer(env.AI),
+    mark: (status) => markPhotoModeration(env, id, status),
+  });
+  return json({ id, moderation });
 }
 
 function numberOrNull(value: FormDataEntryValue | null): number | null {

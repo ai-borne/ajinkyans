@@ -59,17 +59,17 @@ export function ArchiveLightbox({
         )}
         <ArchiveCaption lines={lines} />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={onPrevious} disabled={!hasPrevious}>
+          <Button type="button" variant="outline" className="min-h-11" onClick={onPrevious} disabled={!hasPrevious}>
             {copy.archive.previous}
           </Button>
-          <Button type="button" variant="outline" onClick={onNext} disabled={!hasNext}>
+          <Button type="button" variant="outline" className="min-h-11" onClick={onNext} disabled={!hasNext}>
             {copy.archive.next}
           </Button>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
             {copy.archive.close}
           </Button>
           {detailHref ? (
-            <Button variant="outline" asChild>
+            <Button variant="outline" className="min-h-11" asChild>
               <Link href={detailHref}>{copy.archive.open}</Link>
             </Button>
           ) : null}

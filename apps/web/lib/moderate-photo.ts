@@ -68,11 +68,13 @@ export async function moderateStoredPhoto(input: {
   bytes: Uint8Array;
   scorer: PhotoScorer;
   mark: (status: ModerationDecision) => Promise<void>;
-}) {
+}): Promise<ModerationDecision> {
   const status = await decideModeration(() => input.scorer(input.bytes));
   try {
     await input.mark(status);
+    return status;
   } catch {
     if (status !== "quarantined") await input.mark("quarantined").catch(() => undefined);
+    return "quarantined";
   }
 }

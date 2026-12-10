@@ -31,10 +31,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const env = workerEnv();
   const glancePage = (await headers()).get("x-ajinkyans-glance") === "1";
   const viewer = glancePage ? null : await getViewer();
-  const unread =
-    viewer && hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled) && viewer.userId
-      ? await unreadCount(viewer.userId)
-      : 0;
+  const open = viewer ? hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled) : false;
+  const unread = viewer && open && viewer.userId ? await unreadCount(viewer.userId) : 0;
   const ready = configured(env);
   return (
     <html lang="en">
@@ -43,13 +41,15 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <ServiceWorkerRegister />
           {viewer ? (
             <SiteHeader
-              profile={viewer.profile}
-              userId={viewer.userId}
+              role={viewer.profile?.role ?? null}
+              open={open}
+              signedIn={viewer.userId != null}
+              hasProfile={viewer.profile != null}
               unread={unread}
               vouchingEnabled={viewer.vouchingEnabled}
             />
           ) : null}
-          <div className="mx-auto min-h-[70vh] max-w-6xl px-4 py-8">{children}</div>
+          <div className="peer mx-auto min-h-[70vh] max-w-6xl px-4 py-8 has-[[data-home]]:min-h-0 has-[[data-home]]:py-4">{children}</div>
           <SiteFooter />
         </AppProviders>
       </body>

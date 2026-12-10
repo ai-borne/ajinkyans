@@ -22,7 +22,7 @@ describe("display photograph moderation", () => {
       },
     };
     const marked: string[] = [];
-    await moderateStoredPhoto({
+    const decision = await moderateStoredPhoto({
       bytes,
       scorer: clefScorer(ai),
       mark: async (status) => {
@@ -30,6 +30,7 @@ describe("display photograph moderation", () => {
       },
     });
     const payload = JSON.stringify(seen[0]);
+    assert.equal(decision, "clear");
     assert.equal(marked[0], "clear");
     assert.equal(payload.includes("http"), false);
     assert.equal(payload.includes(btoa(String.fromCharCode(1, 2, 3, 4))), true);
@@ -37,7 +38,7 @@ describe("display photograph moderation", () => {
 
   it("quarantines when the binding is missing, the model throws, or the clear write fails", async () => {
     const missing: string[] = [];
-    await moderateStoredPhoto({
+    const missingDecision = await moderateStoredPhoto({
       bytes,
       scorer: clefScorer(undefined),
       mark: async (status) => {
@@ -45,7 +46,7 @@ describe("display photograph moderation", () => {
       },
     });
     const thrown: string[] = [];
-    await moderateStoredPhoto({
+    const thrownDecision = await moderateStoredPhoto({
       bytes,
       scorer: async () => {
         throw new Error("model down");
@@ -55,7 +56,7 @@ describe("display photograph moderation", () => {
       },
     });
     const recovered: string[] = [];
-    await moderateStoredPhoto({
+    const recoveredDecision = await moderateStoredPhoto({
       bytes,
       scorer: async () => ({ sexual: 0, nudity: 0, violence: 0 }),
       mark: async (status) => {
@@ -63,19 +64,34 @@ describe("display photograph moderation", () => {
         if (status === "clear") throw new Error("write failed");
       },
     });
+    assert.equal(missingDecision, "quarantined");
+    assert.equal(thrownDecision, "quarantined");
+    assert.equal(recoveredDecision, "quarantined");
     assert.deepEqual(missing, ["quarantined"]);
     assert.deepEqual(thrown, ["quarantined"]);
     assert.deepEqual(recovered, ["clear", "quarantined"]);
   });
 
-  it("keeps the threshold out of the upload route and scores the display WebP", () => {
+  it("awaits the safety check and returns only the decision word", () => {
     const route = readFileSync(new URL("../app/api/v1/uploads/route.ts", import.meta.url), "utf8");
     const model = readFileSync(new URL("./moderate-photo.ts", import.meta.url), "utf8");
+    const mark = readFileSync(new URL("./mark-moderation.ts", import.meta.url), "utf8");
+    const pending = route.indexOf('moderation_status: "pending"');
+    const awaited = route.search(/await moderateStoredPhoto\(/);
     assert.equal(route.includes("0.5"), false);
     assert.equal(route.includes("0.7"), false);
-    assert.equal(route.includes('moderation_status: "pending"'), true);
     assert.equal(route.includes("encoded.display"), true);
-    assert.equal(route.includes("waitUntil"), true);
+    assert.equal(route.includes("waitUntil"), false);
+    assert.equal(route.includes("sexual"), false);
+    assert.equal(route.includes("nudity"), false);
+    assert.equal(route.includes("violence"), false);
+    assert.equal(route.includes("noul"), false);
+    assert.equal(route.includes('form.get("moderation")'), false);
+    assert.ok(pending !== -1 && awaited !== -1 && pending < awaited);
+    assert.match(route, /const moderation = await moderateStoredPhoto\(/);
+    assert.match(route, /return json\(\{ id, moderation \}\)/);
+    assert.match(route, /deliverTagEmails\(/);
+    assert.match(mark, /if \(!env\.SUPABASE_URL \|\| !env\.SUPABASE_SERVICE_ROLE_KEY\) throw new Error\("moderation"\)/);
     assert.equal(model.includes("0.5"), false);
     assert.equal(model.includes("0.7"), false);
   });

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hasArchiveAccess, yearMax, YEAR_MIN } from "@ajinkyans/core";
+import { hasArchiveAccess } from "@ajinkyans/core";
 import { ArchiveBrowser } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
+import { batchGateCopy } from "@/lib/batch-gate";
+import { uploadBatchPrefill } from "@/lib/upload-batch";
 import { getViewer } from "@/lib/viewer";
 
 function validYear(year: string) {
-  const yearNumber = Number(year);
-  return Number.isInteger(yearNumber) && yearNumber >= YEAR_MIN && yearNumber <= yearMax() ? yearNumber : null;
+  return uploadBatchPrefill(year);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ year: string }> }): Promise<Metadata> {
@@ -31,16 +32,21 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
   if (yearNumber == null) notFound();
   const viewer = await getViewer();
   const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
+  const gate = batchGateCopy(viewer.vouchingEnabled);
   return (
     <main className="grid gap-6">
       <h1 className="text-4xl text-maroon-950">{copy.batch.title(yearNumber)}</h1>
       {open ? (
-        <ArchiveBrowser presetBatch={yearNumber} />
+        <ArchiveBrowser
+          presetBatch={yearNumber}
+          passoutYear={viewer.profile?.passout_year ?? null}
+          canRotate={viewer.profile?.role === "admin"}
+        />
       ) : (
         <div className="max-w-xl rounded-lg border border-maroon-800/10 bg-white p-6">
-          <p>{copy.batch.closed(yearNumber)}</p>
-          <Link className="mt-4 inline-flex text-maroon-800" href="/login">
-            {copy.batch.signIn}
+          <p className="text-lg leading-7">{gate.mode === "open" ? gate.story : gate.sentence(yearNumber)}</p>
+          <Link className="mt-4 inline-flex min-h-11 items-center text-maroon-800" href="/login">
+            {gate.signIn}
           </Link>
         </div>
       )}

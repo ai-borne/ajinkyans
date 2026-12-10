@@ -1,58 +1,60 @@
+"use client";
+
 import Link from "next/link";
-import { hasArchiveAccess, type Profile } from "@ajinkyans/core";
+import { usePathname } from "next/navigation";
 import { copy } from "@/content/copy";
+import { memberNav } from "@/lib/member-nav";
+import { SignOutButton, SiteMenu } from "./site-menu";
+import { Button } from "./ui/button";
 
 export function SiteHeader({
-  profile,
-  userId,
+  role,
+  open,
+  signedIn,
+  hasProfile,
   unread,
   vouchingEnabled,
 }: {
-  profile: Profile | null;
-  userId: string | null;
+  role: string | null;
+  open: boolean;
+  signedIn: boolean;
+  hasProfile: boolean;
   unread: number;
   vouchingEnabled: boolean;
 }) {
-  const open = hasArchiveAccess(profile?.status, vouchingEnabled);
+  const pathname = usePathname();
+  const nav = open ? memberNav({ role: role ?? "", vouchingEnabled, unread, pathname }) : null;
   return (
     <header className="border-b border-maroon-800/10 bg-cream-50">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
-        <Link href="/" className="font-serif text-xl text-maroon-800">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <Link href="/" className="inline-flex min-h-11 items-center font-serif text-xl text-maroon-800">
           {copy.brand}
         </Link>
-        {profile && open ? (
-          <nav className="flex flex-wrap items-center gap-3 text-sm">
-            <Link href="/archive">{copy.nav.archive}</Link>
-            <Link href="/upload">{copy.nav.upload}</Link>
-            {vouchingEnabled ? <Link href="/directory">{copy.nav.directory}</Link> : null}
-            <Link href="/notifications">{unread > 0 ? copy.nav.noticesCount(unread) : copy.nav.notices}</Link>
-            <Link href="/me">{profile.username}</Link>
-            {profile.role === "admin" || profile.role === "captain" ? (
-              <Link href="/review">{copy.nav.review}</Link>
-            ) : null}
-            {profile.role === "admin" ? <Link href="/admin">{copy.nav.captains}</Link> : null}
-            <form action="/auth/sign-out" method="post">
-              <button className="text-maroon-800" type="submit">
-                {copy.signOut}
-              </button>
-            </form>
-          </nav>
+        {nav ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button asChild className={nav.add.current ? "underline decoration-2 underline-offset-4" : undefined}>
+              <Link href={nav.add.href} aria-current={nav.add.current ? "page" : undefined}>
+                {nav.add.label}
+              </Link>
+            </Button>
+            <SiteMenu items={nav.menu} />
+          </div>
         ) : (
-          <nav className="flex items-center gap-3 text-sm">
-            {profile ? (
-              <Link href="/waiting">{copy.nav.waiting}</Link>
-            ) : userId ? (
-              <Link href="/onboarding">{copy.home.finish}</Link>
+          <nav className="flex flex-wrap items-center justify-end gap-2 text-base">
+            {hasProfile ? (
+              <Link className="inline-flex min-h-11 items-center" href="/waiting">
+                {copy.nav.waiting}
+              </Link>
+            ) : signedIn ? (
+              <Link className="inline-flex min-h-11 items-center" href="/onboarding">
+                {copy.home.finish}
+              </Link>
             ) : (
-              <Link href="/login">{copy.signIn}</Link>
+              <Link className="inline-flex min-h-11 items-center" href="/login">
+                {copy.signIn}
+              </Link>
             )}
-            {profile ? (
-              <form action="/auth/sign-out" method="post">
-                <button className="text-maroon-800" type="submit">
-                  {copy.signOut}
-                </button>
-              </form>
-            ) : null}
+            {hasProfile ? <SignOutButton label={copy.signOut} /> : null}
           </nav>
         )}
       </div>

@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { YEAR_MIN, yearMax } from "@ajinkyans/core";
+import { uploadBatchPrefill } from "./upload-batch.ts";
+
+const now = new Date("2026-06-01T00:00:00Z");
+
+describe("upload batch prefill", () => {
+  it("returns a year inside the batch bounds and ignores everything else", () => {
+    assert.equal(uploadBatchPrefill("1978", now), 1978);
+    assert.equal(uploadBatchPrefill("nope", now), null);
+    assert.equal(uploadBatchPrefill("", now), null);
+    assert.equal(uploadBatchPrefill("1960", now), null);
+    assert.equal(uploadBatchPrefill(String(yearMax(now) + 1), now), null);
+    assert.equal(uploadBatchPrefill(String(YEAR_MIN), now), YEAR_MIN);
+    assert.equal(uploadBatchPrefill(String(yearMax(now)), now), yearMax(now));
+    assert.equal(uploadBatchPrefill("1978.5", now), null);
+    assert.equal(uploadBatchPrefill(undefined, now), null);
+  });
+});
+
+describe("upload batch boundary", () => {
+  const root = join(import.meta.dirname, "..");
+
+  it("treats the batch query as a hint and leaves year validation on the upload route", () => {
+    const page = readFileSync(join(root, "app/upload/page.tsx"), "utf8");
+    assert.match(page, /uploadBatchPrefill\(/);
+    assert.match(page, /batchYear=\{batchYear\}/);
+    assert.doesNotMatch(page, /schoolNumber/);
+    assert.doesNotMatch(page, /YEAR_MIN/);
+
+    const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
+    assert.match(form, /<UploadDetails batchYear=\{batchYear\}/);
+    const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
+    assert.match(details, /key=\{batchYear \?\? "empty"\}/);
+    assert.match(details, /defaultValue=\{batchYear \?\? ""\}/);
+
+    const batch = readFileSync(join(root, "app/batch/[year]/page.tsx"), "utf8");
+    assert.match(batch, /uploadBatchPrefill\(/);
+    assert.doesNotMatch(batch, /YEAR_MIN/);
+
+    const route = readFileSync(join(root, "app/api/v1/uploads/route.ts"), "utf8");
+    assert.match(route, /verifyTurnstile\(/);
+    assert.match(route, /assessUpload\(/);
+    const gate = readFileSync(join(root, "lib/upload-gate.ts"), "utf8");
+    assert.match(gate, /createUploadFieldsSchema/);
+  });
+});
