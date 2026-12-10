@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ArchiveBrowser } from "@/components/archive-browser";
-import { FamilyLink } from "@/components/family-link";
 import { copy } from "@/content/copy";
 import { GLANCE_COOKIE } from "@/lib/glance-cookie";
 import { archiveEntry } from "@/lib/member-route";
@@ -17,8 +16,7 @@ export default async function ArchivePage() {
   return (
     <main className="grid gap-6">
       <h1 className="text-4xl text-maroon-950">{copy.archive.title}</h1>
-      <FamilyLink canRotate={viewer.profile.role === "admin"} />
-      <ArchiveBrowser />
+      <ArchiveBrowser passoutYear={viewer.profile.passout_year} canRotate={viewer.profile.role === "admin"} />
     </main>
   );
 }

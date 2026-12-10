@@ -65,6 +65,11 @@ export const copy = {
     schoolNumber: "School number",
     loading: "Loading photographs…",
     empty: "No photographs in this filter yet.",
+    invite: "There are no photographs yet, and the ones on your phone are how it starts.",
+    yourBatch: "Your batch",
+    allYears: "All years",
+    moreFilters: "More filters",
+    loadFailed: "Could not load photographs.",
     missingKeys: "Add Supabase keys to browse the archive.",
     loadMore: "Load more photographs",
     previous: "Previous photograph",
@@ -77,6 +82,7 @@ export const copy = {
   batch: {
     title: (year: number) => `Batch ${year}`,
     closed: (year: number) => `Photographs from Batch ${year} are visible to vouched alumni.`,
+    open: "Sign in, add your school number, then add photographs.",
     signIn: "Sign in to view this batch",
   },
   photo: {

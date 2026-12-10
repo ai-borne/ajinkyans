@@ -20,6 +20,7 @@ export function GlanceGallery() {
       hasPrevious={glance.hasPrevious}
       hasNext={glance.hasNext}
       linesFor={(photo) => photoCaptionLines(photo, { includeBatch: true })}
+      captionsOnTile
       altFor={photoAlt}
       onLoadMore={glance.loadMore}
       onOpen={glance.openPhotograph}
