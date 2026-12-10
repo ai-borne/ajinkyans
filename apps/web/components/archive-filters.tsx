@@ -3,7 +3,7 @@ import { copy } from "@/content/copy";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
-const selectClass = "h-10 w-full rounded-md border border-maroon-800/20 bg-white px-3";
+const selectClass = "min-h-11 w-full rounded-md border border-maroon-800/20 bg-white px-3 text-base";
 
 export function ArchiveFilters({
   lockedBatch,
@@ -69,7 +69,7 @@ export function ArchiveFilters({
       </div>
       {moreOpen ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             {copy.archive.decade}
             <select className={selectClass} value={decade} onChange={(event) => onDecade(event.target.value)}>
               <option value="">{copy.any}</option>
@@ -80,7 +80,7 @@ export function ArchiveFilters({
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             {copy.archive.house}
             <select className={selectClass} value={house} onChange={(event) => onHouse(event.target.value)}>
               <option value="">{copy.any}</option>
@@ -91,7 +91,7 @@ export function ArchiveFilters({
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             {copy.archive.occasion}
             <select className={selectClass} value={occasion} onChange={(event) => onOccasion(event.target.value)}>
               <option value="">{copy.any}</option>
@@ -102,7 +102,7 @@ export function ArchiveFilters({
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             {copy.archive.schoolNumber}
             <Input inputMode="numeric" value={schoolNumber} onChange={(event) => onSchoolNumber(event.target.value)} />
           </label>

@@ -64,12 +64,12 @@ export function UploadPicker({
                   item.status === "error" ? "border-2 border-maroon-800" : "border border-maroon-800/20",
                 )}
               />
-              <p className="truncate text-sm text-ink-900">{item.name}</p>
+              <p className="truncate text-base text-ink-900">{item.name}</p>
               {item.status === "error" ? (
-                <p className="text-sm text-maroon-800">{item.error ?? copy.upload.rowFailed}</p>
+                <p className="text-base text-maroon-800">{item.error ?? copy.upload.rowFailed}</p>
               ) : null}
-              {item.status === "done" ? <p className="text-sm text-ink-900">{copy.upload.added}</p> : null}
-              {item.status === "uploading" ? <p className="text-sm text-ink-900/70">{copy.upload.busy}</p> : null}
+              {item.status === "done" ? <p className="text-base text-ink-900">{copy.upload.added}</p> : null}
+              {item.status === "uploading" ? <p className="text-base text-ink-900/70">{copy.upload.busy}</p> : null}
               <Button
                 type="button"
                 variant="outline"
@@ -84,7 +84,7 @@ export function UploadPicker({
           ))}
         </ul>
       ) : null}
-      <p className="text-sm text-ink-900/70">{copy.upload.date}</p>
+      <p className="text-base text-ink-900/70">{copy.upload.date}</p>
       <div
         className="hidden sm:grid gap-2 rounded-md border border-dashed border-maroon-800/30 bg-cream-50 p-4"
         onDragOver={(event) => event.preventDefault()}
@@ -94,7 +94,7 @@ export function UploadPicker({
           onFiles(event.dataTransfer.files);
         }}
       >
-        <p className="text-sm text-ink-900/80">{copy.upload.drop}</p>
+        <p className="text-base text-ink-900/80">{copy.upload.drop}</p>
       </div>
     </div>
   );

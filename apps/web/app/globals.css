@@ -25,6 +25,8 @@ h3 {
   font-family: var(--font-serif);
 }
 
-a {
-  color: inherit;
+@layer base {
+  a {
+    color: inherit;
+  }
 }

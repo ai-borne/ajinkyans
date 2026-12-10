@@ -1,0 +1,54 @@
+import { copy } from "@/content/copy";
+
+export type MemberNavLink = {
+  kind: "link";
+  id: "add" | "directory" | "notices" | "profile" | "review" | "captains";
+  label: string;
+  href: string;
+  current: boolean;
+};
+
+export type MemberNavItem =
+  | MemberNavLink
+  | {
+      kind: "sign-out";
+      id: "sign-out";
+      label: string;
+    };
+
+export type MemberNav = {
+  add: MemberNavLink;
+  menu: MemberNavItem[];
+};
+
+const HREF = {
+  add: "/upload",
+  directory: "/directory",
+  notices: "/notifications",
+  profile: "/me",
+  review: "/review",
+  captains: "/admin",
+} as const;
+
+function link(id: MemberNavLink["id"], label: string, href: string, pathname: string): MemberNavLink {
+  return { kind: "link", id, label, href, current: pathname === href };
+}
+
+/** Presentation only. Review and admin stay behind the server route gates. */
+export function memberNav(input: {
+  role: string;
+  vouchingEnabled: boolean;
+  unread: number;
+  pathname: string;
+}): MemberNav {
+  const menu: MemberNavItem[] = [];
+  if (input.vouchingEnabled) menu.push(link("directory", copy.nav.directory, HREF.directory, input.pathname));
+  if (input.unread > 0) menu.push(link("notices", copy.nav.noticesCount(input.unread), HREF.notices, input.pathname));
+  menu.push(link("profile", copy.nav.profile, HREF.profile, input.pathname));
+  if (input.role === "admin" || input.role === "captain") {
+    menu.push(link("review", copy.nav.review, HREF.review, input.pathname));
+  }
+  if (input.role === "admin") menu.push(link("captains", copy.nav.captains, HREF.captains, input.pathname));
+  menu.push({ kind: "sign-out", id: "sign-out", label: copy.signOut });
+  return { add: link("add", copy.nav.add, HREF.add, input.pathname), menu };
+}
