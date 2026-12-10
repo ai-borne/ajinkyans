@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { copy } from "../content/copy.ts";
+import { acceptedUploadDecision, uploadOutcome } from "./upload-outcome.ts";
+
+const clearId = "11111111-1111-4111-8111-111111111111";
+const secondId = "22222222-2222-4222-8222-222222222222";
+
+describe("upload outcome", () => {
+  it("states both facts for a mixed batch and opens the archive", () => {
+    const outcome = uploadOutcome([{ moderation: "clear" }, { moderation: "quarantined" }]);
+    assert.deepEqual(outcome.sentences, [
+      "Photograph added. It is in the archive.",
+      "Photograph added. It stays held until a captain or an admin allows it.",
+    ]);
+    assert.equal(outcome.sentences[0], copy.upload.addedArchive);
+    assert.equal(outcome.sentences[1], copy.upload.addedHeld);
+    assert.equal(outcome.path, "/archive");
+    assert.equal(outcome.path.startsWith("/photo/"), false);
+
+    const reversed = uploadOutcome([{ moderation: "quarantined" }, { moderation: "clear" }]);
+    assert.deepEqual(reversed.sentences, outcome.sentences);
+    assert.equal(reversed.path, "/archive");
+
+    const counted = uploadOutcome([
+      { moderation: "clear" },
+      { moderation: "clear" },
+      { moderation: "quarantined" },
+    ]);
+    assert.deepEqual(counted.sentences, [
+      "2 photographs added. They are in the archive.",
+      "Photograph added. It stays held until a captain or an admin allows it.",
+    ]);
+    assert.equal(counted.sentences[0], copy.upload.addedManyArchive(2));
+    assert.equal(counted.path, "/archive");
+  });
+
+  it("does not promise that a held photograph is visible", () => {
+    const one = uploadOutcome([{ id: clearId, moderation: "quarantined" }]);
+    assert.deepEqual(one.sentences, [copy.upload.addedHeld]);
+    assert.equal(one.path, null);
+    assert.equal(one.sentences.join(" ").includes("archive"), false);
+    assert.equal(one.sentences.join(" ").includes("visible"), false);
+
+    const many = uploadOutcome([
+      { moderation: "quarantined" },
+      { moderation: "quarantined" },
+    ]);
+    assert.deepEqual(many.sentences, [copy.upload.addedManyHeld(2)]);
+    assert.equal(many.path, null);
+
+    const none = uploadOutcome([]);
+    assert.deepEqual(none.sentences, []);
+    assert.equal(none.path, null);
+  });
+
+  it("opens one clear photograph and sends a clear batch to the archive", () => {
+    const one = uploadOutcome([{ id: clearId, moderation: "clear" }]);
+    assert.deepEqual(one.sentences, [copy.upload.addedArchive]);
+    assert.equal(one.sentences[0], "Photograph added. It is in the archive.");
+    assert.equal(one.path, `/photo/${clearId}`);
+
+    const batch = uploadOutcome([
+      { id: clearId, moderation: "clear" },
+      { id: secondId, moderation: "clear" },
+    ]);
+    assert.deepEqual(batch.sentences, [copy.upload.addedManyArchive(2)]);
+    assert.equal(batch.sentences[0], "2 photographs added. They are in the archive.");
+    assert.equal(batch.path, "/archive");
+
+    const unnamed = uploadOutcome([{ moderation: "clear" }]);
+    assert.equal(unnamed.path, "/archive");
+  });
+
+  it("trusts only the decision word and treats anything else as held", () => {
+    assert.deepEqual(acceptedUploadDecision({ id: clearId, moderation: "clear" }), {
+      id: clearId,
+      moderation: "clear",
+    });
+    assert.deepEqual(acceptedUploadDecision({ id: clearId, moderation: "quarantined" }), {
+      id: clearId,
+      moderation: "quarantined",
+    });
+    assert.deepEqual(acceptedUploadDecision({ id: clearId }), {
+      id: clearId,
+      moderation: "quarantined",
+    });
+    const withScore = { id: clearId, moderation: "pending", sexual: 0.1 };
+    assert.deepEqual(acceptedUploadDecision(withScore), {
+      id: clearId,
+      moderation: "quarantined",
+    });
+    assert.equal(acceptedUploadDecision({ moderation: "clear" }), null);
+    assert.equal(acceptedUploadDecision(null), null);
+    assert.equal(JSON.stringify(acceptedUploadDecision({ id: clearId, moderation: "clear" })).includes("sexual"), false);
+  });
+});

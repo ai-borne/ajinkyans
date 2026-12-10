@@ -157,6 +157,8 @@ export const copy = {
     failed: "Upload failed",
     added: "Photograph added",
     addedMany: (count: number) => `${count} photographs added`,
+    addedArchive: "Photograph added. It is in the archive.",
+    addedManyArchive: (count: number) => `${count} photographs added. They are in the archive.`,
     addedHeld: "Photograph added. It stays held until a captain or an admin allows it.",
     addedManyHeld: (count: number) =>
       `${count} photographs added. They stay held until a captain or an admin allows it.`,

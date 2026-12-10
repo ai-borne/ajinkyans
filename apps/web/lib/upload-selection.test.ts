@@ -110,6 +110,7 @@ describe("upload screen boundary", () => {
   const root = join(import.meta.dirname, "..");
 
   it("keeps the phone upload decisions in the selection module and the existing upload contract", () => {
+    assert.equal(copy.upload.added, "Photograph added");
     assert.equal(copy.upload.title, "Add photographs from this phone");
     assert.equal(copy.upload.pick, "Choose photographs");
     assert.equal(copy.upload.shared, "These details apply to every chosen photograph.");
@@ -127,7 +128,7 @@ describe("upload screen boundary", () => {
     const page = readFileSync(join(root, "app/upload/page.tsx"), "utf8");
     const route = readFileSync(join(root, "app/api/v1/uploads/route.ts"), "utf8");
     const gate = readFileSync(join(root, "lib/upload-gate.ts"), "utf8");
-    const saved = readFileSync(join(root, "lib/upload-saved.ts"), "utf8");
+    const outcome = readFileSync(join(root, "lib/upload-outcome.ts"), "utf8");
     const schema = readFileSync(join(root, "../../packages/core/src/schemas.ts"), "utf8");
 
     assert.match(hook, /from "@\/lib\/upload-selection"/);
@@ -146,8 +147,13 @@ describe("upload screen boundary", () => {
     assert.match(hook, /form\.set\("occasion", shared\.occasion\)/);
     assert.match(hook, /form\.set\("occasionNote", shared\.occasionNote\)/);
     assert.match(hook, /form\.set\("schoolNumbers", shared\.schoolNumbers\)/);
-    assert.match(hook, /uploadSavedCopy\(/);
-    assert.match(hook, /router\.push\(`\/photo\/\$\{saved\[0\]\}`\)/);
+    assert.match(hook, /acceptedUploadDecision\(/);
+    assert.match(hook, /uploadOutcome\(/);
+    assert.match(hook, /outcome\.path/);
+    assert.doesNotMatch(hook, /uploadSavedCopy/);
+    assert.doesNotMatch(hook, /router\.push\(`\/photo\//);
+    assert.doesNotMatch(hook, /addedHeld|in the archive/);
+    assert.doesNotMatch(hook, /form\.set\("moderation"/);
     assert.doesNotMatch(hook, /console\./);
     assert.doesNotMatch(hook, /file\.type/);
 
@@ -204,12 +210,18 @@ describe("upload screen boundary", () => {
 
     assert.match(route, /verifyTurnstile\(/);
     assert.match(route, /assessUpload\(/);
-    assert.match(route, /waitUntil\(\s*moderateStoredPhoto\(/);
-    assert.match(route, /return json\(\{ id \}\)/);
+    assert.match(route, /await moderateStoredPhoto\(/);
+    assert.match(route, /return json\(\{ id, moderation \}\)/);
+    assert.doesNotMatch(route, /waitUntil/);
+    assert.doesNotMatch(route, /form\.get\("moderation"\)/);
     assert.doesNotMatch(route, /console\./);
     assert.match(gate, /createUploadFieldsSchema\(/);
     assert.match(schema, /batchYear: yearField\(now\)\.nullable\(\)/);
-    assert.match(saved, /copy\.upload\.addedHeld/);
-    assert.match(saved, /copy\.upload\.addedManyHeld/);
+    assert.match(outcome, /export function uploadOutcome/);
+    assert.match(outcome, /copy\.upload\.addedArchive/);
+    assert.match(outcome, /copy\.upload\.addedManyArchive/);
+    assert.match(outcome, /copy\.upload\.addedHeld/);
+    assert.match(outcome, /copy\.upload\.addedManyHeld/);
+    assert.doesNotMatch(outcome, /0\.5|0\.7/);
   });
 });

@@ -16,7 +16,7 @@ import {
   removeSelection,
   uploadProgress,
 } from "@/lib/upload-selection";
-import { uploadSavedCopy } from "@/lib/upload-saved";
+import { acceptedUploadDecision, uploadOutcome, type UploadResult } from "@/lib/upload-outcome";
 import { prepareImage } from "./prepare-image";
 import { prepareUploadFile, runUploadQueue, type UploadRow } from "./upload-queue";
 import { createTokenQueue, type TurnstileWidget } from "./upload-token";
@@ -113,9 +113,14 @@ export function useUpload(siteKey: string) {
     form.set("schoolNumbers", shared.schoolNumbers);
     form.set("turnstileToken", token);
     const response = await fetch("/api/v1/uploads", { method: "POST", body: form, headers });
-    const payload = (await response.json().catch(() => null)) as { error?: string; id?: string } | null;
-    if (!response.ok || !payload?.id) throw new Error(payload?.error || copy.upload.failed);
-    return payload.id;
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+      id?: string;
+      moderation?: string;
+    } | null;
+    const decision = acceptedUploadDecision(payload);
+    if (!response.ok || !decision) throw new Error(payload?.error || copy.upload.failed);
+    return decision;
   }
 
   const submitEnabled = canSubmit({
@@ -147,7 +152,7 @@ export function useUpload(siteKey: string) {
     busyRef.current = true;
     setBusy(true);
     setRows([]);
-    const saved: string[] = [];
+    const saved: UploadResult[] = [];
     let failed = 0;
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -171,14 +176,11 @@ export function useUpload(siteKey: string) {
           if (value) setBusy(true);
         },
       });
-      if (failed === 0 && saved.length === 1 && saved[0]) {
-        toast.success(uploadSavedCopy(1));
+      if (failed === 0 && saved.length > 0) {
+        const outcome = uploadOutcome(saved);
+        for (const sentence of outcome.sentences) toast.success(sentence);
         release(snapshot);
-        router.push(`/photo/${saved[0]}`);
-        router.refresh();
-      } else if (failed === 0 && saved.length > 1) {
-        toast.success(uploadSavedCopy(saved.length));
-        release(snapshot);
+        if (outcome.path) router.push(outcome.path);
         router.refresh();
       }
     } catch {
