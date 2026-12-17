@@ -5,6 +5,7 @@ import {
   MAX_TAGS_PER_PHOTO,
   OCCASION_NOTE_MAX,
   PHOTO_PAGE_MAX,
+  PROFILE_TEXT_MAX,
   OCCASIONS,
   PHOTO_HOUSES,
   SCHOOL_NUMBER_PATTERN,
@@ -13,6 +14,9 @@ import {
   YEAR_MIN,
   yearMax,
 } from "./constants";
+import { schemaMessages } from "./schema-messages";
+
+const chooseFromList = { error: schemaMessages.chooseFromList };
 
 const juniorValues = JUNIOR_HOUSES.map((house) => house.value) as [
   JuniorValue,
@@ -39,14 +43,14 @@ type OccasionValue = (typeof OCCASIONS)[number]["value"];
 export const schoolNumberSchema = z
   .string()
   .trim()
-  .regex(SCHOOL_NUMBER_PATTERN, "School number must be 1 to 6 digits");
+  .regex(SCHOOL_NUMBER_PATTERN, schemaMessages.schoolNumber);
 
 export const usernameSchema = z
   .string()
   .trim()
-  .min(2, "Username must be at least 2 characters")
-  .max(40, "Username must be at most 40 characters")
-  .regex(/^[A-Za-z0-9][A-Za-z0-9 .'-]*$/, "Use letters, numbers, spaces, apostrophes, periods, or hyphens");
+  .min(2, schemaMessages.usernameShort)
+  .max(40, schemaMessages.usernameLong)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9 .'-]*$/, schemaMessages.usernameChars);
 
 export function displayNameFromGoogle(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -57,10 +61,10 @@ export function displayNameFromGoogle(value: unknown): string | null {
 function yearField(now = new Date()) {
   const max = yearMax(now);
   return z
-    .number({ invalid_type_error: "Enter a year" })
-    .int()
-    .min(YEAR_MIN, `Year must be ${YEAR_MIN} or later`)
-    .max(Math.min(max, YEAR_MAX_ABSOLUTE), `Year must be ${max} or earlier`);
+    .number({ error: schemaMessages.yearInvalid })
+    .int(schemaMessages.yearWhole)
+    .min(YEAR_MIN, schemaMessages.yearMin(YEAR_MIN))
+    .max(Math.min(max, YEAR_MAX_ABSOLUTE), schemaMessages.yearMax(max));
 }
 
 function profileObject(now = new Date()) {
@@ -70,17 +74,17 @@ function profileObject(now = new Date()) {
     schoolNumber: schoolNumberSchema,
     joiningYear: year.nullable(),
     passoutYear: year,
-    juniorHouse: z.enum(juniorValues).nullable(),
-    seniorHouse: z.enum(seniorValues).nullable(),
+    juniorHouse: z.enum(juniorValues, chooseFromList).nullable(),
+    seniorHouse: z.enum(seniorValues, chooseFromList).nullable(),
     girlsHostel: z.boolean(),
-    city: z.string().trim().max(80).nullable(),
-    profession: z.string().trim().max(80).nullable(),
+    city: z.string().trim().max(PROFILE_TEXT_MAX, schemaMessages.textTooLong(PROFILE_TEXT_MAX)).nullable(),
+    profession: z.string().trim().max(PROFILE_TEXT_MAX, schemaMessages.textTooLong(PROFILE_TEXT_MAX)).nullable(),
   });
 }
 
 export function createProfileInputSchema(now = new Date()) {
   return profileObject(now).refine((value) => value.joiningYear == null || value.joiningYear <= value.passoutYear, {
-    message: "Joining year must be on or before pass-out year",
+    message: schemaMessages.joiningAfterPassout,
     path: ["passoutYear"],
   });
 }
@@ -92,7 +96,7 @@ export function createProfileUpdateSchema(now = new Date()) {
   return profileObject(now)
     .omit({ schoolNumber: true })
     .refine((value) => value.joiningYear == null || value.joiningYear <= value.passoutYear, {
-      message: "Joining year must be on or before pass-out year",
+      message: schemaMessages.joiningAfterPassout,
       path: ["passoutYear"],
     });
 }
@@ -101,41 +105,37 @@ export const profileUpdateSchema = createProfileUpdateSchema();
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
 
 const captureYearField = z
-  .number()
-  .int()
-  .min(CAPTURE_YEAR_MIN)
-  .max(YEAR_MAX_ABSOLUTE);
+  .number({ error: schemaMessages.yearInvalid })
+  .int(schemaMessages.yearWhole)
+  .min(CAPTURE_YEAR_MIN, schemaMessages.yearMin(CAPTURE_YEAR_MIN))
+  .max(YEAR_MAX_ABSOLUTE, schemaMessages.yearMax(YEAR_MAX_ABSOLUTE));
 
 export function createUploadFieldsSchema(now = new Date()) {
   const max = yearMax(now);
   return z.object({
-    captureYear: captureYearField.max(max).nullable(),
+    captureYear: captureYearField.max(max, schemaMessages.yearMax(max)).nullable(),
     batchYear: yearField(now).nullable(),
-    house: z.enum(photoHouseValues).nullable(),
-    occasion: z.enum(occasionValues).nullable(),
-    occasionNote: z.string().trim().max(OCCASION_NOTE_MAX).nullable(),
-    schoolNumbers: z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO),
+    house: z.enum(photoHouseValues, chooseFromList).nullable(),
+    occasion: z.enum(occasionValues, chooseFromList).nullable(),
+    occasionNote: z.string().trim().max(OCCASION_NOTE_MAX, schemaMessages.textTooLong(OCCASION_NOTE_MAX)).nullable(),
+    schoolNumbers: z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO, schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO)),
   });
 }
 
 export const uploadFieldsSchema = createUploadFieldsSchema();
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
-export const glanceLinkSchema = z.object({}).strict();
+export const glanceLinkSchema = z.strictObject({});
 
-export const glanceCursorSchema = z
-  .object({
-    captureOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-    createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "cursor").nullable(),
-    id: z.string().uuid().nullable(),
-  })
-  .strict();
+export const glanceCursorSchema = z.strictObject({
+  captureOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), schemaMessages.cursor).nullable(),
+  id: z.uuid().nullable(),
+});
 
-export const displayUrlsSchema = z
-  .object({
-    ids: z.array(z.string().uuid()).min(1).max(PHOTO_PAGE_MAX),
-  })
-  .strict();
+export const displayUrlsSchema = z.strictObject({
+  ids: z.array(z.uuid()).min(1).max(PHOTO_PAGE_MAX),
+});
 export type DisplayUrlsInput = z.infer<typeof displayUrlsSchema>;
 
 export function emptyToNull(value: FormDataEntryValue | null): string | null {

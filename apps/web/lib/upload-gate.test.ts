@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAX_UPLOAD_BYTES, UPLOAD_BURST_LIMIT } from "@ajinkyans/core";
+import { MAX_TAGS_PER_PHOTO, MAX_UPLOAD_BYTES, OCCASION_NOTE_MAX, UPLOAD_BURST_LIMIT, schemaMessages } from "@ajinkyans/core";
 import { apiErrors } from "../content/api.ts";
 import { assessUpload, savedUploadError } from "./upload-gate.ts";
 
@@ -159,4 +159,27 @@ describe("upload gate", () => {
     if (!large.ok) assert.equal(large.error, apiErrors.tooLarge);
 
   });
+
+  it("tells a member in plain words when a photograph has too many tags or a caption that is too long", () => {
+    const tags = Array.from({ length: MAX_TAGS_PER_PHOTO + 1 }, (_, index) => String(1000 + index));
+    const many = assessUpload({ profileStatus: "vouched", size: jpeg.byteLength, bytes: jpeg, fields: fields({ schoolNumbers: tags }), now });
+    assert.deepEqual(many, { ok: false, status: 400, error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) });
+
+    const note = "a".repeat(OCCASION_NOTE_MAX + 1);
+    const long = assessUpload({ profileStatus: "vouched", size: jpeg.byteLength, bytes: jpeg, fields: fields({ occasionNote: note }), now });
+    assert.deepEqual(long, { ok: false, status: 400, error: schemaMessages.textTooLong(OCCASION_NOTE_MAX) });
+  });
+
+  it("refuses a request with a huge list of school numbers quickly and with one short message", () => {
+    const flood = Array.from({ length: 200_000 }, () => "xx");
+    const started = performance.now();
+    const decision = assessUpload({ profileStatus: "vouched", size: jpeg.byteLength, bytes: jpeg, fields: fields({ schoolNumbers: flood }), now });
+    assert.equal(decision.ok, false);
+    if (!decision.ok) {
+      assert.equal(decision.status, 400);
+      assert.ok(decision.error.length < 200);
+    }
+    assert.ok(performance.now() - started < 2000);
+  });
 });
+
