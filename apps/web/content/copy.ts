@@ -135,6 +135,15 @@ export const copy = {
     meTitle: "Your profile",
     locked: (schoolNumber: string) => `School No. ${schoolNumber} is locked.`,
   },
+  share: {
+    prompt: "Tell your batch about these photographs.",
+    button: "Tell your batch",
+    message: (count: number, batchYear: number | null) => {
+      const what = count === 1 ? "a photograph" : `${count} photographs`;
+      const where = batchYear == null ? "the Ajinkyans archive" : `the Ajinkyans archive for the ${batchYear} batch`;
+      return `I added ${what} to ${where}. Members can see them here:`;
+    },
+  },
   upload: {
     title: "Add photographs from this phone",
     lede: "The original file is not kept. Location and camera details are removed, and a clean WebP copy is stored privately.",

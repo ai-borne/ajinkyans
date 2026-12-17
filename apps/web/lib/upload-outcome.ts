@@ -10,6 +10,8 @@ export type UploadResult = {
 export type UploadOutcome = {
   sentences: string[];
   path: string | null;
+  /** Photographs a batchmate can already see. Held ones are not counted. */
+  shareCount: number;
 };
 
 function archiveSentence(count: number) {
@@ -28,9 +30,10 @@ export function uploadOutcome(results: readonly UploadResult[]): UploadOutcome {
   const sentences: string[] = [];
   if (clear.length > 0) sentences.push(archiveSentence(clear.length));
   if (held > 0) sentences.push(heldSentence(held));
-  if (clear.length === 1 && held === 0 && clear[0]?.id) return { sentences, path: `/photo/${clear[0].id}` };
-  if (clear.length > 0) return { sentences, path: "/archive" };
-  return { sentences, path: null };
+  const shareCount = clear.length;
+  if (clear.length === 1 && held === 0 && clear[0]?.id) return { sentences, path: `/photo/${clear[0].id}`, shareCount };
+  if (clear.length > 0) return { sentences, path: "/archive", shareCount };
+  return { sentences, path: null, shareCount };
 }
 
 export function acceptedUploadDecision(payload: { id?: string; moderation?: string } | null): {
