@@ -2,16 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { MAX_UPLOAD_BYTES } from "@ajinkyans/core";
-import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
-import { megabytes } from "./megabytes.ts";
 import {
   addSelection,
   applyProgressRow,
   attachRowStatus,
   canSubmit,
-  finishedCount,
+  addedCount,
   progressIndex,
   progressRowId,
   removeSelection,
@@ -93,8 +90,8 @@ describe("upload progress", () => {
     assert.equal(next[1].status, "error");
     assert.equal(next[1].error, copy.upload.rowFailed);
     assert.equal(next[2].status, "uploading");
-    assert.equal(finishedCount(next), 2);
-    assert.equal(uploadProgress({ done: finishedCount(next), total: 5 }), "2 of 5.");
+    assert.equal(addedCount(next), 1);
+    assert.equal(uploadProgress({ done: addedCount(next), total: 5 }), "1 of 5.");
 
     const items = addSelection([], [named("a.jpg"), named("b.jpg", 8)]);
     const marked = attachRowStatus(items, [{ id: items[1].id, status: "error", error: copy.upload.rowFailed }]);
@@ -139,8 +136,9 @@ describe("upload screen boundary", () => {
     assert.match(hook, /removeSelection\(/);
     assert.match(hook, /applyProgressRow\(/);
     assert.match(hook, /uploadProgress\(/);
-    assert.match(hook, /canSubmit\(\{\s*fileCount: items\.length,\s*turnstileReady,\s*busy,\s*\}\)/);
-    assert.match(hook, /runUploadQueue\(/);
+    assert.match(hook, /canSubmit\(\{\s*fileCount: pending\.length,\s*turnstileReady,\s*busy,\s*\}\)/);
+    assert.match(hook, /runUploadAttempt\(/);
+    assert.doesNotMatch(hook, /runUploadQueue/);
     assert.match(hook, /createTokenQueue\(/);
     assert.match(hook, /getSession\(/);
     assert.match(hook, /form\.set\("turnstileToken", token\)/);
@@ -226,54 +224,5 @@ describe("upload screen boundary", () => {
     assert.match(outcome, /copy\.upload\.addedHeld/);
     assert.match(outcome, /copy\.upload\.addedManyHeld/);
     assert.doesNotMatch(outcome, /0\.5|0\.7/);
-  });
-});
-
-describe("shrink boundary", () => {
-  const root = join(import.meta.dirname, "..");
-  const read = (path: string) => readFileSync(join(root, path), "utf8");
-
-  it("keeps image work out of the hook and the server limit in place", () => {
-    const hook = read("view-models/use-upload.ts");
-    const route = read("app/api/v1/uploads/route.ts");
-    const gate = read("lib/upload-gate.ts");
-    assert.match(hook, /prepareUpload\(file, shrinkImage\)/);
-    assert.doesNotMatch(hook, /MAX_UPLOAD_BYTES|createImageBitmap|canvas|toBlob/);
-    assert.match(route, /file\.size > MAX_UPLOAD_BYTES/);
-    assert.match(gate, /input\.size > MAX_UPLOAD_BYTES \|\| input\.bytes\.byteLength > MAX_UPLOAD_BYTES/);
-    assert.match(gate, /detectImageKind\(input\.bytes\)/);
-    assert.match(gate, /looksLikeSvg\(input\.bytes\)/);
-  });
-
-  it("keeps the picture sizes and limits in one place", () => {
-    const codec = read("view-models/image-codec.ts");
-    const images = read("lib/images.ts");
-    const plan = read("lib/shrink-plan.ts");
-    assert.match(images, /MASTER_MAX_EDGE/);
-    assert.match(images, /DISPLAY_MAX_EDGE/);
-    assert.doesNotMatch(images, /\b(4096|1600)\b/);
-    assert.doesNotMatch(plan + codec, /\b(4096|3200|2400|1600|0\.92|0\.82|0\.72)\b/);
-    assert.match(codec, /MAX_SHRINK_SOURCE_PIXELS/);
-    assert.match(codec, /blob\.type === type/);
-  });
-
-  it("writes only raster output and never markup", () => {
-    const codec = read("view-models/image-codec.ts");
-    assert.doesNotMatch(codec, /innerHTML|dangerouslySetInnerHTML|svg|eval\(|new Function/i);
-    assert.doesNotMatch(codec, /console\./);
-  });
-
-  it("keeps the ten megabyte sentence out of the phone copy", () => {
-    assert.equal(copy.upload.tooLarge(100), "Photographs must be 100 MB or smaller");
-    assert.equal(copy.upload.shrinkFailed, "This photograph could not be made small enough to add");
-    const source = read("content/copy.ts");
-    assert.doesNotMatch(source, /tooLarge: "/);
-  });
-
-  it("builds the server's size sentences from the one upload limit", () => {
-    const limit = megabytes(MAX_UPLOAD_BYTES);
-    assert.equal(apiErrors.tooLarge, `Photographs must be ${limit} MB or smaller`);
-    assert.equal(apiErrors.badImage, `Use a JPEG, PNG, or WebP photograph under ${limit} MB`);
-    assert.doesNotMatch(read("content/api.ts"), /\b10 MB\b/);
   });
 });

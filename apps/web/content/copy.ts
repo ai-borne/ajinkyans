@@ -166,6 +166,13 @@ export const copy = {
       `${count} photographs added. They stay held until a captain or an admin allows it.`,
     heic: "This device could not read that HEIC photograph",
     rowFailed: "That photograph was not added",
+    retry: (count: number) => (count === 1 ? "Retry 1 photograph" : `Retry ${count} photographs`),
+    notAdded: (count: number) => (count === 1 ? "1 photograph was not added." : `${count} photographs were not added.`),
+    keptAdded: (count: number) =>
+      count === 1
+        ? "1 photograph is already added and will not be sent again."
+        : `${count} photographs are already added and will not be sent again.`,
+    retryHint: "Choose Retry to send only the ones that were not added.",
     progress: (done: number, total: number) => `${done} of ${total}.`,
     busy: "Uploading…",
     submit: "Add photograph",

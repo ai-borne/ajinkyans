@@ -1,6 +1,5 @@
 "use client";
 
-import { copy } from "@/content/copy";
 import { useUpload } from "@/view-models/use-upload";
 import { TurnstileField } from "./turnstile-field";
 import { UploadDetails } from "./upload-details";
@@ -36,7 +35,7 @@ export function UploadForm({ siteKey, batchYear }: { siteKey: string; batchYear:
         onReady={upload.onReady}
       />
       <Button className="min-h-11 w-full sm:w-fit" disabled={!upload.submitEnabled} type="submit">
-        {upload.busy ? copy.upload.busy : copy.upload.submit}
+        {upload.submitLabel}
       </Button>
     </form>
   );

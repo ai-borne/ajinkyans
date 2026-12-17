@@ -7,18 +7,19 @@ import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import {
   addSelection,
+  addedCount,
   applyProgressRow,
   attachRowStatus,
   canSubmit,
-  finishedCount,
-  progressIndex,
   removeSelection,
   uploadProgress,
 } from "@/lib/upload-selection";
 import { acceptedUploadDecision, uploadOutcome, type UploadResult } from "@/lib/upload-outcome";
+import { keepFinishedRows, nothingLeftToSend, pendingItems, retryNotice, submitLabel } from "@/lib/upload-retry";
 import { shrinkImage } from "./image-codec";
 import { prepareUpload } from "./prepare-upload";
-import { runUploadQueue, type UploadRow } from "./upload-queue";
+import { runUploadAttempt } from "./upload-attempt";
+import type { UploadRow } from "./upload-queue";
 import { createTokenQueue, type TurnstileWidget } from "./upload-token";
 
 type Item = { id: string; file: File; previewUrl: string };
@@ -41,6 +42,8 @@ export function useUpload(siteKey: string) {
   const [picker, setPicker] = useState(0);
   const tokens = useRef(createTokenQueue(copy.upload.failed));
   const busyRef = useRef(false);
+  // What the server already accepted, by photograph. It survives a failed attempt so a retry skips those photographs.
+  const saved = useRef(new Map<string, UploadResult>());
   const itemsRef = useRef<Item[]>([]);
 
   useEffect(() => {
@@ -84,8 +87,11 @@ export function useUpload(siteKey: string) {
     if (busyRef.current) return;
     const removed = itemsRef.current.find((item) => item.id === id);
     if (removed) URL.revokeObjectURL(removed.previewUrl);
-    setItems((current) => removeSelection(current, id));
-    setRows((current) => removeSelection(current, id));
+    const remaining = removeSelection(itemsRef.current, id);
+    const remainingRows = removeSelection(rows, id);
+    setItems(remaining);
+    setRows(remainingRows);
+    if (nothingLeftToSend(remaining, remainingRows, saved.current.size)) finish(remaining);
   }
 
   async function postFile(file: File, body: Blob, shared: SharedFields, headers: HeadersInit | undefined) {
@@ -109,8 +115,9 @@ export function useUpload(siteKey: string) {
     return decision;
   }
 
+  const pending = pendingItems(items, rows);
   const submitEnabled = canSubmit({
-    fileCount: items.length,
+    fileCount: pending.length,
     turnstileReady,
     busy,
   });
@@ -137,37 +144,28 @@ export function useUpload(siteKey: string) {
     const snapshot = items;
     busyRef.current = true;
     setBusy(true);
-    setRows([]);
-    const saved: UploadResult[] = [];
-    let failed = 0;
+    setRows((current) => keepFinishedRows(current));
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const headers = sessionData.session
         ? { authorization: `Bearer ${sessionData.session.access_token}` }
         : undefined;
-      await runUploadQueue({
-        files: snapshot.map((item) => item.file),
+      const attempt = await runUploadAttempt({
+        items: snapshot,
+        rows,
         prepare: (file) => prepareUpload(file, shrinkImage),
-        upload: async (file, body) => {
-          saved.push(await postFile(file, body, shared, headers));
-        },
-        onRow: (row) => {
-          const source = snapshot[progressIndex(row.id)];
-          const recorded: UploadRow = source ? { ...row, id: source.id } : row;
-          setRows((current) => applyProgressRow(current, recorded));
-          if (recorded.status === "error") failed += 1;
-        },
+        upload: (file, body) => postFile(file, body, shared, headers),
+        onRow: (row) => setRows((current) => applyProgressRow(current, row)),
         onBusy: (value) => {
           // The queue clears its flag before the redirect. Stay busy until this handler finishes.
           if (value) setBusy(true);
         },
       });
-      if (failed === 0 && saved.length > 0) {
-        const outcome = uploadOutcome(saved);
-        for (const sentence of outcome.sentences) toast.success(sentence);
-        release(snapshot);
-        if (outcome.path) router.push(outcome.path);
-        router.refresh();
+      for (const [id, accepted] of attempt.saved) saved.current.set(id, accepted);
+      if (attempt.failed > 0) {
+        toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
+      } else if (saved.current.size > 0) {
+        finish(snapshot);
       }
     } catch {
       toast.error(copy.upload.failed);
@@ -177,6 +175,15 @@ export function useUpload(siteKey: string) {
     }
   }
 
+  function finish(snapshot: Item[]) {
+    const outcome = uploadOutcome([...saved.current.values()]);
+    for (const sentence of outcome.sentences) toast.success(sentence);
+    saved.current.clear();
+    release(snapshot);
+    if (outcome.path) router.push(outcome.path);
+    router.refresh();
+  }
+
   function release(snapshot: Item[]) {
     for (const item of snapshot) URL.revokeObjectURL(item.previewUrl);
     setItems([]);
@@ -184,8 +191,7 @@ export function useUpload(siteKey: string) {
     setPicker((value) => value + 1);
   }
 
-  const done = finishedCount(rows);
-  const progress = busy || rows.length > 0 ? uploadProgress({ done, total: items.length }) : null;
+  const progress = busy || rows.length > 0 ? uploadProgress({ done: addedCount(rows), total: items.length }) : null;
   const previews = attachRowStatus(items, rows).map((item) => ({
     id: item.id,
     name: item.file.name,
@@ -200,6 +206,7 @@ export function useUpload(siteKey: string) {
     previews,
     progress,
     submitEnabled,
+    submitLabel: submitLabel({ busy, items, rows }),
     onToken,
     onReady,
     onFiles,

@@ -55,8 +55,8 @@ export function uploadProgress(input: { done: number; total: number }): string {
   return copy.upload.progress(input.done, input.total);
 }
 
-export function finishedCount(rows: readonly { status: string }[]): number {
-  return rows.filter((row) => row.status === "done" || row.status === "error").length;
+export function addedCount(rows: readonly { status: string }[]): number {
+  return rows.filter((row) => row.status === "done").length;
 }
 
 export function applyProgressRow<T extends { id: string }>(rows: readonly T[], row: T): T[] {
