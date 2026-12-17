@@ -17,7 +17,8 @@ export async function runUploadAttempt(options: {
   items: readonly AttemptItem[];
   rows: readonly ProgressRow[];
   prepare: (file: File) => Promise<Blob>;
-  upload: (file: File, body: Blob) => Promise<UploadResult>;
+  // `id` is the photograph's own id, the same on every attempt, so the caller can send the same upload key on a retry.
+  upload: (file: File, body: Blob, id: string) => Promise<UploadResult>;
   onRow: (row: UploadRow) => void;
   // Called the moment the server accepts a photograph, so an unexpected stop later cannot lose it.
   onSaved?: (id: string, accepted: UploadResult) => void;
@@ -31,9 +32,9 @@ export async function runUploadAttempt(options: {
     files: pending.map((item) => item.file),
     prepare: options.prepare,
     upload: async (file, body, index) => {
-      const accepted = await options.upload(file, body);
       const source = pending[index];
       if (!source) return;
+      const accepted = await options.upload(file, body, source.id);
       saved.set(source.id, accepted);
       options.onSaved?.(source.id, accepted);
     },

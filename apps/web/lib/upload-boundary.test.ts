@@ -106,3 +106,62 @@ describe("retry boundary", () => {
     assert.doesNotMatch(pool, /localStorage|sessionStorage|document\.cookie|console\.|fetch\(/);
   });
 });
+
+describe("duplicate-upload boundary", () => {
+  const root = join(import.meta.dirname, "..");
+  const read = (path: string) => readFileSync(join(root, path), "utf8");
+  const route = () => read("app/api/v1/uploads/route.ts");
+  const at = (source: string, text: string) => {
+    const index = source.indexOf(text);
+    assert.ok(index >= 0, `missing: ${text}`);
+    return index;
+  };
+
+  it("answers a retry before doing any storage, image, burst or tag work, and only after the bot check", () => {
+    const source = route();
+    const bot = at(source, "verifyTurnstile({");
+    const key = at(source, "readUploadKey(form.get(\"uploadKey\"))");
+    const lookup = at(source, "findSavedUpload(");
+    for (const later of ["upload_burst_count", "reencodeWebp(", "putPhotoObject(env", "deliverTagEmails("]) {
+      assert.ok(bot < key && key < lookup && lookup < at(source, later), later);
+    }
+    assert.match(source, /if \(!key\.ok\) return json\(\{ error: apiErrors\.badUploadKey \}, 400\)/);
+  });
+
+  it("saves the key with the photograph, and settles a lost race by removing its own files and returning the winner", () => {
+    const source = route();
+    assert.match(source, /upload_key: key\.key/);
+    const failure = source.slice(at(source, "if (error) {"), at(source, "if (assessed.fields.schoolNumbers.length"));
+    assert.ok(at(failure, "deletePhotoObjects(env, written)") < at(failure, "isDuplicateKeyError(error.code)"));
+    assert.match(failure, /findSavedUpload\(/);
+    assert.match(failure, /replayResult\(/);
+    assert.ok(at(failure, "replayResult(") < at(failure, "savedUploadError("));
+  });
+
+  it("looks a key up only among the member's own photographs, through their own signed-in client", () => {
+    const lookup = read("lib/upload-replay.ts");
+    assert.match(lookup, /\.eq\("uploader_id", userId\)/);
+    assert.match(lookup, /\.eq\("upload_key", key\)/);
+    assert.doesNotMatch(lookup, /createServiceClient|SERVICE_ROLE/);
+    assert.match(route(), /findSavedUpload\(auth\.client, auth\.userId,/);
+  });
+
+  it("makes the phone send one key per photograph, keeps it across retries, and drops it with the photograph", () => {
+    const hook = read("view-models/use-upload.ts");
+    assert.match(hook, /uploadKeyFor\(keys\.current, id, /);
+    assert.match(hook, /form\.set\("uploadKey", /);
+    assert.match(hook, /keys\.current\.delete\(id\)/);
+    assert.match(hook, /keys\.current\.clear\(\)/);
+    const submit = hook.slice(hook.indexOf("async function onSubmit"), hook.indexOf("function finish"));
+    assert.doesNotMatch(submit, /keys\.current\.clear/);
+    assert.match(hook, /upload: \(file, body, id\) => postFile\(file, body, id, shared, headers\)/);
+  });
+
+  it("enforces the rule in the database, and the shape of the key lives in one place", () => {
+    const migration = read("../../supabase/migrations/20261217120000_upload_idempotency.sql");
+    assert.match(migration, /create unique index if not exists photos_uploader_upload_key_key\s+on photos \(uploader_id, upload_key\)\s+where upload_key is not null/);
+    assert.match(read("lib/upload-replay.ts"), /uploadKeySchema/);
+    assert.doesNotMatch(read("lib/upload-replay.ts"), /\[0-9a-f\]\{8\}/i);
+    assert.match(apiErrors.badUploadKey, /Reload the page/);
+  });
+});

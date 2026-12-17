@@ -123,6 +123,7 @@ export type Database = {
           occasion: Occasion | null;
           occasion_note: string | null;
           moderation_status: ModerationStatus;
+          upload_key: string | null;
           deleted_at: string | null;
           deleted_by: string | null;
           created_at: string;
@@ -132,6 +133,7 @@ export type Database = {
           uploader_id: string;
           display_key: string;
           master_key: string;
+          upload_key?: string | null;
           capture_year?: number | null;
           capture_on?: string | null;
           batch_year?: number | null;

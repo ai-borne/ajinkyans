@@ -9,6 +9,7 @@ import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
 import { deliverTagEmails } from "@/lib/tags";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { assessUpload, savedUploadError } from "@/lib/upload-gate";
+import { findSavedUpload, isDuplicateKeyError, readUploadKey, replayResult } from "@/lib/upload-replay";
 
 export async function POST(request: Request) {
   const auth = await authedClient(request);
@@ -23,6 +24,14 @@ export async function POST(request: Request) {
     remoteIp: clientIp(request),
   });
   if (!allowed) return json({ error: apiErrors.uploadCheckFailed }, 403);
+
+  // A retry of a photograph that is already saved gets that photograph back. It stores nothing and sends nothing again.
+  const key = readUploadKey(form.get("uploadKey"));
+  if (!key.ok) return json({ error: apiErrors.badUploadKey }, 400);
+  if (key.key) {
+    const saved = await findSavedUpload(auth.client, auth.userId, key.key);
+    if (saved) return json(replayResult(saved));
+  }
 
   const [{ data: profile }, flag] = await Promise.all([
     auth.client.from("profiles").select("status").eq("id", auth.userId).maybeSingle(),
@@ -82,6 +91,7 @@ export async function POST(request: Request) {
     uploader_id: auth.userId,
     display_key: keys.display,
     master_key: keys.master,
+    upload_key: key.key,
     capture_year: assessed.fields.captureYear,
     capture_on: captured.capture_on,
     batch_year: assessed.fields.batchYear,
@@ -92,6 +102,11 @@ export async function POST(request: Request) {
   });
   if (error) {
     await deletePhotoObjects(env, written).catch(() => undefined);
+    // Two requests with the same key can race. The database lets one save, and the other returns that one.
+    if (key.key && isDuplicateKeyError(error.code)) {
+      const saved = await findSavedUpload(auth.client, auth.userId, key.key);
+      if (saved) return json(replayResult(saved));
+    }
     const failure = savedUploadError(error.code, error.message);
     return json({ error: failure.error }, failure.status);
   }

@@ -17,6 +17,7 @@ import {
   displayUrlsSchema,
   glanceCursorSchema,
   schoolNumberSchema,
+  uploadKeySchema,
   usernameSchema,
 } from "./schemas";
 
@@ -160,6 +161,15 @@ describe("what the request schemas accept and refuse", () => {
     );
     expect(displayUrlsSchema.safeParse({ ids: [id], extra: true }).success).toBe(false);
     expect(displayUrlsSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("accepts only a real random upload key, which is what the phone sends for each photograph", () => {
+    const key = randomUUID();
+    expect(uploadKeySchema.parse(key)).toBe(key);
+    for (const bad of ["", "1", "photo-1", `${key}x`, ` ${key}`, key.replaceAll("-", ""), "x".repeat(10_000)]) {
+      expect(uploadKeySchema.safeParse(bad).success).toBe(false);
+    }
+    expect(uploadKeySchema.safeParse(null).success).toBe(false);
   });
 
   it("accepts a first-page cursor and a real one, and refuses unknown fields and bad values", () => {
