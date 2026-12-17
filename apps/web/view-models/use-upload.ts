@@ -7,18 +7,27 @@ import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import {
   addSelection,
+  addedCount,
   applyProgressRow,
   attachRowStatus,
   canSubmit,
-  finishedCount,
-  progressIndex,
+  nextStamp,
   removeSelection,
   uploadProgress,
 } from "@/lib/upload-selection";
 import { acceptedUploadDecision, uploadOutcome, type UploadResult } from "@/lib/upload-outcome";
+import {
+  keepFinishedRows,
+  nothingLeftToSend,
+  pendingItems,
+  retryNotice,
+  settleAttempt,
+  submitLabel,
+} from "@/lib/upload-retry";
 import { shrinkImage } from "./image-codec";
 import { prepareUpload } from "./prepare-upload";
-import { runUploadQueue, type UploadRow } from "./upload-queue";
+import { runUploadAttempt } from "./upload-attempt";
+import type { UploadRow } from "./upload-queue";
 import { createTokenQueue, type TurnstileWidget } from "./upload-token";
 
 type Item = { id: string; file: File; previewUrl: string };
@@ -41,7 +50,11 @@ export function useUpload(siteKey: string) {
   const [picker, setPicker] = useState(0);
   const tokens = useRef(createTokenQueue(copy.upload.failed));
   const busyRef = useRef(false);
+  // What the server already accepted, by photograph. It survives a failed attempt so a retry skips those photographs.
+  const saved = useRef(new Map<string, UploadResult>());
   const itemsRef = useRef<Item[]>([]);
+  // The next photograph number. It only grows, so a removed photograph's id is never given to a new one.
+  const stampFloor = useRef(0);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -64,9 +77,12 @@ export function useUpload(siteKey: string) {
     const incoming = Array.from(list);
     if (incoming.length === 0) return;
     const created = incoming.map((file) => URL.createObjectURL(file));
-    const kept = new Set(addSelection(itemsRef.current, incoming).map((item) => item.id));
+    const floor = stampFloor.current;
+    const chosen = addSelection(itemsRef.current, incoming, floor);
+    stampFloor.current = nextStamp(chosen, floor);
+    const kept = new Set(chosen.map((item) => item.id));
     setItems((current) => {
-      const selected = addSelection(current, incoming);
+      const selected = addSelection(current, incoming, floor);
       const known = new Map(current.map((item) => [item.id, item.previewUrl]));
       let fresh = 0;
       return selected.map((item) => {
@@ -84,8 +100,11 @@ export function useUpload(siteKey: string) {
     if (busyRef.current) return;
     const removed = itemsRef.current.find((item) => item.id === id);
     if (removed) URL.revokeObjectURL(removed.previewUrl);
-    setItems((current) => removeSelection(current, id));
-    setRows((current) => removeSelection(current, id));
+    const remaining = removeSelection(itemsRef.current, id);
+    const remainingRows = removeSelection(rows, id);
+    setItems(remaining);
+    setRows(remainingRows);
+    if (nothingLeftToSend(remaining, remainingRows, saved.current.size)) finish(remaining);
   }
 
   async function postFile(file: File, body: Blob, shared: SharedFields, headers: HeadersInit | undefined) {
@@ -109,8 +128,9 @@ export function useUpload(siteKey: string) {
     return decision;
   }
 
+  const pending = pendingItems(items, rows);
   const submitEnabled = canSubmit({
-    fileCount: items.length,
+    fileCount: pending.length,
     turnstileReady,
     busy,
   });
@@ -137,44 +157,42 @@ export function useUpload(siteKey: string) {
     const snapshot = items;
     busyRef.current = true;
     setBusy(true);
-    setRows([]);
-    const saved: UploadResult[] = [];
-    let failed = 0;
+    setRows((current) => keepFinishedRows(current));
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const headers = sessionData.session
         ? { authorization: `Bearer ${sessionData.session.access_token}` }
         : undefined;
-      await runUploadQueue({
-        files: snapshot.map((item) => item.file),
+      const attempt = await runUploadAttempt({
+        items: snapshot,
+        rows,
         prepare: (file) => prepareUpload(file, shrinkImage),
-        upload: async (file, body) => {
-          saved.push(await postFile(file, body, shared, headers));
-        },
-        onRow: (row) => {
-          const source = snapshot[progressIndex(row.id)];
-          const recorded: UploadRow = source ? { ...row, id: source.id } : row;
-          setRows((current) => applyProgressRow(current, recorded));
-          if (recorded.status === "error") failed += 1;
-        },
+        upload: (file, body) => postFile(file, body, shared, headers),
+        onRow: (row) => setRows((current) => applyProgressRow(current, row)),
+        onSaved: (id, accepted) => saved.current.set(id, accepted),
         onBusy: (value) => {
           // The queue clears its flag before the redirect. Stay busy until this handler finishes.
           if (value) setBusy(true);
         },
       });
-      if (failed === 0 && saved.length > 0) {
-        const outcome = uploadOutcome(saved);
-        for (const sentence of outcome.sentences) toast.success(sentence);
-        release(snapshot);
-        if (outcome.path) router.push(outcome.path);
-        router.refresh();
-      }
+      const next = settleAttempt({ failed: attempt.failed, added: saved.current.size });
+      if (next === "retry") toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
+      else if (next === "finish") finish(snapshot);
     } catch {
       toast.error(copy.upload.failed);
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
+  }
+
+  function finish(snapshot: Item[]) {
+    const outcome = uploadOutcome([...saved.current.values()]);
+    for (const sentence of outcome.sentences) toast.success(sentence);
+    saved.current.clear();
+    release(snapshot);
+    if (outcome.path) router.push(outcome.path);
+    router.refresh();
   }
 
   function release(snapshot: Item[]) {
@@ -184,8 +202,7 @@ export function useUpload(siteKey: string) {
     setPicker((value) => value + 1);
   }
 
-  const done = finishedCount(rows);
-  const progress = busy || rows.length > 0 ? uploadProgress({ done, total: items.length }) : null;
+  const progress = busy || rows.length > 0 ? uploadProgress({ done: addedCount(rows), total: items.length }) : null;
   const previews = attachRowStatus(items, rows).map((item) => ({
     id: item.id,
     name: item.file.name,
@@ -200,6 +217,7 @@ export function useUpload(siteKey: string) {
     previews,
     progress,
     submitEnabled,
+    submitLabel: submitLabel({ busy, items, rows }),
     onToken,
     onReady,
     onFiles,
