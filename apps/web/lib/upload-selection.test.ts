@@ -166,7 +166,7 @@ describe("upload screen boundary", () => {
     assert.match(hook, /canSubmit\(\{\s*fileCount: pending\.length,\s*turnstileReady,\s*busy,\s*\}\)/);
     assert.match(hook, /runUploadAttempt\(/);
     assert.doesNotMatch(hook, /runUploadQueue/);
-    assert.match(hook, /createTokenQueue\(/);
+    assert.match(hook, /createTokenPool\(/);
     assert.match(hook, /getSession\(/);
     assert.match(hook, /form\.set\("turnstileToken", token\)/);
     assert.match(hook, /form\.set\("file", body, file\.name\)/);

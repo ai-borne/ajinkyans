@@ -87,4 +87,22 @@ describe("retry boundary", () => {
     assert.match(form, /\{upload\.submitLabel\}/);
     assert.doesNotMatch(form, /copy\.upload\.(busy|submit|retry)/);
   });
+
+  it("still verifies one fresh bot check for every photograph, on the server and in the hook", () => {
+    const hook = read("view-models/use-upload.ts");
+    const route = read("app/api/v1/uploads/route.ts");
+    const post = hook.slice(hook.indexOf("async function postFile"), hook.indexOf("const pending"));
+    assert.match(post, /await tokens\.nextToken\(\)/);
+    assert.match(post, /form\.set\("turnstileToken", token\)/);
+    assert.match(hook, /tokens\.begin\(pending\.length\)/);
+    assert.match(hook, /finally \{\s*tokens\.end\(\)/);
+    assert.match(route, /verifyTurnstile\(\{\s*token: form\.get\("turnstileToken"\),\s*action: "upload"/);
+    assert.match(route, /if \(!allowed\) return json\(\{ error: apiErrors\.uploadCheckFailed \}, 403\)/);
+    assert.doesNotMatch(route, /clearance|batchToken|skipTurnstile/i);
+  });
+
+  it("keeps the token pool free of storage, logging and server shortcuts", () => {
+    const pool = read("view-models/upload-token.ts");
+    assert.doesNotMatch(pool, /localStorage|sessionStorage|document\.cookie|console\.|fetch\(/);
+  });
 });

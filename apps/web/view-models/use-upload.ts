@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useSupabase } from "@/components/providers";
@@ -28,7 +28,7 @@ import { shrinkImage } from "./image-codec";
 import { prepareUpload } from "./prepare-upload";
 import { runUploadAttempt } from "./upload-attempt";
 import type { UploadRow } from "./upload-queue";
-import { createTokenQueue, type TurnstileWidget } from "./upload-token";
+import { createTokenPool, tokenSlots } from "./upload-token";
 
 type Item = { id: string; file: File; previewUrl: string };
 
@@ -48,7 +48,8 @@ export function useUpload(siteKey: string) {
   const [items, setItems] = useState<Item[]>([]);
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [picker, setPicker] = useState(0);
-  const tokens = useRef(createTokenQueue(copy.upload.failed));
+  const [tokens] = useState(() => createTokenPool({ failed: copy.upload.failed }));
+  const [slots] = useState(() => tokenSlots(tokens));
   const busyRef = useRef(false);
   // What the server already accepted, by photograph. It survives a failed attempt so a retry skips those photographs.
   const saved = useRef(new Map<string, UploadResult>());
@@ -66,11 +67,17 @@ export function useUpload(siteKey: string) {
     };
   }, []);
 
-  const onToken = useCallback((value: string) => tokens.current.onToken(value), []);
-  const onReady = useCallback((widget: TurnstileWidget) => {
-    tokens.current.onReady(widget);
-    setTurnstileReady(true);
-  }, []);
+  const turnstileSlots = useMemo(
+    () =>
+      slots.map((slot) => ({
+        ...slot,
+        onReady: (widget: Parameters<typeof slot.onReady>[0]) => {
+          slot.onReady(widget);
+          setTurnstileReady(true);
+        },
+      })),
+    [slots],
+  );
 
   function onFiles(list: FileList | File[]) {
     if (busyRef.current) return;
@@ -108,7 +115,7 @@ export function useUpload(siteKey: string) {
   }
 
   async function postFile(file: File, body: Blob, shared: SharedFields, headers: HeadersInit | undefined) {
-    const token = await tokens.current.nextToken();
+    const token = await tokens.nextToken();
     const form = new FormData();
     form.set("file", body, file.name);
     form.set("batchYear", shared.batchYear);
@@ -158,6 +165,8 @@ export function useUpload(siteKey: string) {
     busyRef.current = true;
     setBusy(true);
     setRows((current) => keepFinishedRows(current));
+    // Start every photograph's bot check now, so they solve while the images are prepared.
+    tokens.begin(pending.length);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const headers = sessionData.session
@@ -181,6 +190,7 @@ export function useUpload(siteKey: string) {
     } catch {
       toast.error(copy.upload.failed);
     } finally {
+      tokens.end();
       busyRef.current = false;
       setBusy(false);
     }
@@ -218,8 +228,7 @@ export function useUpload(siteKey: string) {
     progress,
     submitEnabled,
     submitLabel: submitLabel({ busy, items, rows }),
-    onToken,
-    onReady,
+    turnstileSlots,
     onFiles,
     onRemove,
     onSubmit,
