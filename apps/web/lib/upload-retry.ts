@@ -42,3 +42,9 @@ export function retryNotice(input: { failed: number; added: number }): string {
   parts.push(copy.upload.retryHint);
   return parts.join(" ");
 }
+
+// `added` counts every photograph the server accepted across all attempts, not only the latest one.
+export function settleAttempt(input: { failed: number; added: number }): "retry" | "finish" | "stay" {
+  if (input.failed > 0) return "retry";
+  return input.added > 0 ? "finish" : "stay";
+}

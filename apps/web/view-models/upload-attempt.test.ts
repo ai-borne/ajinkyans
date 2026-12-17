@@ -123,6 +123,45 @@ describe("one upload attempt", () => {
   });
 });
 
+describe("an attempt that stops unexpectedly", () => {
+  it("has already reported each accepted photograph, so a retry will not send it again", async () => {
+    const [a, b] = [item(0, "a.jpg"), item(1, "b.jpg")];
+    const run = harness();
+    const reported = new Map<string, UploadResult>();
+    await assert.rejects(
+      runUploadAttempt({
+        items: [a, b],
+        rows: [],
+        ...run.base,
+        onSaved: (id, accepted) => reported.set(id, accepted),
+        onRow: (row) => {
+          if (row.id === b.id && row.status === "uploading") throw new Error(copy.upload.failed);
+          run.rows.push(row);
+        },
+      }),
+    );
+    // The other photograph keeps uploading after the stop, so give it a turn to finish.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(run.uploaded, ["a.jpg"]);
+    assert.deepEqual([...reported.keys()], [a.id]);
+    assert.deepEqual(reported.get(a.id), result("a.jpg"));
+  });
+
+  it("reports every accepted photograph as it is accepted and keeps the same summary at the end", async () => {
+    const [a, b] = [item(0, "a.jpg"), item(1, "b.jpg")];
+    const run = harness(["b.jpg"]);
+    const reported: string[] = [];
+    const outcome = await runUploadAttempt({
+      items: [a, b],
+      rows: [],
+      ...run.base,
+      onSaved: (id) => reported.push(id),
+    });
+    assert.deepEqual(reported, [a.id]);
+    assert.deepEqual([...outcome.saved.keys()], [a.id]);
+  });
+});
+
 describe("a failure followed by a retry", () => {
   it("uploads every photograph exactly once, and the retry sends only the one that failed", async () => {
     const items = [item(0, "a.jpg"), item(1, "b.jpg"), item(2, "c.jpg"), item(3, "d.jpg")];

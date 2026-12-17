@@ -19,6 +19,8 @@ export async function runUploadAttempt(options: {
   prepare: (file: File) => Promise<Blob>;
   upload: (file: File, body: Blob) => Promise<UploadResult>;
   onRow: (row: UploadRow) => void;
+  // Called the moment the server accepts a photograph, so an unexpected stop later cannot lose it.
+  onSaved?: (id: string, accepted: UploadResult) => void;
   onBusy: (busy: boolean) => void;
 }): Promise<AttemptResult> {
   const pending = pendingItems(options.items, options.rows);
@@ -31,7 +33,9 @@ export async function runUploadAttempt(options: {
     upload: async (file, body, index) => {
       const accepted = await options.upload(file, body);
       const source = pending[index];
-      if (source) saved.set(source.id, accepted);
+      if (!source) return;
+      saved.set(source.id, accepted);
+      options.onSaved?.(source.id, accepted);
     },
     onRow: (row) => {
       const source = pending[progressIndex(row.id)];

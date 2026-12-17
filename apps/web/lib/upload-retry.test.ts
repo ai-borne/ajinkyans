@@ -7,6 +7,7 @@ import {
   nothingLeftToSend,
   pendingItems,
   retryNotice,
+  settleAttempt,
   submitLabel,
 } from "./upload-retry.ts";
 import type { ProgressRow } from "./upload-selection.ts";
@@ -93,5 +94,21 @@ describe("button label and notice", () => {
     assert.equal(copy.upload.keptAdded(1), "1 photograph is already added and will not be sent again.");
     assert.equal(copy.upload.keptAdded(4), "4 photographs are already added and will not be sent again.");
     assert.equal(copy.upload.retryHint, "Choose Retry to send only the ones that were not added.");
+  });
+});
+
+describe("what happens after an attempt", () => {
+  it("offers a retry whenever anything failed, even when other photographs were added", () => {
+    assert.equal(settleAttempt({ failed: 1, added: 3 }), "retry");
+    assert.equal(settleAttempt({ failed: 2, added: 0 }), "retry");
+  });
+
+  it("finishes only when nothing failed and at least one photograph was added in all attempts", () => {
+    assert.equal(settleAttempt({ failed: 0, added: 4 }), "finish");
+    assert.equal(settleAttempt({ failed: 0, added: 1 }), "finish");
+  });
+
+  it("stays put when nothing failed and nothing was added", () => {
+    assert.equal(settleAttempt({ failed: 0, added: 0 }), "stay");
   });
 });

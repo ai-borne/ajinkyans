@@ -9,6 +9,7 @@ import {
   attachRowStatus,
   canSubmit,
   addedCount,
+  nextStamp,
   progressIndex,
   progressRowId,
   removeSelection,
@@ -46,6 +47,17 @@ describe("upload selection", () => {
       ["a.jpg", "c.jpg"],
     );
     assert.equal(removeSelection(removed, "missing").length, 2);
+  });
+
+  it("never gives a new photograph the id of one that was removed, even the last one in the list", () => {
+    const first = addSelection([], [named("a.jpg"), named("b.jpg")]);
+    const removed = first[1];
+    const without = removeSelection(first, removed.id);
+    const floor = nextStamp(first);
+    const again = addSelection(without, [named("b.jpg")], floor);
+    assert.notEqual(again[1].id, removed.id);
+    assert.equal(nextStamp(again, floor), floor + 1);
+    assert.equal(nextStamp([], 0), 0);
   });
 
   it("keeps a new id when the same name is chosen again after a remove", () => {

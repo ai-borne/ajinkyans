@@ -11,11 +11,19 @@ import {
   applyProgressRow,
   attachRowStatus,
   canSubmit,
+  nextStamp,
   removeSelection,
   uploadProgress,
 } from "@/lib/upload-selection";
 import { acceptedUploadDecision, uploadOutcome, type UploadResult } from "@/lib/upload-outcome";
-import { keepFinishedRows, nothingLeftToSend, pendingItems, retryNotice, submitLabel } from "@/lib/upload-retry";
+import {
+  keepFinishedRows,
+  nothingLeftToSend,
+  pendingItems,
+  retryNotice,
+  settleAttempt,
+  submitLabel,
+} from "@/lib/upload-retry";
 import { shrinkImage } from "./image-codec";
 import { prepareUpload } from "./prepare-upload";
 import { runUploadAttempt } from "./upload-attempt";
@@ -45,6 +53,8 @@ export function useUpload(siteKey: string) {
   // What the server already accepted, by photograph. It survives a failed attempt so a retry skips those photographs.
   const saved = useRef(new Map<string, UploadResult>());
   const itemsRef = useRef<Item[]>([]);
+  // The next photograph number. It only grows, so a removed photograph's id is never given to a new one.
+  const stampFloor = useRef(0);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -67,9 +77,12 @@ export function useUpload(siteKey: string) {
     const incoming = Array.from(list);
     if (incoming.length === 0) return;
     const created = incoming.map((file) => URL.createObjectURL(file));
-    const kept = new Set(addSelection(itemsRef.current, incoming).map((item) => item.id));
+    const floor = stampFloor.current;
+    const chosen = addSelection(itemsRef.current, incoming, floor);
+    stampFloor.current = nextStamp(chosen, floor);
+    const kept = new Set(chosen.map((item) => item.id));
     setItems((current) => {
-      const selected = addSelection(current, incoming);
+      const selected = addSelection(current, incoming, floor);
       const known = new Map(current.map((item) => [item.id, item.previewUrl]));
       let fresh = 0;
       return selected.map((item) => {
@@ -156,17 +169,15 @@ export function useUpload(siteKey: string) {
         prepare: (file) => prepareUpload(file, shrinkImage),
         upload: (file, body) => postFile(file, body, shared, headers),
         onRow: (row) => setRows((current) => applyProgressRow(current, row)),
+        onSaved: (id, accepted) => saved.current.set(id, accepted),
         onBusy: (value) => {
           // The queue clears its flag before the redirect. Stay busy until this handler finishes.
           if (value) setBusy(true);
         },
       });
-      for (const [id, accepted] of attempt.saved) saved.current.set(id, accepted);
-      if (attempt.failed > 0) {
-        toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
-      } else if (saved.current.size > 0) {
-        finish(snapshot);
-      }
+      const next = settleAttempt({ failed: attempt.failed, added: saved.current.size });
+      if (next === "retry") toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
+      else if (next === "finish") finish(snapshot);
     } catch {
       toast.error(copy.upload.failed);
     } finally {

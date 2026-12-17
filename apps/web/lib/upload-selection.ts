@@ -18,16 +18,22 @@ function stampFrom(id: string): number {
   return Number.isInteger(stamp) ? stamp : -1;
 }
 
-function nextStamp(current: readonly { id: string }[]): number {
-  let next = 0;
+// The next unused number. `floor` is the highest number ever handed out plus one, so an id is never reused
+// after the last photograph in the list is removed.
+export function nextStamp(current: readonly { id: string }[], floor = 0): number {
+  let next = floor;
   for (const item of current) next = Math.max(next, stampFrom(item.id) + 1);
   return next;
 }
 
-export function addSelection(current: readonly SelectedFile[], incoming: ArrayLike<File>): SelectedFile[] {
+export function addSelection(
+  current: readonly SelectedFile[],
+  incoming: ArrayLike<File>,
+  floor = 0,
+): SelectedFile[] {
   const files = Array.from(incoming);
   if (files.length === 0) return [...current];
-  const start = nextStamp(current);
+  const start = nextStamp(current, floor);
   return [
     ...current,
     ...files.map((file, offset) => ({
