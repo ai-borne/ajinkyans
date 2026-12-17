@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { copy } from "@/content/copy";
+import type { TurnstileWidget } from "@/view-models/upload-token";
 
 type TurnstileApi = {
   render: (
@@ -19,11 +20,6 @@ type TurnstileApi = {
   execute: (id: string) => void;
   reset: (id: string) => void;
   remove: (id: string) => void;
-};
-
-type TurnstileWidget = {
-  execute: () => void;
-  reset: () => void;
 };
 
 declare global {

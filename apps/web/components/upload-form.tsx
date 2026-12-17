@@ -27,13 +27,17 @@ export function UploadForm({ siteKey, batchYear }: { siteKey: string; batchYear:
       />
       <UploadDetails batchYear={batchYear} />
       {upload.progress ? <p className="text-base text-ink-900">{upload.progress}</p> : null}
-      <TurnstileField
-        siteKey={siteKey}
-        action="upload"
-        execution="execute"
-        onToken={upload.onToken}
-        onReady={upload.onReady}
-      />
+      {upload.turnstileSlots.map((slot, index) => (
+        <TurnstileField
+          key={index}
+          siteKey={siteKey}
+          action="upload"
+          execution="execute"
+          appearance={slot.appearance}
+          onToken={slot.onToken}
+          onReady={slot.onReady}
+        />
+      ))}
       <Button className="min-h-11 w-full sm:w-fit" disabled={!upload.submitEnabled} type="submit">
         {upload.submitLabel}
       </Button>
