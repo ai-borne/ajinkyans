@@ -24,7 +24,9 @@
       "workerd"
     ],
     "overrides": {
-      "typescript": "5.9.3"
+      "typescript": "5.9.3",
+      "ws@<8.23.0": "8.23.3",
+      "fflate@<0.7.5": "0.7.5"
     }
   }
 }
