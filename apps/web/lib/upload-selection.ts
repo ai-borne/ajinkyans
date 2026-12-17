@@ -61,8 +61,13 @@ export function uploadProgress(input: { done: number; total: number }): string {
   return copy.upload.progress(input.done, input.total);
 }
 
+// The one meaning of "added": the server accepted the photograph.
+export function isAddedRow(row: { status: string }): boolean {
+  return row.status === "done";
+}
+
 export function addedCount(rows: readonly { status: string }[]): number {
-  return rows.filter((row) => row.status === "done").length;
+  return rows.filter(isAddedRow).length;
 }
 
 export function applyProgressRow<T extends { id: string }>(rows: readonly T[], row: T): T[] {

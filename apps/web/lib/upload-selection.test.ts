@@ -9,6 +9,7 @@ import {
   attachRowStatus,
   canSubmit,
   addedCount,
+  isAddedRow,
   nextStamp,
   progressIndex,
   progressRowId,
@@ -47,6 +48,20 @@ describe("upload selection", () => {
       ["a.jpg", "c.jpg"],
     );
     assert.equal(removeSelection(removed, "missing").length, 2);
+  });
+
+  it("calls a row added only when the server accepted it", () => {
+    assert.equal(isAddedRow({ status: "done" }), true);
+    assert.equal(isAddedRow({ status: "error" }), false);
+    assert.equal(isAddedRow({ status: "uploading" }), false);
+    assert.equal(isAddedRow({ status: "idle" }), false);
+  });
+
+  it("keeps the meaning of added in one place", () => {
+    const read = (path: string) => readFileSync(join(import.meta.dirname, "..", path), "utf8");
+    const rules = read("lib/upload-selection.ts") + read("lib/upload-retry.ts");
+    assert.equal(rules.match(/status === "done"/g)?.length, 1);
+    assert.match(read("lib/upload-retry.ts"), /isAddedRow/);
   });
 
   it("never gives a new photograph the id of one that was removed, even the last one in the list", () => {
