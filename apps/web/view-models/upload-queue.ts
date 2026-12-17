@@ -12,7 +12,7 @@ export const UPLOAD_CONCURRENCY = 2;
 export async function runUploadQueue(options: {
   files: File[];
   prepare: (file: File) => Promise<Blob>;
-  upload: (file: File, body: Blob) => Promise<void>;
+  upload: (file: File, body: Blob, index: number) => Promise<void>;
   onRow: (row: UploadRow) => void;
   onBusy: (busy: boolean) => void;
 }): Promise<void> {
@@ -36,7 +36,7 @@ export async function runUploadQueue(options: {
           options.onRow(row);
           try {
             const body = await options.prepare(file);
-            await options.upload(file, body);
+            await options.upload(file, body, index);
             options.onRow({ ...row, status: "done", error: null });
           } catch (error) {
             const message = error instanceof Error ? error.message : "";
