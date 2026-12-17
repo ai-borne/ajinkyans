@@ -28,6 +28,7 @@ import { shrinkImage } from "./image-codec";
 import { prepareUpload } from "./prepare-upload";
 import { runUploadAttempt } from "./upload-attempt";
 import type { UploadRow } from "./upload-queue";
+import { offerBatchShare } from "./share-batch";
 import { createTokenPool, tokenSlots } from "./upload-token";
 
 type Item = { id: string; file: File; previewUrl: string };
@@ -56,6 +57,8 @@ export function useUpload(siteKey: string) {
   const itemsRef = useRef<Item[]>([]);
   // The next photograph number. It only grows, so a removed photograph's id is never given to a new one.
   const stampFloor = useRef(0);
+  // The pass-out year of the last submit. The share link names that batch.
+  const sharedYear = useRef("");
 
   useEffect(() => {
     itemsRef.current = items;
@@ -162,6 +165,7 @@ export function useUpload(siteKey: string) {
       schoolNumbers: String(data.get("schoolNumbers") ?? ""),
     };
     const snapshot = items;
+    sharedYear.current = shared.batchYear;
     busyRef.current = true;
     setBusy(true);
     setRows((current) => keepFinishedRows(current));
@@ -199,6 +203,10 @@ export function useUpload(siteKey: string) {
   function finish(snapshot: Item[]) {
     const outcome = uploadOutcome([...saved.current.values()]);
     for (const sentence of outcome.sentences) toast.success(sentence);
+    offerBatchShare(
+      { count: outcome.shareCount, rawBatchYear: sharedYear.current, origin: window.location.origin },
+      { notify: (message, options) => toast(message, options), open: (url, target, features) => window.open(url, target, features) },
+    );
     saved.current.clear();
     release(snapshot);
     if (outcome.path) router.push(outcome.path);

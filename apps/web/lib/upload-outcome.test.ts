@@ -72,6 +72,18 @@ describe("upload outcome", () => {
     assert.equal(unnamed.path, "/archive");
   });
 
+  it("counts only clear photographs as ready to share", () => {
+    assert.equal(uploadOutcome([]).shareCount, 0);
+    assert.equal(uploadOutcome([{ moderation: "quarantined" }]).shareCount, 0);
+    assert.equal(uploadOutcome([{ id: clearId, moderation: "clear" }]).shareCount, 1);
+    const mixed = uploadOutcome([
+      { id: clearId, moderation: "clear" },
+      { id: secondId, moderation: "clear" },
+      { moderation: "quarantined" },
+    ]);
+    assert.equal(mixed.shareCount, 2);
+  });
+
   it("trusts only the decision word and treats anything else as held", () => {
     assert.deepEqual(acceptedUploadDecision({ id: clearId, moderation: "clear" }), {
       id: clearId,
