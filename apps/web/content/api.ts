@@ -1,4 +1,7 @@
-import { UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
+import { MAX_UPLOAD_BYTES, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
+import { megabytes } from "@/lib/megabytes";
+
+const uploadLimit = megabytes(MAX_UPLOAD_BYTES);
 
 export const apiErrors = {
   uploadCheckFailed: "Upload check failed",
@@ -6,8 +9,8 @@ export const apiErrors = {
   saveFailed: "Could not save that photograph",
   vouchRequired: "A vouch is required before uploading",
   choosePhoto: "Choose a photograph",
-  tooLarge: "Photographs must be 10 MB or smaller",
-  badImage: "Use a JPEG, PNG, or WebP photograph under 10 MB",
+  tooLarge: `Photographs must be ${uploadLimit} MB or smaller`,
+  badImage: `Use a JPEG, PNG, or WebP photograph under ${uploadLimit} MB`,
   checkDetails: "Check the photograph details",
   unreadable: "Could not read that photograph",
   storage: "Photo storage is not configured",
