@@ -125,6 +125,9 @@ export function createUploadFieldsSchema(now = new Date()) {
 export const uploadFieldsSchema = createUploadFieldsSchema();
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
+// One random key per photograph, made by the phone and kept across retries. The server saves a key once per uploader.
+export const uploadKeySchema = z.uuid();
+
 export const glanceLinkSchema = z.strictObject({});
 
 export const glanceCursorSchema = z.strictObject({

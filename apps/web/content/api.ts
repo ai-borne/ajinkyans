@@ -7,6 +7,7 @@ export const apiErrors = {
   uploadCheckFailed: "Upload check failed",
   burst: `That is ${UPLOAD_BURST_LIMIT} photographs in ${UPLOAD_BURST_WINDOW_MINUTES} minutes. Wait and try the rest.`,
   saveFailed: "Could not save that photograph",
+  badUploadKey: "Could not tell which photograph this is. Reload the page and try again",
   vouchRequired: "A vouch is required before uploading",
   choosePhoto: "Choose a photograph",
   tooLarge: `Photographs must be ${uploadLimit} MB or smaller`,

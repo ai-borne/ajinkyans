@@ -15,6 +15,7 @@ import {
   removeSelection,
   uploadProgress,
 } from "@/lib/upload-selection";
+import { uploadKeyFor } from "@/lib/upload-key";
 import { acceptedUploadDecision, uploadOutcome, type UploadResult } from "@/lib/upload-outcome";
 import {
   keepFinishedRows,
@@ -54,6 +55,8 @@ export function useUpload(siteKey: string) {
   const busyRef = useRef(false);
   // What the server already accepted, by photograph. It survives a failed attempt so a retry skips those photographs.
   const saved = useRef(new Map<string, UploadResult>());
+  // One upload key per photograph, made on its first send and kept across retries so the server saves it only once.
+  const keys = useRef(new Map<string, string>());
   const itemsRef = useRef<Item[]>([]);
   // The next photograph number. It only grows, so a removed photograph's id is never given to a new one.
   const stampFloor = useRef(0);
@@ -112,12 +115,13 @@ export function useUpload(siteKey: string) {
     if (removed) URL.revokeObjectURL(removed.previewUrl);
     const remaining = removeSelection(itemsRef.current, id);
     const remainingRows = removeSelection(rows, id);
+    keys.current.delete(id);
     setItems(remaining);
     setRows(remainingRows);
     if (nothingLeftToSend(remaining, remainingRows, saved.current.size)) finish(remaining);
   }
 
-  async function postFile(file: File, body: Blob, shared: SharedFields, headers: HeadersInit | undefined) {
+  async function postFile(file: File, body: Blob, id: string, shared: SharedFields, headers: HeadersInit | undefined) {
     const token = await tokens.nextToken();
     const form = new FormData();
     form.set("file", body, file.name);
@@ -126,6 +130,7 @@ export function useUpload(siteKey: string) {
     form.set("occasion", shared.occasion);
     form.set("occasionNote", shared.occasionNote);
     form.set("schoolNumbers", shared.schoolNumbers);
+    form.set("uploadKey", uploadKeyFor(keys.current, id, () => crypto.randomUUID()));
     form.set("turnstileToken", token);
     const response = await fetch("/api/v1/uploads", { method: "POST", body: form, headers });
     const payload = (await response.json().catch(() => null)) as {
@@ -180,7 +185,7 @@ export function useUpload(siteKey: string) {
         items: snapshot,
         rows,
         prepare: (file) => prepareUpload(file, shrinkImage),
-        upload: (file, body) => postFile(file, body, shared, headers),
+        upload: (file, body, id) => postFile(file, body, id, shared, headers),
         onRow: (row) => setRows((current) => applyProgressRow(current, row)),
         onSaved: (id, accepted) => saved.current.set(id, accepted),
         onBusy: (value) => {
@@ -208,6 +213,7 @@ export function useUpload(siteKey: string) {
       { notify: (message, options) => toast(message, options), open: (url, target, features) => window.open(url, target, features) },
     );
     saved.current.clear();
+    keys.current.clear();
     release(snapshot);
     if (outcome.path) router.push(outcome.path);
     router.refresh();
