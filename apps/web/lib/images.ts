@@ -1,3 +1,4 @@
+import { DISPLAY_MAX_EDGE, MASTER_MAX_EDGE } from "@ajinkyans/core";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon/workerd";
 
 const MAX_DIMENSION = 12_000;
@@ -21,8 +22,8 @@ export function reencodeWebp(bytes: Uint8Array): { display: Uint8Array; master: 
     if (width < 1 || height < 1 || width > MAX_DIMENSION || height > MAX_DIMENSION || width * height > MAX_PIXELS) {
       throw new Error("image dimensions are not allowed");
     }
-    const masterSize = fitted(width, height, 4096);
-    const displaySize = fitted(width, height, 1600);
+    const masterSize = fitted(width, height, MASTER_MAX_EDGE);
+    const displaySize = fitted(width, height, DISPLAY_MAX_EDGE);
     master = resize(source, masterSize.width, masterSize.height, SamplingFilter.Lanczos3);
     const masterBytes = master.get_bytes_webp();
     if (displaySize.width === masterSize.width && displaySize.height === masterSize.height) {

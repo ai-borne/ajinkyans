@@ -7,18 +7,7 @@ export type UploadRow = {
   error: string | null;
 };
 
-const HEIC_TYPES = new Set(["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"]);
-
 export const UPLOAD_CONCURRENCY = 2;
-
-export function isHeicUpload(file: { name: string; type: string }): boolean {
-  return HEIC_TYPES.has(file.type.toLowerCase()) || /\.(heic|heif)$/i.test(file.name);
-}
-
-export async function prepareUploadFile(file: File, decodeHeic: (file: File) => Promise<Blob>): Promise<Blob> {
-  if (!isHeicUpload(file)) return file;
-  return decodeHeic(file);
-}
 
 export async function runUploadQueue(options: {
   files: File[];

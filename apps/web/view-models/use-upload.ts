@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { MAX_UPLOAD_BYTES } from "@ajinkyans/core";
 import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import {
@@ -17,8 +16,9 @@ import {
   uploadProgress,
 } from "@/lib/upload-selection";
 import { acceptedUploadDecision, uploadOutcome, type UploadResult } from "@/lib/upload-outcome";
-import { prepareImage } from "./prepare-image";
-import { prepareUploadFile, runUploadQueue, type UploadRow } from "./upload-queue";
+import { shrinkImage } from "./image-codec";
+import { prepareUpload } from "./prepare-upload";
+import { runUploadQueue, type UploadRow } from "./upload-queue";
 import { createTokenQueue, type TurnstileWidget } from "./upload-token";
 
 type Item = { id: string; file: File; previewUrl: string };
@@ -88,20 +88,6 @@ export function useUpload(siteKey: string) {
     setRows((current) => removeSelection(current, id));
   }
 
-  async function prepare(file: File) {
-    if (file.size === 0) throw new Error(copy.upload.choose);
-    if (file.size > MAX_UPLOAD_BYTES) throw new Error(copy.upload.tooLarge);
-    const prepared = await prepareUploadFile(file, async (heic) => {
-      try {
-        return await prepareImage(heic);
-      } catch {
-        throw new Error(copy.upload.heic);
-      }
-    });
-    if (prepared.size > MAX_UPLOAD_BYTES) throw new Error(copy.upload.tooLarge);
-    return prepared;
-  }
-
   async function postFile(file: File, body: Blob, shared: SharedFields, headers: HeadersInit | undefined) {
     const token = await tokens.current.nextToken();
     const form = new FormData();
@@ -161,7 +147,7 @@ export function useUpload(siteKey: string) {
         : undefined;
       await runUploadQueue({
         files: snapshot.map((item) => item.file),
-        prepare,
+        prepare: (file) => prepareUpload(file, shrinkImage),
         upload: async (file, body) => {
           saved.push(await postFile(file, body, shared, headers));
         },

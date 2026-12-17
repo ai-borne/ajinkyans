@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy.ts";
-import { prepareUploadFile, runUploadQueue, type UploadRow } from "./upload-queue.ts";
+import { prepareUpload } from "./prepare-upload.ts";
+import { runUploadQueue, type UploadRow } from "./upload-queue.ts";
 
 function namedFile(name: string, type = "image/jpeg") {
   return new File([Uint8Array.from([1, 2, 3])], name, { type });
@@ -49,8 +50,8 @@ describe("upload queue", () => {
     await runUploadQueue({
       files: [namedFile("a.jpg"), namedFile("b.heic", "image/heic"), namedFile("c.png", "image/png")],
       prepare: (file) =>
-        prepareUploadFile(file, async () => {
-          throw new Error(copy.upload.heic);
+        prepareUpload(file, async () => {
+          throw new Error("decode");
         }),
       upload: async () => undefined,
       onRow: (row) => rows.push(row),
@@ -103,20 +104,5 @@ describe("upload queue", () => {
     assert.equal(final.get("b.jpg")?.error, copy.upload.rowFailed);
     assert.equal(final.get("c.png")?.status, "done");
     assert.deepEqual(uploaded, ["a.jpg", "c.png"]);
-  });
-
-  it("leaves JPEG, PNG, and WebP on the original file", async () => {
-    let decoded = 0;
-    const jpeg = namedFile("a.jpg", "image/jpeg");
-    const png = namedFile("b.png", "image/png");
-    const webp = namedFile("c.webp", "image/webp");
-    const decode = async (file: File) => {
-      decoded += 1;
-      return file;
-    };
-    assert.equal(await prepareUploadFile(jpeg, decode), jpeg);
-    assert.equal(await prepareUploadFile(png, decode), png);
-    assert.equal(await prepareUploadFile(webp, decode), webp);
-    assert.equal(decoded, 0);
   });
 });

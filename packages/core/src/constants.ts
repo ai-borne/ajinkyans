@@ -6,6 +6,16 @@ export const YEAR_MAX_ABSOLUTE = 2100;
 
 export const DAILY_TAG_EMAIL_LIMIT = 20;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+// The biggest original the phone will try to shrink. Anything larger is refused before it is decoded.
+export const MAX_SHRINK_SOURCE_BYTES = 100 * 1024 * 1024;
+// A photograph with more pixels than this is refused before the phone draws it.
+export const MAX_SHRINK_SOURCE_PIXELS = 150_000_000;
+// The longest side of the stored master and display copies.
+export const MASTER_MAX_EDGE = 4096;
+export const DISPLAY_MAX_EDGE = 1600;
+// Sizes (longest side) and WebP/JPEG qualities the phone tries, best first, when a photograph is over the limit.
+export const SHRINK_EDGES = [MASTER_MAX_EDGE, 3200, 2400, DISPLAY_MAX_EDGE] as const;
+export const SHRINK_QUALITIES = [0.92, 0.82, 0.72] as const;
 export const MAX_TAGS_PER_PHOTO = 20;
 export const OCCASION_NOTE_MAX = 160;
 export const PROFILE_TEXT_MAX = 80;
