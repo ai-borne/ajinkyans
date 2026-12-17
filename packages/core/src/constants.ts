@@ -8,6 +8,7 @@ export const DAILY_TAG_EMAIL_LIMIT = 20;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_TAGS_PER_PHOTO = 20;
 export const OCCASION_NOTE_MAX = 160;
+export const PROFILE_TEXT_MAX = 80;
 export const UPLOAD_BURST_LIMIT = 40;
 export const UPLOAD_BURST_WINDOW_MINUTES = 10;
 export const PHOTO_PAGE_SIZE = 24;
