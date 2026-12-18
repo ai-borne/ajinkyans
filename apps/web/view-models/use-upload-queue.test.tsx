@@ -1,0 +1,114 @@
+import { act, renderHook } from "@testing-library/react";
+import type { MutableRefObject } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { photo, stubUploadEnvironment } from "./upload-hook-fixtures";
+import { useUploadQueue } from "./use-upload-queue";
+
+let env: ReturnType<typeof stubUploadEnvironment>;
+let busyRef: MutableRefObject<boolean>;
+
+beforeEach(() => {
+  env = stubUploadEnvironment(() => []);
+  busyRef = { current: false };
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function queue() {
+  return renderHook(() => useUploadQueue({ busyRef }));
+}
+
+describe("useUploadQueue", () => {
+  it("starts empty", () => {
+    const { result } = queue();
+    expect(result.current.items).toEqual([]);
+    expect(result.current.rows).toEqual([]);
+    expect(result.current.previews).toEqual([]);
+    expect(result.current.picker).toBe(0);
+  });
+
+  it("adds chosen photographs in order, each with its own preview address", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([photo("a.jpg"), photo("b.jpg")]));
+    expect(result.current.items.map((item) => [item.file.name, item.previewUrl])).toEqual([
+      ["a.jpg", "blob:photo-1"],
+      ["b.jpg", "blob:photo-2"],
+    ]);
+    expect(result.current.previews.map((item) => item.status)).toEqual(["idle", "idle"]);
+  });
+
+  it("ignores an empty choice and ignores any choice while a send is in progress", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([]));
+    expect(result.current.items).toEqual([]);
+    busyRef.current = true;
+    act(() => result.current.onFiles([photo("a.jpg")]));
+    expect(result.current.items).toEqual([]);
+  });
+
+  it("remove hands back what is left and lets go of the removed preview address", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([photo("a.jpg"), photo("b.jpg")]));
+    const first = result.current.items[0]!.id;
+    let left: ReturnType<typeof result.current.remove> = null;
+    act(() => {
+      left = result.current.remove(first);
+    });
+    expect(left!.items.map((item) => item.file.name)).toEqual(["b.jpg"]);
+    expect(result.current.items.map((item) => item.file.name)).toEqual(["b.jpg"]);
+    expect(env.revoked).toEqual(["blob:photo-1"]);
+  });
+
+  it("remove does nothing and returns null while a send is in progress", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([photo("a.jpg")]));
+    busyRef.current = true;
+    let left: ReturnType<typeof result.current.remove> | undefined;
+    act(() => {
+      left = result.current.remove(result.current.items[0]!.id);
+    });
+    expect(left).toBeNull();
+    expect(result.current.items).toHaveLength(1);
+  });
+
+  it("drops a progress row when its photograph is removed", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([photo("a.jpg"), photo("b.jpg")]));
+    const [a, b] = result.current.items;
+    act(() =>
+      result.current.setRows([
+        { id: a!.id, name: "a.jpg", status: "done", error: null },
+        { id: b!.id, name: "b.jpg", status: "error", error: "x" },
+      ]),
+    );
+    act(() => void result.current.remove(b!.id));
+    expect(result.current.rows.map((row) => row.id)).toEqual([a!.id]);
+  });
+
+  it("release lets go of every preview address, empties the list, and gives the file picker a new key", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([photo("a.jpg"), photo("b.jpg")]));
+    const snapshot = result.current.items;
+    act(() => result.current.release(snapshot));
+    expect(env.revoked.sort()).toEqual(["blob:photo-1", "blob:photo-2"]);
+    expect(result.current.items).toEqual([]);
+    expect(result.current.rows).toEqual([]);
+    expect(result.current.picker).toBe(1);
+  });
+
+  it("lets go of the remaining preview addresses when the page is left", () => {
+    const hook = queue();
+    act(() => hook.result.current.onFiles([photo("a.jpg")]));
+    hook.unmount();
+    expect(env.revoked).toEqual(["blob:photo-1"]);
+  });
+
+  it("never hands a removed photograph's id to a later one", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([photo("a.jpg")]));
+    const first = result.current.items[0]!.id;
+    act(() => void result.current.remove(first));
+    act(() => result.current.onFiles([photo("c.jpg")]));
+    expect(result.current.items[0]!.id).not.toBe(first);
+  });
+});
+

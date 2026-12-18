@@ -178,7 +178,9 @@ describe("archive boundary", () => {
     assert.doesNotMatch(browser, /captionsOnTile/);
     assert.match(glance, /captionsOnTile/);
     assert.match(lightbox, /<ArchiveCaption/);
-    assert.equal((lightbox.match(/className="min-h-11"/g) ?? []).length, 4);
+    // Close, previous, next, and the link to the photograph's page are all the shared Button, which is 44px tall.
+    assert.equal((lightbox.match(/variant="viewer"/g) ?? []).length, 4);
+    assert.match(readFileSync(join(root, "components/ui/button.tsx"), "utf8"), /min-h-11/);
     assert.match(lightbox, /copy\.archive\.previous/);
     assert.match(lightbox, /copy\.archive\.next/);
     assert.match(lightbox, /copy\.archive\.close/);

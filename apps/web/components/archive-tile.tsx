@@ -16,6 +16,7 @@ const toneClass: Record<PlaceholderTone, string> = {
 };
 
 export function ArchiveTile({
+  photoId,
   url,
   size,
   box,
@@ -24,6 +25,8 @@ export function ArchiveTile({
   lines,
   onOpen,
 }: {
+  // Lets the photo viewer give the focus back to this tile when it closes.
+  photoId?: string;
   url: string | null;
   // The picture's own width and height, which tell the browser its shape before it has arrived.
   size: Size;
@@ -39,6 +42,7 @@ export function ArchiveTile({
     <li className="shrink-0" style={{ width: box.width }}>
       <button
         type="button"
+        data-photo-id={photoId}
         onClick={onOpen}
         aria-label={url ? undefined : alt}
         className="block w-full rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface"

@@ -41,6 +41,9 @@
   --color-gold-500: #84652a; /* brass, darkened to read as text */
   --color-night-950: #0d0f14; /* the photo viewer */
   --color-night-200: #c9c4ba;
+  --color-night-500: #8a91a1;
+  --color-night-700: #2a303d;
+  --color-night-800: #1d212b;
   --color-stone-200: #e4ded3;
   --color-slate-500: #5f6677;
   --color-sand-200: #e9dfcb;
@@ -67,6 +70,10 @@
   --color-on-viewer: var(--color-cream-50);
   --color-on-viewer-muted: var(--color-night-200);
   --color-viewer-focus: var(--color-cream-50);
+  --color-viewer-raised: var(--color-night-800); /* the viewer's buttons */
+  --color-viewer-hover: var(--color-night-700);
+  --color-viewer-border: var(--color-night-500);
+  --color-viewer-disabled: var(--color-night-500);
 
   /* Soft colours a photograph's tile shows while its picture loads. Each tile keeps the same one for good. */
   --color-placeholder-1: var(--color-stone-200);
@@ -99,6 +106,14 @@
   --spacing-grid-4: 2rem;
   --spacing-grid-6: 3rem;
   --spacing-grid-8: 4rem;
+
+  /* One tab in the phone's bottom bar. At least 44px, so a thumb always lands on one. */
+  --spacing-tabs: 3.5rem;
+}
+
+/* Room under the page for the phone's tab bar, plus the phone's own bottom edge. */
+@utility pb-tab-bar {
+  padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
 }
 
 body {

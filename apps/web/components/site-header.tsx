@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { copy } from "@/content/copy";
 import { memberNav } from "@/lib/member-nav";
+import { cn } from "@/lib/utils";
 import { SignOutButton, SiteMenu } from "./site-menu";
 import { Button } from "./ui/button";
 
@@ -25,14 +26,15 @@ export function SiteHeader({
   const pathname = usePathname();
   const nav = open ? memberNav({ role: role ?? "", vouchingEnabled, unread, pathname }) : null;
   return (
-    <header className="border-b border-maroon-800/10 bg-cream-50">
+    <header className="border-b border-border bg-surface">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="inline-flex min-h-11 items-center font-serif text-xl text-maroon-800">
+        <Link href="/" className="inline-flex min-h-11 items-center font-serif text-xl text-action">
           {copy.brand}
         </Link>
         {nav ? (
           <div className="flex shrink-0 items-center gap-2">
-            <Button asChild className={nav.add.current ? "underline decoration-2 underline-offset-4" : undefined}>
+            {/* On a phone the Add tab at the bottom does this job. */}
+            <Button asChild className={cn("max-md:hidden", nav.add.current && "underline decoration-2 underline-offset-4")}>
               <Link href={nav.add.href} aria-current={nav.add.current ? "page" : undefined}>
                 {nav.add.label}
               </Link>

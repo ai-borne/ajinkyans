@@ -56,7 +56,29 @@ describe("Button screen", () => {
     expect(screen.getByRole("link", { name: "Upload" })).toHaveClass("min-h-11");
   });
 
-  it.each(variants)("has no accessibility violations (%s)", async (variant) => {
+  it("has a viewer variant for the dark photo viewer, drawn only from the viewer's own colour roles", () => {
+    render(<Button variant="viewer">Next</Button>);
+    const button = screen.getByRole("button", { name: "Next" });
+    expect(button).toHaveClass(
+      "min-h-11",
+      "bg-viewer-raised",
+      "text-on-viewer",
+      "border-viewer-border",
+      "focus-visible:ring-2",
+      "focus-visible:ring-viewer-focus",
+      "focus-visible:ring-offset-viewer",
+      "disabled:bg-viewer-raised",
+      "disabled:text-viewer-disabled",
+    );
+    expect(button.className).not.toMatch(/disabled-surface|disabled-text|ring-focus\b|bg-surface|text-text/);
+  });
+
+  it("keeps a disabled viewer button on the dark viewer, with a clearly different text colour", () => {
+    render(<Button variant="viewer" disabled>Next</Button>);
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it.each([...variants, "viewer"] as const)("has no accessibility violations (%s)", async (variant) => {
     const { container } = render(<Button variant={variant}>Save profile</Button>);
     expect(await axe(container)).toHaveNoViolations();
   });

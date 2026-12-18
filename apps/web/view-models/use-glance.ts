@@ -7,7 +7,7 @@ import type { PhotoCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { archiveTileGroups } from "./archive-tiles";
 import { glanceImages } from "./photo-images";
-import { useLightbox } from "./use-lightbox";
+import { usePhotoLightbox } from "./use-photo-lightbox";
 
 const noPhotos: PhotoCard[] = [];
 
@@ -37,8 +37,8 @@ export function useGlance() {
   });
   const page = query.data ?? noPhotos;
   const photos = useMemo(() => (cursor ? [...earlier, ...page] : page), [cursor, earlier, page]);
-  const lightbox = useLightbox(photos.length);
-  const openPhoto = lightbox.index == null ? null : (photos[lightbox.index] ?? null);
+  const lightbox = usePhotoLightbox(photos, glanceImages);
+  const openPhoto = lightbox.openPhoto;
 
   function loadMore() {
     const last = page[page.length - 1];
@@ -54,7 +54,7 @@ export function useGlance() {
     error: query.error instanceof Error ? query.error.message : null,
     canLoadMore: page.length === PHOTO_PAGE_SIZE,
     loadMore,
-    openPhotograph: (id: string) => lightbox.open(photos.findIndex((photo) => photo.id === id)),
+    openPhotograph: lightbox.openById,
     closePhotograph: lightbox.close,
     previousPhotograph: lightbox.previous,
     nextPhotograph: lightbox.next,

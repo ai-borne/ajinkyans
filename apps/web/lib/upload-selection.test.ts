@@ -17,6 +17,7 @@ import {
   uploadProgress,
   type ProgressRow,
 } from "./upload-selection.ts";
+import { readUploadHook } from "./upload-hook-source.ts";
 
 function named(name: string, lastModified = 5) {
   return new File([Uint8Array.from([1, 2, 3])], name, { type: "image/jpeg", lastModified });
@@ -148,7 +149,7 @@ describe("upload screen boundary", () => {
     assert.equal(copy.upload.tagPlaceholder, "1204, 1188");
     assert.equal(copy.upload.progress(2, 5), "2 of 5.");
 
-    const hook = readFileSync(join(root, "view-models/use-upload.ts"), "utf8");
+    const hook = readUploadHook(root);
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
     const picker = readFileSync(join(root, "components/upload-picker.tsx"), "utf8");
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");

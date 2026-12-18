@@ -1,0 +1,118 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { copy } from "@/content/copy";
+import { form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
+import { useUploadSubmit } from "./use-upload-submit";
+
+const router = { push: vi.fn(), refresh: vi.fn() };
+const toastError = vi.fn();
+const toastSuccess = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("sonner", () => ({
+  toast: Object.assign((message: string) => message, {
+    error: (message: string) => toastError(message),
+    success: (message: string) => toastSuccess(message),
+  }),
+}));
+vi.mock("@/components/providers", () => ({
+  useSupabase: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }),
+}));
+vi.mock("./image-codec", () => ({ shrinkImage: vi.fn() }));
+vi.mock("./share-batch", () => ({ offerBatchShare: vi.fn() }));
+vi.mock("./upload-token", () => ({
+  createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
+  tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn(), appearance: undefined }],
+}));
+
+let env: ReturnType<typeof stubUploadEnvironment>;
+let failNames: string[];
+
+beforeEach(() => {
+  failNames = [];
+  env = stubUploadEnvironment(() => failNames);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+function item(name: string, index: number) {
+  return { id: `${index}:${name}`, file: photo(name), previewUrl: `blob:${name}` };
+}
+
+// The queue the hook works on, as plain data and spies. The real queue is covered in use-upload-queue.test.tsx.
+function submit(names: string[], siteKey = "site-key") {
+  const items = names.map(item);
+  const queue = { items, rows: [], setRows: vi.fn(), release: vi.fn() };
+  const busyRef = { current: false };
+  const hook = renderHook(() => useUploadSubmit({ siteKey, queue, busyRef }));
+  act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
+  return { ...hook, queue, items, busyRef };
+}
+
+describe("useUploadSubmit", () => {
+  it("is ready only when the bot check is ready and something is left to send", () => {
+    const empty = submit([]);
+    expect(empty.result.current.submitEnabled).toBe(false);
+    const ready = submit(["a.jpg"]);
+    expect(ready.result.current.submitEnabled).toBe(true);
+  });
+
+  it("says the bot check is missing, and sends nothing, without a site key", async () => {
+    const { result } = submit(["a.jpg"], "");
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(toastError).toHaveBeenCalledWith(copy.turnstile.missing);
+    expect(env.sent).toEqual([]);
+  });
+
+  it("sends each photograph with the shared details, a key and a token, and leaves the busy flag clear after", async () => {
+    const { result, busyRef } = submit(["a.jpg", "b.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form("1999"))));
+    expect(env.sent.map((sent) => sent.name).sort()).toEqual(["a.jpg", "b.jpg"]);
+    expect(env.sent.every((sent) => sent.batchYear === "1999" && sent.token === "bot-check-token")).toBe(true);
+    expect(env.sent.every((sent) => sent.authorization === null)).toBe(true);
+    expect(busyRef.current).toBe(false);
+    expect(result.current.busy).toBe(false);
+  });
+
+  it("finishes after a clean send: tells the member, releases the queue's photographs, and goes on", async () => {
+    const { result, queue, items } = submit(["a.jpg", "b.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(toastSuccess).toHaveBeenCalledWith(copy.upload.addedManyArchive(2));
+    expect(queue.release).toHaveBeenCalledWith(items);
+    expect(router.push).toHaveBeenCalledWith("/archive");
+    expect(result.current.savedCount()).toBe(0);
+  });
+
+  it("keeps what the server accepted when another photograph fails, and does not finish", async () => {
+    failNames = ["b.jpg"];
+    const { result, queue } = submit(["a.jpg", "b.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(result.current.savedCount()).toBe(1);
+    expect(queue.release).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith(copy.upload.notAdded(1) + " " + copy.upload.keptAdded(1) + " " + copy.upload.retryHint);
+  });
+
+  it("finish clears what was accepted, so the next batch starts clean", async () => {
+    failNames = ["b.jpg"];
+    const { result, items } = submit(["a.jpg", "b.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    act(() => result.current.finish(items));
+    expect(result.current.savedCount()).toBe(0);
+    expect(toastSuccess).toHaveBeenCalledWith(copy.upload.addedArchive);
+  });
+
+  it("forget drops a photograph's upload key, so only a photograph that is sent again keeps its key", async () => {
+    failNames = ["b.jpg"];
+    const { result } = submit(["a.jpg", "b.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    const key = env.sent.find((sent) => sent.name === "b.jpg")!.key;
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(env.sent.filter((sent) => sent.name === "b.jpg").map((sent) => sent.key)).toEqual([key, key]);
+    act(() => result.current.forget("1:b.jpg"));
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    const keys = env.sent.filter((sent) => sent.name === "b.jpg").map((sent) => sent.key);
+    expect(keys[2]).not.toBe(key);
+  });
+});

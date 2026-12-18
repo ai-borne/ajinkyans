@@ -64,6 +64,7 @@ export function PhotographGallery({
           {group.tiles.map(({ tile, box }) => (
             <ArchiveTile
               key={tile.id}
+              photoId={tile.id}
               url={tile.url}
               size={tileImageSize(tile)}
               box={box}
@@ -83,6 +84,7 @@ export function PhotographGallery({
       ) : null}
       {openPhoto ? (
         <ArchiveLightbox
+          photoId={openPhoto.id}
           alt={altFor(openPhoto)}
           url={imagesFor(openPhoto).display}
           lines={linesFor(openPhoto)}
