@@ -9,6 +9,8 @@ export const photo = {
   occasion: (occasion: string, note: string | null) => `Occasion: ${occasion}${note ? ` — ${note}` : ""}`,
   tags: (list: string) => `Tagged school numbers: ${list}`,
   noTags: "none",
+  waiting:
+    "Only the uploader, the captains and the admins can see this photograph until a captain or an admin approves it.",
   remove: "Remove photograph",
   removed: "Photograph removed",
   removeFailed: "Could not remove the photograph",

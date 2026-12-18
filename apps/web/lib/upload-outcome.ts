@@ -32,14 +32,16 @@ export function uploadOutcome(results: readonly UploadResult[]): UploadOutcome {
   if (clear.length > 0) sentences.push(archiveSentence(clear.length));
   if (held > 0) sentences.push(heldSentence(held));
   const shareCount = clear.length;
-  if (clear.length === 1 && held === 0 && clear[0]?.id) return { sentences, path: `/photo/${clear[0].id}`, shareCount };
-  if (clear.length > 0) return { sentences, path: "/archive", shareCount };
-  return { sentences, path: null, shareCount };
+  if (results.length === 0) return { sentences, path: null, shareCount };
+  // The member can open their own photograph at once, held or not, so a single one opens its own page.
+  const only = results.length === 1 ? results[0] : undefined;
+  if (only?.id) return { sentences, path: `/photo/${only.id}`, shareCount };
+  return { sentences, path: "/archive", shareCount };
 }
 
 export type FinishedUpload = {
   sentences: string[];
-  /** The page that shows what was added, or null when every photograph is held. */
+  /** The page that shows what was added, or null when nothing was added. */
   path: string | null;
   /** The "Tell your batch" link. Null unless at least one photograph passed the photo check. */
   shareLink: string | null;

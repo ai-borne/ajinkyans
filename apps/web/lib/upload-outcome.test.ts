@@ -11,7 +11,7 @@ describe("upload outcome", () => {
     const outcome = uploadOutcome([{ moderation: "clear" }, { moderation: "quarantined" }]);
     assert.deepEqual(outcome.sentences, [
       "Photograph added. It is in the archive.",
-      "Photograph added. It stays held until a captain or an admin allows it.",
+      "Photograph added. You can see it now. Your batch can see it once a captain or an admin approves it.",
     ]);
     assert.equal(outcome.sentences[0], copy.upload.addedArchive);
     assert.equal(outcome.sentences[1], copy.upload.addedHeld);
@@ -29,29 +29,42 @@ describe("upload outcome", () => {
     ]);
     assert.deepEqual(counted.sentences, [
       "2 photographs added. They are in the archive.",
-      "Photograph added. It stays held until a captain or an admin allows it.",
+      "Photograph added. You can see it now. Your batch can see it once a captain or an admin approves it.",
     ]);
     assert.equal(counted.sentences[0], copy.upload.addedManyArchive(2));
     assert.equal(counted.path, "/archive");
   });
 
-  it("does not promise that a held photograph is visible", () => {
+  it("tells the member a held photograph is theirs to see now, and does not promise that others can see it", () => {
     const one = uploadOutcome([{ id: clearId, moderation: "quarantined" }]);
     assert.deepEqual(one.sentences, [copy.upload.addedHeld]);
-    assert.equal(one.path, null);
     assert.equal(one.sentences.join(" ").includes("archive"), false);
     assert.equal(one.sentences.join(" ").includes("visible"), false);
+    assert.match(one.sentences.join(" "), /once a captain or an admin approves/);
+    assert.equal(one.shareCount, 0);
 
     const many = uploadOutcome([
       { moderation: "quarantined" },
       { moderation: "quarantined" },
     ]);
     assert.deepEqual(many.sentences, [copy.upload.addedManyHeld(2)]);
-    assert.equal(many.path, null);
+    assert.match(many.sentences.join(" "), /You can see them now/);
+    assert.equal(many.shareCount, 0);
 
     const none = uploadOutcome([]);
     assert.deepEqual(none.sentences, []);
     assert.equal(none.path, null);
+  });
+
+  it("opens a held photograph for the member who added it, so the excitement has somewhere to go", () => {
+    const one = uploadOutcome([{ id: clearId, moderation: "quarantined" }]);
+    assert.equal(one.path, `/photo/${clearId}`);
+    const many = uploadOutcome([
+      { id: clearId, moderation: "quarantined" },
+      { id: secondId, moderation: "quarantined" },
+    ]);
+    assert.equal(many.path, "/archive");
+    assert.equal(uploadOutcome([{ moderation: "quarantined" }]).path, "/archive");
   });
 
   it("opens one clear photograph and sends a clear batch to the archive", () => {
@@ -123,7 +136,7 @@ describe("finished upload", () => {
     const held = finishedUpload([{ id: clearId, moderation: "quarantined" }], input);
     assert.equal(held.shareLink, null);
     assert.deepEqual(held.sentences, [copy.upload.addedHeld]);
-    assert.equal(held.path, null);
+    assert.equal(held.path, `/photo/${clearId}`);
   });
 
   it("carries the sentences and the page to open, as the outcome has them", () => {

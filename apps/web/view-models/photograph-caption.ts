@@ -7,7 +7,7 @@ export function photoAlt(photo: PhotoCard) {
 }
 
 export function photoCaptionLines(photo: PhotoCard, options?: { includeBatch?: boolean }) {
-  return photographCaptionLines({
+  const lines = photographCaptionLines({
     captureOn: photo.capture_on,
     batchLabel: options?.includeBatch && photo.batch_year != null ? copy.archive.batchNamed(photo.batch_year) : null,
     occasion: photo.occasion,
@@ -16,6 +16,8 @@ export function photoCaptionLines(photo: PhotoCard, options?: { includeBatch?: b
     tags: (photo.tagged_usernames ?? []).map((username) => ({ schoolNumber: username, username })),
     undatedLabel: copy.undated,
   });
+  // A held photograph says so first, in the viewer and on a captioned tile.
+  return photo.held === true ? [copy.archive.waitingForReview, ...lines] : lines;
 }
 
 export function photoCaption(photo: PhotoCard, options?: { includeBatch?: boolean }) {

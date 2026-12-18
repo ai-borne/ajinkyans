@@ -8,7 +8,13 @@ const c = "00000000-0000-4000-8000-0000000000a3";
 const stamp = "2026-12-18T10:00:00.123456+00:00";
 const later = "2026-12-19T08:30:00.000001+00:00";
 
-type VersionRow = { id: string; updated_at: string; width?: number | null; height?: number | null };
+type VersionRow = {
+  id: string;
+  updated_at: string;
+  width?: number | null;
+  height?: number | null;
+  moderation_status?: string;
+};
 
 // A stand-in for the one read the merge makes. It remembers what was asked.
 function fakeClient(options: { rows?: VersionRow[]; error?: boolean; reject?: boolean; cards?: { id: string }[] } = {}) {
@@ -35,10 +41,10 @@ function fakeClient(options: { rows?: VersionRow[]; error?: boolean; reject?: bo
 }
 
 describe("giving photograph cards the version of their files", () => {
-  it("asks the photographs table for the id, updated_at, width and height of exactly the cards it has, and nothing else", async () => {
+  it("asks the photographs table for the id, updated_at, width, height and moderation status of exactly the cards it has, and nothing else", async () => {
     const { client, asked } = fakeClient({ rows: [] });
     await withPhotoVersions(client, [{ id: a }, { id: b }]);
-    expect(asked).toEqual([{ table: "photos", columns: "id, updated_at, width, height", column: "id", ids: [a, b] }]);
+    expect(asked).toEqual([{ table: "photos", columns: "id, updated_at, width, height, moderation_status", column: "id", ids: [a, b] }]);
   });
 
   it("puts each card's own updated_at on it and leaves everything else as it was", async () => {
@@ -54,8 +60,8 @@ describe("giving photograph cards the version of their files", () => {
     ];
     const merged = await withPhotoVersions(client, cards);
     expect(merged).toEqual([
-      { id: a, capture_year: 1998, updated_at: stamp, width: null, height: null },
-      { id: b, capture_year: 2001, updated_at: later, width: null, height: null },
+      { id: a, capture_year: 1998, updated_at: stamp, width: null, height: null, held: null },
+      { id: b, capture_year: 2001, updated_at: later, width: null, height: null, held: null },
     ]);
     expect(cards[0]).not.toHaveProperty("updated_at");
   });
@@ -132,6 +138,29 @@ describe("giving photograph cards the version of their files", () => {
   });
 });
 
+describe("marking the cards that are held", () => {
+  it("marks a card held while its photograph is not clear, and not held once it is", async () => {
+    const { client } = fakeClient({
+      rows: [
+        { id: a, updated_at: stamp, moderation_status: "clear" },
+        { id: b, updated_at: stamp, moderation_status: "quarantined" },
+        { id: c, updated_at: stamp, moderation_status: "pending" },
+      ],
+    });
+    const merged = await withPhotoVersions(client, [{ id: a }, { id: b }, { id: c }]);
+    expect(merged.map((card) => card.held)).toEqual([false, true, true]);
+  });
+
+  it("does not say a card is held, or clear, when its status could not be read", async () => {
+    const missing = fakeClient({ rows: [{ id: a, updated_at: stamp }] });
+    expect((await withPhotoVersions(missing.client, [{ id: a }, { id: b }])).map((card) => card.held)).toEqual([null, null]);
+    for (const failure of [{ error: true }, { reject: true }]) {
+      const { client } = fakeClient(failure);
+      expect((await withPhotoVersions(client, [{ id: a }]))[0]?.held).toBeNull();
+    }
+  });
+});
+
 describe("where the versions are added", () => {
   it("to every page of the archive", async () => {
     const { client } = fakeClient({ cards: [{ id: a }, { id: b }], rows: [{ id: a, updated_at: stamp }] });
@@ -146,6 +175,6 @@ describe("where the versions are added", () => {
     const { client } = fakeClient({ cards: [{ id: c }], rows: [{ id: c, updated_at: later }] });
     const options = heldPhotosQueryOptions(client);
     const held = await (options.queryFn as unknown as () => Promise<{ id: string; updated_at: string | null }[]>)();
-    expect(held).toEqual([{ id: c, updated_at: later, width: null, height: null }]);
+    expect(held).toEqual([{ id: c, updated_at: later, width: null, height: null, held: null }]);
   });
 });

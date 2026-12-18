@@ -108,7 +108,12 @@ describe("useUpload", () => {
   it("offers 'Tell your batch' only for photographs that passed the photo check", async () => {
     const held = await ready([photo("held-a.jpg")]);
     await act(() => held.result.current.onSubmit(submitEvent(form())));
-    expect(held.result.current.finished).toEqual({ sentences: [copy.upload.addedHeld], path: null, linkLabel: null, canShare: false });
+    expect(held.result.current.finished).toEqual({
+      sentences: [copy.upload.addedHeld],
+      path: "/photo/saved-held-a.jpg",
+      linkLabel: copy.upload.viewPhoto,
+      canShare: false,
+    });
     act(() => held.result.current.onShare());
     expect(opened).not.toHaveBeenCalled();
 

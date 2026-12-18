@@ -44,7 +44,7 @@ const cleared = {
   linkLabel: copy.upload.viewArchive,
   canShare: true,
 };
-const held = { sentences: [copy.upload.addedHeld], path: null, linkLabel: null, canShare: false };
+const held = { sentences: [copy.upload.addedHeld], path: "/photo/abc", linkLabel: copy.upload.viewPhoto, canShare: false };
 
 function draw() {
   return render(<UploadForm siteKey="site-key" batchYear={2001} />);
@@ -114,7 +114,8 @@ describe("UploadForm screen", () => {
     expect(within(done).getByText(copy.upload.addedHeld)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.share.button })).not.toBeInTheDocument();
     expect(screen.queryByText(copy.share.prompt)).not.toBeInTheDocument();
-    expect(within(done).queryByRole("link")).not.toBeInTheDocument();
+    // The uploader can open it now, so the finish has somewhere to go.
+    expect(within(done).getByRole("link", { name: copy.upload.viewPhoto })).toHaveAttribute("href", "/photo/abc");
   });
 
   it("announces the finished state to screen readers, and keeps the form ready for more photographs", () => {

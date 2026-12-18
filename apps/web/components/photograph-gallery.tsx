@@ -71,6 +71,7 @@ export function PhotographGallery({
               placeholder={tile.placeholder}
               alt={altFor(tile.photo)}
               lines={captionsOnTile ? linesFor(tile.photo) : undefined}
+              held={tile.held}
               onOpen={() => onOpen(tile.id)}
             />
           ))}

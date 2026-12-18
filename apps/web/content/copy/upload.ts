@@ -25,9 +25,9 @@ export const upload = {
   addedMany: (count: number) => `${count} photographs added`,
   addedArchive: "Photograph added. It is in the archive.",
   addedManyArchive: (count: number) => `${count} photographs added. They are in the archive.`,
-  addedHeld: "Photograph added. It stays held until a captain or an admin allows it.",
+  addedHeld: "Photograph added. You can see it now. Your batch can see it once a captain or an admin approves it.",
   addedManyHeld: (count: number) =>
-    `${count} photographs added. They stay held until a captain or an admin allows it.`,
+    `${count} photographs added. You can see them now. Your batch can see them once a captain or an admin approves them.`,
   heic: "This device could not read that HEIC photograph",
   rowFailed: "That photograph was not added",
   retry: (count: number) => (count === 1 ? "Retry 1 photograph" : `Retry ${count} photographs`),

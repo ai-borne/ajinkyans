@@ -16,6 +16,8 @@ export type TileModel = {
   height: number | null;
   // The soft colour the tile shows while its picture loads.
   placeholder: PlaceholderTone;
+  // True only when the photograph is known to be held for review. An unknown status is never shown as held.
+  held: boolean;
 };
 
 export type TileGroup = { year: number | null; tiles: TileModel[] };
@@ -29,6 +31,7 @@ export function archiveTileModel(photo: PhotoCard, imagesFor: (photo: ImagePhoto
     width: size?.width ?? null,
     height: size?.height ?? null,
     placeholder: placeholderTone(photo.id),
+    held: photo.held === true,
   };
 }
 

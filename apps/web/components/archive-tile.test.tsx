@@ -189,3 +189,30 @@ describe("ArchiveTile accessibility", () => {
     expect(await axe(without.container)).toHaveNoViolations();
   });
 });
+
+describe("ArchiveTile held for review", () => {
+  it("marks a held photograph with the words 'Waiting for review', in the content file's words", () => {
+    tile({ held: true });
+    expect(screen.getByText(copy.archive.waitingForReview)).toBeInTheDocument();
+  });
+
+  it("puts nothing on a photograph that is not held", () => {
+    tile({});
+    tile({ held: false });
+    expect(screen.queryByText(copy.archive.waitingForReview)).not.toBeInTheDocument();
+  });
+
+  it("names the label to screen readers too, even before the picture has an address", () => {
+    tile({ held: true, url: null });
+    expect(screen.getByRole("button", { name: `${alt}. ${copy.archive.waitingForReview}` })).toBeInTheDocument();
+  });
+
+  it("draws the label from the design tokens, large enough to read, and has no accessibility violations", async () => {
+    const { container } = tile({ held: true });
+    const label = screen.getByText(copy.archive.waitingForReview);
+    expect(label).toHaveClass("text-small", "text-text", "bg-surface-raised", "border-border");
+    expect(container.innerHTML).not.toMatch(/\b(?:cream|maroon|ink|gold)-\d|#[0-9a-f]{3,6}\b/i);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+

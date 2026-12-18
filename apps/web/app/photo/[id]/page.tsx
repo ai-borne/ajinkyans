@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { OCCASIONS, PHOTO_HOUSES, labelFor } from "@ajinkyans/core";
+import { OCCASIONS, PHOTO_HOUSES, isHeldStatus, labelFor } from "@ajinkyans/core";
 import { DeletePhotoButton, TagForm } from "@/components/photo-actions";
 import { PhotoFrame } from "@/components/photo-frame";
+import { PhotoReviewNote } from "@/components/photo-review-note";
 import { copy } from "@/content/copy";
 import { loadPhoto } from "@/lib/photo-page";
 import { requireVouched } from "@/lib/viewer";
@@ -21,6 +22,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
       <Link href="/archive" className="text-base text-maroon-800">
         {copy.photo.back}
       </Link>
+      <PhotoReviewNote held={isHeldStatus(photo.moderation_status) === true} />
       <PhotoFrame id={photo.id} width={photo.width} height={photo.height} updatedAt={photo.updated_at} alt={copy.archive.alt(year)} />
       <div className="grid gap-1 text-base">
         <p>{copy.photo.uploadedBy(uploader?.username ?? copy.photo.anonymous, uploader?.school_number ?? "")}</p>

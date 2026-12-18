@@ -18,6 +18,7 @@ export const archive = {
   next: "Next photograph",
   close: "Close photograph",
   open: "Open photograph",
+  waitingForReview: "Waiting for review",
   batchNamed: (year: number) => `Batch ${year}`,
   alt: (year: string) => `School photograph, ${year}`,
 } as const;
