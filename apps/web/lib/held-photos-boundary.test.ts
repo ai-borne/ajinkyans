@@ -19,7 +19,8 @@ describe("held photographs boundary", () => {
     for (const name of later) {
       const sql = readFileSync(join(root, "../../supabase/migrations", name), "utf8").replace(/--.*$/gm, "");
       // The captain review guard watches the status on update, so it names the column. It must still change no read rule.
-      if (name.includes("captain_review")) assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
+      // The hardening migration rewrites function bodies only; glance_photos names the column to keep showing clear photographs only.
+      if (name.includes("captain_review") || name.includes("harden_definer_search_path")) assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
   });
