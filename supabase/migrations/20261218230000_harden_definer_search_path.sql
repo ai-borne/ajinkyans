@@ -1,4 +1,5 @@
 -- Hardening search_path on definer functions. DRAFT: written and tested, NOT applied to Supabase.
+-- SRP: one change, applied or undone as one unit in one transaction, so the fourteen functions are never left half hardened; splitting it would allow that.
 --
 -- WHAT CHANGES. Fourteen functions that run with their owner's rights (security definer) named the tables and
 -- functions they use without a schema, and set search_path = public. Each is rewritten with search_path = '' and every

@@ -1,4 +1,5 @@
 -- Undo 20261218230000_harden_definer_search_path.sql. Not a migration: the Supabase CLI never applies this folder.
+-- SRP: one change, applied or undone as one unit in one transaction, so the fourteen functions are never left half hardened; splitting it would allow that.
 -- Run it by hand, in one go, only if one of the fourteen functions has to go back to how it was.
 --
 -- It puts each function back to its previous definition (search_path = public, names without a schema), exactly as the
