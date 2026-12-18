@@ -11,6 +11,9 @@ import {
   remoteR2Configured,
 } from "./r2.ts";
 
+// Named through the env type: R2Bucket is a generated global that a clean checkout does not have.
+type Bucket = CloudflareEnv["PHOTOS_BUCKET"];
+
 function env(partial: Partial<CloudflareEnv>): CloudflareEnv {
   return partial as CloudflareEnv;
 }
@@ -79,7 +82,7 @@ describe("reading a stored picture on the server", () => {
         return { body, httpEtag: '"abc"', size: 5 };
       },
     };
-    const stored = await getPhotoObject(env({ PHOTOS_BUCKET: bucket as unknown as R2Bucket }), "photos/a/thumb.jpg");
+    const stored = await getPhotoObject(env({ PHOTOS_BUCKET: bucket as unknown as Bucket }), "photos/a/thumb.jpg");
     assert.deepEqual(asked, ["photos/a/thumb.jpg"]);
     assert.equal(stored?.etag, '"abc"');
     assert.equal(stored?.size, 5);
@@ -88,7 +91,7 @@ describe("reading a stored picture on the server", () => {
 
   it("is nothing when the bound bucket has no such object", async () => {
     const bucket = { get: async () => null };
-    assert.equal(await getPhotoObject(env({ PHOTOS_BUCKET: bucket as unknown as R2Bucket }), "photos/a/thumb.jpg"), null);
+    assert.equal(await getPhotoObject(env({ PHOTOS_BUCKET: bucket as unknown as Bucket }), "photos/a/thumb.jpg"), null);
   });
 
   it("reads from the remote bucket with a signed request for exactly that key", async () => {
@@ -128,7 +131,7 @@ describe("saving a stored picture", () => {
         puts.push({ key, type: options.httpMetadata?.contentType });
       },
     };
-    const bound = env({ PHOTOS_BUCKET: bucket as unknown as R2Bucket });
+    const bound = env({ PHOTOS_BUCKET: bucket as unknown as Bucket });
     await putPhotoObject(bound, "photos/a/thumb.jpg", new Uint8Array([1]));
     await putPhotoObject(bound, "photos/a/master.webp", new Uint8Array([1]));
     assert.deepEqual(puts, [
