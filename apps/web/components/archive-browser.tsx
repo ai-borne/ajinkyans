@@ -4,6 +4,7 @@ import { copy } from "@/content/copy";
 import { photoAlt, photoCaptionLines, useArchive } from "@/view-models/use-archive";
 import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveFilters } from "./archive-filters";
+import { ArchiveSkeleton } from "./archive-skeleton";
 import { FamilyLink } from "./family-link";
 import { PhotographGallery } from "./photograph-gallery";
 
@@ -18,8 +19,8 @@ export function ArchiveBrowser({
 }) {
   const archive = useArchive(presetBatch, passoutYear);
   if (!archive.client) return <p>{copy.archive.missingKeys}</p>;
-  if (archive.blocked === "loading") return <p>{copy.archive.loading}</p>;
-  if (archive.blocked === "error") return <p className="text-maroon-800">{archive.error}</p>;
+  if (archive.blocked === "loading") return <ArchiveSkeleton />;
+  if (archive.blocked === "error") return <p className="text-action">{archive.error}</p>;
 
   const presentation = archive.presentation;
   if (presentation.mode === "invite" && presentation.invite && presentation.addLabel) {

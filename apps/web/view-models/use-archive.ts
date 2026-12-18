@@ -7,6 +7,7 @@ import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
 import { archiveBatchYear, archiveFiltersActive, archivePresentation } from "@/lib/archive-presentation";
+import { archiveTileGroups } from "./archive-tiles";
 import { photoAlt, photoCaption, photoCaptionLines } from "./photograph-caption";
 import { memberImages } from "./photo-images";
 import { useLightbox } from "./use-lightbox";
@@ -49,7 +50,8 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     filtersActive: census.isSuccess ? filtersActive : false,
     moreOpen,
   });
-  const groups = useMemo(() => groupPhotographsByCaptureYear(photos), [photos]);
+  // Each photograph's tile, with its own size and soft colour, in the archive's own order.
+  const groups = useMemo(() => archiveTileGroups(groupPhotographsByCaptureYear(photos), memberImages), [photos]);
   const lightbox = useLightbox(photos.length);
   const openPhoto = lightbox.index == null ? null : (photos[lightbox.index] ?? null);
   const blocked: "loading" | "error" | null = !census.isFetched

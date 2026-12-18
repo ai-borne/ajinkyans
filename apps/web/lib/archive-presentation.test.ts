@@ -174,7 +174,7 @@ describe("archive boundary", () => {
     const filterBar = readFileSync(join(root, "components/archive-filters.tsx"), "utf8");
     const family = readFileSync(join(root, "components/family-link.tsx"), "utf8");
 
-    assert.match(gallery, /captionsOnTile \? linesFor\(photo\) : undefined/);
+    assert.match(gallery, /captionsOnTile \? linesFor\(tile\.photo\) : undefined/);
     assert.doesNotMatch(browser, /captionsOnTile/);
     assert.match(glance, /captionsOnTile/);
     assert.match(lightbox, /<ArchiveCaption/);

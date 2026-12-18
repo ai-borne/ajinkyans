@@ -8,7 +8,7 @@ const c = "00000000-0000-4000-8000-0000000000a3";
 const stamp = "2026-12-18T10:00:00.123456+00:00";
 const later = "2026-12-19T08:30:00.000001+00:00";
 
-type VersionRow = { id: string; updated_at: string };
+type VersionRow = { id: string; updated_at: string; width?: number | null; height?: number | null };
 
 // A stand-in for the one read the merge makes. It remembers what was asked.
 function fakeClient(options: { rows?: VersionRow[]; error?: boolean; reject?: boolean; cards?: { id: string }[] } = {}) {
@@ -35,10 +35,10 @@ function fakeClient(options: { rows?: VersionRow[]; error?: boolean; reject?: bo
 }
 
 describe("giving photograph cards the version of their files", () => {
-  it("asks the photographs table for the id and updated_at of exactly the cards it has, and nothing else", async () => {
+  it("asks the photographs table for the id, updated_at, width and height of exactly the cards it has, and nothing else", async () => {
     const { client, asked } = fakeClient({ rows: [] });
     await withPhotoVersions(client, [{ id: a }, { id: b }]);
-    expect(asked).toEqual([{ table: "photos", columns: "id, updated_at", column: "id", ids: [a, b] }]);
+    expect(asked).toEqual([{ table: "photos", columns: "id, updated_at, width, height", column: "id", ids: [a, b] }]);
   });
 
   it("puts each card's own updated_at on it and leaves everything else as it was", async () => {
@@ -54,8 +54,8 @@ describe("giving photograph cards the version of their files", () => {
     ];
     const merged = await withPhotoVersions(client, cards);
     expect(merged).toEqual([
-      { id: a, capture_year: 1998, updated_at: stamp },
-      { id: b, capture_year: 2001, updated_at: later },
+      { id: a, capture_year: 1998, updated_at: stamp, width: null, height: null },
+      { id: b, capture_year: 2001, updated_at: later, width: null, height: null },
     ]);
     expect(cards[0]).not.toHaveProperty("updated_at");
   });
@@ -87,6 +87,45 @@ describe("giving photograph cards the version of their files", () => {
     }
   });
 
+  it("gives each card the size of its master, so a gallery can reserve the right shape", async () => {
+    const { client } = fakeClient({
+      rows: [
+        { id: a, updated_at: stamp, width: 4000, height: 3000 },
+        { id: b, updated_at: later, width: 1200, height: 3600 },
+      ],
+    });
+    const merged = await withPhotoVersions(client, [{ id: a }, { id: b }, { id: c }]);
+    expect(merged.map((card) => [card.width, card.height])).toEqual([
+      [4000, 3000],
+      [1200, 3600],
+      [null, null],
+    ]);
+  });
+
+  it("gives no size when the saved size is not a pair of whole positive numbers", async () => {
+    const bad: [unknown, unknown][] = [
+      [null, 300],
+      [300, null],
+      [0, 300],
+      [-5, 300],
+      [1.5, 300],
+      ["300", "200"],
+      [Number.NaN, 300],
+    ];
+    for (const [width, height] of bad) {
+      const { client } = fakeClient({ rows: [{ id: a, updated_at: stamp, width, height } as unknown as VersionRow] });
+      const [card] = await withPhotoVersions(client, [{ id: a }]);
+      expect([card?.width, card?.height]).toEqual([null, null]);
+      expect(card?.updated_at).toBe(stamp);
+    }
+  });
+
+  it("keeps a card's version when only the size is missing", async () => {
+    const { client } = fakeClient({ rows: [{ id: a, updated_at: stamp }] });
+    const [card] = await withPhotoVersions(client, [{ id: a }]);
+    expect(card).toMatchObject({ updated_at: stamp, width: null, height: null });
+  });
+
   it("ignores a time the database sent back that is not text", async () => {
     const { client } = fakeClient({ rows: [{ id: a, updated_at: 5 as unknown as string }] });
     expect((await withPhotoVersions(client, [{ id: a }]))[0]?.updated_at).toBeNull();
@@ -107,6 +146,6 @@ describe("where the versions are added", () => {
     const { client } = fakeClient({ cards: [{ id: c }], rows: [{ id: c, updated_at: later }] });
     const options = heldPhotosQueryOptions(client);
     const held = await (options.queryFn as unknown as () => Promise<{ id: string; updated_at: string | null }[]>)();
-    expect(held).toEqual([{ id: c, updated_at: later }]);
+    expect(held).toEqual([{ id: c, updated_at: later, width: null, height: null }]);
   });
 });

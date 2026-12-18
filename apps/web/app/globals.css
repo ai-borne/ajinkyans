@@ -43,6 +43,10 @@
   --color-night-200: #c9c4ba;
   --color-stone-200: #e4ded3;
   --color-slate-500: #5f6677;
+  --color-sand-200: #e9dfcb;
+  --color-rose-100: #ecd8d3;
+  --color-sage-100: #dbe2d2;
+  --color-mist-100: #d8e0e8;
 
   /* Roles: what a screen asks for. Every text pair is 4.5 to 1 or better,
      every border and focus ring 3 to 1 or better (see content/design-tokens.test.ts). */
@@ -63,6 +67,13 @@
   --color-on-viewer: var(--color-cream-50);
   --color-on-viewer-muted: var(--color-night-200);
   --color-viewer-focus: var(--color-cream-50);
+
+  /* Soft colours a photograph's tile shows while its picture loads. Each tile keeps the same one for good. */
+  --color-placeholder-1: var(--color-stone-200);
+  --color-placeholder-2: var(--color-sand-200);
+  --color-placeholder-3: var(--color-rose-100);
+  --color-placeholder-4: var(--color-sage-100);
+  --color-placeholder-5: var(--color-mist-100);
 
   /* Type scale. Body text is 17px and nothing is smaller than 15px. */
   --text-*: initial;
