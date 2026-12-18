@@ -6,7 +6,7 @@ import { copy } from "@/content/copy";
 import { adminPath, reviewPath } from "./member-route.ts";
 import { memberNav, memberTabs, type MemberNav, type MemberNavLink, type MemberTab } from "./member-nav.ts";
 
-const alumnus = { role: "alumnus", vouchingEnabled: false, unread: 0, pathname: "/archive" };
+const alumnus = { role: "alumnus", vouchingEnabled: false, unread: 0, pathname: "/archive", captainReview: false };
 
 function link(id: MemberNavLink["id"], label: string, href: string, current = false): MemberNavLink {
   return { kind: "link", id, label, href, current };
@@ -49,8 +49,8 @@ describe("member nav", () => {
     ]);
   });
 
-  it("gives a captain Review and withholds Captains", () => {
-    const nav = memberNav({ ...alumnus, role: "captain", pathname: "/review" });
+  it("gives a captain Review and withholds Captains, when captain review is on", () => {
+    const nav = memberNav({ ...alumnus, role: "captain", pathname: "/review", captainReview: true });
     assert.equal(nav.add.label, copy.nav.add);
     assert.deepEqual(
       nav.menu.map((item) => item.id),
@@ -132,10 +132,21 @@ describe("header boundary", () => {
     assert.equal(copy.nav.menu, "Menu");
   });
 
+  it("takes Review away from a captain while captain review is off, and always keeps it for an admin", () => {
+    const captain = memberNav({ ...alumnus, role: "captain", captainReview: false });
+    assert.deepEqual(captain.menu.map((item) => item.id), ["profile", "sign-out"]);
+    for (const captainReview of [false, true]) {
+      const admin = memberNav({ ...alumnus, role: "admin", captainReview });
+      assert.equal(admin.menu.some((item) => item.id === "review"), true, String(captainReview));
+      const member = memberNav({ ...alumnus, role: "alumnus", captainReview });
+      assert.equal(member.menu.some((item) => item.id === "review"), false, String(captainReview));
+    }
+  });
+
   it("keeps review and admin on the server gates", () => {
-    assert.equal(reviewPath("alumnus"), "/archive");
-    assert.equal(reviewPath("captain"), null);
-    assert.equal(reviewPath("admin"), null);
+    assert.equal(reviewPath("alumnus", true), "/archive");
+    assert.equal(reviewPath("captain", true), null);
+    assert.equal(reviewPath("admin", true), null);
     assert.equal(adminPath("alumnus"), "/archive");
     assert.equal(adminPath("captain"), "/archive");
     assert.equal(adminPath("admin"), null);
@@ -205,7 +216,7 @@ describe("member tabs", () => {
   it("keeps the admin and captain links, and the menu's other links, out of the tabs", () => {
     const hrefs = memberTabs(member).map((item) => item.href);
     for (const outside of ["/review", "/admin", "/directory", "/notifications"]) assert.equal(hrefs.includes(outside), false);
-    const adminMenu = memberNav({ role: "admin", vouchingEnabled: true, unread: 3, pathname: "/archive" }).menu;
+    const adminMenu = memberNav({ role: "admin", vouchingEnabled: true, unread: 3, pathname: "/archive", captainReview: false }).menu;
     assert.equal(adminMenu.some((item) => item.id === "captains"), true);
     assert.equal(memberTabs(member).some((item) => ["captains", "review"].includes(item.id)), false);
   });

@@ -38,8 +38,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function ready(files: File[]) {
-  const hook = renderHook(() => useUpload("site-key"));
+async function ready(files: File[], captainReview = true) {
+  const hook = renderHook(() => useUpload("site-key", captainReview));
   act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
   act(() => hook.result.current.onFiles(files));
   return hook;
@@ -59,7 +59,7 @@ describe("useUpload", () => {
   });
 
   it("is not ready to send until the bot check widget is ready and a photograph is chosen", async () => {
-    const hook = renderHook(() => useUpload("site-key"));
+    const hook = renderHook(() => useUpload("site-key", true));
     act(() => hook.result.current.onFiles([photo("a.jpg")]));
     expect(hook.result.current.submitEnabled).toBe(false);
     act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
@@ -109,7 +109,7 @@ describe("useUpload", () => {
     const held = await ready([photo("held-a.jpg")]);
     await act(() => held.result.current.onSubmit(submitEvent(form())));
     expect(held.result.current.finished).toEqual({
-      sentences: [copy.upload.addedHeld],
+      sentences: [copy.upload.addedHeld(true)],
       path: "/photo/saved-held-a.jpg",
       linkLabel: copy.upload.viewPhoto,
       canShare: false,
@@ -127,6 +127,13 @@ describe("useUpload", () => {
     expect(decodeURIComponent(url)).toContain("/batch/1978");
     expect(target).toBe("_blank");
     expect(features).toBe("noopener,noreferrer");
+  });
+
+  it("names an admin alone as the approver of a held photograph while captain review is off", async () => {
+    const { result } = await ready([photo("held-a.jpg")], false);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(result.current.finished?.sentences).toEqual([copy.upload.addedHeld(false)]);
+    expect(result.current.finished?.sentences.join(" ")).not.toMatch(/captain/);
   });
 
   it("clears the finished state when the member chooses more photographs", async () => {
@@ -172,7 +179,7 @@ describe("useUpload", () => {
   });
 
   it("says the bot check is missing, and sends nothing, when there is no site key", async () => {
-    const hook = renderHook(() => useUpload(""));
+    const hook = renderHook(() => useUpload("", true));
     act(() => hook.result.current.onFiles([photo("a.jpg")]));
     await act(() => hook.result.current.onSubmit(submitEvent(form())));
     expect(toastError).toHaveBeenCalledWith(copy.turnstile.missing);

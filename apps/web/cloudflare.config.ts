@@ -31,6 +31,7 @@ export default defineConfig({
       R2_BUCKET_NAME: bindings.secret(),
       SITE_URL: bindings.secret(),
       GLANCE_TOKEN_SECRET: bindings.secret(),
+      CAPTAIN_REVIEW: bindings.secret(),
     },
   }),
 });

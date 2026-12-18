@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 async function ready(files: File[]) {
-  const hook = renderHook(() => useUpload("site-key"));
+  const hook = renderHook(() => useUpload("site-key", true));
   act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
   act(() => hook.result.current.onFiles(files));
   return hook;

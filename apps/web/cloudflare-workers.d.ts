@@ -17,6 +17,8 @@ type CloudflareEnv = {
   R2_BUCKET_NAME: string;
   SITE_URL: string;
   GLANCE_TOKEN_SECRET: string;
+  // Whether captains may release held photographs. Unset means off.
+  CAPTAIN_REVIEW?: string;
   AI?: {
     run: (model: "@cf/cloudflare/clef-flash", input: Record<string, unknown>) => Promise<unknown>;
   };

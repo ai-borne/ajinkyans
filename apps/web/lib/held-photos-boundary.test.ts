@@ -24,7 +24,7 @@ describe("held photographs boundary", () => {
 
   it("marks held photographs on the photo page from the one shared rule", () => {
     const page = read("app/photo/[id]/page.tsx");
-    assert.match(page, /<PhotoReviewNote held=\{isHeldStatus\(photo\.moderation_status\) === true\}/);
+    assert.match(page, /<PhotoReviewNote\s+held=\{isHeldStatus\(photo\.moderation_status\) === true\}/);
     assert.match(page, /from "@ajinkyans\/core"/);
   });
 

@@ -20,17 +20,18 @@ function archiveSentence(count: number) {
   return copy.upload.addedManyArchive(count);
 }
 
-function heldSentence(count: number) {
-  if (count === 1) return copy.upload.addedHeld;
-  return copy.upload.addedManyHeld(count);
+function heldSentence(count: number, captainReview: boolean) {
+  if (count === 1) return copy.upload.addedHeld(captainReview);
+  return copy.upload.addedManyHeld(count, captainReview);
 }
 
-export function uploadOutcome(results: readonly UploadResult[]): UploadOutcome {
+// `captainReview` is whether captains may release held photographs, which decides who the sentence names.
+export function uploadOutcome(results: readonly UploadResult[], captainReview: boolean): UploadOutcome {
   const clear = results.filter((result) => result.moderation === "clear");
   const held = results.length - clear.length;
   const sentences: string[] = [];
   if (clear.length > 0) sentences.push(archiveSentence(clear.length));
-  if (held > 0) sentences.push(heldSentence(held));
+  if (held > 0) sentences.push(heldSentence(held, captainReview));
   const shareCount = clear.length;
   if (results.length === 0) return { sentences, path: null, shareCount };
   // The member can open their own photograph at once, held or not, so a single one opens its own page.
@@ -51,9 +52,9 @@ export type FinishedUpload = {
 // so a photograph held for review is never announced to the batch.
 export function finishedUpload(
   results: readonly UploadResult[],
-  share: { rawBatchYear: string | null | undefined; origin: string },
+  share: { rawBatchYear: string | null | undefined; origin: string; captainReview: boolean },
 ): FinishedUpload {
-  const outcome = uploadOutcome(results);
+  const outcome = uploadOutcome(results, share.captainReview);
   return {
     sentences: outcome.sentences,
     path: outcome.path,

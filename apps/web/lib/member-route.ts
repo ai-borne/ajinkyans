@@ -1,5 +1,6 @@
 import { hasArchiveAccess, readVouchingEnabled } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { canReleaseHeld } from "./captain-review";
 
 type ProfileStatus = "pending" | "vouched";
 
@@ -38,9 +39,9 @@ export function adminPath(role: string): "/archive" | null {
   return role === "admin" ? null : "/archive";
 }
 
-export function reviewPath(role: string): "/archive" | null {
-  if (role === "admin" || role === "captain") return null;
-  return "/archive";
+// The review page is for whoever may release a held photograph: admins always, captains only while captain review is on.
+export function reviewPath(role: string, captainReviewOn: boolean): "/archive" | null {
+  return canReleaseHeld(role, captainReviewOn) ? null : "/archive";
 }
 
 /** A glance cookie never upgrades a visitor into the archive. */

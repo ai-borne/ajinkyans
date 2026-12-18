@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { hasArchiveAccess } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { configured, workerEnv } from "@/lib/env";
+import { captainReviewOn, configured, workerEnv } from "@/lib/env";
 import { unreadCount } from "@/lib/notices";
 import { getViewer } from "@/lib/viewer";
 import "./globals.css";
@@ -48,6 +48,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               hasProfile={viewer.profile != null}
               unread={unread}
               vouchingEnabled={viewer.vouchingEnabled}
+              captainReview={captainReviewOn()}
             />
           ) : null}
           <div className="peer mx-auto min-h-[70vh] max-w-6xl px-4 py-8 has-[[data-home]]:min-h-0 has-[[data-home]]:py-4">{children}</div>
