@@ -75,6 +75,11 @@
   --color-viewer-border: var(--color-night-500);
   --color-viewer-disabled: var(--color-night-500);
 
+  /* Upload progress: the bar's empty track, its fill, and a photograph that was not added. */
+  --color-progress-track: var(--color-surface-sunken);
+  --color-progress-fill: var(--color-action);
+  --color-progress-failed: var(--color-maroon-800);
+
   /* Soft colours a photograph's tile shows while its picture loads. Each tile keeps the same one for good. */
   --color-placeholder-1: var(--color-stone-200);
   --color-placeholder-2: var(--color-sand-200);

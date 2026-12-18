@@ -41,6 +41,9 @@ const textPairs: Array<[string, string]> = [
   ["on-viewer", "viewer-raised"],
   ["on-viewer-muted", "viewer-raised"],
   ["on-viewer", "viewer-hover"],
+  // A failed photograph's message, drawn on the page and on its raised card.
+  ["progress-failed", "surface"],
+  ["progress-failed", "surface-raised"],
 ];
 
 // Borders, focus rings and the edges of controls need 3 to 1 against what they sit on.
@@ -57,11 +60,15 @@ const nonTextPairs: Array<[string, string]> = [
   ["viewer-disabled", "viewer-raised"],
   ["action", "surface"],
   ["disabled-text", "disabled-surface"],
+  // The upload progress bar: its fill against its track and the page, and a failed photograph's outline.
+  ["progress-fill", "progress-track"],
+  ["progress-fill", "surface"],
+  ["progress-failed", "surface"],
 ];
 
 describe("colour roles", () => {
   it("names every role the plan lists, plus the viewer and disabled roles", () => {
-    for (const role of ["action", "surface", "text", "text-muted", "border", "focus", "brass", "viewer", "disabled-surface"]) {
+    for (const role of ["action", "surface", "text", "text-muted", "border", "focus", "brass", "viewer", "disabled-surface", "progress-track", "progress-fill", "progress-failed"]) {
       assert.ok(`--color-${role}` in tokens, `--color-${role} is missing from globals.css`);
     }
   });

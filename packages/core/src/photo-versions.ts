@@ -1,29 +1,38 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database";
+import { isHeldStatus } from "./moderation";
 
-// What a card learns about its files: when they last changed, and the master's size in pixels (Phase 1).
-export type PhotoFileFacts = { updated_at: string | null; width: number | null; height: number | null };
+// What a card learns about its files: when they last changed, and the master's size in pixels (Phase 1). Also whether
+// the photograph is held for review, so a member can be told which of their own photographs others cannot see yet.
+// `held` is null when the status could not be read, and a screen marks a card only when it is true.
+export type PhotoFileFacts = {
+  updated_at: string | null;
+  width: number | null;
+  height: number | null;
+  held: boolean | null;
+};
 export type WithVersion<T> = T & PhotoFileFacts;
 
-const none: PhotoFileFacts = { updated_at: null, width: null, height: null };
+const none: PhotoFileFacts = { updated_at: null, width: null, height: null, held: null };
 
 function wholePositive(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
 // The two sizes are saved together or not at all. Anything else is treated as not known, never as a guess.
-function factsFromRow(row: { updated_at: unknown; width: unknown; height: unknown }): PhotoFileFacts {
+function factsFromRow(row: { updated_at: unknown; width: unknown; height: unknown; moderation_status: unknown }): PhotoFileFacts {
   const sized = wholePositive(row.width) && wholePositive(row.height);
   return {
     updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
     width: sized ? (row.width as number) : null,
     height: sized ? (row.height as number) : null,
+    held: isHeldStatus(row.moderation_status),
   };
 }
 
 async function readFacts(client: SupabaseClient<Database>, ids: string[]): Promise<Map<string, PhotoFileFacts>> {
   try {
-    const { data, error } = await client.from("photos").select("id, updated_at, width, height").in("id", ids);
+    const { data, error } = await client.from("photos").select("id, updated_at, width, height, moderation_status").in("id", ids);
     if (error || !data) return new Map();
     return new Map(data.map((row) => [row.id, factsFromRow(row)] as const));
   } catch {

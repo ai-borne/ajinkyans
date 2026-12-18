@@ -4,7 +4,8 @@ import { describe, it } from "node:test";
 import { clefScorer, moderateStoredPhoto, type ClefAi } from "./moderate-photo.ts";
 import type { ModerationStep } from "./moderation-log.ts";
 
-const bytes = Uint8Array.from([1, 2, 3, 4]);
+// The start of a JPEG file. The check reads the picture's type from its bytes, so a test needs bytes that look like one.
+const bytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const calm = {
   answers: {
     sexual: { type: "noul", noul: 0.1 },
@@ -36,7 +37,7 @@ describe("display photograph moderation", () => {
     assert.equal(decision, "clear");
     assert.equal(marked[0], "clear");
     assert.equal(payload.includes("http"), false);
-    assert.equal(payload.includes(btoa(String.fromCharCode(1, 2, 3, 4))), true);
+    assert.equal(payload.includes(btoa(String.fromCharCode(...bytes))), true);
   });
 
   it("quarantines when the binding is missing, the model throws, or the clear write fails", async () => {
@@ -84,7 +85,7 @@ describe("display photograph moderation", () => {
       const seen: Seen[] = [];
       return { seen, report: (step: ModerationStep, error?: unknown) => void seen.push({ step, error }) };
     }
-    const photo = Uint8Array.from({ length: 64 }, (_, index) => index);
+    const photo = Uint8Array.from({ length: 64 }, (_, index) => (index < 3 ? [0xff, 0xd8, 0xff][index]! : index));
     const calmScores = { sexual: 0, nudity: 0, violence: 0 };
 
     it("records nothing when the check works", async () => {

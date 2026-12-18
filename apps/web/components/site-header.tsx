@@ -15,6 +15,7 @@ export function SiteHeader({
   hasProfile,
   unread,
   vouchingEnabled,
+  captainReview,
 }: {
   role: string | null;
   open: boolean;
@@ -22,9 +23,10 @@ export function SiteHeader({
   hasProfile: boolean;
   unread: number;
   vouchingEnabled: boolean;
+  captainReview: boolean;
 }) {
   const pathname = usePathname();
-  const nav = open ? memberNav({ role: role ?? "", vouchingEnabled, unread, pathname }) : null;
+  const nav = open ? memberNav({ role: role ?? "", vouchingEnabled, unread, pathname, captainReview }) : null;
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">

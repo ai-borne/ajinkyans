@@ -56,6 +56,15 @@ describe("a tile's sizes", () => {
   });
 });
 
+describe("a tile held for review", () => {
+  it("knows its photograph is held only when the card says so", () => {
+    assert.equal(archiveTileModel(card(7, { held: true }), memberImages).held, true);
+    for (const other of [false, null, undefined]) {
+      assert.equal(archiveTileModel(card(8, { held: other }), memberImages).held, false, String(other));
+    }
+  });
+});
+
 describe("a tile's picture and colour", () => {
   it("loads the versioned thumbnail from a member's archive, and never a larger copy", () => {
     const tile = archiveTileModel(card(5), memberImages);

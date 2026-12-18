@@ -3,23 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 import { useUploadSubmit } from "./use-upload-submit";
+import { useUploadTransfer } from "./use-upload-transfer";
 
 const router = { push: vi.fn(), refresh: vi.fn() };
 const toastError = vi.fn();
-const toastSuccess = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({
-  toast: Object.assign((message: string) => message, {
-    error: (message: string) => toastError(message),
-    success: (message: string) => toastSuccess(message),
-  }),
+  toast: Object.assign((message: string) => message, { error: (message: string) => toastError(message) }),
 }));
 vi.mock("@/components/providers", () => ({
   useSupabase: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }),
 }));
 vi.mock("./image-codec", () => ({ shrinkImage: vi.fn() }));
-vi.mock("./share-batch", () => ({ offerBatchShare: vi.fn() }));
 vi.mock("./upload-token", () => ({
   createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
   tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn(), appearance: undefined }],
@@ -46,7 +42,10 @@ function submit(names: string[], siteKey = "site-key") {
   const items = names.map(item);
   const queue = { items, rows: [], setRows: vi.fn(), release: vi.fn() };
   const busyRef = { current: false };
-  const hook = renderHook(() => useUploadSubmit({ siteKey, queue, busyRef }));
+  const hook = renderHook(() => {
+    const transfer = useUploadTransfer();
+    return { transfer, ...useUploadSubmit({ siteKey, queue, busyRef, transfer, captainReview: true }) };
+  });
   act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
   return { ...hook, queue, items, busyRef };
 }
@@ -76,13 +75,30 @@ describe("useUploadSubmit", () => {
     expect(result.current.busy).toBe(false);
   });
 
-  it("finishes after a clean send: tells the member, releases the queue's photographs, and goes on", async () => {
+  it("finishes after a clean send: shows the finished state, releases the queue's photographs, and stays on the page", async () => {
     const { result, queue, items } = submit(["a.jpg", "b.jpg"]);
     await act(() => result.current.onSubmit(submitEvent(form())));
-    expect(toastSuccess).toHaveBeenCalledWith(copy.upload.addedManyArchive(2));
+    expect(result.current.finished?.sentences).toEqual([copy.upload.addedManyArchive(2)]);
     expect(queue.release).toHaveBeenCalledWith(items);
-    expect(router.push).toHaveBeenCalledWith("/archive");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.refresh).toHaveBeenCalled();
     expect(result.current.savedCount()).toBe(0);
+  });
+
+  it("clears the finished state, and everything counted for the batch, when asked", async () => {
+    const { result } = submit(["a.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(result.current.finished).not.toBeNull();
+    act(() => result.current.clearFinished());
+    expect(result.current.finished).toBeNull();
+  });
+
+  it("clears the bytes counted for the batch, and every lock, when the batch is finished", async () => {
+    const { result } = submit(["a.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(result.current.transfer.state).toEqual({ sizes: {}, sent: {}, locked: [] });
+    expect(result.current.transfer.state.sizes).toEqual({});
+    expect(result.current.transfer.state.locked).toEqual([]);
   });
 
   it("keeps what the server accepted when another photograph fails, and does not finish", async () => {
@@ -100,7 +116,7 @@ describe("useUploadSubmit", () => {
     await act(() => result.current.onSubmit(submitEvent(form())));
     act(() => result.current.finish(items));
     expect(result.current.savedCount()).toBe(0);
-    expect(toastSuccess).toHaveBeenCalledWith(copy.upload.addedArchive);
+    expect(result.current.finished?.sentences).toEqual([copy.upload.addedArchive]);
   });
 
   it("forget drops a photograph's upload key, so only a photograph that is sent again keeps its key", async () => {

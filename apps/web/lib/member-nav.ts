@@ -1,4 +1,5 @@
 import { copy } from "@/content/copy";
+import { canReleaseHeld } from "./captain-review";
 import { uploadBatchPrefill } from "./upload-batch";
 
 export type MemberNavLink = {
@@ -41,12 +42,13 @@ export function memberNav(input: {
   vouchingEnabled: boolean;
   unread: number;
   pathname: string;
+  captainReview: boolean;
 }): MemberNav {
   const menu: MemberNavItem[] = [];
   if (input.vouchingEnabled) menu.push(link("directory", copy.nav.directory, HREF.directory, input.pathname));
   if (input.unread > 0) menu.push(link("notices", copy.nav.noticesCount(input.unread), HREF.notices, input.pathname));
   menu.push(link("profile", copy.nav.profile, HREF.profile, input.pathname));
-  if (input.role === "admin" || input.role === "captain") {
+  if (canReleaseHeld(input.role, input.captainReview)) {
     menu.push(link("review", copy.nav.review, HREF.review, input.pathname));
   }
   if (input.role === "admin") menu.push(link("captains", copy.nav.captains, HREF.captains, input.pathname));

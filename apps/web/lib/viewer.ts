@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { displayNameFromGoogle, hasArchiveAccess, readVouchingEnabled, type Profile } from "@ajinkyans/core";
+import { displayNameFromGoogle, fetchCaptainReview, hasArchiveAccess, readVouchingEnabled, type Profile } from "@ajinkyans/core";
 import { createSupabaseServer } from "./http";
 
 type Viewer = {
@@ -8,6 +8,8 @@ type Viewer = {
   email: string | null;
   profile: Profile | null;
   vouchingEnabled: boolean;
+  // Whether captains may release held photographs, read from the same database setting its guard uses. Off when unreadable.
+  captainReview: boolean;
   suggestedName: string | null;
 };
 
@@ -16,15 +18,20 @@ const signedOut: Viewer = {
   email: null,
   profile: null,
   vouchingEnabled: true,
+  captainReview: false,
   suggestedName: null,
 };
 
 export const getViewer = cache(async function getViewer(): Promise<Viewer> {
   const supabase = await createSupabaseServer();
   if (!supabase) return signedOut;
-  const [{ data, error }, flag] = await Promise.all([supabase.auth.getUser(), supabase.rpc("vouching_enabled")]);
+  const [{ data, error }, flag, captainReview] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("vouching_enabled"),
+    fetchCaptainReview(supabase),
+  ]);
   const vouchingEnabled = readVouchingEnabled(flag.error ? null : flag.data);
-  if (error || !data.user) return { ...signedOut, vouchingEnabled };
+  if (error || !data.user) return { ...signedOut, vouchingEnabled, captainReview };
   const metadata = data.user.user_metadata as { full_name?: unknown; name?: unknown };
   const suggestedName = displayNameFromGoogle(metadata.full_name ?? metadata.name);
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
@@ -33,6 +40,7 @@ export const getViewer = cache(async function getViewer(): Promise<Viewer> {
     email: data.user.email ?? null,
     profile,
     vouchingEnabled,
+    captainReview,
     suggestedName,
   };
 });

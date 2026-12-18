@@ -56,6 +56,9 @@ export type PhotoCard = {
   // The master's size in pixels, added with updated_at. Both are null when not known (older photographs, or a failed read).
   width?: number | null;
   height?: number | null;
+  // True while the photograph is held for review, so only its uploader, the captains and the admins can see it.
+  // Added with updated_at, and null when it could not be read.
+  held?: boolean | null;
 };
 
 export type HeldPhoto = {

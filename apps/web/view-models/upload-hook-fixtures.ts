@@ -24,29 +24,69 @@ export function submitEvent(element: HTMLFormElement) {
 
 export type Sent = { name: string; key: string; token: string; batchYear: string; authorization: string | null };
 
+type Progress = { lengthComputable: boolean; loaded: number; total: number };
+
 // Stands in for the browser's address maker and for the upload route. `revoked` and `sent` fill as the hook works.
+// A photograph whose name starts with "held" is answered as held for review. While `hold()` is on, a send waits
+// until `release()`, and `progress(name, bytes)` reports bytes sent for it in the meantime.
 export function stubUploadEnvironment(failNames: () => string[]) {
   const sent: Sent[] = [];
   const revoked: string[] = [];
+  const waiting = new Map<string, () => void>();
+  const live = new Map<string, { upload: { onprogress: ((event: Progress) => void) | null } }>();
+  let holding = false;
   let urls = 0;
   vi.stubGlobal(
     "URL",
     Object.assign(URL, { createObjectURL: () => `blob:photo-${(urls += 1)}`, revokeObjectURL: (url: string) => revoked.push(url) }),
   );
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (_url: string, init: { body: FormData; headers?: Record<string, string> }) => {
-      const file = init.body.get("file") as File;
+  class FakeRequest {
+    upload: { onprogress: ((event: Progress) => void) | null } = { onprogress: null };
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+    status = 0;
+    responseText = "";
+    private headers: Record<string, string> = {};
+    open() {}
+    setRequestHeader(name: string, value: string) {
+      this.headers[name.toLowerCase()] = value;
+    }
+    send(body: FormData) {
+      const file = body.get("file") as File;
       sent.push({
         name: file.name,
-        key: String(init.body.get("uploadKey")),
-        token: String(init.body.get("turnstileToken")),
-        batchYear: String(init.body.get("batchYear")),
-        authorization: init.headers?.authorization ?? null,
+        key: String(body.get("uploadKey")),
+        token: String(body.get("turnstileToken")),
+        batchYear: String(body.get("batchYear")),
+        authorization: this.headers.authorization ?? null,
       });
-      if (failNames().includes(file.name)) return { ok: false, json: async () => ({ error: "Upload failed" }) };
-      return { ok: true, json: async () => ({ id: `saved-${file.name}`, moderation: "clear" }) };
-    }),
-  );
-  return { sent, revoked };
+      const respond = () => {
+        live.delete(file.name);
+        this.upload.onprogress?.({ lengthComputable: true, loaded: file.size, total: file.size });
+        const failed = failNames().includes(file.name);
+        const moderation = file.name.startsWith("held") ? "quarantined" : "clear";
+        this.status = failed ? 400 : 200;
+        this.responseText = JSON.stringify(failed ? { error: "Upload failed" } : { id: `saved-${file.name}`, moderation });
+        this.onload?.();
+      };
+      live.set(file.name, this);
+      if (holding) waiting.set(file.name, respond);
+      else queueMicrotask(respond);
+    }
+  }
+  vi.stubGlobal("XMLHttpRequest", FakeRequest);
+  return {
+    sent,
+    revoked,
+    hold: () => {
+      holding = true;
+    },
+    release: () => {
+      holding = false;
+      for (const respond of waiting.values()) respond();
+      waiting.clear();
+    },
+    progress: (name: string, loaded: number) => live.get(name)?.upload.onprogress?.({ lengthComputable: true, loaded, total: 1_000_000 }),
+  };
 }

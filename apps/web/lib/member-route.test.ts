@@ -47,10 +47,17 @@ describe("member routes", () => {
     assert.equal(adminPath("captain"), "/archive");
   });
 
-  it("opens review for an admin or a captain and sends an alumnus back to the archive", () => {
-    assert.equal(reviewPath("admin"), null);
-    assert.equal(reviewPath("captain"), null);
-    assert.equal(reviewPath("alumnus"), "/archive");
+  it("opens review for an admin or a captain and sends an alumnus back to the archive, when captain review is on", () => {
+    assert.equal(reviewPath("admin", true), null);
+    assert.equal(reviewPath("captain", true), null);
+    assert.equal(reviewPath("alumnus", true), "/archive");
+  });
+
+  it("opens review for an admin only, and sends a captain back to the archive, while captain review is off", () => {
+    assert.equal(reviewPath("admin", false), null);
+    assert.equal(reviewPath("captain", false), "/archive");
+    assert.equal(reviewPath("alumnus", false), "/archive");
+    assert.equal(reviewPath("", false), "/archive");
   });
 
   it("sends a signed-in viewer with a profile from home to enter and leaves a signed-out viewer on the home page", () => {

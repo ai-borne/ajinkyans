@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+const root = join(import.meta.dirname, "..");
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+const migrations = join(root, "../../supabase/migrations");
+
+describe("captain review boundary", () => {
+  it("reads the setting once per request, from the database, and hands each screen the viewer's answer", () => {
+    const viewer = read("lib/viewer.ts");
+    assert.match(viewer, /fetchCaptainReview\(supabase\)/);
+    assert.match(viewer, /captainReview: boolean;/);
+    assert.match(read("app/layout.tsx"), /captainReview=\{viewer\.captainReview\}/);
+    assert.match(read("app/review/page.tsx"), /reviewPath\(viewer\.profile!\.role, viewer\.captainReview\)/);
+    assert.match(read("app/review/page.tsx"), /copy\.review\.lede\(viewer\.captainReview\)/);
+    assert.match(read("app/upload/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
+    assert.match(read("app/photo/[id]/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
+  });
+
+  it("makes the allow route ask the one rule, which reads the setting itself, with no update of its own", () => {
+    const route = read("app/api/v1/photos/[id]/allow/route.ts");
+    assert.match(route, /releaseHeldPhoto\(\{ client: auth\.client, userId: auth\.userId, photoId: id \}\)/);
+    assert.doesNotMatch(route, /\.update\(|moderation_status|captainReview|captain_review/);
+    assert.match(read("lib/release-held.ts"), /fetchCaptainReview\(input\.client\)/);
+  });
+
+  it("keeps the rule in one place, so the page, the menu and the route cannot disagree", () => {
+    assert.match(read("lib/captain-review.ts"), /export function canReleaseHeld\(/);
+    for (const file of ["lib/member-route.ts", "lib/member-nav.ts", "lib/release-held.ts"]) {
+      assert.match(read(file), /canReleaseHeld\(/, file);
+    }
+    for (const file of ["lib/member-route.ts", "lib/member-nav.ts"]) {
+      assert.doesNotMatch(read(file), /role === "captain"/, file);
+    }
+  });
+
+  it("names the database function in one place in the app, the shared reader in core", () => {
+    const named = ["app", "components", "lib", "view-models"]
+      .flatMap((folder) => files(join(root, folder)))
+      .filter((path) => !path.endsWith(".test.ts") && !path.endsWith(".test.tsx"))
+      .filter((path) => /captain_review/.test(readFileSync(path, "utf8")));
+    assert.deepEqual(named, []);
+    assert.match(readFileSync(join(root, "../../packages/core/src/captain-review.ts"), "utf8"), /rpc\("captain_review_enabled"\)/);
+  });
+
+  it("leaves the AI photo check alone: it does not know about the setting and still fails closed", () => {
+    const route = read("app/api/v1/uploads/route.ts");
+    assert.match(route, /await moderateStoredPhoto\(\{/);
+    assert.match(route, /scorer: clefScorer\(env\.AI\)/);
+    for (const file of ["app/api/v1/uploads/route.ts", "lib/moderate-photo.ts", "lib/mark-moderation.ts", "../../packages/core/src/moderation.ts"]) {
+      assert.doesNotMatch(read(file), /captain|CAPTAIN_REVIEW|captainReview/i, file);
+    }
+  });
+
+  it("is backed by one migration, which the app and the database guard both read through the same function", () => {
+    const sql = readFileSync(join(migrations, "20261218200000_captain_review.sql"), "utf8");
+    assert.match(sql, /create or replace function captain_review_enabled\(\)/);
+    assert.match(sql, /not \(select captain_review_enabled\(\)\)/);
+    assert.match(sql, /app_flags where key = 'captain_review'/);
+  });
+
+  it("changes no row rule: the earlier migrations that decide who can read or update a photograph are untouched", () => {
+    const later = readdirSync(migrations).filter((name) => name > "20261218180000_photo_versions.sql" && !name.includes("captain_review"));
+    for (const name of later) assert.doesNotMatch(readFileSync(join(migrations, name), "utf8"), /captain_review|photos_moderate/i, name);
+  });
+});
+
+function files(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? files(join(dir, entry.name)) : entry.name.endsWith(".ts") || entry.name.endsWith(".tsx") ? [join(dir, entry.name)] : [],
+  );
+}

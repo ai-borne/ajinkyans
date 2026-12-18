@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideModeration } from "./moderation";
+import { decideModeration, isHeldStatus } from "./moderation";
 
 const clear = { sexual: 0.49, nudity: 0.49, violence: 0.69 };
 
@@ -33,5 +33,21 @@ describe("decideModeration", () => {
     ).resolves.toBe("quarantined");
     await expect(decideModeration(() => Promise.reject(new Error("model down")))).resolves.toBe("quarantined");
     await expect(decideModeration(async () => null)).resolves.toBe("quarantined");
+  });
+});
+
+describe("isHeldStatus", () => {
+  it("holds everything that is not clear: waiting for its check, held by it, or rejected", () => {
+    expect(isHeldStatus("pending")).toBe(true);
+    expect(isHeldStatus("quarantined")).toBe(true);
+    expect(isHeldStatus("rejected")).toBe(true);
+  });
+
+  it("does not hold a clear photograph", () => {
+    expect(isHeldStatus("clear")).toBe(false);
+  });
+
+  it("says nothing, rather than guessing, when the status is not known", () => {
+    for (const unknown of [null, undefined, 5, {}, ""]) expect(isHeldStatus(unknown)).toBeNull();
   });
 });

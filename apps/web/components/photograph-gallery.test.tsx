@@ -103,6 +103,16 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
   });
 });
 
+describe("PhotographGallery held photographs", () => {
+  it("marks only the held photograph's tile, and says so in the viewer's caption", () => {
+    const held = { ...card(idA, updatedAt), held: true };
+    const { rerender } = render(gallery([held, card(idB, updatedAt)], memberImages));
+    expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1);
+    rerender(gallery([held, card(idB, updatedAt)], memberImages, held));
+    expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(2);
+  });
+});
+
 describe("PhotographGallery tile opening", () => {
   it("still tells the page which photograph was opened", async () => {
     const onOpen = vi.fn();

@@ -103,7 +103,7 @@ describe("upload selection", () => {
 
 describe("upload progress", () => {
   it("returns the count sentence and keeps the other rows when one file fails", () => {
-    assert.equal(uploadProgress({ done: 2, total: 5 }), "2 of 5.");
+    assert.equal(uploadProgress({ done: 2, total: 5 }), "2 of 5 photographs added");
     assert.equal(uploadProgress({ done: 2, total: 5 }), copy.upload.progress(2, 5));
 
     const rows: ProgressRow[] = [
@@ -119,7 +119,7 @@ describe("upload progress", () => {
     assert.equal(next[1].error, copy.upload.rowFailed);
     assert.equal(next[2].status, "uploading");
     assert.equal(addedCount(next), 1);
-    assert.equal(uploadProgress({ done: addedCount(next), total: 5 }), "1 of 5.");
+    assert.equal(uploadProgress({ done: addedCount(next), total: 5 }), "1 of 5 photographs added");
 
     const items = addSelection([], [named("a.jpg"), named("b.jpg", 8)]);
     const marked = attachRowStatus(items, [{ id: items[1].id, status: "error", error: copy.upload.rowFailed }]);
@@ -144,10 +144,10 @@ describe("upload screen boundary", () => {
     assert.equal(copy.upload.shared, "These details apply to every chosen photograph.");
     assert.equal(copy.upload.details, "Add a house or occasion");
     assert.equal(copy.upload.people, "Tag people, if you remember their numbers");
-    assert.equal(copy.upload.remove, "Remove");
-    assert.equal(copy.upload.removeNamed("a.jpg"), "Remove a.jpg");
+    assert.equal(copy.upload.removePhoto(3), "Remove photo 3");
     assert.equal(copy.upload.tagPlaceholder, "1204, 1188");
-    assert.equal(copy.upload.progress(2, 5), "2 of 5.");
+    assert.equal(copy.upload.progress(2, 5), "2 of 5 photographs added");
+    assert.equal(copy.upload.progress(1, 1), "1 of 1 photograph added");
 
     const hook = readUploadHook(root);
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
@@ -177,8 +177,8 @@ describe("upload screen boundary", () => {
     assert.match(hook, /form\.set\("occasionNote", shared\.occasionNote\)/);
     assert.match(hook, /form\.set\("schoolNumbers", shared\.schoolNumbers\)/);
     assert.match(hook, /acceptedUploadDecision\(/);
-    assert.match(hook, /uploadOutcome\(/);
-    assert.match(hook, /outcome\.path/);
+    assert.match(hook, /finishedUpload\(/);
+    assert.match(hook, /linkLabel/);
     assert.doesNotMatch(hook, /uploadSavedCopy/);
     assert.doesNotMatch(hook, /router\.push\(`\/photo\//);
     assert.doesNotMatch(hook, /addedHeld|in the archive/);
@@ -199,16 +199,18 @@ describe("upload screen boundary", () => {
 
     assert.match(picker, /type="file"/);
     assert.match(picker, /multiple/);
-    assert.match(picker, /accept="image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif"/);
+    assert.match(picker, /accept=\{UPLOAD_ACCEPT\}/);
+    assert.match(readFileSync(join(root, "lib/upload-accept.ts"), "utf8"), /UPLOAD_ACCEPT = "image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif"/);
     assert.match(picker, /copy\.upload\.pick/);
-    assert.match(picker, /copy\.upload\.remove/);
+    assert.match(picker, /copy\.upload\.removePhoto/);
     assert.match(picker, /onRemove\(item\.id\)/);
     assert.match(picker, /item\.status === "error"/);
     assert.match(picker, /copy\.upload\.rowFailed/);
-    assert.match(picker, /aria-label=\{copy\.upload\.removeNamed\(item\.name\)\}/);
-    assert.match(picker, /hidden sm:grid[\s\S]*copy\.upload\.drop/);
-    assert.ok(picker.indexOf("copy.upload.pick") < picker.indexOf("copy.upload.remove"));
-    assert.ok(picker.indexOf("copy.upload.remove") < picker.indexOf("copy.upload.drop"));
+    assert.match(picker, /aria-label=\{copy\.upload\.removePhoto\(index \+ 1\)\}/);
+    assert.match(picker, /useDropZone\(/);
+    assert.match(picker, /hidden[^"]*sm:block[\s\S]*copy\.upload\.drop/);
+    assert.ok(picker.indexOf("copy.upload.pick") < picker.indexOf("copy.upload.drop"));
+    assert.ok(picker.indexOf("copy.upload.drop") < picker.indexOf("copy.upload.removePhoto"));
     assert.doesNotMatch(picker, /name="batchYear"|schoolNumbers|occasionNote|file\.type/);
 
     assert.match(details, /copy\.upload\.shared/);

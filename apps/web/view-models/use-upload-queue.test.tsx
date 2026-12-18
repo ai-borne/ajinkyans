@@ -13,8 +13,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function queue() {
-  return renderHook(() => useUploadQueue({ busyRef }));
+function queue(extra: Partial<Parameters<typeof useUploadQueue>[0]> = {}) {
+  return renderHook(() => useUploadQueue({ busyRef, ...extra }));
 }
 
 describe("useUploadQueue", () => {
@@ -68,6 +68,34 @@ describe("useUploadQueue", () => {
     });
     expect(left).toBeNull();
     expect(result.current.items).toHaveLength(1);
+  });
+
+  it("lets a photograph go during a send when the send has not reached it, tells the sender, and frees only its preview", () => {
+    const removed: string[] = [];
+    const { result } = queue({ removableWhileBusy: (id) => id.includes(":b.jpg:"), onRemoved: (id) => removed.push(id) });
+    act(() => result.current.onFiles([photo("a.jpg"), photo("b.jpg"), photo("c.jpg")]));
+    busyRef.current = true;
+    const [a, b] = result.current.items;
+    let blocked: ReturnType<typeof result.current.remove> | undefined;
+    let allowed: ReturnType<typeof result.current.remove> | undefined;
+    act(() => {
+      blocked = result.current.remove(a!.id);
+      allowed = result.current.remove(b!.id);
+    });
+    expect(blocked).toBeNull();
+    expect(allowed!.items.map((item) => item.file.name)).toEqual(["a.jpg", "c.jpg"]);
+    expect(removed).toEqual([b!.id]);
+    expect(env.revoked).toEqual(["blob:photo-2"]);
+  });
+
+  it("does not tell the sender about a removal that was refused", () => {
+    const removed: string[] = [];
+    const { result } = queue({ removableWhileBusy: () => false, onRemoved: (id) => removed.push(id) });
+    act(() => result.current.onFiles([photo("a.jpg")]));
+    busyRef.current = true;
+    act(() => void result.current.remove(result.current.items[0]!.id));
+    expect(removed).toEqual([]);
+    expect(env.revoked).toEqual([]);
   });
 
   it("drops a progress row when its photograph is removed", () => {

@@ -80,7 +80,7 @@ describe("retry boundary", () => {
     assert.match(hook, /settleAttempt\(\{/);
     assert.match(hook, /addSelection\(itemsRef\.current, incoming, floor\)/);
     assert.match(hook, /stampFloor\.current = nextStamp\(/);
-    assert.match(hook, /uploadOutcome\(\[\.\.\.saved\.current\.values\(\)\]\)/);
+    assert.match(hook, /finishedUpload\(\[\.\.\.saved\.current\.values\(\)\]/);
     const submit = hook.slice(hook.indexOf("async function onSubmit"), hook.indexOf("function finish"));
     assert.ok(submit.length > 0);
     assert.doesNotMatch(submit, /setRows\(\[\]\)|runUploadQueue|saved\.current\.clear/);

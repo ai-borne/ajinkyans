@@ -1,23 +1,11 @@
-import { copy } from "@/content/copy";
-import { shareLink } from "@/lib/whatsapp-share";
-
-/** How long the "Tell your batch" button stays on screen. */
-export const SHARE_TOAST_MS = 30_000;
+import { WHATSAPP_SHARE_BASE } from "@/lib/whatsapp-share";
 
 export type ShareDeps = {
-  notify: (message: string, options: { action: { label: string; onClick: () => void }; duration: number }) => void;
   open: (url: string, target: string, features: string) => void;
 };
 
-/** After clear photographs are added, offer one button that opens WhatsApp with the batch link ready. */
-export function offerBatchShare(
-  input: { count: number; rawBatchYear: string | null | undefined; origin: string },
-  deps: ShareDeps,
-): void {
-  const link = shareLink(input);
-  if (!link) return;
-  deps.notify(copy.share.prompt, {
-    action: { label: copy.share.button, onClick: () => deps.open(link, "_blank", "noopener,noreferrer") },
-    duration: SHARE_TOAST_MS,
-  });
+/** Opens WhatsApp with the batch link ready, after the member taps "Tell your batch". Only WhatsApp's own address is ever opened. */
+export function openBatchShare(link: string | null | undefined, open: ShareDeps["open"]): void {
+  if (!link || !link.startsWith(WHATSAPP_SHARE_BASE)) return;
+  open(link, "_blank", "noopener,noreferrer");
 }

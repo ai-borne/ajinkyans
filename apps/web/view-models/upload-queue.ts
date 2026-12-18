@@ -1,4 +1,4 @@
-import { progressRowId } from "@/lib/upload-selection";
+import { progressRowId, removeSelection } from "@/lib/upload-selection";
 
 export type UploadRow = {
   id: string;
@@ -9,10 +9,25 @@ export type UploadRow = {
 
 export const UPLOAD_CONCURRENCY = 2;
 
+// Takes one photograph out of a list and lets go of its preview address, so nothing is held for a photograph that is gone.
+// The list it was given is not changed.
+export function dropPhoto<T extends { id: string; previewUrl: string }>(
+  items: readonly T[],
+  id: string,
+  free: (previewUrl: string) => void,
+): T[] {
+  const removed = items.find((item) => item.id === id);
+  if (removed) free(removed.previewUrl);
+  return removeSelection(items, id);
+}
+
 export async function runUploadQueue(options: {
   files: File[];
   prepare: (file: File) => Promise<Blob>;
   upload: (file: File, body: Blob, index: number) => Promise<void>;
+  // True once the member has taken that photograph out. It is checked before preparing, after preparing and when
+  // preparing fails, so a removed photograph is never sent and never reported as failed.
+  cancelled?: (index: number) => boolean;
   onRow: (row: UploadRow) => void;
   onBusy: (busy: boolean) => void;
 }): Promise<void> {
@@ -27,6 +42,7 @@ export async function runUploadQueue(options: {
           cursor += 1;
           const file = options.files[index];
           if (!file) return;
+          if (options.cancelled?.(index)) continue;
           const row: UploadRow = {
             id: progressRowId(index, file.name),
             name: file.name,
@@ -36,9 +52,11 @@ export async function runUploadQueue(options: {
           options.onRow(row);
           try {
             const body = await options.prepare(file);
+            if (options.cancelled?.(index)) continue;
             await options.upload(file, body, index);
             options.onRow({ ...row, status: "done", error: null });
           } catch (error) {
+            if (options.cancelled?.(index)) continue;
             const message = error instanceof Error ? error.message : "";
             options.onRow({ ...row, status: "error", error: message || null });
           }

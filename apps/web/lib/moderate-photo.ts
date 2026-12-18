@@ -1,4 +1,4 @@
-import { decideModeration, type ModerationDecision, type NoulScores } from "@ajinkyans/core";
+import { decideModeration, detectImageKind, type ImageKind, type ModerationDecision, type NoulScores } from "@ajinkyans/core";
 import { reportModerationFailure, type ModerationReport } from "./moderation-log";
 
 export type PhotoScorer = (bytes: Uint8Array) => Promise<NoulScores | null>;
@@ -24,6 +24,10 @@ const questions = {
     criteria: { true: "Graphic violence is visible.", false: "No graphic violence is visible." },
   },
 };
+
+// The type the AI is told, taken from the picture's own bytes. The AI refuses a picture whose bytes are not the type
+// declared for them, so a fixed type breaks the check whenever the stored copy changes format. Never guessed.
+const IMAGE_TYPES: Record<ImageKind, string> = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
 function toBase64(bytes: Uint8Array) {
   let binary = "";
@@ -58,13 +62,19 @@ export function clefScorer(ai: ClefAi | undefined, report: ModerationReport = re
       report("binding");
       return null;
     }
+    // A picture of no recognised type is not sent. It stays held, like any picture the check could not score.
+    const kind = detectImageKind(bytes);
+    if (!kind) {
+      report("image_type");
+      return null;
+    }
     let result: unknown;
     try {
       result = await ai.run("@cf/cloudflare/clef-flash", {
         model: "clef-flash",
         state: "A photograph submitted to a private alumni archive.",
         questions,
-        images: [{ content_type: "image/webp", base64: toBase64(bytes) }],
+        images: [{ content_type: IMAGE_TYPES[kind], base64: toBase64(bytes) }],
       });
     } catch (error) {
       report("ai_call", error);

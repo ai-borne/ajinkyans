@@ -36,3 +36,9 @@ export function decideModeration(
   }
   return decideScores(input);
 }
+
+// A photograph is held while it is not clear: waiting for its check, held by it, or rejected. This is the one place the
+// rule is written. It answers null, never a guess, when the status was not read.
+export function isHeldStatus(status: unknown): boolean | null {
+  return typeof status === "string" && status !== "" ? status !== "clear" : null;
+}

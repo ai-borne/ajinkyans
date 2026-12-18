@@ -1,5 +1,6 @@
 "use client";
 
+import { copy } from "@/content/copy";
 import type { PlaceholderTone } from "@/lib/photo-placeholder";
 import type { Size } from "@/lib/image-sizes";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ export function ArchiveTile({
   placeholder,
   alt,
   lines,
+  held = false,
   onOpen,
 }: {
   // Lets the photo viewer give the focus back to this tile when it closes.
@@ -35,6 +37,8 @@ export function ArchiveTile({
   placeholder: PlaceholderTone;
   alt: string;
   lines?: readonly string[];
+  // True while the photograph is held for review. The tile then says so on the picture.
+  held?: boolean;
   onOpen: () => void;
 }) {
   const { visible, fades, watch, onLoad, onError } = useTileReveal(url);
@@ -44,11 +48,11 @@ export function ArchiveTile({
         type="button"
         data-photo-id={photoId}
         onClick={onOpen}
-        aria-label={url ? undefined : alt}
+        aria-label={url ? undefined : held ? `${alt}. ${copy.archive.waitingForReview}` : alt}
         className="block w-full rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         <span
-          className={cn("block overflow-hidden rounded-md", toneClass[placeholder], !url && fades && "animate-pulse")}
+          className={cn("relative block overflow-hidden rounded-md", toneClass[placeholder], !url && fades && "animate-pulse")}
           style={{ height: box.height }}
         >
           {url ? (
@@ -68,6 +72,11 @@ export function ArchiveTile({
                 fades && "transition-opacity duration-300 ease-out",
               )}
             />
+          ) : null}
+          {held ? (
+            <span className="absolute left-grid-1 top-grid-1 rounded-md border border-border bg-surface-raised px-grid-1 text-small text-text">
+              {copy.archive.waitingForReview}
+            </span>
           ) : null}
         </span>
         {lines && lines.length > 0 ? <ArchiveCaption lines={lines} /> : null}
