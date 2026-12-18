@@ -25,7 +25,7 @@ describe("upload batch boundary", () => {
   const root = join(import.meta.dirname, "..");
 
   it("treats the batch query as a hint and leaves year validation on the upload route", () => {
-    const page = readFileSync(join(root, "app/upload/page.tsx"), "utf8");
+    const page = readFileSync(join(root, "app/(member)/upload/page.tsx"), "utf8");
     assert.match(page, /uploadBatchPrefill\(/);
     assert.match(page, /batchYear=\{batchYear\}/);
     assert.doesNotMatch(page, /schoolNumber/);
@@ -37,7 +37,7 @@ describe("upload batch boundary", () => {
     assert.match(details, /key=\{batchYear \?\? "empty"\}/);
     assert.match(details, /defaultValue=\{batchYear \?\? ""\}/);
 
-    const batch = readFileSync(join(root, "app/batch/[year]/page.tsx"), "utf8");
+    const batch = readFileSync(join(root, "app/(member)/batch/[year]/page.tsx"), "utf8");
     assert.match(batch, /uploadBatchPrefill\(/);
     assert.doesNotMatch(batch, /YEAR_MIN/);
 

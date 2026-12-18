@@ -5,6 +5,7 @@ import { hasArchiveAccess } from "@ajinkyans/core";
 import { ArchiveBrowser } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
 import { batchGateCopy } from "@/lib/batch-gate";
+import { socialImageTag } from "@/lib/site-metadata";
 import { uploadBatchPrefill } from "@/lib/upload-batch";
 import { getViewer } from "@/lib/viewer";
 
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ year: str
     openGraph: {
       title: copy.meta.batchSocial(year),
       description: copy.meta.batchDescription(year),
-      images: [{ url: "/og.png", width: 1200, height: 630 }],
+      images: [socialImageTag],
     },
   };
 }

@@ -64,7 +64,7 @@ describe("homepage boundary", () => {
   it("keeps the four lines in copy and has the page call homeScreen", () => {
     const copySource = readFileSync(join(root, "content/copy/home.ts"), "utf8");
     const screenSource = readFileSync(join(root, "lib/home-screen.ts"), "utf8");
-    const page = readFileSync(join(root, "app/page.tsx"), "utf8");
+    const page = readFileSync(join(root, "app/(public)/page.tsx"), "utf8");
     const login = readFileSync(join(root, "components/login-form.tsx"), "utf8");
     for (const line of OPEN_LINES) {
       assert.equal(copySource.includes(line), true);
@@ -74,7 +74,7 @@ describe("homepage boundary", () => {
     assert.match(page, /homeScreen\(/);
     assert.match(page, /homePath\(/);
     assert.match(page, /data-home/);
-    const layout = readFileSync(join(root, "app/layout.tsx"), "utf8");
+    const layout = readFileSync(join(root, "components/page-shell.tsx"), "utf8");
     const footer = readFileSync(join(root, "components/site-footer.tsx"), "utf8");
     assert.match(layout, /has-\[\[data-home\]\]:min-h-0/);
     assert.match(footer, /peer-has-\[\[data-home\]\]:mt-4/);

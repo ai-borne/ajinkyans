@@ -1,27 +1,12 @@
 import type { MetadataRoute } from "next";
+import { PRIVATE_PREFIXES } from "@/lib/private-paths";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: [
-        "/onboarding",
-        "/waiting",
-        "/archive",
-        "/batch",
-        "/photo",
-        "/upload",
-        "/directory",
-        "/me",
-        "/admin",
-        "/review",
-        "/notifications",
-        "/enter",
-        "/api/",
-        "/g",
-        "/glance",
-      ],
+      disallow: [...PRIVATE_PREFIXES],
     },
   };
 }

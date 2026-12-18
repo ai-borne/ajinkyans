@@ -13,7 +13,7 @@
 -- and remove_photo() both call it, so they cannot drift apart. The policy means exactly what it did before.
 --
 -- NOT AFFECTED: releasing a held photograph (the policy and the captain review guard), who can see what, any
--- photograph or any row. This file only adds two functions and swaps one policy.
+-- photograph or any row. This file adds two functions and points one policy's USING part at the shared rule.
 --
 -- AFTER YOU APPLY IT the app's remove route must call remove_photo() instead of updating the row (one change in
 -- apps/web/app/api/v1/photos/[id]/delete/route.ts). Apply this first, then deploy that change.
@@ -68,21 +68,12 @@ revoke all on function remove_photo(uuid) from public, anon;
 grant execute on function can_moderate_photo(uuid, integer) to authenticated;
 grant execute on function remove_photo(uuid) to authenticated;
 
-drop policy if exists photos_moderate on photos;
-create policy photos_moderate on photos
-for update to authenticated
+-- Only the rule's USING part changes, in one statement (no moment with the rule missing), and it means exactly what it
+-- did: a vouched member, on a photograph not yet removed, who is an admin or the batch's captain. The WITH CHECK part
+-- (what a change may leave behind) is not touched.
+alter policy photos_moderate on photos
 using (
   deleted_at is null
   and (select is_vouched())
   and (select can_moderate_photo(uploader_id, batch_year))
-)
-with check (
-  (
-    deleted_at is not null
-    and deleted_by = (select auth.uid())
-  )
-  or (
-    moderation_status = 'clear'
-    and deleted_at is null
-  )
 );

@@ -61,6 +61,21 @@ pg_restore --no-owner --no-acl --clean --if-exists --dbname "$SUPABASE_DB_URL" b
 
 Run that against a new database, then point the Worker at the restored project. Check a known profile and a photograph row before sending alumni back to the site.
 
+## Sharing, install and the landing page
+
+The landing and sign-in pages are drawn on the server and send no member code to the browser: the Supabase client, the query cache and the toasts load only on member pages (`app/(member)/layout.tsx`) and the family link page. Sign-in loads the Supabase client when the button is pressed. `lib/landing-bundle.test.ts` measures the built landing page and fails if that changes, so CI builds before it tests.
+
+The sharing image (`public/og.png`), the app icons and `favicon.ico` are drawn from the colour tokens in `app/globals.css` and the words in `content/copy`. After changing either, redraw them and commit the files (the manifest, metadata and icon tests fail until you do):
+
+```sh
+cd apps/web
+PLAYWRIGHT_MODULE=/path/to/node_modules/playwright node --import ./test-register.mjs --experimental-strip-types scripts/brand-images.ts
+```
+
+The script needs Playwright's Chromium, which is not an app dependency. `manifest.webmanifest` and `icon.svg` repeat two token colours because a file cannot import them; `lib/manifest.test.ts` checks both.
+
+`public/sw.js` keeps a versioned copy of the app's own public files (icons, fonts, manifest) and nothing else: never a page, a photograph or an API answer. Change a file in its list, then raise `VERSION`. `lib/service-worker.test.ts` runs the real file and tries to make it keep something private.
+
 ## Later phases
 
 Phase 1 is operational: invite 8–10 alumni from the 1970s through the 2010s, load 200–300 photographs, and share `/batch/YYYY` with anniversary batches. Move on after about 500–1,000 verified alumni and 3,000 tagged photographs.

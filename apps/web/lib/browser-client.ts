@@ -1,0 +1,16 @@
+import { createBrowserClient } from "@supabase/ssr";
+import type { CoreClient } from "@ajinkyans/core/client";
+import type { Database } from "@ajinkyans/core";
+
+// The one Supabase client for the browser, made once per project and key. The member pages' providers use it, and the
+// sign-in button loads this file only when it is pressed, so a page nobody has signed in on never downloads it.
+const browsers = new Map<string, CoreClient>();
+
+export function browserClient(url: string, anonKey: string): CoreClient {
+  const key = `${url}\n${anonKey}`;
+  const existing = browsers.get(key);
+  if (existing) return existing;
+  const created = createBrowserClient<Database>(url, anonKey);
+  browsers.set(key, created);
+  return created;
+}

@@ -1,14 +1,12 @@
 -- Undo 20261218220000_remove_photo.sql. Not a migration: the Supabase CLI never applies this folder.
 -- Run it by hand, in one go, only if remove_photo() has to come out.
 --
--- It puts the photos_moderate row rule back to the exact text of 20261209133000_single_photo_update.sql, then drops
+-- It puts the photos_moderate rule's USING part back to the exact text of 20261209133000_single_photo_update.sql, then drops
 -- the two functions. After this, removing a photograph is refused again for everyone (the problem the migration
 -- fixes), so undo the app's remove route change first, or that route has nothing to call.
 -- Photographs are never touched. Safe to run twice.
 
-drop policy if exists photos_moderate on photos;
-create policy photos_moderate on photos
-for update to authenticated
+alter policy photos_moderate on photos
 using (
   deleted_at is null
   and (select is_vouched())
@@ -24,16 +22,6 @@ using (
           or c.passout_year = uploader.passout_year
         )
     )
-  )
-)
-with check (
-  (
-    deleted_at is not null
-    and deleted_by = (select auth.uid())
-  )
-  or (
-    moderation_status = 'clear'
-    and deleted_at is null
   )
 );
 

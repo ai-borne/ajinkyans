@@ -150,8 +150,8 @@ describe("header boundary", () => {
     assert.equal(adminPath("alumnus"), "/archive");
     assert.equal(adminPath("captain"), "/archive");
     assert.equal(adminPath("admin"), null);
-    const review = readFileSync(join(root, "app/review/page.tsx"), "utf8");
-    const admin = readFileSync(join(root, "app/admin/page.tsx"), "utf8");
+    const review = readFileSync(join(root, "app/(member)/review/page.tsx"), "utf8");
+    const admin = readFileSync(join(root, "app/(member)/admin/page.tsx"), "utf8");
     assert.match(review, /reviewPath\(/);
     assert.match(admin, /adminPath\(/);
   });
@@ -251,8 +251,8 @@ describe("tab bar boundary", () => {
     assert.match(header, /<SiteMenu/);
   });
 
-  it("is drawn by the layout for members only, and leaves room for itself under the page", () => {
-    const layout = readFileSync(join(root, "app/layout.tsx"), "utf8");
+  it("is drawn by the member layout for members only, and leaves room for itself under the page", () => {
+    const layout = readFileSync(join(root, "app/(member)/layout.tsx"), "utf8");
     assert.match(layout, /<BottomTabs member=\{open\}/);
     assert.match(layout, /pb-tab-bar/);
   });

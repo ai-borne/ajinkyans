@@ -130,11 +130,14 @@ describe("remove_photo()", () => {
     expect((await release(ids.admin, ids.errorShot)).rows).toHaveLength(1);
   });
 
-  it("only adds functions and swaps one policy, and touches no photograph", () => {
+  it("only adds functions and re-points one policy's USING part, and touches no photograph", () => {
     const statements = migration.replace(/--.*$/gm, "");
     expect(statements).not.toMatch(/\b(delete\s+from|truncate|drop\s+table|drop\s+column|insert\s+into)\b/i);
     // The only update is the one inside remove_photo(), which is the point of it.
     expect(statements.match(/\bupdate\s+photos\b/gi)).toHaveLength(1);
+    // The policy is altered in place, never dropped, and its WITH CHECK part is not mentioned.
+    expect(statements).toMatch(/alter policy photos_moderate on photos\s+using/i);
+    expect(statements).not.toMatch(/drop policy|create policy|with check|moderation_status/i);
   });
 });
 

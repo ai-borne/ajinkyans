@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { isPrivatePath, PRIVATE_PREFIXES } from "./private-paths.ts";
+
+const root = join(import.meta.dirname, "..");
+const folders = (path: string) =>
+  readdirSync(join(root, path), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
+describe("isPrivatePath", () => {
+  it("is true for a private page, and for anything under it", () => {
+    for (const prefix of PRIVATE_PREFIXES) {
+      assert.equal(isPrivatePath(prefix), true, prefix);
+      assert.equal(isPrivatePath(`${prefix}/anything/below`), true, `${prefix}/anything/below`);
+    }
+  });
+
+  it("is false for the public pages and files, and for a look-alike name", () => {
+    for (const path of ["/", "/login", "/manifest.webmanifest", "/sw.js", "/og.png", "/icon.svg", "/fonts/inter-latin.woff2", "/archived", "/photography", "/apiary"]) {
+      assert.equal(isPrivatePath(path), false, path);
+    }
+  });
+});
+
+describe("the one list of private paths", () => {
+  it("covers every member folder, the API, the auth routes' members and the family link, so a new page cannot be forgotten", () => {
+    const expected = [...folders("app/(member)"), "api", "g", "glance"];
+    for (const folder of expected) assert.equal(isPrivatePath(`/${folder}`), true, `/${folder} is not in PRIVATE_PREFIXES`);
+  });
+
+  it("lists nothing that does not exist, so a renamed page cannot leave a stale entry behind", () => {
+    const known = new Set([...folders("app/(member)"), "api", "g", "glance"]);
+    for (const prefix of PRIVATE_PREFIXES) assert.ok(known.has(prefix.slice(1)), `${prefix} has no page or route`);
+  });
+
+  it("is what middleware and robots.txt read, with no second copy", () => {
+    const middleware = readFileSync(join(root, "middleware.ts"), "utf8");
+    const robots = readFileSync(join(root, "app/robots.ts"), "utf8");
+    for (const source of [middleware, robots]) {
+      assert.match(source, /private-paths/);
+      assert.doesNotMatch(source, /"\/onboarding"/);
+    }
+  });
+});
