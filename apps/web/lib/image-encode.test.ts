@@ -21,10 +21,15 @@ const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && 
 const isWebp = (bytes: Uint8Array) =>
   new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" && new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP";
 
+// Every sample is encoded once, up front, so the suites below can stay plain.
+const encodedSamples = new Map(
+  await Promise.all(sampleSpecs.map(async (spec) => [spec.name, await encodePhoto(samplePng(spec))] as const)),
+);
+
 describe("making the three copies of an uploaded photograph", () => {
   for (const spec of sampleSpecs) {
     describe(spec.name, () => {
-      const encoded = encodePhoto(samplePng(spec));
+      const encoded = encodedSamples.get(spec.name)!;
       const expected = outputSizes(spec.width, spec.height);
 
       it("makes a thumbnail under 60 KB and a display file under 300 KB", () => {
@@ -58,16 +63,16 @@ describe("making the three copies of an uploaded photograph", () => {
     });
   }
 
-  it("keeps a small photograph at its own size and does not enlarge it", () => {
+  it("keeps a small photograph at its own size and does not enlarge it", async () => {
     const small = { width: 320, height: 240, seed: 2 };
-    const encoded = encodePhoto(samplePng(small));
+    const encoded = await encodePhoto(samplePng(small));
     for (const copy of [encoded.thumb, encoded.display, encoded.master]) {
       assert.deepEqual(sizeOf(copy), { width: 320, height: 240 });
     }
     assert.deepEqual({ width: encoded.width, height: encoded.height }, { width: 320, height: 240 });
   });
 
-  it("refuses a picture whose sides or pixel count are over the limits, before making any copy", () => {
+  it("refuses a picture whose sides or pixel count are over the limits, before making any copy", async () => {
     for (const [width, height] of [
       [12_001, 4],
       [4, 12_001],
@@ -76,19 +81,19 @@ describe("making the three copies of an uploaded photograph", () => {
       const image = new PhotonImage(new Uint8Array(width * height * 4).fill(255), width, height);
       const png = image.get_bytes();
       image.free();
-      assert.throws(() => encodePhoto(png), /dimensions are not allowed/);
+      await assert.rejects(() => encodePhoto(png), /dimensions are not allowed/);
     }
   });
 
-  it("refuses bytes that are not a picture", () => {
-    assert.throws(() => encodePhoto(new TextEncoder().encode("not a photograph")));
+  it("refuses bytes that are not a picture", async () => {
+    await assert.rejects(() => encodePhoto(new TextEncoder().encode("not a photograph")));
   });
 });
 
 describe("making the display and thumbnail copies again from a stored master", () => {
   for (const spec of sampleSpecs) {
     describe(spec.name, () => {
-      const { master, width, height, display: uploaded } = encodePhoto(samplePng(spec));
+      const { master, width, height, display: uploaded } = encodedSamples.get(spec.name)!;
       const made = encodeDerivedCopies(master);
 
       it("makes a JPEG display file under 300 KB and a JPEG thumbnail under 60 KB", () => {
@@ -107,8 +112,8 @@ describe("making the display and thumbnail copies again from a stored master", (
     });
   }
 
-  it("does not enlarge a small master", () => {
-    const { master } = encodePhoto(samplePng({ width: 320, height: 240, seed: 2 }));
+  it("does not enlarge a small master", async () => {
+    const { master } = await encodePhoto(samplePng({ width: 320, height: 240, seed: 2 }));
     const made = encodeDerivedCopies(master);
     assert.deepEqual(sizeOf(made.display), { width: 320, height: 240 });
     assert.deepEqual(sizeOf(made.thumb), { width: 320, height: 240 });

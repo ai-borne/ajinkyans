@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 
   let encoded: EncodedPhoto;
   try {
-    encoded = encodePhoto(bytes);
+    encoded = await encodePhoto(bytes);
   } catch {
     return json({ error: apiErrors.unreadable }, 400);
   }

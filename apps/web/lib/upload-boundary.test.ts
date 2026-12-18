@@ -186,7 +186,7 @@ describe("three-copy upload boundary", () => {
   };
 
   it("makes all three copies from the one upload and refuses to save anything if that fails", () => {
-    assert.match(route, /encoded = encodePhoto\(bytes\)/);
+    assert.match(route, /encoded = await encodePhoto\(bytes\)/);
     assert.ok(at("encodePhoto(bytes)") < at("putPhotoObject(env"));
     assert.match(route, /apiErrors\.unreadable/);
   });
