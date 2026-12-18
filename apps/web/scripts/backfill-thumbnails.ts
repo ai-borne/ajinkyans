@@ -1,14 +1,16 @@
-// Makes a thumbnail, and saves the picture's size, for every photograph that does not have them yet.
+// Makes a thumbnail, and saves the picture's size, for every photograph that does not have them yet, and replaces a
+// lossless WebP display file with the lossy JPEG an upload makes today (same 1600px size, same quality).
 //
-//   Dry run (reads, writes nothing):  pnpm --filter web backfill:thumbnails
-//   For real:                         pnpm --filter web backfill:thumbnails -- --apply
+//   Dry run (reads, writes nothing, prints old and new sizes):  pnpm --filter web backfill:thumbnails
+//   For real:                                                   pnpm --filter web backfill:thumbnails -- --apply
 //
 // Needs the migration 20261218120000_photo_thumbnails applied first. Safe to run twice: a photograph that already
-// has a thumbnail and a size is skipped. The master and display files are never changed.
+// has a thumbnail, a size and a JPEG display file is skipped. The master is read and never written. The old display
+// file stays in storage, so a photograph can be pointed back at it by setting display_key to its display.webp.
 // Supply the environment with `node --env-file=<file>` or by exporting the variables. Values are never printed.
 import { createClient } from "@supabase/supabase-js";
 import type { CloudflareEnv } from "../lib/env";
-import { encodeThumbnail } from "../lib/image-encode";
+import { encodeDerivedCopies } from "../lib/image-encode";
 import { getPhotoObject, putPhotoObject } from "../lib/r2";
 import { backfillThumbnails, formatBackfillReport, type BackfillPhoto } from "../lib/thumbnail-backfill";
 
@@ -74,7 +76,7 @@ const outcome = await backfillThumbnails(
       await stored?.body.cancel().catch(() => undefined);
       return stored?.size ?? null;
     },
-    encodeThumbnail,
+    encodeCopies: encodeDerivedCopies,
     putObject: (key, bytes) => putPhotoObject(env, key, bytes),
     saveRow: async (id, values) => {
       const { error } = await supabase.from("photos").update(values).eq("id", id);

@@ -3,6 +3,8 @@
 --   width, height  the master's size in pixels. The other copies' sizes follow from it.
 -- New uploads also save the display copy as a JPEG (display.jpg). Photon's WebP encoder is lossless and far larger,
 -- so the display_key rule now accepts display.jpg as well as the display.webp the existing photographs use.
+-- The backfill (pnpm --filter web backfill:thumbnails) later points each existing photograph at a display.jpg it
+-- makes from the master, in the same update that saves thumb_key, width and height. No further change is needed here.
 --
 -- Safe for existing rows: the three columns are optional with no default, so every row that exists today keeps
 -- null and nothing is rewritten, deleted or made stricter. Every existing display_key already passes the wider rule.

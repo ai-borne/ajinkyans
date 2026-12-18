@@ -52,9 +52,21 @@ describe("the backfill command", () => {
     assert.match(script, /20261218120000_photo_thumbnails/);
   });
 
-  it("changes only the three new columns on a photograph, one photograph at a time", () => {
+  it("changes only the thumbnail columns and display_key of a photograph, one photograph at a time", () => {
     assert.match(script, /\.update\(values\)\s*\.eq\("id", id\)/);
     assert.doesNotMatch(script, /\.delete\(|deletePhotoObjects|\.insert\(/);
+  });
+
+  it("makes both copies from the stored master with the same encoder the uploads use", () => {
+    assert.match(script, /encodeCopies: encodeDerivedCopies/);
+    assert.match(script, /from "\.\.\/lib\/image-encode"/);
+  });
+
+  it("says in its first lines that a real run also replaces the display file, and that the master is never written", () => {
+    const header = script.split("\n").slice(0, 12).join("\n");
+    assert.match(header, /display/i);
+    assert.match(header, /master/i);
+    assert.match(header, /dry run/i);
   });
 
   it("exits with a failure when any photograph failed", () => {

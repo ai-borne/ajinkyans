@@ -1,64 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { photoObjectKeys, legacyDisplayKey } from "./r2.ts";
-import {
-  backfillThumbnails,
-  formatBackfillReport,
-  safeReason,
-  type BackfillDeps,
-  type BackfillPhoto,
-  type BackfillSave,
-} from "./thumbnail-backfill.ts";
+import { ids, photo, world, NEW_DISPLAY_BYTES, OLD_DISPLAY_BYTES, THUMB_BYTES } from "./backfill-fixtures.ts";
+import { photoObjectKeys } from "./r2.ts";
+import { backfillThumbnails, formatBackfillReport, safeReason } from "./thumbnail-backfill.ts";
 
-const ids = [
-  "00000000-0000-4000-8000-000000000001",
-  "00000000-0000-4000-8000-000000000002",
-  "00000000-0000-4000-8000-000000000003",
-];
-
-function photo(id: string, extra: Partial<BackfillPhoto> = {}): BackfillPhoto {
-  return {
-    id,
-    display_key: legacyDisplayKey(id),
-    master_key: photoObjectKeys(id).master,
-    thumb_key: null,
-    width: null,
-    height: null,
-    ...extra,
-  };
-}
-
-// A small stand-in for the database and the bucket, so a run can be repeated and watched.
-function world(initial: BackfillPhoto[], overrides: Partial<BackfillDeps> = {}) {
-  const rows = new Map(initial.map((row) => [row.id, { ...row }]));
-  const objects = new Map<string, Uint8Array>();
-  const sizes = new Map<string, number>();
-  for (const row of initial) {
-    objects.set(row.master_key, new Uint8Array([9, 9, 9, 9]));
-    sizes.set(row.display_key, 2_500_000);
-  }
-  const log: string[] = [];
-  const deps: BackfillDeps = {
-    listPhotos: async () => [...rows.values()].map((row) => ({ ...row })),
-    readObject: async (key) => {
-      log.push(`read ${key}`);
-      return objects.get(key) ?? null;
-    },
-    objectSize: async (key) => sizes.get(key) ?? null,
-    encodeThumbnail: () => ({ thumb: new Uint8Array(30_000), width: 4096, height: 3072 }),
-    putObject: async (key, bytes) => {
-      log.push(`put ${key}`);
-      objects.set(key, bytes);
-    },
-    saveRow: async (id: string, values: BackfillSave) => {
-      log.push(`save ${id}`);
-      const row = rows.get(id);
-      if (row) Object.assign(row, values);
-    },
-    ...overrides,
-  };
-  return { deps, rows, objects, log };
-}
+// A photograph whose display file was already made as a JPEG, so only its thumbnail is missing.
+const withJpegDisplay = (id: string, extra: Parameters<typeof photo>[1] = {}) =>
+  photo(id, { display_key: photoObjectKeys(id).display, ...extra });
 
 describe("a dry run of the thumbnail backfill", () => {
   it("looks at every photograph that needs a thumbnail, and writes nothing", async () => {
@@ -80,13 +28,14 @@ describe("a dry run of the thumbnail backfill", () => {
     assert.equal(outcome.results.find((result) => result.id === ids[1])?.status, "failed");
   });
 
-  it("reports the sizes of the files, so the choice about display files can be made with real numbers", async () => {
+  it("reports the sizes of the files, old and new", async () => {
     const w = world([photo(ids[0]!)]);
     const outcome = await backfillThumbnails(w.deps, { apply: false });
     const result = outcome.results[0];
     assert.equal(result?.status, "would-create");
-    assert.equal(result?.thumbBytes, 30_000);
-    assert.equal(result?.displayBytes, 2_500_000);
+    assert.equal(result?.thumbBytes, THUMB_BYTES);
+    assert.equal(result?.oldDisplayBytes, OLD_DISPLAY_BYTES);
+    assert.equal(result?.newDisplayBytes, NEW_DISPLAY_BYTES);
     assert.deepEqual({ width: result?.width, height: result?.height }, { width: 4096, height: 3072 });
   });
 });
@@ -107,12 +56,12 @@ describe("running the thumbnail backfill for real", () => {
     }
   });
 
-  it("leaves the master and the display file alone", async () => {
-    const w = world([photo(ids[0]!)]);
+  it("writes only the thumbnail when the display file is already a JPEG, and leaves the master alone", async () => {
+    const w = world([withJpegDisplay(ids[0]!)]);
     await backfillThumbnails(w.deps, { apply: true });
     const puts = w.log.filter((line) => line.startsWith("put "));
     assert.deepEqual(puts, [`put ${photoObjectKeys(ids[0]!).thumb}`]);
-    assert.equal(w.rows.get(ids[0]!)?.display_key, legacyDisplayKey(ids[0]!));
+    assert.equal(w.rows.get(ids[0]!)?.display_key, photoObjectKeys(ids[0]!).display);
     assert.equal(w.rows.get(ids[0]!)?.master_key, photoObjectKeys(ids[0]!).master);
   });
 
@@ -127,7 +76,7 @@ describe("running the thumbnail backfill for real", () => {
   });
 
   it("skips photographs that already have a thumbnail and a size, such as ones uploaded after the migration", async () => {
-    const done = photo(ids[0]!, { thumb_key: photoObjectKeys(ids[0]!).thumb, width: 3000, height: 2000 });
+    const done = withJpegDisplay(ids[0]!, { thumb_key: photoObjectKeys(ids[0]!).thumb, width: 3000, height: 2000 });
     const w = world([done, photo(ids[1]!)]);
     const outcome = await backfillThumbnails(w.deps, { apply: true });
     assert.equal(outcome.results.find((result) => result.id === ids[0])?.status, "skipped");
@@ -136,7 +85,7 @@ describe("running the thumbnail backfill for real", () => {
   });
 
   it("finishes a photograph that has a thumbnail key but no size", async () => {
-    const half = photo(ids[0]!, { thumb_key: photoObjectKeys(ids[0]!).thumb });
+    const half = withJpegDisplay(ids[0]!, { thumb_key: photoObjectKeys(ids[0]!).thumb });
     const w = world([half]);
     const outcome = await backfillThumbnails(w.deps, { apply: true });
     assert.equal(outcome.summary.created, 1);
@@ -157,9 +106,9 @@ describe("running the thumbnail backfill for real", () => {
 
   it("carries on past a photograph that cannot be read or made, and says how many failed", async () => {
     const w = world(ids.map((id) => photo(id)), {
-      encodeThumbnail: (bytes) => {
+      encodeCopies: (bytes) => {
         if (bytes.byteLength === 1) throw new Error("not a picture");
-        return { thumb: new Uint8Array(10), width: 100, height: 50 };
+        return { display: new Uint8Array(20), thumb: new Uint8Array(10), width: 100, height: 50 };
       },
     });
     w.objects.set(photoObjectKeys(ids[2]!).master, new Uint8Array([1]));

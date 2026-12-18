@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon/node";
 import { sampleSpecs, samplePhotonImage, samplePng } from "./image-fixtures.ts";
-import { encodePhoto, encodeThumbnail } from "./image-encode.ts";
+import { encodeDerivedCopies, encodePhoto } from "./image-encode.ts";
 import { outputSizes } from "./image-sizes.ts";
 
 const THUMB_LIMIT = 60 * 1024;
@@ -85,19 +85,43 @@ describe("making the three copies of an uploaded photograph", () => {
   });
 });
 
-describe("making a thumbnail from a stored master", () => {
+describe("making the display and thumbnail copies again from a stored master", () => {
   for (const spec of sampleSpecs) {
-    it(`makes a JPEG thumbnail under 60 KB and reports the master's size, for the ${spec.name}`, () => {
-      const { master, width, height } = encodePhoto(samplePng(spec));
-      const made = encodeThumbnail(master);
-      assert.ok(isJpeg(made.thumb));
-      assert.ok(made.thumb.byteLength < THUMB_LIMIT, `thumb ${made.thumb.byteLength}`);
-      assert.deepEqual(sizeOf(made.thumb), outputSizes(width, height).thumb);
-      assert.deepEqual({ width: made.width, height: made.height }, { width, height });
+    describe(spec.name, () => {
+      const { master, width, height, display: uploaded } = encodePhoto(samplePng(spec));
+      const made = encodeDerivedCopies(master);
+
+      it("makes a JPEG display file under 300 KB and a JPEG thumbnail under 60 KB", () => {
+        assert.ok(isJpeg(made.display));
+        assert.ok(isJpeg(made.thumb));
+        assert.ok(made.display.byteLength < DISPLAY_LIMIT, `display ${made.display.byteLength}`);
+        assert.ok(made.thumb.byteLength < THUMB_LIMIT, `thumb ${made.thumb.byteLength}`);
+      });
+
+      it("fits each copy to the same longest sides an upload uses, and reports the master's size", () => {
+        assert.deepEqual(sizeOf(made.display), outputSizes(width, height).display);
+        assert.deepEqual(sizeOf(made.thumb), outputSizes(width, height).thumb);
+        assert.deepEqual(sizeOf(made.display), sizeOf(uploaded));
+        assert.deepEqual({ width: made.width, height: made.height }, { width, height });
+      });
     });
   }
 
+  it("does not enlarge a small master", () => {
+    const { master } = encodePhoto(samplePng({ width: 320, height: 240, seed: 2 }));
+    const made = encodeDerivedCopies(master);
+    assert.deepEqual(sizeOf(made.display), { width: 320, height: 240 });
+    assert.deepEqual(sizeOf(made.thumb), { width: 320, height: 240 });
+  });
+
   it("refuses a master that is not a picture", () => {
-    assert.throws(() => encodeThumbnail(new TextEncoder().encode("nope")));
+    assert.throws(() => encodeDerivedCopies(new TextEncoder().encode("nope")));
+  });
+
+  it("refuses a master over the size limits an upload has, before making any copy", () => {
+    const image = new PhotonImage(new Uint8Array(12_001 * 4 * 4).fill(255), 12_001, 4);
+    const png = image.get_bytes();
+    image.free();
+    assert.throws(() => encodeDerivedCopies(png), /dimensions are not allowed/);
   });
 });

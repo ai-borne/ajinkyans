@@ -1,27 +1,10 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { asUser, ids, openModerationDb } from "./moderation-fixture";
-
-const folder = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase");
-const migration = readFileSync(join(folder, "migrations/20261218120000_photo_thumbnails.sql"), "utf8");
-const rollback = readFileSync(join(folder, "rollbacks/20261218120000_photo_thumbnails.down.sql"), "utf8");
-
-// The test database is a small copy of the schema. These two rules are copied from 20261206120000_schema.sql
-// so the migration is tried against the rule it changes, not a database that never had it.
-const originalKeyRules = `
-  alter table photos add constraint photos_display_key check (display_key = 'photos/' || id::text || '/display.webp');
-  alter table photos add constraint photos_master_key check (master_key = 'photos/' || id::text || '/master.webp');
-`;
-
-const CHECK = "23514";
+import { CHECK, migration, originalKeyRules, photoId, rollback } from "./photo-thumbnails-fixture";
 
 let db: PGlite;
 let rowsBefore: Record<string, unknown>[];
-
-const photoId = (n: number) => `00000000-0000-4000-8000-0000000e${String(n).padStart(4, "0")}`;
 
 async function insertRaw(id: string, extra: { thumb?: string | null; width?: number | null; height?: number | null; display?: string }) {
   return db.query(
