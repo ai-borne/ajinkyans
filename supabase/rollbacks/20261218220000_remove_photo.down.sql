@@ -6,7 +6,7 @@
 -- fixes), so undo the app's remove route change first, or that route has nothing to call.
 -- Photographs are never touched. Safe to run twice.
 
-alter policy photos_moderate on photos
+alter policy photos_moderate on public.photos
 using (
   deleted_at is null
   and (select is_vouched())
@@ -25,5 +25,5 @@ using (
   )
 );
 
-drop function if exists remove_photo(uuid);
-drop function if exists can_moderate_photo(uuid, integer);
+drop function if exists public.remove_photo(uuid);
+drop function if exists public.can_moderate_photo(uuid, integer);

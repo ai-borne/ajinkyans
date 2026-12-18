@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { asUser, ids, openModerationDb } from "./moderation-fixture";
+import type { CoreClient } from "./queries";
+import { removePhoto } from "./remove-photo";
 
 // Removing a photograph sets deleted_at and deleted_by. THE FINDING: with the row rules as they stand, that update is
 // refused for everyone, an admin and a captain included, with "new row violates row-level security policy". The first
@@ -120,6 +122,91 @@ describe("remove_photo()", () => {
     expect(seen.rows).toHaveLength(0);
   });
 
+  it("does not let an uploader remove their own photograph: the row rules never gave them that", async () => {
+    expect(await remove(ids.uploaderC)).toBeNull();
+    expect(await deletedBy()).toBeNull();
+  });
+
+  it("lets a captain remove a photograph with no batch when its uploader passed out in their year", async () => {
+    expect(await remove(ids.captain, ids.uploaderYear)).toBe(ids.uploaderYear);
+    await db.query(`update photos set deleted_at = null, deleted_by = null where id = $1`, [ids.uploaderYear]);
+  });
+
+  it("is final: nobody can bring a removed photograph back through it, or re-stamp it with a later time or another name", async () => {
+    const stamp = async () => (await db.query(`select deleted_at, deleted_by from photos where id = $1`, [removed])).rows[0];
+    expect(await remove(ids.admin)).toBe(removed);
+    const first = await stamp();
+    expect(await remove(ids.captain)).toBeNull();
+    expect(await remove(ids.admin)).toBeNull();
+    const restore = await asUser(db, ids.admin, `update photos set deleted_at = null, deleted_by = null where id = $1 returning id`, [removed]);
+    expect(restore.rows).toHaveLength(0);
+    expect(await stamp()).toEqual(first);
+  });
+
+  it("removes nothing for a member who is not vouched, an admin or a captain, or when no member is signed in behind the call", async () => {
+    for (const who of [ids.admin, ids.captain]) {
+      await db.exec(`update profiles set status = 'pending' where id = '${who}'`);
+      try {
+        expect(await remove(who)).toBeNull();
+      } finally {
+        await db.exec(`update profiles set status = 'vouched' where id = '${who}'`);
+      }
+    }
+    expect(await remove("")).toBeNull();
+    expect(await deletedBy()).toBeNull();
+  });
+
+  it("holds the line in the update rule itself too: even with removed rows made visible, an admin cannot bring one back", async () => {
+    expect(await remove(ids.admin)).toBe(removed);
+    await db.exec(`create policy zz_visible on photos for select to authenticated using (true)`);
+    try {
+      const back = await asUser(db, ids.admin, `update photos set deleted_at = null, deleted_by = null where id = $1 returning id`, [removed]);
+      expect(back.rows).toHaveLength(0);
+    } finally {
+      await db.exec(`drop policy zz_visible on photos`);
+    }
+    expect(await deletedBy()).toBe(ids.admin);
+  });
+
+  it("cannot be fooled by a look-alike of the captains table that a member makes for themselves", async () => {
+    await db.exec("begin");
+    try {
+      await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [ids.bystander]);
+      await db.exec("set local role authenticated");
+      await db.exec(`create temp table batch_captains (passout_year integer, profile_id uuid)`);
+      await db.query(`insert into pg_temp.batch_captains values (1998, $1)`, [ids.bystander]);
+      const answer = await db.query<{ remove_photo: string | null }>(`select remove_photo($1) as remove_photo`, [removed]);
+      expect(answer.rows[0]?.remove_photo).toBeNull();
+    } finally {
+      await db.exec("rollback");
+    }
+    expect(await deletedBy()).toBeNull();
+  });
+
+  it("is built so it cannot be hijacked: remove_photo runs with the owner's rights, the shared rule with the caller's, both with no search path", async () => {
+    const rows = await db.query(
+      `select proname, prosecdef, proconfig from pg_proc where proname in ('remove_photo', 'can_moderate_photo') order by proname`,
+    );
+    expect(rows.rows).toEqual([
+      { proname: "can_moderate_photo", prosecdef: false, proconfig: ['search_path=""'] },
+      { proname: "remove_photo", prosecdef: true, proconfig: ['search_path=""'] },
+    ]);
+  });
+
+  it("can be run by signed-in members only: not by the public, not by anon", async () => {
+    const rows = await db.query<Record<string, boolean | string>>(
+      `select proname,
+              has_function_privilege('anon', oid, 'execute') as anon,
+              has_function_privilege('authenticated', oid, 'execute') as authenticated,
+              exists (select 1 from aclexplode(coalesce(proacl, acldefault('f', proowner))) where grantee = 0) as everyone
+       from pg_proc where proname in ('remove_photo', 'can_moderate_photo') order by proname`,
+    );
+    expect(rows.rows).toEqual([
+      { proname: "can_moderate_photo", anon: false, authenticated: true, everyone: false },
+      { proname: "remove_photo", anon: false, authenticated: true, everyone: false },
+    ]);
+  });
+
   it("keeps the update rule for releasing a held photograph exactly as it was: the same people, the same photographs", async () => {
     const release = (who: string, id: string) =>
       asUser(db, who, `update photos set moderation_status = 'clear' where id = $1 returning id`, [id]);
@@ -134,10 +221,46 @@ describe("remove_photo()", () => {
     const statements = migration.replace(/--.*$/gm, "");
     expect(statements).not.toMatch(/\b(delete\s+from|truncate|drop\s+table|drop\s+column|insert\s+into)\b/i);
     // The only update is the one inside remove_photo(), which is the point of it.
-    expect(statements.match(/\bupdate\s+photos\b/gi)).toHaveLength(1);
+    expect(statements.match(/\bupdate\s+public\.photos\b/gi)).toHaveLength(1);
+    expect(statements.match(/\bupdate\s/gi)).toHaveLength(1);
     // The policy is altered in place, never dropped, and its WITH CHECK part is not mentioned.
-    expect(statements).toMatch(/alter policy photos_moderate on photos\s+using/i);
+    expect(statements).toMatch(/alter policy photos_moderate on public\.photos\s+using/i);
     expect(statements).not.toMatch(/drop policy|create policy|with check|moderation_status/i);
+  });
+});
+
+// The app's own removePhoto(), the one the delete route calls, run against the real function: a client that sends the call
+// to the database as the signed-in member, the way the app's client does.
+const asMember = (who: string) =>
+  ({
+    rpc: async (name: string, args: { p_photo_id: string }) => {
+      if (name !== "remove_photo") throw new Error(`the app asked for ${name}`);
+      try {
+        const answer = await asUser<{ remove_photo: string | null }>(db, who, `select remove_photo($1) as remove_photo`, [args.p_photo_id]);
+        return { data: answer.rows[0]?.remove_photo ?? null, error: null };
+      } catch (error) {
+        return { data: null, error: { message: String(error) } };
+      }
+    },
+  }) as unknown as CoreClient;
+
+describe("the app's removePhoto() against the real function", () => {
+  it("is done for an admin and a captain, and the photograph is recorded as removed by them", async () => {
+    expect(await removePhoto(asMember(ids.captain), removed)).toEqual({ ok: true });
+    expect(await deletedBy()).toBe(ids.captain);
+  });
+
+  it("is refused, and removes nothing, for a member who may not, and for a photograph that is already removed", async () => {
+    expect(await removePhoto(asMember(ids.bystander), removed)).toEqual({ ok: false, reason: "refused" });
+    expect(await removePhoto(asMember(ids.uploaderC), removed)).toEqual({ ok: false, reason: "refused" });
+    expect(await deletedBy()).toBeNull();
+    expect(await removePhoto(asMember(ids.admin), removed)).toEqual({ ok: true });
+    expect(await removePhoto(asMember(ids.admin), removed)).toEqual({ ok: false, reason: "refused" });
+  });
+
+  it("has failed, and removes nothing, when the id is not an id", async () => {
+    expect(await removePhoto(asMember(ids.admin), "not-an-id")).toEqual({ ok: false, reason: "failed" });
+    expect(await deletedBy()).toBeNull();
   });
 });
 

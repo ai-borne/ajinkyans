@@ -9,6 +9,7 @@ export * from "./photo-image";
 export * from "./photo-versions";
 export * from "./caption";
 export * from "./captain-review";
+export * from "./remove-photo";
 export * from "./moderation";
 export * from "./glance-token";
 export * from "./ip-hash";

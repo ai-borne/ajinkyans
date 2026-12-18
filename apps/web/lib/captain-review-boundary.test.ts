@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { appSourceFiles } from "./source-files.ts";
 
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -37,10 +38,7 @@ describe("captain review boundary", () => {
   });
 
   it("names the database function in one place in the app, the shared reader in core", () => {
-    const named = ["app", "components", "lib", "view-models"]
-      .flatMap((folder) => files(join(root, folder)))
-      .filter((path) => !path.endsWith(".test.ts") && !path.endsWith(".test.tsx"))
-      .filter((path) => /captain_review/.test(readFileSync(path, "utf8")));
+    const named = appSourceFiles(root).filter((path) => /captain_review/.test(readFileSync(path, "utf8")));
     assert.deepEqual(named, []);
     assert.match(readFileSync(join(root, "../../packages/core/src/captain-review.ts"), "utf8"), /rpc\("captain_review_enabled"\)/);
   });
@@ -61,18 +59,16 @@ describe("captain review boundary", () => {
     assert.match(sql, /app_flags where key = 'captain_review'/);
   });
 
-  it("changes no row rule: the earlier migrations that decide who can read or update a photograph are untouched", () => {
-    // remove_photo re-points the update rule's USING part at one shared function, with the same meaning. The database
-    // tests in packages/core/src/soft-delete.integration.test.ts hold that the same people can still release the same photographs.
-    const later = readdirSync(migrations).filter(
-      (name) => name > "20261218180000_photo_versions.sql" && !name.includes("captain_review") && !name.includes("remove_photo"),
-    );
-    for (const name of later) assert.doesNotMatch(readFileSync(join(migrations, name), "utf8"), /captain_review|photos_moderate/i, name);
+  it("changes no row rule but one: after photo_versions, only the remove_photo migration names photos_moderate, once, to re-point its USING part", () => {
+    // The database tests in packages/core/src/soft-delete.integration.test.ts hold that the same people can still release the same photographs.
+    const reviewFile = "20261218200000_captain_review.sql";
+    const removalFile = "20261218220000_remove_photo.sql";
+    const code = (name: string) => readFileSync(join(migrations, name), "utf8").replace(/--.*$/gm, "");
+    for (const name of readdirSync(migrations).filter((file) => file > "20261218180000_photo_versions.sql")) {
+      if (name !== reviewFile) assert.doesNotMatch(code(name), /captain_review/i, name);
+      if (name !== removalFile) assert.doesNotMatch(code(name), /photos_moderate/i, name);
+    }
+    assert.equal(code(removalFile).match(/photos_moderate/gi)?.length, 1);
+    assert.match(code(removalFile), /alter policy photos_moderate on public\.photos\s+using \(/i);
   });
 });
-
-function files(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? files(join(dir, entry.name)) : entry.name.endsWith(".ts") || entry.name.endsWith(".tsx") ? [join(dir, entry.name)] : [],
-  );
-}
