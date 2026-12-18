@@ -55,7 +55,7 @@ describe("screen copy", () => {
   it("keeps user-visible sentences out of the views", () => {
     const root = join(import.meta.dirname, "..");
     const views = [...files(join(root, "app")), ...files(join(root, "components"))].filter(
-      (path) => !path.includes(`${join("components", "ui")}/`),
+      (path) => !path.includes(`${join("components", "ui")}/`) && !path.endsWith(".test.tsx"),
     );
     const offenders = views.flatMap((path) => visibleText(readFileSync(path, "utf8")).map((text) => `${path}: ${text}`));
     assert.deepEqual(offenders, []);
