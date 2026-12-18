@@ -44,7 +44,7 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Test
+      - name: Test (unit, integration and screen tests)
         run: pnpm test
 
       - name: Build the web app

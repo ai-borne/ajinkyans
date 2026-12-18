@@ -17,4 +17,25 @@ describe("automatic checks", () => {
       assert.ok(workflow.includes(command), command);
     }
   });
+
+  it("runs the screen tests as part of pnpm test", () => {
+    const web = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    assert.match(web.scripts.test ?? "", /test:unit/);
+    assert.match(web.scripts.test ?? "", /test:screens/);
+    assert.match(web.scripts["test:screens"] ?? "", /^vitest run\b/);
+  });
+
+  it("keeps the screen-test tools out of production dependencies", () => {
+    const web = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const tools = ["vitest", "jsdom", "vitest-axe", "@testing-library/react", "@testing-library/dom", "@testing-library/user-event", "@testing-library/jest-dom"];
+    for (const tool of tools) {
+      assert.equal(web.dependencies[tool], undefined, `${tool} must not be a production dependency`);
+      assert.ok(web.devDependencies[tool], `${tool} must be a dev dependency`);
+    }
+  });
 });
