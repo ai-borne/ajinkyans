@@ -53,6 +53,9 @@ export type PhotoCard = {
   // When the photograph's row last changed, which is when its files last changed. It is added to the card after the
   // list is fetched (see withPhotoVersions) and is null when it could not be read. The image address is versioned by it.
   updated_at?: string | null;
+  // The master's size in pixels, added with updated_at. Both are null when not known (older photographs, or a failed read).
+  width?: number | null;
+  height?: number | null;
 };
 
 export type HeldPhoto = {

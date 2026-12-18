@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PHOTO_PAGE_SIZE, cursorFromPhotograph, groupPhotographsByCaptureYear, type PhotoCursor } from "@ajinkyans/core";
 import type { PhotoCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
+import { archiveTileGroups } from "./archive-tiles";
 import { glanceImages } from "./photo-images";
 import { useLightbox } from "./use-lightbox";
 
@@ -47,7 +48,7 @@ export function useGlance() {
   }
 
   return {
-    groups: useMemo(() => groupPhotographsByCaptureYear(photos), [photos]),
+    groups: useMemo(() => archiveTileGroups(groupPhotographsByCaptureYear(photos), glanceImages), [photos]),
     imagesFor: glanceImages,
     loading: query.isLoading,
     error: query.error instanceof Error ? query.error.message : null,

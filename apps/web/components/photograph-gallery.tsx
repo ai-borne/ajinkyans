@@ -2,8 +2,12 @@
 
 import type { PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { TILE_SIZE, type ImagePhoto, type PhotoImageUrls } from "@/view-models/photo-images";
+import { tileImageSize, type TileGroup } from "@/view-models/archive-tiles";
+import type { ImagePhoto, PhotoImageUrls } from "@/view-models/photo-images";
+import { useGalleryLayout } from "@/view-models/use-gallery-layout";
+import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveLightbox } from "./archive-lightbox";
+import { ArchiveSkeleton } from "./archive-skeleton";
 import { ArchiveTile } from "./archive-tile";
 import { ArchiveYearGroup } from "./archive-year-group";
 import { Button } from "./ui/button";
@@ -28,7 +32,8 @@ export function PhotographGallery({
   onPrevious,
   onNext,
 }: {
-  groups: { year: number | null; photos: PhotoCard[] }[];
+  groups: TileGroup[];
+  // Only the open photograph's larger picture comes from here. Every tile's own thumbnail is already on its tile.
   imagesFor: (photo: ImagePhoto) => PhotoImageUrls;
   loading: boolean;
   error: string | null;
@@ -47,29 +52,30 @@ export function PhotographGallery({
   onPrevious: () => void;
   onNext: () => void;
 }) {
+  const { attach, groups: placed } = useGalleryLayout(groups);
+  const first = groups.length === 0;
   return (
-    <div className="grid gap-6">
-      {loading ? <p>{copy.archive.loading}</p> : null}
-      {error ? <p className="text-maroon-800">{error}</p> : null}
-      {!loading && groups.length === 0 ? <p>{empty}</p> : null}
-      {groups.map((group) => (
-        <ArchiveYearGroup
-          key={group.year ?? "undated"}
-          label={group.year == null ? copy.undated : String(group.year)}
-          count={group.photos.length}
-        >
-          {group.photos.map((photo) => (
+    <div ref={attach} className="grid gap-6">
+      {error ? <p className="text-action">{error}</p> : null}
+      {loading && first ? <ArchiveSkeleton /> : null}
+      {!loading && first ? <ArchiveEmpty sentence={empty} /> : null}
+      {placed.map((group) => (
+        <ArchiveYearGroup key={group.year ?? "undated"} label={group.year == null ? copy.undated : String(group.year)}>
+          {group.tiles.map(({ tile, box }) => (
             <ArchiveTile
-              key={photo.id}
-              url={imagesFor(photo).thumb}
-              size={TILE_SIZE}
-              alt={altFor(photo)}
-              lines={captionsOnTile ? linesFor(photo) : undefined}
-              onOpen={() => onOpen(photo.id)}
+              key={tile.id}
+              url={tile.url}
+              size={tileImageSize(tile)}
+              box={box}
+              placeholder={tile.placeholder}
+              alt={altFor(tile.photo)}
+              lines={captionsOnTile ? linesFor(tile.photo) : undefined}
+              onOpen={() => onOpen(tile.id)}
             />
           ))}
         </ArchiveYearGroup>
       ))}
+      {loading && !first ? <ArchiveSkeleton count={3} /> : null}
       {canLoadMore ? (
         <Button variant="outline" onClick={onLoadMore}>
           {copy.archive.loadMore}
