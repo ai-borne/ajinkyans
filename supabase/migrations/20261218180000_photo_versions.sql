@@ -32,5 +32,7 @@ create trigger photos_touch_updated_at
 before update on photos
 for each row execute function touch_photo_updated_at();
 
--- Read only. Members have no update grant on this column, and the trigger would overwrite whatever they sent.
+-- Members can read it. Signed-in members may also hold update rights on photos (Supabase grants the authenticated role
+-- table-wide update by default), so nothing here relies on a grant to stop a write: the trigger always overwrites
+-- whatever value is sent, so the version cannot be set by anyone.
 grant select (updated_at) on photos to authenticated;

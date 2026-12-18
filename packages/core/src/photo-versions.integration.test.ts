@@ -11,8 +11,9 @@ const rollback = readFileSync(join(folder, "rollbacks/20261218180000_photo_versi
 const id = (n: number) => `00000000-0000-4000-8000-0000000f${String(n).padStart(4, "0")}`;
 const DENIED = "42501";
 
-// A small copy of the photographs table with the same column-level grants the real one has, so the migration is
-// tried against rules that would refuse it, not a database where everything is allowed.
+// A small copy of the photographs table with column-level grants for members. The real database also gives the
+// authenticated role table-wide update (Supabase's default), which one test below adds, so the version is shown to be
+// safe either way: the trigger, not a grant, is what stops a member setting it.
 const schema = `
   create role authenticated;
   create role service_role;
@@ -150,7 +151,7 @@ describe("who may read and write the version", () => {
     expect(result.rows[0]?.updated_at).toBeTruthy();
   });
 
-  it("does not let a signed-in member write it", async () => {
+  it("is not writable by a member who only has column grants", async () => {
     await expect(asRole("authenticated", `update photos set updated_at = now() where id = $1`, [id(1)])).rejects.toMatchObject({
       code: DENIED,
     });
@@ -161,6 +162,16 @@ describe("who may read and write the version", () => {
     const before = await stamp(8);
     await asRole("authenticated", `update photos set deleted_at = now() where id = $1`, [id(8)]);
     expect((await stamp(8)) > before).toBe(true);
+  });
+
+  it("cannot be set by a member who has table-wide update rights either, because the trigger overwrites it", async () => {
+    await insert(10);
+    const before = await stamp(10);
+    await db.exec(`grant update on photos to authenticated`);
+    await asRole("authenticated", `update photos set updated_at = '2001-01-01T00:00:00Z' where id = $1`, [id(10)]);
+    expect((await stamp(10)) > before).toBe(true);
+    await asRole("authenticated", `update photos set updated_at = '2999-01-01T00:00:00Z' where id = $1`, [id(10)]);
+    expect((await stamp(10)).startsWith("2999")).toBe(false);
   });
 
   it("is bumped for the service role, which the backfill uses", async () => {

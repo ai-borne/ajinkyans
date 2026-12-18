@@ -136,7 +136,7 @@ export type Database = {
           deleted_at: string | null;
           deleted_by: string | null;
           created_at: string;
-          // Moved by the database on every change to the row, and never set by a client.
+          // Moved by the database on every change to the row. A value a client sends is overwritten by the trigger.
           updated_at: string;
         };
         Insert: {
