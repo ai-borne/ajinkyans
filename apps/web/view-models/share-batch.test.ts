@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
 import { SHARE_TOAST_MS, offerBatchShare, type ShareDeps } from "./share-batch.ts";
+import { readUploadHook } from "../lib/upload-hook-source.ts";
 
 type Call = { message: string; action: { label: string; onClick: () => void }; duration: number };
 
@@ -51,7 +52,7 @@ describe("offer batch share", () => {
 
 describe("share boundary", () => {
   const root = join(import.meta.dirname, "..");
-  const hook = readFileSync(join(root, "view-models/use-upload.ts"), "utf8");
+  const hook = readUploadHook(root);
   const model = readFileSync(join(root, "view-models/share-batch.ts"), "utf8");
   const lib = readFileSync(join(root, "lib/whatsapp-share.ts"), "utf8");
 

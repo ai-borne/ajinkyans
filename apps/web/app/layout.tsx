@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { AppProviders } from "@/components/providers";
+import { BottomTabs } from "@/components/bottom-tabs";
 import { ServiceWorkerRegister } from "@/components/service-worker";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -36,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const ready = configured(env);
   return (
     <html lang="en">
-      <body suppressHydrationWarning>
+      <body suppressHydrationWarning className={open ? "max-md:pb-tab-bar" : undefined}>
         <AppProviders url={ready ? env.SUPABASE_URL : ""} anonKey={ready ? env.SUPABASE_ANON_KEY : ""}>
           <ServiceWorkerRegister />
           {viewer ? (
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           ) : null}
           <div className="peer mx-auto min-h-[70vh] max-w-6xl px-4 py-8 has-[[data-home]]:min-h-0 has-[[data-home]]:py-4">{children}</div>
           <SiteFooter />
+          <BottomTabs member={open} passoutYear={viewer?.profile?.passout_year ?? null} />
         </AppProviders>
       </body>
     </html>

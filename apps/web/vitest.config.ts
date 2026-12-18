@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// Screen tests only. They render React components in jsdom. Every other test
+// Screen tests and hook tests (view-models/*.test.tsx). They render React in jsdom. Every other test
 // (content, lib, view-models) stays on node:test, so the two runners never
 // pick up each other's files: Vitest owns *.test.tsx, node:test owns *.test.ts.
 export default defineConfig({
@@ -12,11 +12,12 @@ export default defineConfig({
     alias: [
       { find: /^@\//, replacement: fileURLToPath(new URL("./", import.meta.url)) },
       { find: /^next\/link$/, replacement: "vinext/shims/link" },
+      { find: /^next\/navigation$/, replacement: "vinext/shims/navigation" },
     ],
   },
   test: {
     environment: "jsdom",
-    include: ["{app,components,screen-test}/**/*.test.tsx"],
+    include: ["{app,components,screen-test,view-models}/**/*.test.tsx"],
     setupFiles: ["./screen-test/setup.ts"],
     restoreMocks: true,
   },

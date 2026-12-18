@@ -8,4 +8,8 @@ export const nav = {
   captains: "Captains",
   review: "Review",
   waiting: "Waiting",
+  archive: "Archive",
+  batch: "Batch",
+  me: "Me",
+  tabsLabel: "Main",
 } as const;

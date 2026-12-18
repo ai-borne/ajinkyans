@@ -1,4 +1,5 @@
 import { copy } from "@/content/copy";
+import { uploadBatchPrefill } from "./upload-batch";
 
 export type MemberNavLink = {
   kind: "link";
@@ -51,4 +52,32 @@ export function memberNav(input: {
   if (input.role === "admin") menu.push(link("captains", copy.nav.captains, HREF.captains, input.pathname));
   menu.push({ kind: "sign-out", id: "sign-out", label: copy.signOut });
   return { add: link("add", copy.nav.add, HREF.add, input.pathname), menu };
+}
+
+export type MemberTab = {
+  id: "archive" | "add" | "batch" | "me";
+  label: string;
+  href: string;
+  current: boolean;
+};
+
+/**
+ * The phone's bottom tabs: Archive, Add, Batch, Me. Members only, and never the review or admin links, which stay in
+ * the menu and behind the server's own gates. Batch is the member's own pass-out year; with no valid year it is left out.
+ */
+export function memberTabs(input: { member: boolean; passoutYear: number | null; pathname: string }): MemberTab[] {
+  if (!input.member) return [];
+  const year = uploadBatchPrefill(input.passoutYear == null ? null : String(input.passoutYear));
+  const tab = (id: MemberTab["id"], label: string, href: string): MemberTab => ({
+    id,
+    label,
+    href,
+    current: input.pathname === href,
+  });
+  return [
+    tab("archive", copy.nav.archive, "/archive"),
+    tab("add", copy.nav.add, HREF.add),
+    ...(year == null ? [] : [tab("batch", copy.nav.batch, `/batch/${year}`)]),
+    tab("me", copy.nav.me, HREF.profile),
+  ];
 }

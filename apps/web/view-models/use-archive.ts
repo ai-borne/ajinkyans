@@ -10,7 +10,7 @@ import { archiveBatchYear, archiveFiltersActive, archivePresentation } from "@/l
 import { archiveTileGroups } from "./archive-tiles";
 import { photoAlt, photoCaption, photoCaptionLines } from "./photograph-caption";
 import { memberImages } from "./photo-images";
-import { useLightbox } from "./use-lightbox";
+import { usePhotoLightbox } from "./use-photo-lightbox";
 
 export { photoAlt, photoCaption, photoCaptionLines };
 
@@ -52,8 +52,8 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   });
   // Each photograph's tile, with its own size and soft colour, in the archive's own order.
   const groups = useMemo(() => archiveTileGroups(groupPhotographsByCaptureYear(photos), memberImages), [photos]);
-  const lightbox = useLightbox(photos.length);
-  const openPhoto = lightbox.index == null ? null : (photos[lightbox.index] ?? null);
+  const lightbox = usePhotoLightbox(photos, memberImages);
+  const openPhoto = lightbox.openPhoto;
   const blocked: "loading" | "error" | null = !census.isFetched
     ? "loading"
     : census.isError
@@ -113,7 +113,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
       clearPage();
     },
     loadMore,
-    openPhotograph: (id: string) => lightbox.open(photos.findIndex((photo) => photo.id === id)),
+    openPhotograph: lightbox.openById,
     closePhotograph: lightbox.close,
     previousPhotograph: lightbox.previous,
     nextPhotograph: lightbox.next,

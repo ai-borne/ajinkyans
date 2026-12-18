@@ -6,13 +6,14 @@ import { MAX_UPLOAD_BYTES } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
 import { megabytes } from "./megabytes.ts";
+import { readUploadHook } from "./upload-hook-source.ts";
 
 describe("shrink boundary", () => {
   const root = join(import.meta.dirname, "..");
   const read = (path: string) => readFileSync(join(root, path), "utf8");
 
   it("keeps image work out of the hook and the server limit in place", () => {
-    const hook = read("view-models/use-upload.ts");
+    const hook = readUploadHook(root);
     const route = read("app/api/v1/uploads/route.ts");
     const gate = read("lib/upload-gate.ts");
     assert.match(hook, /prepareUpload\(file, shrinkImage\)/);
@@ -71,7 +72,7 @@ describe("retry boundary", () => {
   const read = (path: string) => readFileSync(join(root, path), "utf8");
 
   it("sends only photographs that are not added, and remembers the added ones between attempts", () => {
-    const hook = read("view-models/use-upload.ts");
+    const hook = readUploadHook(root);
     assert.match(hook, /pendingItems\(items, rows\)/);
     assert.match(hook, /runUploadAttempt\(\{\s*items: snapshot,\s*rows,/);
     assert.match(hook, /keepFinishedRows\(/);
@@ -86,7 +87,7 @@ describe("retry boundary", () => {
   });
 
   it("tells the member what failed and what a retry does, and lets a member skip a failed photograph", () => {
-    const hook = read("view-models/use-upload.ts");
+    const hook = readUploadHook(root);
     assert.match(hook, /retryNotice\(\{/);
     assert.match(hook, /nothingLeftToSend\(/);
     assert.match(hook, /submitLabel\(\{/);
@@ -99,7 +100,7 @@ describe("retry boundary", () => {
   });
 
   it("still verifies one fresh bot check for every photograph, on the server and in the hook", () => {
-    const hook = read("view-models/use-upload.ts");
+    const hook = readUploadHook(root);
     const route = read("app/api/v1/uploads/route.ts");
     const post = hook.slice(hook.indexOf("async function postFile"), hook.indexOf("const pending"));
     assert.match(post, /await tokens\.nextToken\(\)/);
@@ -157,7 +158,7 @@ describe("duplicate-upload boundary", () => {
   });
 
   it("makes the phone send one key per photograph, keeps it across retries, and drops it with the photograph", () => {
-    const hook = read("view-models/use-upload.ts");
+    const hook = readUploadHook(root);
     assert.match(hook, /uploadKeyFor\(keys\.current, id, /);
     assert.match(hook, /form\.set\("uploadKey", /);
     assert.match(hook, /keys\.current\.delete\(id\)/);

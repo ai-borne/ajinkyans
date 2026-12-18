@@ -38,6 +38,9 @@ const textPairs: Array<[string, string]> = [
   ["brass", "surface-sunken"],
   ["on-viewer", "viewer"],
   ["on-viewer-muted", "viewer"],
+  ["on-viewer", "viewer-raised"],
+  ["on-viewer-muted", "viewer-raised"],
+  ["on-viewer", "viewer-hover"],
 ];
 
 // Borders, focus rings and the edges of controls need 3 to 1 against what they sit on.
@@ -49,6 +52,9 @@ const nonTextPairs: Array<[string, string]> = [
   ["focus", "surface-raised"],
   ["focus", "surface-sunken"],
   ["viewer-focus", "viewer"],
+  ["viewer-focus", "viewer-raised"],
+  ["viewer-border", "viewer"],
+  ["viewer-disabled", "viewer-raised"],
   ["action", "surface"],
   ["disabled-text", "disabled-surface"],
 ];
