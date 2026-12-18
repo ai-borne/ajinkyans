@@ -4,7 +4,6 @@ import {
   JUNIOR_HOUSES,
   MAX_TAGS_PER_PHOTO,
   OCCASION_NOTE_MAX,
-  PHOTO_PAGE_MAX,
   PROFILE_TEXT_MAX,
   OCCASIONS,
   PHOTO_HOUSES,
@@ -135,11 +134,6 @@ export const glanceCursorSchema = z.strictObject({
   createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), schemaMessages.cursor).nullable(),
   id: z.uuid().nullable(),
 });
-
-export const displayUrlsSchema = z.strictObject({
-  ids: z.array(z.uuid()).min(1).max(PHOTO_PAGE_MAX),
-});
-export type DisplayUrlsInput = z.infer<typeof displayUrlsSchema>;
 
 export function emptyToNull(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string") return null;

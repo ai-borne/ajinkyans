@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PHOTO_PAGE_SIZE } from "./constants";
 import type { Database, Occasion, PhotoHouse } from "./database";
 import type { PhotoCursor } from "./photograph-order";
+import { withPhotoVersions } from "./photo-versions";
 
 export type CoreClient = SupabaseClient<Database>;
 
@@ -42,7 +43,7 @@ export async function fetchPhotos(client: CoreClient, filters: PhotoFilters) {
     p_limit: PHOTO_PAGE_SIZE,
   });
   if (error) throw error;
-  return data ?? [];
+  return withPhotoVersions(client, data ?? []);
 }
 
 export function photosQueryOptions(client: CoreClient, filters: PhotoFilters) {
@@ -144,7 +145,7 @@ export function heldPhotosQueryOptions(client: CoreClient) {
     queryFn: async () => {
       const { data, error } = await client.rpc("held_photos");
       if (error) throw error;
-      return data ?? [];
+      return withPhotoVersions(client, data ?? []);
     },
   });
 }

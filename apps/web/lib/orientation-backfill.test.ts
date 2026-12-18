@@ -37,7 +37,7 @@ describe("a dry run that fixes the orientation of one photograph", () => {
 });
 
 describe("running a fix of the orientation for real", () => {
-  it("stores the thumbnail and display file, then saves the row, and writes the master last of all", async () => {
+  it("stores the thumbnail and display file, saves the row, writes the master, then saves the row again so its version moves after the last file", async () => {
     const w = world([finished(first)]);
     const keys = photoObjectKeys(first);
     const outcome = await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 6 } });
@@ -47,7 +47,38 @@ describe("running a fix of the orientation for real", () => {
       `put ${keys.display}`,
       `save ${first}`,
       `put ${keys.master}`,
+      `save ${first}`,
     ]);
+  });
+
+  it("saves the same values the second time, since a save of any kind moves the photograph's version", async () => {
+    const w = world([finished(first)]);
+    await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 6 } });
+    assert.equal(w.saved.length, 2);
+    assert.deepEqual(w.saved[1], w.saved[0]);
+  });
+
+  it("says plainly not to run the fix again if only the last save fails, because the photograph is already turned", async () => {
+    const w = world([finished(first)]);
+    const save = w.deps.saveRow;
+    let calls = 0;
+    w.deps.saveRow = async (id, values) => {
+      calls += 1;
+      if (calls === 2) throw new Error("Could not save the photograph row");
+      return save(id, values);
+    };
+    const outcome = await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 6 } });
+    assert.equal(outcome.summary.failed, 1);
+    const reason = outcome.results[0]?.reason ?? "";
+    assert.match(reason, /already turned/);
+    assert.match(reason, /do not run the fix again/i);
+    assert.equal(w.objects.get(photoObjectKeys(first).master)?.byteLength, 5);
+  });
+
+  it("saves a photograph that is not being turned once, since no file is written after its row", async () => {
+    const w = world([photo(first)]);
+    await backfillThumbnails(w.deps, { apply: true });
+    assert.equal(w.saved.length, 1);
   });
 
   it("saves the turned size, which is the master's new width and height", async () => {
@@ -57,12 +88,14 @@ describe("running a fix of the orientation for real", () => {
     assert.equal(w.objects.get(photoObjectKeys(first).master)?.byteLength, 5);
   });
 
-  it("fixes a photograph that still has its old display file and no thumbnail, in one save", async () => {
+  it("fixes a photograph that still has its old display file and no thumbnail, before the master is written, and again after", async () => {
     const w = world([photo(first)]);
     await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 8 } });
     const keys = photoObjectKeys(first);
+    const values = { thumb_key: keys.thumb, width: 3072, height: 4096, display_key: keys.display };
     assert.deepEqual(w.saved, [
-      { id: first, values: { thumb_key: keys.thumb, width: 3072, height: 4096, display_key: keys.display } },
+      { id: first, values },
+      { id: first, values },
     ]);
     assert.equal(w.objects.get(keys.thumb)?.byteLength, THUMB_BYTES);
     assert.equal(w.objects.get(keys.display)?.byteLength, NEW_DISPLAY_BYTES);

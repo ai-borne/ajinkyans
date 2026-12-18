@@ -76,6 +76,9 @@ export function safeReason(error: unknown): string {
   return `${error.name}: ${message}`.slice(0, REASON_MAX);
 }
 
+const REFRESH_FAILED =
+  "photograph is already turned but its version was not refreshed; do not run the fix again, save the row once more instead";
+
 const ALL_COPIES: BackfillCopy[] = ["master", "display", "thumbnail"];
 
 function plannedCopies(photo: BackfillPhoto, keys: ReturnType<typeof photoObjectKeys>): BackfillCopy[] {
@@ -125,7 +128,17 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
     await deps.saveRow(photo.id, values);
     // A turned master is the one file that is overwritten, so it is written after everything else has succeeded. If it
     // fails, nothing else is lost, and running the same command again finishes the job: the master is still the old one.
-    if (turned) await deps.putObject(keys.master, turned.master);
+    if (turned) {
+      await deps.putObject(keys.master, turned.master);
+      // The master was overwritten after the row was saved, and the row's version moves whenever it is saved. Saving the
+      // same values again moves it past the new master, so no browser keeps the old master under the new version.
+      // If only this save fails the photograph is already turned, and running the fix again would turn it back.
+      try {
+        await deps.saveRow(photo.id, values);
+      } catch {
+        return { id: photo.id, status: "failed", reason: REFRESH_FAILED };
+      }
+    }
     return { id: photo.id, status: "created", ...detail };
   } catch (error) {
     return { id: photo.id, status: "failed", reason: safeReason(error) };

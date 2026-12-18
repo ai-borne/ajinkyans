@@ -1,5 +1,4 @@
 import { AwsClient } from "aws4fetch";
-import { SIGNED_URL_SECONDS } from "@ajinkyans/core";
 import type { CloudflareEnv } from "./env";
 
 export function photoObjectKeys(id: string) {
@@ -94,12 +93,4 @@ export async function deletePhotoObjects(env: CloudflareEnv, keys: string[]): Pr
     return;
   }
   await Promise.all(keys.map((key) => r2Client(env).fetch(objectUrl(env, key), { method: "DELETE" })));
-}
-
-export async function signedGetUrl(env: CloudflareEnv, key: string): Promise<string | null> {
-  if (!remoteR2Configured(env)) return null;
-  const url = objectUrl(env, key);
-  url.searchParams.set("X-Amz-Expires", String(SIGNED_URL_SECONDS));
-  const signed = await r2Client(env).sign(new Request(url, { method: "GET" }), { aws: { signQuery: true } });
-  return signed.url;
 }

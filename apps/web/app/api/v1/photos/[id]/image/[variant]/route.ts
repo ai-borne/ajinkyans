@@ -19,7 +19,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       findPhoto: async (photoId) => {
         const { data, error } = await auth.client
           .from("photos")
-          .select("display_key, thumb_key, master_key")
+          .select("display_key, thumb_key, master_key, updated_at")
           .eq("id", photoId)
           .maybeSingle();
         if (error) throw error;
