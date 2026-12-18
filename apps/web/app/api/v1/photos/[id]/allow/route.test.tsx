@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiErrors } from "@/content/api";
 import { POST } from "./route";
 
-// The real route and the real release logic, with only the sign-in, the setting and the database client made up.
+// The real route and the real release logic, with only the sign-in and the database client made up. The setting comes from
+// the database function, as it does for the app and for the database guard.
 // This pins that the server itself refuses a captain while captain review is off, not just the screen.
 let captainReview = false;
 let role: string | null = "admin";
@@ -11,12 +12,12 @@ let updates: unknown[] = [];
 let tables: string[] = [];
 let signedIn = true;
 
-vi.mock("@/lib/env", () => ({ captainReviewOn: () => captainReview }));
 vi.mock("@/lib/http", () => ({
   json: (body: unknown, status = 200) => Response.json(body, { status }),
   authedClient: async () => {
     if (!signedIn) return { error: Response.json({ error: "sign in" }, { status: 401 }) };
     const client = {
+      rpc: async () => ({ data: captainReview, error: null }),
       from(table: string) {
         tables.push(table);
         if (table === "profiles") {

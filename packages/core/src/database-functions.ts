@@ -29,6 +29,10 @@ export type DatabaseFunctions = {
     Args: Record<string, never>;
     Returns: boolean;
   };
+  captain_review_enabled: {
+    Args: Record<string, never>;
+    Returns: boolean;
+  };
   vouch_for: {
     Args: { subject: string; ip_hash: string };
     Returns: undefined;

@@ -3,14 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import ReviewPage from "./page";
 
-// The real page, with only the signed-in viewer, the setting, the redirect and the list (which loads held photographs
+// The real page, with only the signed-in viewer (who carries the setting, read from the database), the redirect and the list (which loads held photographs
 // in the browser) made up. A redirect is shown by the page throwing, as the real one does.
 let role = "admin";
 let captainReview = false;
 const redirects: string[] = [];
 
-vi.mock("@/lib/env", () => ({ captainReviewOn: () => captainReview }));
-vi.mock("@/lib/viewer", () => ({ requireVouched: async () => ({ profile: { role } }) }));
+vi.mock("@/lib/viewer", () => ({ requireVouched: async () => ({ profile: { role }, captainReview }) }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     redirects.push(path);
