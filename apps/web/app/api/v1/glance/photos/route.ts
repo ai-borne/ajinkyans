@@ -1,4 +1,4 @@
-import { PHOTO_PAGE_SIZE, glanceCursorSchema } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, glanceCursorSchema, withPhotoVersions } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { GLANCE_COOKIE, readCookie } from "@/lib/glance-cookie";
 import { glanceService, matchingGlanceHash } from "@/lib/glance-store";
@@ -24,5 +24,6 @@ export async function GET(request: Request) {
     p_limit: PHOTO_PAGE_SIZE,
   });
   if (error) return json({ error: apiErrors.glanceUnavailable }, 400);
-  return json({ photos: data ?? [] });
+  // The service client reads the version of exactly the photographs the glance search just returned.
+  return json({ photos: await withPhotoVersions(service, data ?? []) });
 }

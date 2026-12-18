@@ -21,7 +21,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
       <Link href="/archive" className="text-sm text-maroon-800">
         {copy.photo.back}
       </Link>
-      <PhotoFrame id={photo.id} width={photo.width} height={photo.height} alt={copy.archive.alt(year)} />
+      <PhotoFrame id={photo.id} width={photo.width} height={photo.height} updatedAt={photo.updated_at} alt={copy.archive.alt(year)} />
       <div className="grid gap-1 text-sm">
         <p>{copy.photo.uploadedBy(uploader?.username ?? copy.photo.anonymous, uploader?.school_number ?? "")}</p>
         <p>{copy.photo.capture(year)}</p>

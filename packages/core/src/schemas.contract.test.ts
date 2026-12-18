@@ -4,7 +4,6 @@ import {
   CAPTURE_YEAR_MIN,
   MAX_TAGS_PER_PHOTO,
   OCCASION_NOTE_MAX,
-  PHOTO_PAGE_MAX,
   PROFILE_TEXT_MAX,
   YEAR_MIN,
   yearMax,
@@ -14,7 +13,6 @@ import {
   createProfileInputSchema,
   createProfileUpdateSchema,
   createUploadFieldsSchema,
-  displayUrlsSchema,
   glanceCursorSchema,
   schoolNumberSchema,
   uploadKeySchema,
@@ -149,20 +147,6 @@ describe("messages people see when adding a photograph", () => {
 });
 
 describe("what the request schemas accept and refuse", () => {
-  it("accepts real photograph ids and refuses anything else, including extra fields", () => {
-    const id = randomUUID();
-    expect(displayUrlsSchema.parse({ ids: [id] }).ids).toEqual([id]);
-    for (const bad of ["photo-1", "", "1", `${id}x`]) {
-      expect(displayUrlsSchema.safeParse({ ids: [bad] }).success).toBe(false);
-    }
-    expect(displayUrlsSchema.safeParse({ ids: [] }).success).toBe(false);
-    expect(displayUrlsSchema.safeParse({ ids: Array.from({ length: PHOTO_PAGE_MAX + 1 }, randomUUID) }).success).toBe(
-      false,
-    );
-    expect(displayUrlsSchema.safeParse({ ids: [id], extra: true }).success).toBe(false);
-    expect(displayUrlsSchema.safeParse({}).success).toBe(false);
-  });
-
   it("accepts only a real random upload key, which is what the phone sends for each photograph", () => {
     const key = randomUUID();
     expect(uploadKeySchema.parse(key)).toBe(key);
@@ -196,12 +180,6 @@ describe("oversized requests", () => {
       schoolNumbers: Array.from({ length: 200_000 }, () => "xx"),
     };
     const result = schema.safeParse(input);
-    expect(result.success).toBe(false);
-    expect(result.error?.issues.length ?? Number.POSITIVE_INFINITY).toBeLessThan(1000);
-  });
-
-  it("refuses a huge list of photograph ids without an error for each", () => {
-    const result = displayUrlsSchema.safeParse({ ids: Array.from({ length: 200_000 }, () => "nope") });
     expect(result.success).toBe(false);
     expect(result.error?.issues.length ?? Number.POSITIVE_INFINITY).toBeLessThan(1000);
   });

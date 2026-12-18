@@ -15,7 +15,7 @@ export function ReviewList() {
       {review.photos.map((photo) => (
         <li key={photo.id} className="grid gap-3 rounded-md bg-cream-100 p-4">
           <img
-            src={review.imagesFor(photo.id).display ?? undefined}
+            src={review.imagesFor(photo).display ?? undefined}
             alt={heldAlt(photo)}
             loading="lazy"
             decoding="async"

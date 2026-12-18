@@ -12,6 +12,9 @@
 // The turn is exact, so undo it with the opposite orientation (6 and 8 are each other's undo, the rest undo themselves).
 // A fix is NOT skipped on a second run: run it once per photograph. It is a dry run unless --apply is also given.
 // The old display file stays in storage, so a photograph can be pointed back at it by setting display_key to its display.webp.
+// Every save moves the photograph's updated_at (the migration 20261218180000_photo_versions adds it), and the image address carries
+// it as its version, so browsers load the rewritten files from a new address. A fix saves the row a second time, after the
+// master is written, so the version moves past the new master as well. Apply that migration before running this for real.
 // The environment comes from .dev.vars (the package script loads it) or exported variables. Values are never printed.
 import { createClient } from "@supabase/supabase-js";
 import type { CloudflareEnv } from "../lib/env";

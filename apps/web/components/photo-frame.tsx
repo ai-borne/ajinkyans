@@ -6,13 +6,16 @@ export function PhotoFrame({
   alt,
   width,
   height,
+  updatedAt,
 }: {
   id: string;
   alt: string;
   width: number | null;
   height: number | null;
+  // When the photograph's files last changed. It versions the picture's address.
+  updatedAt: string | null;
 }) {
-  const frame = photoFrameModel({ id, width, height });
+  const frame = photoFrameModel({ id, width, height, updated_at: updatedAt });
   return (
     <figure className="grid gap-2">
       {frame.size ? (

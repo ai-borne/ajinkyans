@@ -50,6 +50,9 @@ export type PhotoCard = {
   occasion_note: string | null;
   created_at: string;
   tagged_usernames: string[];
+  // When the photograph's row last changed, which is when its files last changed. It is added to the card after the
+  // list is fetched (see withPhotoVersions) and is null when it could not be read. The image address is versioned by it.
+  updated_at?: string | null;
 };
 
 export type HeldPhoto = {
@@ -64,6 +67,8 @@ export type HeldPhoto = {
   occasion_note: string | null;
   moderation_status: ModerationStatus;
   created_at: string;
+  // Added after the list is fetched, as on PhotoCard.
+  updated_at?: string | null;
 };
 
 export type NotificationRow = {
@@ -131,6 +136,8 @@ export type Database = {
           deleted_at: string | null;
           deleted_by: string | null;
           created_at: string;
+          // Moved by the database on every change to the row. A value a client sends is overwritten by the trigger.
+          updated_at: string;
         };
         Insert: {
           id: string;

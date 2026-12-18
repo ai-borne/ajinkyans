@@ -1,9 +1,19 @@
-import { PHOTO_IMAGE_CACHE_SECONDS, isPhotoImageVariant, photoIdPattern, type PhotoImageVariant } from "@ajinkyans/core";
+import {
+  PHOTO_IMAGE_IMMUTABLE_SECONDS,
+  PHOTO_IMAGE_VARIANTS,
+  photoIdPattern,
+  photoVersion,
+  photoVersionPattern,
+  type PhotoImageVariant,
+} from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { imageContentType, photoObjectKeys, storedDisplayKey, type StoredPhoto } from "./r2";
 import { json } from "./responses";
 
-export type PhotoKeyRow = { display_key: string; thumb_key: string | null; master_key: string };
+export type PhotoKeys = { display_key: string; thumb_key: string | null; master_key: string };
+
+// updated_at is the photograph's version. It is read in the same query that checks who may see the photograph.
+export type PhotoKeyRow = PhotoKeys & { updated_at: string | null };
 
 // The signed-in member's view of the database. It only returns photographs that member may see.
 export type ImageViewer = { findPhoto: (id: string) => Promise<PhotoKeyRow | null> };
@@ -13,7 +23,7 @@ export type ImageViewer = { findPhoto: (id: string) => Promise<PhotoKeyRow | nul
 export function resolveImageKey(
   id: string,
   variant: PhotoImageVariant,
-  row: PhotoKeyRow,
+  row: PhotoKeys,
 ): { key: string; standIn: boolean } | null {
   const keys = photoObjectKeys(id);
   if (variant === "master") return row.master_key === keys.master ? { key: keys.master, standIn: false } : null;
@@ -38,6 +48,28 @@ function quoted(etag: string): string {
   return /^(W\/)?"/.test(etag) ? etag : `"${etag}"`;
 }
 
+// The id must be a UUID and the copy one on the list this route serves. Checked before anything is looked up.
+export function validImageRequest(id: string, variant: string, allowed: readonly string[]): variant is PhotoImageVariant {
+  return photoIdPattern.test(id) && allowed.includes(variant) && (PHOTO_IMAGE_VARIANTS as readonly string[]).includes(variant);
+}
+
+// The version the address carries: exactly one ?v=, digits only. Anything else counts as no version.
+function requestedVersion(request: Request): string | null {
+  const given = new URL(request.url).searchParams.getAll("v");
+  return given.length === 1 && photoVersionPattern.test(given[0]!) ? given[0]! : null;
+}
+
+// A file is kept for a year only when the address names the photograph's CURRENT version. Then the file at that
+// address can never go out of date, because changing the files changes the version, which changes the address.
+// Anything else (no version, an old or invented one, a photograph with no version, a stand-in) makes the browser
+// check again every time with its tag, so a wrong address can never fix a wrong file in the browser's cache.
+function cacheControl(request: Request, row: PhotoKeyRow, standIn: boolean): string {
+  const asked = requestedVersion(request);
+  const current = photoVersion(row.updated_at);
+  const keepable = !standIn && asked != null && asked === current;
+  return keepable ? `private, max-age=${PHOTO_IMAGE_IMMUTABLE_SECONDS}, immutable` : "private, no-cache";
+}
+
 function notFound() {
   return json({ error: apiErrors.notFound }, 404);
 }
@@ -49,10 +81,12 @@ export async function servePhotoImage(input: {
   // A Response here is the sign-in refusal, returned as it is.
   viewer: ImageViewer | Response;
   read: (key: string) => Promise<StoredPhoto | null>;
+  // The copies this route serves. The member route serves all of them, the family link's only some.
+  allowed?: readonly string[];
 }): Promise<Response> {
-  const { request, id, variant, viewer, read } = input;
+  const { request, id, variant, viewer, read, allowed = PHOTO_IMAGE_VARIANTS } = input;
   if (viewer instanceof Response) return viewer;
-  if (!isPhotoImageVariant(variant) || !photoIdPattern.test(id)) return json({ error: apiErrors.badPhotoRequest }, 400);
+  if (!validImageRequest(id, variant, allowed)) return json({ error: apiErrors.badPhotoRequest }, 400);
   try {
     const row = await viewer.findPhoto(id);
     if (!row) return notFound();
@@ -63,8 +97,8 @@ export async function servePhotoImage(input: {
     if (!object) return notFound();
 
     const headers = new Headers({
-      // Private: only this member's browser may keep it. A stand-in must be checked every time, so it can be replaced.
-      "Cache-Control": resolved.standIn ? "private, no-cache" : `private, max-age=${PHOTO_IMAGE_CACHE_SECONDS}`,
+      // Private: only this viewer's browser may keep it.
+      "Cache-Control": cacheControl(request, row, resolved.standIn),
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, noimageindex, noarchive",
     });

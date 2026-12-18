@@ -25,7 +25,6 @@ export const apiErrors = {
   cannotAllow: "You cannot allow this photograph",
   notFound: "Not found",
   badPhotoRequest: "Choose photographs from the archive",
-  signedUrls: "Signed photo URLs are not configured",
   imageFailed: "Could not load that photograph",
   notFounder: "Not a founder",
   serviceRole: "Service role is not configured",
