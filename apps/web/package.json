@@ -14,6 +14,7 @@
     "aws4fetch": "^1.0.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "exifr": "^7.1.3",
     "lucide-react": "^0.561.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -52,6 +53,6 @@
     "test": "pnpm test:unit && pnpm test:screens",
     "test:unit": "node --import ./test-register.mjs --experimental-strip-types --test content/*.test.ts lib/*.test.ts view-models/*.test.ts",
     "test:screens": "vitest run",
-    "backfill:thumbnails": "node --import ./test-register.mjs --experimental-strip-types scripts/backfill-thumbnails.ts"
+    "backfill:thumbnails": "node --env-file-if-exists=.dev.vars --import ./test-register.mjs --experimental-strip-types scripts/backfill-thumbnails.ts"
   }
 }

@@ -1,4 +1,6 @@
-import { legacyDisplayKey, photoObjectKeys } from "./r2";
+import type { EncodedPhoto } from "./image-encode";
+import type { Orientation } from "./image-orientation";
+import { photoObjectKeys, storedDisplayKey } from "./r2";
 
 export type BackfillPhoto = {
   id: string;
@@ -12,7 +14,10 @@ export type BackfillPhoto = {
 // Only the columns that change are sent. A photograph that has its thumbnail and needs a display file sends display_key alone.
 export type BackfillSave = { thumb_key?: string; width?: number; height?: number; display_key?: string };
 
-export type BackfillCopy = "thumbnail" | "display";
+export type BackfillCopy = "thumbnail" | "display" | "master";
+
+// Photographs to turn, by id, with the EXIF orientation their pixels are stored in. Only these have their master rewritten.
+export type BackfillOptions = { apply: boolean; fixOrientation?: Readonly<Record<string, Orientation>> };
 
 // Everything the backfill touches is passed in, so a test can run it against a stand-in database and bucket.
 export type BackfillDeps = {
@@ -21,6 +26,8 @@ export type BackfillDeps = {
   objectSize: (key: string) => Promise<number | null>;
   // The display JPEG and the thumbnail, made from the stored master with the sizes and quality an upload uses.
   encodeCopies: (master: Uint8Array) => { display: Uint8Array; thumb: Uint8Array; width: number; height: number };
+  // All three copies, turned the way an orientation says. The stored master carries no orientation of its own.
+  reorient: (master: Uint8Array, orientation: Orientation) => EncodedPhoto;
   putObject: (key: string, bytes: Uint8Array) => Promise<void>;
   saveRow: (id: string, values: BackfillSave) => Promise<void>;
 };
@@ -33,6 +40,10 @@ export type BackfillResult = {
   height?: number;
   // The files this photograph needs (dry run) or got (real run).
   copies?: BackfillCopy[];
+  // For a photograph being turned: the orientation it is turned by, and the saved size before the turn (width and height are after).
+  orientation?: Orientation;
+  oldWidth?: number | null;
+  oldHeight?: number | null;
   thumbBytes?: number;
   oldDisplayBytes?: number | null;
   newDisplayBytes?: number;
@@ -65,21 +76,31 @@ export function safeReason(error: unknown): string {
   return `${error.name}: ${message}`.slice(0, REASON_MAX);
 }
 
-async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, apply: boolean): Promise<BackfillResult> {
-  const keys = photoObjectKeys(photo.id);
+const ALL_COPIES: BackfillCopy[] = ["master", "display", "thumbnail"];
+
+function plannedCopies(photo: BackfillPhoto, keys: ReturnType<typeof photoObjectKeys>): BackfillCopy[] {
   const copies: BackfillCopy[] = [];
   if (needsThumbnail(photo, keys.thumb)) copies.push("thumbnail");
   if (needsDisplay(photo, keys.display)) copies.push("display");
+  return copies;
+}
+
+async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: BackfillOptions): Promise<BackfillResult> {
+  const keys = photoObjectKeys(photo.id);
+  const orientation = options.fixOrientation?.[photo.id];
+  // A photograph being turned is always remade, even when it has every file. Any other is remade only if one is missing.
+  const copies = orientation ? ALL_COPIES : plannedCopies(photo, keys);
   if (copies.length === 0) return { id: photo.id, status: "skipped" };
-  // Only keys built from the photograph's own id are read or written. The master is read and never written.
+  // Only keys built from the photograph's own id are read or written.
   if (photo.master_key !== keys.master) return { id: photo.id, status: "failed", reason: "master key does not match the id" };
-  if (copies.includes("display") && photo.display_key !== legacyDisplayKey(photo.id)) {
+  if (storedDisplayKey(photo.id, photo.display_key) === null) {
     return { id: photo.id, status: "failed", reason: "display key does not match the id" };
   }
   try {
     const master = await deps.readObject(photo.master_key);
     if (!master) return { id: photo.id, status: "failed", reason: "master file is missing" };
-    const made = deps.encodeCopies(master);
+    const turned = orientation ? deps.reorient(master, orientation) : null;
+    const made = turned ?? deps.encodeCopies(master);
     const detail = {
       copies,
       width: made.width,
@@ -87,8 +108,9 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, apply: bool
       thumbBytes: made.thumb.byteLength,
       oldDisplayBytes: await deps.objectSize(photo.display_key),
       newDisplayBytes: made.display.byteLength,
+      ...(orientation ? { orientation, oldWidth: photo.width, oldHeight: photo.height } : {}),
     };
-    if (!apply) return { id: photo.id, status: "would-create", ...detail };
+    if (!options.apply) return { id: photo.id, status: "would-create", ...detail };
     // Every file is stored first and the row is changed last, in one save, so a photograph never points at a file that
     // is not there. The old display file is left in storage, so a regenerated photograph can be pointed back at it.
     const values: BackfillSave = {};
@@ -101,16 +123,24 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, apply: bool
       values.display_key = keys.display;
     }
     await deps.saveRow(photo.id, values);
+    // A turned master is the one file that is overwritten, so it is written after everything else has succeeded. If it
+    // fails, nothing else is lost, and running the same command again finishes the job: the master is still the old one.
+    if (turned) await deps.putObject(keys.master, turned.master);
     return { id: photo.id, status: "created", ...detail };
   } catch (error) {
     return { id: photo.id, status: "failed", reason: safeReason(error) };
   }
 }
 
-export async function backfillThumbnails(deps: BackfillDeps, options: { apply: boolean }): Promise<BackfillOutcome> {
+export async function backfillThumbnails(deps: BackfillDeps, options: BackfillOptions): Promise<BackfillOutcome> {
   const photos = await deps.listPhotos();
   const results: BackfillResult[] = [];
-  for (const photo of photos) results.push(await backfillOne(photo, deps, options.apply));
+  for (const photo of photos) results.push(await backfillOne(photo, deps, options));
+  // A photograph named to be turned that is not in the database is a typo to report, not to ignore.
+  const known = new Set(photos.map((photo) => photo.id));
+  for (const id of Object.keys(options.fixOrientation ?? {})) {
+    if (!known.has(id)) results.push({ id, status: "failed", reason: "no such photograph" });
+  }
   const count = (status: BackfillResult["status"]) => results.filter((result) => result.status === status).length;
   return {
     results,
@@ -125,6 +155,12 @@ export async function backfillThumbnails(deps: BackfillDeps, options: { apply: b
 
 function kilobytes(bytes: number | null | undefined): string {
   return bytes == null ? "unknown" : `${Math.round(bytes / 1024)} KB`;
+}
+
+// A turned photograph shows its saved size before and after, since the turn swaps width and height.
+function sizeChange(result: BackfillResult): string {
+  const now = `${result.width}x${result.height}`;
+  return result.orientation && result.oldWidth != null ? `${result.oldWidth}x${result.oldHeight} -> ${now}` : now;
 }
 
 function displayChange(oldBytes: number | null | undefined, newBytes: number): string {
@@ -152,7 +188,8 @@ export function formatBackfillReport(outcome: BackfillOutcome, options: { apply:
     if (result.copies?.includes("display") && result.newDisplayBytes != null) {
       parts.push(displayChange(result.oldDisplayBytes, result.newDisplayBytes));
     }
-    if (result.width != null) parts.push(`${result.width}x${result.height}`);
+    if (result.orientation) parts.push(`fix orientation ${result.orientation}`);
+    if (result.width != null) parts.push(sizeChange(result));
     if (result.reason) parts.push(result.reason);
     lines.push(`  ${parts.join("  ")}`);
   }

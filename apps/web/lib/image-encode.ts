@@ -1,5 +1,6 @@
 import { DERIVED_JPEG_QUALITY } from "@ajinkyans/core";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon";
+import { orientPixels, readOrientation, type Orientation } from "./image-orientation";
 import { dimensionsAllowed, outputSizes, type Size } from "./image-sizes";
 
 export type EncodedPhoto = {
@@ -29,17 +30,36 @@ function derivedCopies(source: PhotonImage, sizes: ReturnType<typeof outputSizes
   }
 }
 
+const DIMENSIONS_REFUSED = "image dimensions are not allowed";
+
 function sizesOf(source: PhotonImage) {
-  if (!dimensionsAllowed(source.get_width(), source.get_height())) {
-    throw new Error("image dimensions are not allowed");
-  }
+  if (!dimensionsAllowed(source.get_width(), source.get_height())) throw new Error(DIMENSIONS_REFUSED);
   return outputSizes(source.get_width(), source.get_height());
 }
 
-// Makes the lossless WebP master and the two small JPEG copies from one upload.
-// Each resized picture is freed as soon as it is encoded, because every pixel costs four bytes of memory.
-export function encodePhoto(bytes: Uint8Array): EncodedPhoto {
-  const source = PhotonImage.new_from_byteslice(bytes);
+// The picture the way up it is meant to be seen. An upright one is returned as it is, which costs nothing. A turned one
+// is made as a new picture and the stored-sideways one is freed at once, because every pixel costs four bytes of memory.
+// Every copy is cut from this one picture, so the turn happens once and no copy can miss it.
+function oriented(source: PhotonImage, orientation: Orientation): PhotonImage {
+  if (orientation === 1) return source;
+  try {
+    const turned = orientPixels(source.get_raw_pixels(), source.get_width(), source.get_height(), orientation);
+    source.free();
+    return new PhotonImage(turned.pixels, turned.width, turned.height);
+  } catch (error) {
+    source.free();
+    throw error;
+  }
+}
+
+// Photon writes no EXIF, so no copy carries an orientation tag for a browser to apply a second time.
+function encodeAll(decoded: PhotonImage, orientation: Orientation): EncodedPhoto {
+  // Turning swaps the sides but not the pixel count, so the limits are checked first and a refused picture is never turned.
+  if (!dimensionsAllowed(decoded.get_width(), decoded.get_height())) {
+    decoded.free();
+    throw new Error(DIMENSIONS_REFUSED);
+  }
+  const source = oriented(decoded, orientation);
   try {
     const sizes = sizesOf(source);
     const master = encodeWith(source, sizes.master, (image) => image.get_bytes_webp());
@@ -47,6 +67,13 @@ export function encodePhoto(bytes: Uint8Array): EncodedPhoto {
   } finally {
     source.free();
   }
+}
+
+// Makes the lossless WebP master and the two small JPEG copies from one upload, turned the way its EXIF orientation says.
+// Each resized picture is freed as soon as it is encoded, because every pixel costs four bytes of memory.
+export async function encodePhoto(bytes: Uint8Array): Promise<EncodedPhoto> {
+  const orientation = await readOrientation(bytes);
+  return encodeAll(PhotonImage.new_from_byteslice(bytes), orientation);
 }
 
 function encodeWith(source: PhotonImage, size: Size, encode: (image: PhotonImage) => Uint8Array): Uint8Array {
@@ -68,4 +95,11 @@ export function encodeDerivedCopies(master: Uint8Array): DerivedCopies & { width
   } finally {
     source.free();
   }
+}
+
+// Makes all three copies again from a stored master that was saved sideways, turning each the way an EXIF orientation
+// says. The stored master has no EXIF block (the encoder never wrote one), so the orientation has to be given. The new
+// master is the old one with its pixels moved and none changed, so turning it back by the opposite orientation is exact.
+export function reorientPhoto(master: Uint8Array, orientation: Orientation): EncodedPhoto {
+  return encodeAll(PhotonImage.new_from_byteslice(master), orientation);
 }

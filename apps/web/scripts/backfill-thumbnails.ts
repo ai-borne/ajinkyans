@@ -3,14 +3,20 @@
 //
 //   Dry run (reads, writes nothing, prints old and new sizes):  pnpm --filter web backfill:thumbnails
 //   For real:                                                   pnpm --filter web backfill:thumbnails -- --apply
+//   Turn a photograph that was stored sideways:                 pnpm --filter web backfill:thumbnails -- --fix-orientation=<photo-id>:<1-8>
 //
 // Needs the migration 20261218120000_photo_thumbnails applied first. Safe to run twice: a photograph that already
-// has a thumbnail, a size and a JPEG display file is skipped. The master is read and never written. The old display
-// file stays in storage, so a photograph can be pointed back at it by setting display_key to its display.webp.
-// Supply the environment with `node --env-file=<file>` or by exporting the variables. Values are never printed.
+// has a thumbnail, a size and a JPEG display file is skipped. The master is read and never written, with ONE exception:
+// a photograph named by --fix-orientation has its master, display file and thumbnail all remade turned the way that EXIF
+// orientation says (the stored master carries no EXIF, so the orientation must be given), and its saved size swapped.
+// The turn is exact, so undo it with the opposite orientation (6 and 8 are each other's undo, the rest undo themselves).
+// A fix is NOT skipped on a second run: run it once per photograph. It is a dry run unless --apply is also given.
+// The old display file stays in storage, so a photograph can be pointed back at it by setting display_key to its display.webp.
+// The environment comes from .dev.vars (the package script loads it) or exported variables. Values are never printed.
 import { createClient } from "@supabase/supabase-js";
 import type { CloudflareEnv } from "../lib/env";
-import { encodeDerivedCopies } from "../lib/image-encode";
+import { parseBackfillArgs } from "../lib/backfill-args";
+import { encodeDerivedCopies, reorientPhoto } from "../lib/image-encode";
 import { getPhotoObject, putPhotoObject } from "../lib/r2";
 import { backfillThumbnails, formatBackfillReport, type BackfillPhoto } from "../lib/thumbnail-backfill";
 
@@ -25,12 +31,12 @@ const REQUIRED = [
 const PAGE = 500;
 const UNDEFINED_COLUMN = "42703";
 
-const unknownArguments = process.argv.slice(2).filter((argument) => argument !== "--apply");
-if (unknownArguments.length > 0) {
-  console.error("Only one option is accepted: --apply. Without it this is a dry run.");
+const args = parseBackfillArgs(process.argv.slice(2));
+if (!args.ok) {
+  console.error(args.message);
   process.exit(2);
 }
-const apply = process.argv.includes("--apply");
+const { apply, fixOrientation } = args;
 
 const missing = REQUIRED.filter((name) => !process.env[name]);
 if (missing.length > 0) {
@@ -77,13 +83,14 @@ const outcome = await backfillThumbnails(
       return stored?.size ?? null;
     },
     encodeCopies: encodeDerivedCopies,
+    reorient: reorientPhoto,
     putObject: (key, bytes) => putPhotoObject(env, key, bytes),
     saveRow: async (id, values) => {
       const { error } = await supabase.from("photos").update(values).eq("id", id);
       if (error) throw new Error("Could not save the photograph row");
     },
   },
-  { apply },
+  { apply, fixOrientation },
 );
 
 for (const line of formatBackfillReport(outcome, { apply })) console.log(line);

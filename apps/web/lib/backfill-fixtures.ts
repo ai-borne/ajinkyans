@@ -10,6 +10,8 @@ export const ids = [
 export const OLD_DISPLAY_BYTES = 2_500_000;
 export const NEW_DISPLAY_BYTES = 200_000;
 export const THUMB_BYTES = 30_000;
+// A turned master has a different length from the stand-in master, so a test can tell it was replaced.
+export const TURNED_MASTER_BYTES = 5;
 
 // A photograph saved before this phase: no thumbnail, no size, and a lossless WebP display file.
 export function photo(id: string, extra: Partial<BackfillPhoto> = {}): BackfillPhoto {
@@ -47,6 +49,14 @@ export function world(initial: BackfillPhoto[], overrides: Partial<BackfillDeps>
       thumb: new Uint8Array(THUMB_BYTES),
       width: 4096,
       height: 3072,
+    }),
+    // A photograph stored at 4096x3072 and turned a quarter has 3072x4096 sides.
+    reorient: () => ({
+      master: new Uint8Array(TURNED_MASTER_BYTES),
+      display: new Uint8Array(NEW_DISPLAY_BYTES),
+      thumb: new Uint8Array(THUMB_BYTES),
+      width: 3072,
+      height: 4096,
     }),
     putObject: async (key, bytes) => {
       log.push(`put ${key}`);
