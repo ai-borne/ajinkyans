@@ -91,7 +91,7 @@ export function TurnstileField({
   }, [action, appearance, execution, onReady, onToken, siteKey]);
 
   if (!siteKey) {
-    return <p className="text-sm text-maroon-800">{copy.turnstile.missing}</p>;
+    return <p className="text-base text-maroon-800">{copy.turnstile.missing}</p>;
   }
   return <div ref={host} />;
 }

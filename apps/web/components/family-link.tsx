@@ -21,7 +21,7 @@ export function FamilyLink({ canRotate }: { canRotate: boolean }) {
         ) : null}
       </div>
       {link.url ? <input readOnly value={link.url} className={linkField} aria-label={copy.glance.copy} /> : null}
-      {link.message ? <p className="text-sm text-ink-900">{link.message}</p> : null}
+      {link.message ? <p className="text-base text-ink-900">{link.message}</p> : null}
     </div>
   );
 }

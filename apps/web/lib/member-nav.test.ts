@@ -176,6 +176,7 @@ describe("header boundary", () => {
     assert.match(input, /text-base/);
     assert.match(input, /min-h-11/);
     const textarea = readFileSync(join(root, "components/ui/textarea.tsx"), "utf8");
-    assert.match(textarea, /text-base/);
+    // The textarea takes its text size from the shared field class in input.tsx.
+    assert.match(textarea, /fieldClass/);
   });
 });

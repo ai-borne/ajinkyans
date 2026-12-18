@@ -15,7 +15,7 @@ export default async function HomePage() {
   return (
     <main className="grid gap-6" data-home="">
       <section className="max-w-3xl">
-        <p className="text-sm font-medium uppercase tracking-[0.16em] text-maroon-800">{copy.home.eyebrow}</p>
+        <p className="text-small font-medium uppercase tracking-[0.16em] text-maroon-800">{copy.home.eyebrow}</p>
         <h1 className="mt-2 text-4xl leading-tight text-maroon-950 sm:text-5xl">{copy.home.title}</h1>
         {screen.mode === "open" ? (
           <div className="mt-4 grid gap-3">

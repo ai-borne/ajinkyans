@@ -18,11 +18,11 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
   const year = photo.capture_year == null ? copy.photo.missingYear : String(photo.capture_year);
   return (
     <main className="grid gap-6">
-      <Link href="/archive" className="text-sm text-maroon-800">
+      <Link href="/archive" className="text-base text-maroon-800">
         {copy.photo.back}
       </Link>
       <PhotoFrame id={photo.id} width={photo.width} height={photo.height} updatedAt={photo.updated_at} alt={copy.archive.alt(year)} />
-      <div className="grid gap-1 text-sm">
+      <div className="grid gap-1 text-base">
         <p>{copy.photo.uploadedBy(uploader?.username ?? copy.photo.anonymous, uploader?.school_number ?? "")}</p>
         <p>{copy.photo.capture(year)}</p>
         <p>{copy.photo.batch(photo.batch_year == null ? copy.untagged : String(photo.batch_year))}</p>

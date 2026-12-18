@@ -21,8 +21,8 @@ export function ReviewList() {
             decoding="async"
             className="max-h-80 w-full rounded-md bg-cream-100 object-contain"
           />
-          <p className="text-sm text-ink-900">{heldCaption(photo)}</p>
-          <p className="text-sm text-maroon-800">{copy.review.held}</p>
+          <p className="text-base text-ink-900">{heldCaption(photo)}</p>
+          <p className="text-small text-maroon-800">{copy.review.held}</p>
           <div className="flex flex-wrap gap-3">
             <Button disabled={review.busyId === photo.id} type="button" onClick={() => void review.allow(photo.id)}>
               {copy.review.allow}
