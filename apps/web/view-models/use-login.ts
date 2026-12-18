@@ -1,67 +1,62 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { copy } from "@/content/copy";
-import { useOptionalSupabase } from "@/components/providers";
+import type { BrowserConfig } from "@/lib/browser-config";
 
-export function useLogin() {
-  const supabase = useOptionalSupabase();
+// Sign-in for the public pages. It must not pull the member code in with it: no toasts, no providers, and the Supabase
+// browser client is loaded only when the button is pressed (import() makes it a separate download). Problems are shown
+// as words on the page, through `error`.
+export function useLogin(config: BrowserConfig | null) {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const waiting = useRef(false);
   const execute = useRef<(() => void) | null>(null);
   const startRef = useRef<(token: string) => Promise<void>>(async () => undefined);
 
-  const start = useCallback(async (token: string) => {
-    if (!supabase) {
-      toast.error(copy.login.missingKeys);
-      setBusy(false);
-      return;
-    }
-    setBusy(true);
-    try {
-      const clearance = await fetch("/api/v1/auth/turnstile", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token, action: "login" }),
-      });
-      if (!clearance.ok) {
-        toast.error(copy.login.checkFailed);
-        setBusy(false);
-        return;
+  const fail = useCallback((message: string) => {
+    waiting.current = false;
+    setError(message);
+    setBusy(false);
+  }, []);
+
+  const start = useCallback(
+    async (token: string) => {
+      if (!config) return fail(copy.login.missingKeys);
+      setBusy(true);
+      try {
+        const clearance = await fetch("/api/v1/auth/turnstile", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token, action: "login" }),
+        });
+        if (!clearance.ok) return fail(copy.login.checkFailed);
+        const { browserClient } = await import("@/lib/browser-client");
+        const { error: oauthError } = await browserClient(config.url, config.anonKey).auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: `${window.location.origin}/auth/callback?next=/enter` },
+        });
+        if (oauthError) fail(oauthError.message);
+      } catch {
+        fail(copy.login.checkFailed);
       }
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback?next=/enter` },
-      });
-      if (error) {
-        toast.error(error.message);
-        setBusy(false);
-      }
-    } catch {
-      toast.error(copy.login.checkFailed);
-      setBusy(false);
-    }
-  }, [supabase]);
+    },
+    [config, fail],
+  );
 
   useEffect(() => {
     startRef.current = start;
   }, [start]);
 
-  const onToken = useCallback((value: string) => {
-    if (!value) {
-      if (waiting.current) {
-        waiting.current = false;
-        setBusy(false);
-        toast.error(copy.login.checkFailed);
-      }
-      return;
-    }
-    if (waiting.current) {
+  const onToken = useCallback(
+    (value: string) => {
+      if (!waiting.current) return;
+      if (!value) return fail(copy.login.checkFailed);
       waiting.current = false;
       void startRef.current(value);
-    }
-  }, []);
+    },
+    [fail],
+  );
 
   const onReady = useCallback((widget: { execute: () => void; reset: () => void }) => {
     execute.current = widget.execute;
@@ -69,14 +64,12 @@ export function useLogin() {
   }, []);
 
   function signIn() {
-    if (!supabase) {
-      toast.error(copy.login.missingKeys);
-      return;
-    }
+    setError(null);
+    if (!config) return fail(copy.login.missingKeys);
     waiting.current = true;
     setBusy(true);
     execute.current?.();
   }
 
-  return { busy, onToken, onReady, signIn, ready: Boolean(supabase) };
+  return { busy, error, onToken, onReady, signIn, ready: config !== null };
 }

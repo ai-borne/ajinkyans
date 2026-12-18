@@ -119,7 +119,7 @@ describe("join boundary", () => {
     assert.equal(form.includes("Add a photograph"), false);
     assert.doesNotMatch(form, /copy\.profile\.enter/);
 
-    const onboarding = readFileSync(join(root, "app/onboarding/page.tsx"), "utf8");
+    const onboarding = readFileSync(join(root, "app/(member)/onboarding/page.tsx"), "utf8");
     assert.match(onboarding, /suggestedName=\{viewer\.suggestedName\}/);
     assert.match(onboarding, /vouchingEnabled=\{viewer\.vouchingEnabled\}/);
   });

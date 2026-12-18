@@ -101,7 +101,7 @@ describe("a captain releasing a held photograph through the database, captain re
 
   it("does not treat a removal as a release: the guard only watches an update that sets the status", async () => {
     const removal = asUser(db, ids.captain, `update photos set deleted_at = now(), deleted_by = $2 where id = $1`, [ids.highShot, ids.captain]);
-    // Whatever the row rules decide about a removal, it is not the guard that refuses it, and the status is untouched.
+    // The row rules refuse a direct removal (see soft-delete.integration.test.ts), but it is not the guard that refuses it, and the status is untouched.
     await removal.then(
       () => undefined,
       (error: Error) => expect(error.message).not.toContain("Only an admin can release"),

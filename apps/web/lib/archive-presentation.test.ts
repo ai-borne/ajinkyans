@@ -126,8 +126,8 @@ describe("archive boundary", () => {
     const presentation = readFileSync(join(root, "lib/archive-presentation.ts"), "utf8");
     const hook = readFileSync(join(root, "view-models/use-archive.ts"), "utf8");
     const browser = readFileSync(join(root, "components/archive-browser.tsx"), "utf8");
-    const page = readFileSync(join(root, "app/archive/page.tsx"), "utf8");
-    const batch = readFileSync(join(root, "app/batch/[year]/page.tsx"), "utf8");
+    const page = readFileSync(join(root, "app/(member)/archive/page.tsx"), "utf8");
+    const batch = readFileSync(join(root, "app/(member)/batch/[year]/page.tsx"), "utf8");
     const filters = readFileSync(join(root, "lib/archive-filters.ts"), "utf8");
 
     assert.match(presentation, /uploadBatchPrefill\(/);

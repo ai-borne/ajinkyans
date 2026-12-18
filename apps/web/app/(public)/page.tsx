@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { copy } from "@/content/copy";
 import { LoginForm } from "@/components/login-form";
 import { Card } from "@/components/ui/card";
+import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
 import { homeScreen } from "@/lib/home-screen";
 import { homePath } from "@/lib/member-route";
@@ -9,6 +10,7 @@ import { getViewer } from "@/lib/viewer";
 
 export default async function HomePage() {
   const viewer = await getViewer();
+  const env = workerEnv();
   const next = homePath(viewer);
   if (next !== "/") redirect(next);
   const screen = homeScreen(viewer.vouchingEnabled);
@@ -29,7 +31,7 @@ export default async function HomePage() {
           <p className="mt-4 text-lg leading-8 text-ink-900/80">{screen.lede}</p>
         )}
         <div className="mt-4">
-          <LoginForm label={screen.button} siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} />
+          <LoginForm label={screen.button} siteKey={env.TURNSTILE_SITE_KEY ?? ""} supabase={browserConfig(env)} />
         </div>
       </section>
       {screen.mode === "vouching" ? (

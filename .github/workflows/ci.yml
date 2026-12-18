@@ -44,8 +44,8 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Build the web app (the landing bundle test measures this build, so it comes before the tests)
+        run: pnpm --filter web build
+
       - name: Test (unit, integration and screen tests)
         run: pnpm test
-
-      - name: Build the web app
-        run: pnpm --filter web build

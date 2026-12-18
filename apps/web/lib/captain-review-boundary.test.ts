@@ -12,11 +12,11 @@ describe("captain review boundary", () => {
     const viewer = read("lib/viewer.ts");
     assert.match(viewer, /fetchCaptainReview\(supabase\)/);
     assert.match(viewer, /captainReview: boolean;/);
-    assert.match(read("app/layout.tsx"), /captainReview=\{viewer\.captainReview\}/);
-    assert.match(read("app/review/page.tsx"), /reviewPath\(viewer\.profile!\.role, viewer\.captainReview\)/);
-    assert.match(read("app/review/page.tsx"), /copy\.review\.lede\(viewer\.captainReview\)/);
-    assert.match(read("app/upload/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
-    assert.match(read("app/photo/[id]/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
+    assert.match(read("app/(member)/layout.tsx"), /captainReview=\{viewer\.captainReview\}/);
+    assert.match(read("app/(member)/review/page.tsx"), /reviewPath\(viewer\.profile!\.role, viewer\.captainReview\)/);
+    assert.match(read("app/(member)/review/page.tsx"), /copy\.review\.lede\(viewer\.captainReview\)/);
+    assert.match(read("app/(member)/upload/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
+    assert.match(read("app/(member)/photo/[id]/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
   });
 
   it("makes the allow route ask the one rule, which reads the setting itself, with no update of its own", () => {
@@ -62,7 +62,11 @@ describe("captain review boundary", () => {
   });
 
   it("changes no row rule: the earlier migrations that decide who can read or update a photograph are untouched", () => {
-    const later = readdirSync(migrations).filter((name) => name > "20261218180000_photo_versions.sql" && !name.includes("captain_review"));
+    // remove_photo re-points the update rule's USING part at one shared function, with the same meaning. The database
+    // tests in packages/core/src/soft-delete.integration.test.ts hold that the same people can still release the same photographs.
+    const later = readdirSync(migrations).filter(
+      (name) => name > "20261218180000_photo_versions.sql" && !name.includes("captain_review") && !name.includes("remove_photo"),
+    );
     for (const name of later) assert.doesNotMatch(readFileSync(join(migrations, name), "utf8"), /captain_review|photos_moderate/i, name);
   });
 });

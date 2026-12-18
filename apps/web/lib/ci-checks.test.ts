@@ -18,6 +18,12 @@ describe("automatic checks", () => {
     }
   });
 
+  it("builds the web app before it runs the tests, because the landing bundle test measures the build", () => {
+    assert.ok(workflow.indexOf("pnpm --filter web build") < workflow.indexOf("pnpm test"));
+    const bundleTest = readFileSync(join(import.meta.dirname, "landing-bundle.test.ts"), "utf8");
+    assert.match(bundleTest, /\.cloudflare\/output/);
+  });
+
   it("runs the screen tests as part of pnpm test", () => {
     const web = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as {
       scripts: Record<string, string>;

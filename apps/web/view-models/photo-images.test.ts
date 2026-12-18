@@ -113,7 +113,7 @@ describe("keeping signed links and the original out of the screens", () => {
       assert.doesNotMatch(read(file), /useDisplayUrlMap|fetchDisplayUrls|fetchGlanceUrls|usePhotoUrl|signedGetUrl|signedImages|display-urls|\/urls\?/);
     }
     assert.doesNotMatch(read("components/photo-frame.tsx"), /usePhotoUrl|signedGetUrl|variant="master"/);
-    assert.doesNotMatch(read("app/photo/[id]/page.tsx"), /variant="master"/);
+    assert.doesNotMatch(read("app/(member)/photo/[id]/page.tsx"), /variant="master"/);
   });
 
   it("keeps every signed-link route, helper and client in the app deleted", () => {
