@@ -8,6 +8,7 @@ export const diagnostics = {
   maxReasonLength: 200,
   steps: {
     binding: "binding",
+    image_type: "image_type",
     ai_call: "ai_call",
     read_result: "read_result",
     save_decision: "save_decision",
