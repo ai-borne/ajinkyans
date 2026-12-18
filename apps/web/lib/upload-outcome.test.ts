@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { acceptedUploadDecision, uploadOutcome } from "./upload-outcome.ts";
 
 const clearId = "11111111-1111-4111-8111-111111111111";

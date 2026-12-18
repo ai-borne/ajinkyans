@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { TOKEN_POOL_SIZE, createTokenPool, tokenSlots } from "./upload-token.ts";
 import { UPLOAD_CONCURRENCY } from "./upload-queue.ts";
 

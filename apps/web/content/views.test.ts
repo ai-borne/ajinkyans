@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { DISCLAIMER } from "./copy.ts";
+import { DISCLAIMER } from "./copy/index.ts";
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -43,7 +43,7 @@ describe("screen copy", () => {
     const hits = product.filter((path) => readFileSync(path, "utf8").includes(DISCLAIMER));
     assert.deepEqual(
       hits.map((path) => path.slice(root.length + 1)),
-      ["content/copy.ts"],
+      ["content/copy/common.ts"],
     );
     const renders = product.filter((path) => readFileSync(path, "utf8").includes("{DISCLAIMER}"));
     assert.deepEqual(

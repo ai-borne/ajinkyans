@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { SHARE_TOAST_MS, offerBatchShare, type ShareDeps } from "./share-batch.ts";
 
 type Call = { message: string; action: { label: string; onClick: () => void }; duration: number };

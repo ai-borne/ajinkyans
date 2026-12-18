@@ -62,7 +62,7 @@ describe("homepage boundary", () => {
   const root = join(import.meta.dirname, "..");
 
   it("keeps the four lines in copy and has the page call homeScreen", () => {
-    const copySource = readFileSync(join(root, "content/copy.ts"), "utf8");
+    const copySource = readFileSync(join(root, "content/copy/home.ts"), "utf8");
     const screenSource = readFileSync(join(root, "lib/home-screen.ts"), "utf8");
     const page = readFileSync(join(root, "app/page.tsx"), "utf8");
     const login = readFileSync(join(root, "components/login-form.tsx"), "utf8");
