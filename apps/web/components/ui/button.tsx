@@ -3,14 +3,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
+// Roles only (see app/globals.css). The disabled look is a flat grey with grey text,
+// not a faded copy of the enabled look, so it reads as unavailable at a glance.
 const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon-800 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-11 items-center justify-center gap-grid-1 whitespace-nowrap rounded-md px-grid-2 text-base font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled-surface disabled:text-disabled-text",
   {
     variants: {
       variant: {
-        default: "bg-maroon-800 text-cream-50 hover:bg-maroon-700",
-        outline: "border border-maroon-800/20 bg-white hover:bg-cream-100",
-        ghost: "hover:bg-cream-100",
+        default: "bg-action text-on-action enabled:hover:bg-action-hover",
+        outline: "border border-border bg-surface-raised text-text enabled:hover:bg-surface-sunken",
+        ghost: "text-text enabled:hover:bg-surface-sunken",
       },
     },
     defaultVariants: {

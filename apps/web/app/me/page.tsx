@@ -9,7 +9,7 @@ export default async function MePage() {
   return (
     <main className="grid gap-4">
       <h1 className="text-4xl text-maroon-950">{copy.profile.meTitle}</h1>
-      <p className="text-sm text-ink-900/70">{copy.profile.locked(viewer.profile!.school_number)}</p>
+      <p className="text-small text-ink-900/70">{copy.profile.locked(viewer.profile!.school_number)}</p>
       <ProfileForm mode="edit" profile={viewer.profile} />
     </main>
   );

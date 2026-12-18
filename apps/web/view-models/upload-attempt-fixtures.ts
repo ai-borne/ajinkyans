@@ -1,4 +1,4 @@
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import type { UploadResult } from "../lib/upload-outcome.ts";
 import type { ProgressRow } from "../lib/upload-selection.ts";
 import type { AttemptItem } from "./upload-attempt.ts";

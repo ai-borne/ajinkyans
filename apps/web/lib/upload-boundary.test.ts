@@ -54,7 +54,7 @@ describe("shrink boundary", () => {
   it("keeps the ten megabyte sentence out of the phone copy", () => {
     assert.equal(copy.upload.tooLarge(100), "Photographs must be 100 MB or smaller");
     assert.equal(copy.upload.shrinkFailed, "This photograph could not be made small enough to add");
-    const source = read("content/copy.ts");
+    const source = read("content/copy/upload.ts");
     assert.doesNotMatch(source, /tooLarge: "/);
   });
 

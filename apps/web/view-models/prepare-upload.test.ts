@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MAX_SHRINK_SOURCE_BYTES, MAX_UPLOAD_BYTES } from "@ajinkyans/core";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { megabytes } from "../lib/megabytes.ts";
 import { prepareUpload } from "./prepare-upload.ts";
 import { runUploadQueue, type UploadRow } from "./upload-queue.ts";

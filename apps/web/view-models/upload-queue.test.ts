@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { prepareUpload } from "./prepare-upload.ts";
 import { runUploadQueue, type UploadRow } from "./upload-queue.ts";
 

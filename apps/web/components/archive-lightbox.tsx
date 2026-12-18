@@ -55,7 +55,7 @@ export function ArchiveLightbox({
         {url ? (
           <img src={url} alt={alt} className="max-h-[70vh] w-full rounded-md bg-cream-100 object-contain" />
         ) : (
-          <p className="bg-cream-100 p-4 text-sm">{copy.photo.unavailable}</p>
+          <p className="bg-cream-100 p-4 text-base">{copy.photo.unavailable}</p>
         )}
         <ArchiveCaption lines={lines} />
         <div className="flex flex-wrap gap-2">

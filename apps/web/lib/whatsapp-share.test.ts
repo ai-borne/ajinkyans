@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { WHATSAPP_SHARE_BASE, batchSharePath, shareLink, shareMessage } from "./whatsapp-share.ts";
 
 const origin = "https://ajinkyans.com";

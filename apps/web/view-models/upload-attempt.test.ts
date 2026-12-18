@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { keepFinishedRows } from "../lib/upload-retry.ts";
 import { applyProgressRow, type ProgressRow } from "../lib/upload-selection.ts";
 import type { UploadResult } from "../lib/upload-outcome.ts";

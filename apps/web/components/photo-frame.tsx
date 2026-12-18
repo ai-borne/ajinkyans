@@ -30,7 +30,7 @@ export function PhotoFrame({
       ) : (
         <img src={frame.src} alt={alt} decoding="async" className="aspect-[4/3] w-full rounded-md bg-cream-100 object-contain" />
       )}
-      <figcaption className="text-sm">
+      <figcaption className="text-base">
         <a
           href={frame.original}
           target="_blank"

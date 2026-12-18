@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
-import { copy } from "../content/copy.ts";
+import { copy } from "../content/copy/index.ts";
 import { uploadKeyFor } from "../lib/upload-key.ts";
 import type { UploadResult } from "../lib/upload-outcome.ts";
 import { runUploadAttempt } from "./upload-attempt.ts";
