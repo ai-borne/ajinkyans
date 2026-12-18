@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
-import { acceptedUploadDecision, uploadOutcome } from "./upload-outcome.ts";
+import { acceptedUploadDecision, finishedUpload, readUploadReply, uploadOutcome } from "./upload-outcome.ts";
 
 const clearId = "11111111-1111-4111-8111-111111111111";
 const secondId = "22222222-2222-4222-8222-222222222222";
@@ -105,5 +105,52 @@ describe("upload outcome", () => {
     assert.equal(acceptedUploadDecision({ moderation: "clear" }), null);
     assert.equal(acceptedUploadDecision(null), null);
     assert.equal(JSON.stringify(acceptedUploadDecision({ id: clearId, moderation: "clear" })).includes("sexual"), false);
+  });
+});
+
+describe("finished upload", () => {
+  const input = { rawBatchYear: "1978", origin: "https://ajinkyans.com" };
+
+  it("offers the batch share only for photographs that passed the photo check", () => {
+    const clear = finishedUpload([{ id: clearId, moderation: "clear" }, { id: secondId, moderation: "clear" }], input);
+    assert.ok(clear.shareLink?.startsWith("https://wa.me/?text="));
+    assert.match(decodeURIComponent(clear.shareLink ?? ""), /2 photographs/);
+
+    const mixed = finishedUpload([{ id: clearId, moderation: "clear" }, { id: secondId, moderation: "quarantined" }], input);
+    assert.match(decodeURIComponent(mixed.shareLink ?? ""), /a photograph/);
+    assert.doesNotMatch(decodeURIComponent(mixed.shareLink ?? ""), /2 photographs/);
+
+    const held = finishedUpload([{ id: clearId, moderation: "quarantined" }], input);
+    assert.equal(held.shareLink, null);
+    assert.deepEqual(held.sentences, [copy.upload.addedHeld]);
+    assert.equal(held.path, null);
+  });
+
+  it("carries the sentences and the page to open, as the outcome has them", () => {
+    const one = finishedUpload([{ id: clearId, moderation: "clear" }], input);
+    assert.deepEqual(one.sentences, [copy.upload.addedArchive]);
+    assert.equal(one.path, `/photo/${clearId}`);
+    const many = finishedUpload([{ id: clearId, moderation: "clear" }, { id: secondId, moderation: "clear" }], input);
+    assert.equal(many.path, "/archive");
+  });
+
+  it("offers nothing to share when the site address is not a plain web address", () => {
+    const bad = finishedUpload([{ id: clearId, moderation: "clear" }], { rawBatchYear: "1978", origin: "javascript:alert(1)" });
+    assert.equal(bad.shareLink, null);
+  });
+});
+
+describe("upload reply", () => {
+  it("keeps only text fields from the server's answer", () => {
+    assert.deepEqual(readUploadReply({ id: clearId, moderation: "clear", error: "No", sexual: 0.9, extra: { a: 1 } }), {
+      id: clearId,
+      moderation: "clear",
+      error: "No",
+    });
+    assert.deepEqual(readUploadReply({ id: 5, error: { text: "x" }, moderation: null }), {});
+  });
+
+  it("reads anything that is not an object as no answer", () => {
+    for (const bad of [null, undefined, "text", 7, true, [1, 2]]) assert.equal(readUploadReply(bad), null);
   });
 });

@@ -189,8 +189,6 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "upload.people",
   "upload.pick",
   "upload.progress()",
-  "upload.remove",
-  "upload.removeNamed()",
   "upload.retry()",
   "upload.retryHint",
   "upload.rowFailed",

@@ -1,23 +1,19 @@
 "use client";
 
 import { useUpload } from "@/view-models/use-upload";
+import { strayDrop } from "@/view-models/use-drop-zone";
 import { TurnstileField } from "./turnstile-field";
 import { UploadDetails } from "./upload-details";
+import { UploadFinished } from "./upload-finished";
 import { UploadPicker } from "./upload-picker";
+import { UploadProgressBar } from "./upload-progress-bar";
 import { Button } from "./ui/button";
 
 export function UploadForm({ siteKey, batchYear }: { siteKey: string; batchYear: number | null }) {
   const upload = useUpload(siteKey);
   return (
-    <form
-      className="grid max-w-xl gap-4"
-      onSubmit={upload.onSubmit}
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => {
-        event.preventDefault();
-        upload.onFiles(event.dataTransfer.files);
-      }}
-    >
+    <form className="grid max-w-xl gap-grid-2" onSubmit={upload.onSubmit} {...strayDrop}>
+      <div role="status">{upload.finished ? <UploadFinished finished={upload.finished} onShare={upload.onShare} /> : null}</div>
       <UploadPicker
         pickerKey={upload.picker}
         busy={upload.busy}
@@ -26,7 +22,7 @@ export function UploadForm({ siteKey, batchYear }: { siteKey: string; batchYear:
         onRemove={upload.onRemove}
       />
       <UploadDetails batchYear={batchYear} />
-      {upload.progress ? <p className="text-base text-ink-900">{upload.progress}</p> : null}
+      {upload.progress ? <UploadProgressBar {...upload.progress} /> : null}
       {upload.turnstileSlots.map((slot, index) => (
         <TurnstileField
           key={index}
@@ -38,7 +34,7 @@ export function UploadForm({ siteKey, batchYear }: { siteKey: string; batchYear:
           onReady={slot.onReady}
         />
       ))}
-      <Button className="min-h-11 w-full sm:w-fit" disabled={!upload.submitEnabled} type="submit">
+      <Button className="w-full sm:w-fit" disabled={!upload.submitEnabled} type="submit">
         {upload.submitLabel}
       </Button>
     </form>

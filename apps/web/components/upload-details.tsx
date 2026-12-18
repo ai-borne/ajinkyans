@@ -1,22 +1,24 @@
 import { OCCASION_NOTE_MAX, OCCASIONS, PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { Input } from "./ui/input";
+import { cn } from "@/lib/utils";
+import { fieldClass, Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 
-const selectClass = "min-h-11 w-full rounded-md border border-maroon-800/20 bg-white px-3 text-base";
+// The same field look as Input and Textarea, so a select cannot drift from them.
+const selectClass = cn(fieldClass, "min-h-11");
 
 export function UploadDetails({ batchYear }: { batchYear: number | null }) {
   return (
-    <div className="grid gap-4">
-      <p className="text-base text-ink-900">{copy.upload.shared}</p>
-      <label className="grid gap-1 text-base">
+    <div className="grid gap-grid-2">
+      <p className="text-base text-text">{copy.upload.shared}</p>
+      <label className="grid gap-grid-1 text-base text-text">
         {copy.upload.batch}
         <Input key={batchYear ?? "empty"} name="batchYear" inputMode="numeric" defaultValue={batchYear ?? ""} />
       </label>
       <details>
-        <summary className="flex min-h-11 cursor-pointer items-center text-base">{copy.upload.details}</summary>
-        <div className="grid gap-4 pt-3">
-          <label className="grid gap-1 text-base">
+        <summary className="flex min-h-11 cursor-pointer items-center text-base text-text">{copy.upload.details}</summary>
+        <div className="grid gap-grid-2 pt-grid-1">
+          <label className="grid gap-grid-1 text-base text-text">
             {copy.upload.house}
             <select name="house" className={selectClass} defaultValue="">
               <option value="">{copy.none}</option>
@@ -27,7 +29,7 @@ export function UploadDetails({ batchYear }: { batchYear: number | null }) {
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-base">
+          <label className="grid gap-grid-1 text-base text-text">
             {copy.upload.occasion}
             <select name="occasion" className={selectClass} defaultValue="">
               <option value="">{copy.none}</option>
@@ -38,15 +40,15 @@ export function UploadDetails({ batchYear }: { batchYear: number | null }) {
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-base">
+          <label className="grid gap-grid-1 text-base text-text">
             {copy.upload.note}
             <Textarea name="occasionNote" maxLength={OCCASION_NOTE_MAX} placeholder={copy.upload.notePlaceholder} />
           </label>
         </div>
       </details>
       <details>
-        <summary className="flex min-h-11 cursor-pointer items-center text-base">{copy.upload.people}</summary>
-        <label className="grid gap-1 pt-3 text-base">
+        <summary className="flex min-h-11 cursor-pointer items-center text-base text-text">{copy.upload.people}</summary>
+        <label className="grid gap-grid-1 pt-grid-1 text-base text-text">
           {copy.upload.tags}
           <Input name="schoolNumbers" placeholder={copy.upload.tagPlaceholder} />
         </label>

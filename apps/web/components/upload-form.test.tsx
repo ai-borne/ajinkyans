@@ -1,0 +1,155 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { copy } from "@/content/copy";
+import { axe } from "@/screen-test/axe";
+import type { useUpload } from "@/view-models/use-upload";
+import { UploadForm } from "./upload-form";
+
+type Upload = ReturnType<typeof useUpload>;
+
+// The form is checked against a made-up view-model, so what it draws is exactly what the view-model hands it.
+let fake: Upload;
+vi.mock("@/view-models/use-upload", () => ({ useUpload: () => fake }));
+vi.mock("./turnstile-field", () => ({ TurnstileField: () => null }));
+
+function model(over: Partial<Upload> = {}): Upload {
+  return {
+    busy: false,
+    picker: 0,
+    previews: [],
+    progress: null,
+    finished: null,
+    submitEnabled: false,
+    submitLabel: copy.upload.submit,
+    turnstileSlots: [],
+    onFiles: vi.fn(),
+    onRemove: vi.fn(),
+    onShare: vi.fn(),
+    onSubmit: vi.fn((event: { preventDefault: () => void }) => event.preventDefault()),
+    ...over,
+  } as Upload;
+}
+
+const progress = {
+  percent: 40,
+  text: copy.upload.progress(1, 3),
+  valueText: copy.upload.progressValue(40, 1, 3),
+  failedText: null,
+};
+
+const cleared = {
+  sentences: [copy.upload.addedManyArchive(2)],
+  path: "/archive",
+  linkLabel: copy.upload.viewArchive,
+  canShare: true,
+};
+const held = { sentences: [copy.upload.addedHeld], path: null, linkLabel: null, canShare: false };
+
+function draw() {
+  return render(<UploadForm siteKey="site-key" batchYear={2001} />);
+}
+
+beforeEach(() => {
+  fake = model();
+});
+
+describe("UploadForm screen", () => {
+  it("shows no progress bar and no finished state before anything is sent", () => {
+    draw();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.share.button })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: copy.upload.submit })).toBeDisabled();
+  });
+
+  it("reports the progress bar's value to screen readers, with its range and a spoken summary", () => {
+    fake = model({ busy: true, submitLabel: copy.upload.busy, progress });
+    draw();
+    const bar = screen.getByRole("progressbar", { name: copy.upload.progressName });
+    expect(bar).toHaveAttribute("aria-valuemin", "0");
+    expect(bar).toHaveAttribute("aria-valuemax", "100");
+    expect(bar).toHaveAttribute("aria-valuenow", "40");
+    expect(bar).toHaveAttribute("aria-valuetext", copy.upload.progressValue(40, 1, 3));
+  });
+
+  it("draws the bar to the same width as its value, and says how many photographs are added", () => {
+    fake = model({ busy: true, progress });
+    draw();
+    const fill = screen.getByRole("progressbar").firstElementChild as HTMLElement;
+    expect(fill.style.width).toBe("40%");
+    expect(screen.getByText(copy.upload.progress(1, 3))).toBeInTheDocument();
+  });
+
+  it("names the photographs that were not added, beside the bar, when one fails", () => {
+    fake = model({ progress: { ...progress, percent: 66, failedText: copy.upload.notAdded(1) }, submitLabel: copy.upload.retry(1) });
+    draw();
+    expect(screen.getByText(copy.upload.notAdded(1))).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "66");
+  });
+
+  it("colours the bar with the progress tokens only", () => {
+    fake = model({ busy: true, progress });
+    const { container } = draw();
+    const bar = screen.getByRole("progressbar");
+    expect(bar).toHaveClass("bg-progress-track");
+    expect(bar.firstElementChild).toHaveClass("bg-progress-fill");
+    expect(container.innerHTML).not.toMatch(/\b(?:cream|maroon|ink|gold)-\d|\b(?:cream|maroon)-|#[0-9a-f]{3,6}\b/i);
+  });
+
+  it("shows 'Tell your batch' in the finished state when the photographs passed the photo check", async () => {
+    fake = model({ finished: cleared });
+    draw();
+    const done = screen.getByRole("region", { name: copy.upload.finishedTitle });
+    expect(within(done).getByText(copy.upload.addedManyArchive(2))).toBeInTheDocument();
+    expect(within(done).getByText(copy.share.prompt)).toBeInTheDocument();
+    await userEvent.click(within(done).getByRole("button", { name: copy.share.button }));
+    expect(fake.onShare).toHaveBeenCalledTimes(1);
+    expect(within(done).getByRole("link", { name: copy.upload.viewArchive })).toHaveAttribute("href", "/archive");
+  });
+
+  it("does not show 'Tell your batch' for photographs that are held for review", () => {
+    fake = model({ finished: held });
+    draw();
+    const done = screen.getByRole("region", { name: copy.upload.finishedTitle });
+    expect(within(done).getByText(copy.upload.addedHeld)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.share.button })).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.share.prompt)).not.toBeInTheDocument();
+    expect(within(done).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("announces the finished state to screen readers, and keeps the form ready for more photographs", () => {
+    fake = model({ finished: cleared });
+    const { container } = draw();
+    expect(container.querySelector('[role="status"] [aria-labelledby]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: copy.upload.pick })).toBeEnabled();
+  });
+
+  it("hands dropped files, removals and the submit to the view-model", async () => {
+    const onRemove = vi.fn();
+    fake = model({
+      previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", status: "idle", error: null, canRemove: true }],
+      onRemove,
+      submitEnabled: true,
+    });
+    draw();
+    await userEvent.click(screen.getByRole("button", { name: copy.upload.removePhoto(1) }));
+    expect(onRemove).toHaveBeenCalledWith("1:a.jpg");
+    await userEvent.click(screen.getByRole("button", { name: copy.upload.submit }));
+    expect(fake.onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no accessibility violations while empty, sending, retrying or finished", async () => {
+    for (const state of [
+      model(),
+      model({ busy: true, progress, submitLabel: copy.upload.busy }),
+      model({ progress: { ...progress, failedText: copy.upload.notAdded(1) }, submitLabel: copy.upload.retry(1) }),
+      model({ finished: cleared }),
+      model({ finished: held }),
+    ]) {
+      fake = state;
+      const view = draw();
+      expect(await axe(view.container)).toHaveNoViolations();
+      view.unmount();
+    }
+  });
+});

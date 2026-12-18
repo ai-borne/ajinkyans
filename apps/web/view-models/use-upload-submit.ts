@@ -7,14 +7,16 @@ import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { applyProgressRow, canSubmit } from "@/lib/upload-selection";
 import { uploadKeyFor } from "@/lib/upload-key";
-import { acceptedUploadDecision, uploadOutcome, type UploadResult } from "@/lib/upload-outcome";
+import { sendWithProgress } from "@/lib/send-with-progress";
+import { acceptedUploadDecision, finishedUpload, readUploadReply, type FinishedUpload, type UploadResult } from "@/lib/upload-outcome";
 import { keepFinishedRows, pendingItems, retryNotice, settleAttempt } from "@/lib/upload-retry";
 import { shrinkImage } from "./image-codec";
 import { prepareUpload } from "./prepare-upload";
-import { offerBatchShare } from "./share-batch";
+import { openBatchShare } from "./share-batch";
 import { runUploadAttempt } from "./upload-attempt";
 import { createTokenPool, tokenSlots } from "./upload-token";
 import type { UploadItem, UploadQueue } from "./use-upload-queue";
+import type { UploadTransfer } from "./use-upload-transfer";
 
 type SharedFields = {
   batchYear: string;
@@ -28,20 +30,24 @@ type SharedFields = {
 type SubmitQueue = Pick<UploadQueue, "items" | "rows" | "setRows" | "release">;
 
 // Sends the chosen photographs: bot check, one upload per photograph, retry of the ones that failed, and the
-// outcome shown to the member. `busyRef` is shared with the queue so the list is locked during a send.
+// finished state shown to the member. `busyRef` is shared with the queue so photographs cannot be added during a send.
+// `transfer` records the bytes sent for each photograph and which ones a member can no longer take out.
 export function useUploadSubmit({
   siteKey,
   queue,
   busyRef,
+  transfer,
 }: {
   siteKey: string;
   queue: SubmitQueue;
   busyRef: MutableRefObject<boolean>;
+  transfer: UploadTransfer;
 }) {
   const supabase = useSupabase();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [turnstileReady, setTurnstileReady] = useState(false);
+  const [finished, setFinished] = useState<FinishedUpload | null>(null);
   const [tokens] = useState(() => createTokenPool({ failed: copy.upload.failed }));
   const [slots] = useState(() => tokenSlots(tokens));
   // What the server already accepted, by photograph. It survives a failed attempt so a retry skips those photographs.
@@ -64,7 +70,9 @@ export function useUploadSubmit({
     [slots],
   );
 
-  async function postFile(file: File, body: Blob, id: string, shared: SharedFields, headers: HeadersInit | undefined) {
+  async function postFile(file: File, body: Blob, id: string, shared: SharedFields, headers: Record<string, string> | undefined) {
+    // From here the photograph can no longer be taken out of the list, and its bytes are counted as they go.
+    transfer.begin(id, body.size);
     const token = await tokens.nextToken();
     const form = new FormData();
     form.set("file", body, file.name);
@@ -75,12 +83,13 @@ export function useUploadSubmit({
     form.set("schoolNumbers", shared.schoolNumbers);
     form.set("uploadKey", uploadKeyFor(keys.current, id, () => crypto.randomUUID()));
     form.set("turnstileToken", token);
-    const response = await fetch("/api/v1/uploads", { method: "POST", body: form, headers });
-    const payload = (await response.json().catch(() => null)) as {
-      error?: string;
-      id?: string;
-      moderation?: string;
-    } | null;
+    const response = await sendWithProgress({
+      url: "/api/v1/uploads",
+      body: form,
+      headers,
+      onProgress: (loaded) => transfer.report(id, loaded),
+    });
+    const payload = readUploadReply(response.payload);
     const decision = acceptedUploadDecision(payload);
     if (!response.ok || !decision) throw new Error(payload?.error || copy.upload.failed);
     return decision;
@@ -130,9 +139,10 @@ export function useUploadSubmit({
         prepare: (file) => prepareUpload(file, shrinkImage),
         upload: (file, body, id) => postFile(file, body, id, shared, headers),
         onRow: (row) => setRows((current) => applyProgressRow(current, row)),
+        isRemoved: (id) => transfer.wasRemoved(id),
         onSaved: (id, accepted) => saved.current.set(id, accepted),
         onBusy: (value) => {
-          // The queue clears its flag before the redirect. Stay busy until this handler finishes.
+          // The queue clears its flag when its last photograph settles. Stay busy until this handler finishes.
           if (value) setBusy(true);
         },
       });
@@ -143,22 +153,21 @@ export function useUploadSubmit({
       toast.error(copy.upload.failed);
     } finally {
       tokens.end();
+      transfer.endAttempt();
       busyRef.current = false;
       setBusy(false);
     }
   }
 
   function finish(snapshot: readonly UploadItem[]) {
-    const outcome = uploadOutcome([...saved.current.values()]);
-    for (const sentence of outcome.sentences) toast.success(sentence);
-    offerBatchShare(
-      { count: outcome.shareCount, rawBatchYear: sharedYear.current, origin: window.location.origin },
-      { notify: (message, options) => toast(message, options), open: (url, target, features) => window.open(url, target, features) },
+    // The page stays on the form and shows what happened, with a way to the photographs and the share button.
+    setFinished(
+      finishedUpload([...saved.current.values()], { rawBatchYear: sharedYear.current, origin: window.location.origin }),
     );
     saved.current.clear();
     keys.current.clear();
+    transfer.clear();
     release(snapshot);
-    if (outcome.path) router.push(outcome.path);
     router.refresh();
   }
 
@@ -166,6 +175,10 @@ export function useUploadSubmit({
     busy,
     submitEnabled,
     turnstileSlots,
+    finished,
+    clearFinished: () => setFinished(null),
+    // Opens WhatsApp with the batch link, after the member taps "Tell your batch".
+    onShare: () => openBatchShare(finished?.shareLink, (url, target, features) => window.open(url, target, features)),
     onSubmit,
     finish,
     // A removed photograph's upload key is not kept.

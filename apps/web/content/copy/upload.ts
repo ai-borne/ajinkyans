@@ -1,3 +1,6 @@
+const addedCount = (done: number, total: number) =>
+  `${done} of ${total} ${total === 1 ? "photograph" : "photographs"} added`;
+
 export const upload = {
   title: "Add photographs from this phone",
   lede: "The original file is not kept. Location and camera details are removed, and a clean WebP copy is stored privately.",
@@ -15,8 +18,6 @@ export const upload = {
   tags: "Tag school numbers",
   tagPlaceholder: "1204, 1188",
   choose: "Choose a photograph",
-  remove: "Remove",
-  removeNamed: (name: string) => `Remove ${name}`,
   tooLarge: (megabytes: number) => `Photographs must be ${megabytes} MB or smaller`,
   shrinkFailed: "This photograph could not be made small enough to add",
   failed: "Upload failed",
@@ -36,7 +37,19 @@ export const upload = {
       ? "1 photograph is already added and will not be sent again."
       : `${count} photographs are already added and will not be sent again.`,
   retryHint: "Choose Retry to send only the ones that were not added.",
-  progress: (done: number, total: number) => `${done} of ${total}.`,
+  progress: addedCount,
+  progressName: "Upload progress",
+  progressValue: (percent: number, done: number, total: number) => `${percent} percent. ${addedCount(done, total)}`,
+  removePhoto: (position: number) => `Remove photo ${position}`,
+  zoneLabel: "Photographs to add",
+  dropActive: "Let go to add these photographs",
+  skipped: (count: number) =>
+    count === 1
+      ? "1 file was left out because it is not a photograph."
+      : `${count} files were left out because they are not photographs.`,
+  finishedTitle: "All done",
+  viewArchive: "Open the archive",
+  viewPhoto: "Open the photograph",
   busy: "Uploading…",
   submit: "Add photograph",
 } as const;

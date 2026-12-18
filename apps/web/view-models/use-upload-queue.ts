@@ -2,13 +2,22 @@
 
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { addSelection, attachRowStatus, nextStamp, removeSelection } from "@/lib/upload-selection";
-import type { UploadRow } from "./upload-queue";
+import { dropPhoto, type UploadRow } from "./upload-queue";
 
 export type UploadItem = { id: string; file: File; previewUrl: string };
 
 // The photographs the member has chosen and how each send went. It knows nothing about the network.
-// `busyRef` is true while a send is in progress; the list cannot change then.
-export function useUploadQueue({ busyRef }: { busyRef: MutableRefObject<boolean> }) {
+// `busyRef` is true while a send is in progress; photographs cannot be added then, and one can be taken out only
+// when `removableWhileBusy` says the send has not reached it. `onRemoved` tells the send it was taken out.
+export function useUploadQueue({
+  busyRef,
+  removableWhileBusy,
+  onRemoved,
+}: {
+  busyRef: MutableRefObject<boolean>;
+  removableWhileBusy?: (id: string) => boolean;
+  onRemoved?: (id: string) => void;
+}) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [picker, setPicker] = useState(0);
@@ -50,15 +59,16 @@ export function useUploadQueue({ busyRef }: { busyRef: MutableRefObject<boolean>
     setRows((current) => current.filter((row) => kept.has(row.id)));
   }
 
-  // Takes one photograph out. Returns what is left, or null when a send is in progress and nothing changed.
+  // Takes one photograph out and lets go of its preview address. Returns what is left, or null when a send has
+  // already reached that photograph and nothing changed.
   function remove(id: string): { items: UploadItem[]; rows: UploadRow[] } | null {
-    if (busyRef.current) return null;
-    const removed = itemsRef.current.find((item) => item.id === id);
-    if (removed) URL.revokeObjectURL(removed.previewUrl);
-    const remaining = removeSelection(itemsRef.current, id);
+    if (busyRef.current && !(removableWhileBusy?.(id) ?? false)) return null;
+    const existed = itemsRef.current.some((item) => item.id === id);
+    const remaining = dropPhoto(itemsRef.current, id, (previewUrl) => URL.revokeObjectURL(previewUrl));
     const remainingRows = removeSelection(rows, id);
     setItems(remaining);
     setRows(remainingRows);
+    if (existed) onRemoved?.(id);
     return { items: remaining, rows: remainingRows };
   }
 

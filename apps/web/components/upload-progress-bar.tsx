@@ -1,0 +1,35 @@
+import { copy } from "@/content/copy";
+
+export type UploadProgressView = {
+  percent: number;
+  // "2 of 5 photographs added", and the same with the percentage in front for screen readers.
+  text: string;
+  valueText: string;
+  failedText: string | null;
+};
+
+// One bar for the whole batch. The words under it change once per photograph, so a screen reader is not told every percent.
+export function UploadProgressBar({ percent, text, valueText, failedText }: UploadProgressView) {
+  return (
+    <div className="grid gap-grid-1">
+      <div
+        role="progressbar"
+        aria-label={copy.upload.progressName}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={valueText}
+        className="h-3 overflow-hidden rounded-full border border-border bg-progress-track"
+      >
+        <div
+          className="h-full bg-progress-fill transition-[width] motion-reduce:transition-none"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <p role="status" className="text-base text-text">
+        {text}
+      </p>
+      {failedText ? <p className="text-base text-progress-failed">{failedText}</p> : null}
+    </div>
+  );
+}
