@@ -1,4 +1,5 @@
 import { decideModeration, type ModerationDecision, type NoulScores } from "@ajinkyans/core";
+import { reportModerationFailure, type ModerationReport } from "./moderation-log";
 
 export type PhotoScorer = (bytes: Uint8Array) => Promise<NoulScores | null>;
 
@@ -51,16 +52,27 @@ export function readNoulScores(result: unknown): NoulScores | null {
   return { sexual, nudity, violence };
 }
 
-export function clefScorer(ai: ClefAi | undefined): PhotoScorer {
+export function clefScorer(ai: ClefAi | undefined, report: ModerationReport = reportModerationFailure): PhotoScorer {
   return async (bytes) => {
-    if (!ai) return null;
-    const result = await ai.run("@cf/cloudflare/clef-flash", {
-      model: "clef-flash",
-      state: "A photograph submitted to a private alumni archive.",
-      questions,
-      images: [{ content_type: "image/webp", base64: toBase64(bytes) }],
-    });
-    return readNoulScores(result);
+    if (!ai) {
+      report("binding");
+      return null;
+    }
+    let result: unknown;
+    try {
+      result = await ai.run("@cf/cloudflare/clef-flash", {
+        model: "clef-flash",
+        state: "A photograph submitted to a private alumni archive.",
+        questions,
+        images: [{ content_type: "image/webp", base64: toBase64(bytes) }],
+      });
+    } catch (error) {
+      report("ai_call", error);
+      throw error;
+    }
+    const scores = readNoulScores(result);
+    if (!scores) report("read_result");
+    return scores;
   };
 }
 
@@ -68,13 +80,18 @@ export async function moderateStoredPhoto(input: {
   bytes: Uint8Array;
   scorer: PhotoScorer;
   mark: (status: ModerationDecision) => Promise<void>;
+  report?: ModerationReport;
 }): Promise<ModerationDecision> {
+  const report = input.report ?? reportModerationFailure;
   const status = await decideModeration(() => input.scorer(input.bytes));
   try {
     await input.mark(status);
     return status;
-  } catch {
-    if (status !== "quarantined") await input.mark("quarantined").catch(() => undefined);
+  } catch (error) {
+    report("save_decision", error);
+    if (status !== "quarantined") {
+      await input.mark("quarantined").catch((fallback: unknown) => report("save_quarantine", fallback));
+    }
     return "quarantined";
   }
 }

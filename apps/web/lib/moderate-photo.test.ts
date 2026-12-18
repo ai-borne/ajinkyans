@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { clefScorer, moderateStoredPhoto, type ClefAi } from "./moderate-photo.ts";
+import type { ModerationStep } from "./moderation-log.ts";
 
 const bytes = Uint8Array.from([1, 2, 3, 4]);
 const calm = {
@@ -11,6 +12,8 @@ const calm = {
     violence: { type: "noul", noul: 0.1 },
   },
 };
+
+const quiet = () => undefined;
 
 describe("display photograph moderation", () => {
   it("scores the display bytes and never sends a remote URL", async () => {
@@ -40,7 +43,8 @@ describe("display photograph moderation", () => {
     const missing: string[] = [];
     const missingDecision = await moderateStoredPhoto({
       bytes,
-      scorer: clefScorer(undefined),
+      scorer: clefScorer(undefined, quiet),
+      report: quiet,
       mark: async (status) => {
         missing.push(status);
       },
@@ -48,6 +52,7 @@ describe("display photograph moderation", () => {
     const thrown: string[] = [];
     const thrownDecision = await moderateStoredPhoto({
       bytes,
+      report: quiet,
       scorer: async () => {
         throw new Error("model down");
       },
@@ -58,6 +63,7 @@ describe("display photograph moderation", () => {
     const recovered: string[] = [];
     const recoveredDecision = await moderateStoredPhoto({
       bytes,
+      report: quiet,
       scorer: async () => ({ sexual: 0, nudity: 0, violence: 0 }),
       mark: async (status) => {
         recovered.push(status);
@@ -70,6 +76,93 @@ describe("display photograph moderation", () => {
     assert.deepEqual(missing, ["quarantined"]);
     assert.deepEqual(thrown, ["quarantined"]);
     assert.deepEqual(recovered, ["clear", "quarantined"]);
+  });
+
+  describe("recording why the check failed", () => {
+    type Seen = { step: ModerationStep; error: unknown };
+    function recorder() {
+      const seen: Seen[] = [];
+      return { seen, report: (step: ModerationStep, error?: unknown) => void seen.push({ step, error }) };
+    }
+    const photo = Uint8Array.from({ length: 64 }, (_, index) => index);
+    const calmScores = { sexual: 0, nudity: 0, violence: 0 };
+
+    it("records nothing when the check works", async () => {
+      const { seen, report } = recorder();
+      const decision = await moderateStoredPhoto({
+        bytes,
+        scorer: clefScorer({ run: async () => calm }, report),
+        mark: async () => undefined,
+        report,
+      });
+      assert.equal(decision, "clear");
+      assert.deepEqual(seen, []);
+    });
+
+    it("records a missing AI connection and still holds the photo", async () => {
+      const { seen, report } = recorder();
+      const decision = await moderateStoredPhoto({
+        bytes,
+        scorer: clefScorer(undefined, report),
+        mark: async () => undefined,
+        report,
+      });
+      assert.equal(decision, "quarantined");
+      assert.deepEqual(seen.map((entry) => entry.step), ["binding"]);
+    });
+
+    it("records a failed AI call with its error and still holds the photo", async () => {
+      const { seen, report } = recorder();
+      const failure = new Error("model down");
+      const marked: string[] = [];
+      const decision = await moderateStoredPhoto({
+        bytes,
+        scorer: clefScorer({ run: async () => Promise.reject(failure) }, report),
+        mark: async (status) => void marked.push(status),
+        report,
+      });
+      assert.equal(decision, "quarantined");
+      assert.deepEqual(marked, ["quarantined"]);
+      assert.deepEqual(seen, [{ step: "ai_call", error: failure }]);
+    });
+
+    it("records an answer it cannot read and still holds the photo", async () => {
+      const { seen, report } = recorder();
+      const decision = await moderateStoredPhoto({
+        bytes,
+        scorer: clefScorer({ run: async () => ({ answers: {} }) }, report),
+        mark: async () => undefined,
+        report,
+      });
+      assert.equal(decision, "quarantined");
+      assert.deepEqual(seen.map((entry) => entry.step), ["read_result"]);
+    });
+
+    it("records a failed save of the decision, then a failed hold", async () => {
+      const { seen, report } = recorder();
+      const decision = await moderateStoredPhoto({
+        bytes,
+        scorer: async () => calmScores,
+        mark: async () => {
+          throw new Error("write failed");
+        },
+        report,
+      });
+      assert.equal(decision, "quarantined");
+      assert.deepEqual(seen.map((entry) => entry.step), ["save_decision", "save_quarantine"]);
+    });
+
+    it("never hands the photo itself to the recorder", async () => {
+      const { seen, report } = recorder();
+      await moderateStoredPhoto({
+        bytes: photo,
+        scorer: clefScorer({ run: async () => Promise.reject(new Error("model down")) }, report),
+        mark: async () => undefined,
+        report,
+      });
+      assert.equal(seen.some((entry) => entry.error instanceof Uint8Array), false);
+      assert.equal(JSON.stringify(seen).includes(btoa(String.fromCharCode(...photo))), false);
+    });
   });
 
   it("awaits the safety check and returns only the decision word", () => {
