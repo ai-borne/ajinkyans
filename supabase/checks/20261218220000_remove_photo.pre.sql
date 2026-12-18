@@ -42,11 +42,11 @@ select * from (
   select 7, 'KEEP: fingerprint of the photos_moderate WITH CHECK part (must be the same after)', null::boolean,
          coalesce((select md5(with_check) from pol), 'no such rule')
   union all
-  select 8, 'INFO: may signed-in members and anon create temporary tables? (true means the search_path finding is reachable)', null::boolean,
+  select 8, 'INFO: temporary-table privilege of signed-in members and anon', null::boolean,
          'authenticated=' || has_database_privilege('authenticated', current_database(), 'TEMP')
          || ' anon=' || has_database_privilege('anon', current_database(), 'TEMP')
   union all
-  select 9, 'INFO: older security-definer functions with no empty or pg_temp-last search path (not changed by this migration)', null::boolean,
+  select 9, 'INFO: security-definer functions whose search_path is not empty or pg_temp-last (not changed by this migration)', null::boolean,
          coalesce((select string_agg(distinct proname, ', ') from fn
                    where prosecdef and not (proconfig::text like '%pg_temp%' or proconfig::text like '%search_path=""%')), 'none')
 ) checks

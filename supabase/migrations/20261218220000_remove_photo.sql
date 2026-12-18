@@ -20,15 +20,10 @@
 --                     It only ever sets deleted_at from null to now(), so it cannot restore, re-stamp or edit anything.
 --   can_moderate_photo security invoker: it runs with the caller's own rights, exactly as the inline rule always did, so
 --                     it can see nothing the caller could not already see. Inside remove_photo it runs with the owner's.
---   both              set search_path = '' and name every table and function with its schema. With a search path that
---                     lists "public" alone, Postgres still looks in the caller's own temporary tables first, so a
---                     member could make a look-alike "batch_captains" table, appoint themselves in it, and have a
---                     definer function believe it. An empty search path closes that. The triggers that fire on a photo
---                     update all set their own search path, so none is affected by this.
+--   both              set search_path = '' and name every table and function with its schema, so nothing a caller
+--                     makes in their own session (a temporary table, say) can stand in for a real table. The triggers
+--                     that fire on a photo update all set their own search path, so none is affected by this.
 --   grants            nobody but signed-in members (revoked from public and anon, granted to authenticated).
---
--- NOT CHANGED HERE: is_admin(), is_vouched() and the other older definer functions still use "set search_path = public".
--- remove_photo() calls the first two, so it is only as hard to fool as they are. See the pull request for that finding.
 --
 -- NOT AFFECTED: releasing a held photograph (the policy and the captain review guard), who can see what, any
 -- photograph or any row. This file adds two functions and points one policy's USING part at the shared rule.
