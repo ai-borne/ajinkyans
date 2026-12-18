@@ -42,7 +42,32 @@ describe("display url batch", () => {
     assert.equal(JSON.stringify(selected).includes("master"), false);
   });
 
-  it("refuses a row whose display key is not photos/{id}/display.webp", () => {
+  it("accepts the JPEG display object of a newer photograph as well as the older WebP one", () => {
+    const selected = selectableDisplayPhotos(
+      [visible, mismatched],
+      [
+        { id: visible, display_key: `photos/${visible}/display.jpg` },
+        { id: mismatched, display_key: `photos/${mismatched}/display.webp` },
+      ],
+    );
+    assert.deepEqual(selected, [
+      { id: visible, key: `photos/${visible}/display.jpg` },
+      { id: mismatched, key: `photos/${mismatched}/display.webp` },
+    ]);
+  });
+
+  it("refuses a thumbnail, another photograph's file, or any other type as a display key", () => {
+    for (const display_key of [
+      `photos/${mismatched}/thumb.jpg`,
+      `photos/${visible}/display.jpg`,
+      `photos/${mismatched}/display.png`,
+      `photos/${mismatched}/display.jpg.html`,
+    ]) {
+      assert.deepEqual(selectableDisplayPhotos([mismatched], [{ id: mismatched, display_key }]), [], display_key);
+    }
+  });
+
+  it("refuses a row whose display key is not photos/{id}/display.webp or display.jpg", () => {
     const selected = selectableDisplayPhotos([{ id: mismatched }].map((row) => row.id), [
       { id: mismatched, display_key: `photos/${mismatched}/master.webp` },
     ]);

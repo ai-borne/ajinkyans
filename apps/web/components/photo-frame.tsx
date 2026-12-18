@@ -1,27 +1,43 @@
-"use client";
-
 import { copy } from "@/content/copy";
-import { usePhotoFrame } from "@/view-models/use-photo-frame";
+import { photoFrameModel } from "@/view-models/photo-images";
 
 export function PhotoFrame({
   id,
   alt,
-  variant = "display",
+  width,
+  height,
 }: {
   id: string;
   alt: string;
-  variant?: "display" | "master";
+  width: number | null;
+  height: number | null;
 }) {
-  const query = usePhotoFrame(id, variant);
-  if (query.isLoading) {
-    return <div className="aspect-[4/3] animate-pulse rounded-md bg-cream-100" />;
-  }
-  if (query.error || !query.data) {
-    return (
-      <div className="flex aspect-[4/3] items-center rounded-md bg-cream-100 p-3 text-sm">
-        {query.error instanceof Error ? query.error.message : copy.photo.unavailable}
-      </div>
-    );
-  }
-  return <img src={query.data} alt={alt} className="aspect-[4/3] w-full rounded-md object-cover" />;
+  const frame = photoFrameModel({ id, width, height });
+  return (
+    <figure className="grid gap-2">
+      {frame.size ? (
+        <img
+          src={frame.src}
+          alt={alt}
+          width={frame.size.width}
+          height={frame.size.height}
+          decoding="async"
+          className="h-auto w-full rounded-md bg-cream-100 object-contain"
+        />
+      ) : (
+        <img src={frame.src} alt={alt} decoding="async" className="aspect-[4/3] w-full rounded-md bg-cream-100 object-contain" />
+      )}
+      <figcaption className="text-sm">
+        <a
+          href={frame.original}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={copy.photo.originalLabel}
+          className="text-maroon-800 underline"
+        >
+          {copy.photo.original}
+        </a>
+      </figcaption>
+    </figure>
+  );
 }

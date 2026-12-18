@@ -10,7 +10,7 @@ export function GlanceGallery() {
   return (
     <PhotographGallery
       groups={glance.groups}
-      urls={glance.urls}
+      imagesFor={glance.imagesFor}
       loading={glance.loading}
       error={glance.error}
       empty={copy.glance.empty}

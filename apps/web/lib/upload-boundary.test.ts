@@ -25,14 +25,24 @@ describe("shrink boundary", () => {
 
   it("keeps the picture sizes and limits in one place", () => {
     const codec = read("view-models/image-codec.ts");
-    const images = read("lib/images.ts");
+    const sizes = read("lib/image-sizes.ts");
+    const encode = read("lib/image-encode.ts");
     const plan = read("lib/shrink-plan.ts");
-    assert.match(images, /MASTER_MAX_EDGE/);
-    assert.match(images, /DISPLAY_MAX_EDGE/);
-    assert.doesNotMatch(images, /\b(4096|1600)\b/);
+    for (const edge of ["MASTER_MAX_EDGE", "DISPLAY_MAX_EDGE", "THUMB_MAX_EDGE"]) assert.match(sizes, new RegExp(edge));
+    assert.match(encode, /DERIVED_JPEG_QUALITY/);
+    assert.doesNotMatch(sizes + encode, /\b(4096|1600|480|80)\b/);
+    assert.match(sizes, /MAX_DIMENSION/);
+    assert.match(sizes, /MAX_PIXELS/);
     assert.doesNotMatch(plan + codec, /\b(4096|3200|2400|1600|0\.92|0\.82|0\.72)\b/);
     assert.match(codec, /MAX_SHRINK_SOURCE_PIXELS/);
     assert.match(codec, /blob\.type === type/);
+  });
+
+  it("splits the sums from the encoder, and the old single file is gone", () => {
+    assert.throws(() => read("lib/images.ts"), /ENOENT/);
+    assert.doesNotMatch(read("lib/image-sizes.ts"), /photon/i);
+    assert.match(read("lib/image-encode.ts"), /@cf-wasm\/photon/);
+    assert.match(read("lib/image-encode.ts"), /from "\.\/image-sizes"/);
   });
 
   it("writes only raster output and never markup", () => {
@@ -122,7 +132,7 @@ describe("duplicate-upload boundary", () => {
     const bot = at(source, "verifyTurnstile({");
     const key = at(source, "readUploadKey(form.get(\"uploadKey\"))");
     const lookup = at(source, "findSavedUpload(");
-    for (const later of ["upload_burst_count", "reencodeWebp(", "putPhotoObject(env", "deliverTagEmails("]) {
+    for (const later of ["upload_burst_count", "encodePhoto(", "putPhotoObject(env", "deliverTagEmails("]) {
       assert.ok(bot < key && key < lookup && lookup < at(source, later), later);
     }
     assert.match(source, /if \(!key\.ok\) return json\(\{ error: apiErrors\.badUploadKey \}, 400\)/);
@@ -163,5 +173,50 @@ describe("duplicate-upload boundary", () => {
     assert.match(read("lib/upload-replay.ts"), /uploadKeySchema/);
     assert.doesNotMatch(read("lib/upload-replay.ts"), /\[0-9a-f\]\{8\}/i);
     assert.match(apiErrors.badUploadKey, /Reload the page/);
+  });
+});
+
+describe("three-copy upload boundary", () => {
+  const root = join(import.meta.dirname, "..");
+  const route = readFileSync(join(root, "app/api/v1/uploads/route.ts"), "utf8");
+  const at = (text: string) => {
+    const index = route.indexOf(text);
+    assert.ok(index >= 0, `missing: ${text}`);
+    return index;
+  };
+
+  it("makes all three copies from the one upload and refuses to save anything if that fails", () => {
+    assert.match(route, /encoded = encodePhoto\(bytes\)/);
+    assert.ok(at("encodePhoto(bytes)") < at("putPhotoObject(env"));
+    assert.match(route, /apiErrors\.unreadable/);
+  });
+
+  it("writes the thumbnail, the display file and the master, and remembers each one so a failure can remove them", () => {
+    for (const copy of ["thumb", "display", "master"]) {
+      assert.match(route, new RegExp(`putPhotoObject\\(env, keys\\.${copy}, encoded\\.${copy}\\);\\s*written\\.push\\(keys\\.${copy}\\)`));
+    }
+    assert.match(route, /deletePhotoObjects\(env, written\)/);
+  });
+
+  it("saves the thumbnail key and the master's width and height with the photograph, in the one insert", () => {
+    const insert = route.slice(at('from("photos").insert({'), at("if (error) {"));
+    assert.match(insert, /thumb_key: keys\.thumb/);
+    assert.match(insert, /width: encoded\.width/);
+    assert.match(insert, /height: encoded\.height/);
+    assert.match(insert, /display_key: keys\.display/);
+    assert.match(insert, /master_key: keys\.master/);
+  });
+
+  it("keeps the ten megabyte upload limit and checks the size before decoding", () => {
+    assert.match(route, /file\.size > MAX_UPLOAD_BYTES/);
+    assert.ok(at("file.size > MAX_UPLOAD_BYTES") < at("encodePhoto(bytes)"));
+  });
+
+  it("checks the photograph with the smaller display copy", () => {
+    assert.match(route, /bytes: encoded\.display/);
+  });
+
+  it("hands out no storage link of its own", () => {
+    assert.doesNotMatch(route, /signedGetUrl|signed/i);
   });
 });

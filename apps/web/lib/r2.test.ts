@@ -1,32 +1,153 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import type { CloudflareEnv } from "./env.ts";
-import { photoObjectKeys, remoteR2Configured } from "./r2.ts";
+import {
+  getPhotoObject,
+  imageContentType,
+  legacyDisplayKey,
+  photoObjectKeys,
+  storedDisplayKey,
+  putPhotoObject,
+  remoteR2Configured,
+} from "./r2.ts";
 
 function env(partial: Partial<CloudflareEnv>): CloudflareEnv {
   return partial as CloudflareEnv;
 }
 
+const remote = env({
+  R2_ACCOUNT_ID: "account",
+  R2_ACCESS_KEY_ID: "key",
+  R2_SECRET_ACCESS_KEY: "secret",
+  R2_BUCKET_NAME: "ajinkyans-photos",
+});
+
 describe("photo storage", () => {
-  it("stores a display and a master object for each photograph", () => {
+  it("stores a thumbnail, a display and a master object for each photograph", () => {
     assert.deepEqual(photoObjectKeys("abc"), {
-      display: "photos/abc/display.webp",
+      thumb: "photos/abc/thumb.jpg",
+      display: "photos/abc/display.jpg",
       master: "photos/abc/master.webp",
     });
   });
 
+  it("knows the display name used before the display copy became a JPEG", () => {
+    assert.equal(legacyDisplayKey("abc"), "photos/abc/display.webp");
+  });
+
+  it("accepts a stored display key only if it is one of the two built from the id", () => {
+    assert.equal(storedDisplayKey("abc", "photos/abc/display.jpg"), "photos/abc/display.jpg");
+    assert.equal(storedDisplayKey("abc", "photos/abc/display.webp"), "photos/abc/display.webp");
+    for (const bad of ["photos/abc/thumb.jpg", "photos/xyz/display.jpg", "photos/abc/display.png", ""]) {
+      assert.equal(storedDisplayKey("abc", bad), null, bad);
+    }
+  });
+
   it("uses the remote bucket only when every R2 credential is set", () => {
-    assert.equal(
-      remoteR2Configured(
-        env({
-          R2_ACCOUNT_ID: "account",
-          R2_ACCESS_KEY_ID: "key",
-          R2_SECRET_ACCESS_KEY: "secret",
-          R2_BUCKET_NAME: "ajinkyans-photos",
-        }),
-      ),
-      true,
-    );
+    assert.equal(remoteR2Configured(remote), true);
     assert.equal(remoteR2Configured(env({ R2_ACCOUNT_ID: "account", R2_BUCKET_NAME: "ajinkyans-photos" })), false);
+  });
+});
+
+describe("the type a stored picture is served as", () => {
+  it("comes from the key's ending, never from anything stored with the file", () => {
+    assert.equal(imageContentType("photos/abc/thumb.jpg"), "image/jpeg");
+    assert.equal(imageContentType("photos/abc/display.jpg"), "image/jpeg");
+    assert.equal(imageContentType("photos/abc/display.webp"), "image/webp");
+    assert.equal(imageContentType("photos/abc/master.webp"), "image/webp");
+  });
+
+  it("is nothing for any key that does not end in a picture type", () => {
+    for (const key of ["photos/abc/page.html", "photos/abc/x.svg", "photos/abc/thumb", "photos/abc/thumb.jpg.html", ""]) {
+      assert.equal(imageContentType(key), null, key);
+    }
+  });
+});
+
+describe("reading a stored picture on the server", () => {
+  const original = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = original;
+  });
+
+  it("reads from the bound bucket and passes on its tag and size", async () => {
+    const body = new Response("bytes").body!;
+    const asked: string[] = [];
+    const bucket = {
+      get: async (key: string) => {
+        asked.push(key);
+        return { body, httpEtag: '"abc"', size: 5 };
+      },
+    };
+    const stored = await getPhotoObject(env({ PHOTOS_BUCKET: bucket as unknown as R2Bucket }), "photos/a/thumb.jpg");
+    assert.deepEqual(asked, ["photos/a/thumb.jpg"]);
+    assert.equal(stored?.etag, '"abc"');
+    assert.equal(stored?.size, 5);
+    assert.equal(stored?.body, body);
+  });
+
+  it("is nothing when the bound bucket has no such object", async () => {
+    const bucket = { get: async () => null };
+    assert.equal(await getPhotoObject(env({ PHOTOS_BUCKET: bucket as unknown as R2Bucket }), "photos/a/thumb.jpg"), null);
+  });
+
+  it("reads from the remote bucket with a signed request for exactly that key", async () => {
+    const seen: { url: string; method: string; authorization: string | null }[] = [];
+    globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      seen.push({ url: request.url, method: request.method, authorization: request.headers.get("authorization") });
+      return new Response("bytes", { status: 200, headers: { etag: '"remote"', "content-length": "5" } });
+    }) as typeof fetch;
+    const stored = await getPhotoObject(remote, "photos/a/display.jpg");
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0]?.method, "GET");
+    assert.equal(seen[0]?.url, "https://account.r2.cloudflarestorage.com/ajinkyans-photos/photos/a/display.jpg");
+    assert.match(seen[0]?.authorization ?? "", /^AWS4-HMAC-SHA256/);
+    assert.equal(stored?.etag, '"remote"');
+    assert.equal(stored?.size, 5);
+  });
+
+  it("is nothing when the remote bucket answers not found, and an error for any other failure", async () => {
+    globalThis.fetch = (async () => new Response("", { status: 404 })) as typeof fetch;
+    assert.equal(await getPhotoObject(remote, "photos/a/display.jpg"), null);
+    globalThis.fetch = (async () => new Response("", { status: 500 })) as typeof fetch;
+    await assert.rejects(() => getPhotoObject(remote, "photos/a/display.jpg"), /storage/);
+  });
+});
+
+describe("saving a stored picture", () => {
+  const original = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = original;
+  });
+
+  it("labels a JPEG as JPEG and a WebP as WebP, in the bound bucket", async () => {
+    const puts: { key: string; type: string | undefined }[] = [];
+    const bucket = {
+      put: async (key: string, _body: unknown, options: { httpMetadata?: { contentType?: string } }) => {
+        puts.push({ key, type: options.httpMetadata?.contentType });
+      },
+    };
+    const bound = env({ PHOTOS_BUCKET: bucket as unknown as R2Bucket });
+    await putPhotoObject(bound, "photos/a/thumb.jpg", new Uint8Array([1]));
+    await putPhotoObject(bound, "photos/a/master.webp", new Uint8Array([1]));
+    assert.deepEqual(puts, [
+      { key: "photos/a/thumb.jpg", type: "image/jpeg" },
+      { key: "photos/a/master.webp", type: "image/webp" },
+    ]);
+  });
+
+  it("labels the same way in the remote bucket", async () => {
+    const types: (string | null)[] = [];
+    globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) => {
+      types.push(new Request(input, init).headers.get("content-type"));
+      return new Response("", { status: 200 });
+    }) as typeof fetch;
+    await putPhotoObject(remote, "photos/a/display.jpg", new Uint8Array([1]));
+    assert.deepEqual(types, ["image/jpeg"]);
+  });
+
+  it("refuses to save a key that is not a picture", async () => {
+    await assert.rejects(() => putPhotoObject(remote, "photos/a/page.html", new Uint8Array([1])), /storage/);
   });
 });

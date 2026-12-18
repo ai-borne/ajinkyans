@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_MAX, PHOTO_PAGE_SIZE } from "./constants";
+import { PHOTO_PAGE_SIZE } from "./constants";
 import type { Database, Occasion, PhotoHouse } from "./database";
 import type { PhotoCursor } from "./photograph-order";
 
@@ -96,57 +96,6 @@ export function notificationsQueryOptions(client: CoreClient, userId: string | n
 
 export function useNotifications(client: CoreClient, userId: string | null) {
   return useQuery(notificationsQueryOptions(client, userId));
-}
-
-const photoOpenError = "Could not open this photo";
-
-async function sessionHeaders(client: CoreClient, init?: HeadersInit) {
-  const headers = new Headers(init);
-  const { data } = await client.auth.getSession();
-  if (data.session?.access_token) headers.set("authorization", `Bearer ${data.session.access_token}`);
-  return headers;
-}
-
-export function photoUrlQueryOptions(
-  client: CoreClient,
-  photoId: string,
-  variant: "display" | "master",
-  apiBase = "",
-) {
-  return queryOptions({
-    queryKey: ["photo-url", photoId, variant] as const,
-    queryFn: async () => {
-      const response = await fetch(`${apiBase}/api/v1/photos/${photoId}/urls?variant=${variant}`, {
-        credentials: "include",
-        headers: await sessionHeaders(client),
-      });
-      const body = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok) throw new Error(body.error ?? photoOpenError);
-      return body.url ?? null;
-    },
-    staleTime: 10 * 60 * 1000,
-  });
-}
-
-export function usePhotoUrl(client: CoreClient, photoId: string, variant: "display" | "master", apiBase = "") {
-  return useQuery(photoUrlQueryOptions(client, photoId, variant, apiBase));
-}
-
-export async function fetchDisplayUrls(client: CoreClient, ids: readonly string[], apiBase = "") {
-  const urls: Record<string, string> = {};
-  for (let start = 0; start < ids.length; start += PHOTO_PAGE_MAX) {
-    const chunk = ids.slice(start, start + PHOTO_PAGE_MAX);
-    const response = await fetch(`${apiBase}/api/v1/photos/display-urls`, {
-      method: "POST",
-      credentials: "include",
-      headers: await sessionHeaders(client, { "content-type": "application/json" }),
-      body: JSON.stringify({ ids: chunk }),
-    });
-    const body = (await response.json()) as { urls?: { id: string; url: string }[]; error?: string };
-    if (!response.ok) throw new Error(body.error ?? photoOpenError);
-    for (const item of body.urls ?? []) urls[item.id] = item.url;
-  }
-  return urls;
 }
 
 export function pendingProfilesQueryOptions(client: CoreClient, schoolNumber?: string | null) {

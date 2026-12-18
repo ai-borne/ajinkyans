@@ -8,7 +8,7 @@ import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
 import { archiveBatchYear, archiveFiltersActive, archivePresentation } from "@/lib/archive-presentation";
 import { photoAlt, photoCaption, photoCaptionLines } from "./photograph-caption";
-import { useDisplayUrlMap } from "./use-display-urls";
+import { memberImages } from "./photo-images";
 import { useLightbox } from "./use-lightbox";
 
 export { photoAlt, photoCaption, photoCaptionLines };
@@ -49,8 +49,6 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     filtersActive: census.isSuccess ? filtersActive : false,
     moreOpen,
   });
-  const ids = useMemo(() => photos.map((photo) => photo.id), [photos]);
-  const urlQuery = useDisplayUrlMap(client, ids);
   const groups = useMemo(() => groupPhotographsByCaptureYear(photos), [photos]);
   const lightbox = useLightbox(photos.length);
   const openPhoto = lightbox.index == null ? null : (photos[lightbox.index] ?? null);
@@ -87,9 +85,9 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     occasion,
     schoolNumber,
     groups,
-    urls: urlQuery.data ?? {},
+    imagesFor: memberImages,
     loading: query.isLoading,
-    error: blocked === "error" || urlQuery.isError ? copy.archive.loadFailed : null,
+    error: blocked === "error" ? copy.archive.loadFailed : null,
     canLoadMore: page.length === PHOTO_PAGE_SIZE,
     setScope: (value: "yours" | "all") => {
       setScopeState(value);

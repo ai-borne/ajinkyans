@@ -115,6 +115,10 @@ export type Database = {
           uploader_id: string;
           display_key: string;
           master_key: string;
+          thumb_key: string | null;
+          // The master's size in pixels. Null for photographs saved before sizes were kept.
+          width: number | null;
+          height: number | null;
           capture_year: number | null;
           capture_on: string | null;
           decade: number | null;
@@ -133,6 +137,9 @@ export type Database = {
           uploader_id: string;
           display_key: string;
           master_key: string;
+          thumb_key?: string | null;
+          width?: number | null;
+          height?: number | null;
           upload_key?: string | null;
           capture_year?: number | null;
           capture_on?: string | null;

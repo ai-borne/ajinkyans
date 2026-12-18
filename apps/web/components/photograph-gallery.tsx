@@ -2,6 +2,7 @@
 
 import type { PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { TILE_SIZE, type PhotoImageUrls } from "@/view-models/photo-images";
 import { ArchiveLightbox } from "./archive-lightbox";
 import { ArchiveTile } from "./archive-tile";
 import { ArchiveYearGroup } from "./archive-year-group";
@@ -9,7 +10,7 @@ import { Button } from "./ui/button";
 
 export function PhotographGallery({
   groups,
-  urls,
+  imagesFor,
   loading,
   error,
   empty,
@@ -28,7 +29,7 @@ export function PhotographGallery({
   onNext,
 }: {
   groups: { year: number | null; photos: PhotoCard[] }[];
-  urls: Record<string, string>;
+  imagesFor: (id: string) => PhotoImageUrls;
   loading: boolean;
   error: string | null;
   empty: string;
@@ -60,7 +61,8 @@ export function PhotographGallery({
           {group.photos.map((photo) => (
             <ArchiveTile
               key={photo.id}
-              url={urls[photo.id] ?? null}
+              url={imagesFor(photo.id).thumb}
+              size={TILE_SIZE}
               alt={altFor(photo)}
               lines={captionsOnTile ? linesFor(photo) : undefined}
               onOpen={() => onOpen(photo.id)}
@@ -76,7 +78,7 @@ export function PhotographGallery({
       {openPhoto ? (
         <ArchiveLightbox
           alt={altFor(openPhoto)}
-          url={urls[openPhoto.id] ?? null}
+          url={imagesFor(openPhoto.id).display}
           lines={linesFor(openPhoto)}
           detailHref={detailHref}
           hasPrevious={hasPrevious}

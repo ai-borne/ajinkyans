@@ -50,7 +50,7 @@ export function ArchiveBrowser({
       ) : null}
       <PhotographGallery
         groups={archive.groups}
-        urls={archive.urls}
+        imagesFor={archive.imagesFor}
         loading={archive.loading}
         error={archive.error}
         empty={presentation.empty ?? ""}
