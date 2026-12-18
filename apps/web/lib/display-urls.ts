@@ -1,4 +1,4 @@
-import { photoObjectKeys } from "./r2";
+import { storedDisplayKey } from "./r2";
 
 export function selectableDisplayPhotos(
   ids: readonly string[],
@@ -12,8 +12,8 @@ export function selectableDisplayPhotos(
     seen.add(id);
     const row = byId.get(id);
     if (!row) continue;
-    const key = photoObjectKeys(id).display;
-    if (row.display_key !== key) continue;
+    const key = storedDisplayKey(id, row.display_key);
+    if (!key) continue;
     selected.push({ id, key });
   }
   return selected;

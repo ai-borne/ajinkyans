@@ -2,7 +2,7 @@ import { MAX_UPLOAD_BYTES, emptyToNull, parseSchoolNumberList, readCaptureDate, 
 import { apiErrors } from "@/content/api";
 import { workerEnv, siteUrl } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
-import { reencodeWebp } from "@/lib/images";
+import { encodePhoto, type EncodedPhoto } from "@/lib/image-encode";
 import { markPhotoModeration } from "@/lib/mark-moderation";
 import { clefScorer, moderateStoredPhoto } from "@/lib/moderate-photo";
 import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
@@ -66,9 +66,9 @@ export async function POST(request: Request) {
   });
   if (!assessed.ok) return json({ error: assessed.error }, assessed.status);
 
-  let encoded: { display: Uint8Array; master: Uint8Array };
+  let encoded: EncodedPhoto;
   try {
-    encoded = reencodeWebp(bytes);
+    encoded = encodePhoto(bytes);
   } catch {
     return json({ error: apiErrors.unreadable }, 400);
   }
@@ -77,6 +77,8 @@ export async function POST(request: Request) {
   const keys = photoObjectKeys(id);
   const written: string[] = [];
   try {
+    await putPhotoObject(env, keys.thumb, encoded.thumb);
+    written.push(keys.thumb);
     await putPhotoObject(env, keys.display, encoded.display);
     written.push(keys.display);
     await putPhotoObject(env, keys.master, encoded.master);
@@ -91,6 +93,9 @@ export async function POST(request: Request) {
     uploader_id: auth.userId,
     display_key: keys.display,
     master_key: keys.master,
+    thumb_key: keys.thumb,
+    width: encoded.width,
+    height: encoded.height,
     upload_key: key.key,
     capture_year: assessed.fields.captureYear,
     capture_on: captured.capture_on,

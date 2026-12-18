@@ -106,6 +106,8 @@ export const copy = {
     tagSaved: "Tags saved",
     tagFailed: "Could not tag",
     unavailable: "Photograph unavailable",
+    original: "Original",
+    originalLabel: "Original photograph, opens in a new tab",
   },
   profile: {
     username: "Username",

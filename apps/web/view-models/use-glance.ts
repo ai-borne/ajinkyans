@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { PHOTO_PAGE_MAX, PHOTO_PAGE_SIZE, cursorFromPhotograph, groupPhotographsByCaptureYear, type PhotoCursor } from "@ajinkyans/core";
 import type { PhotoCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
+import { signedImages } from "./photo-images";
 import { useLightbox } from "./use-lightbox";
 
 const noPhotos: PhotoCard[] = [];
@@ -72,7 +73,7 @@ export function useGlance() {
 
   return {
     groups: useMemo(() => groupPhotographsByCaptureYear(photos), [photos]),
-    urls: urlQuery.data ?? {},
+    imagesFor: signedImages(urlQuery.data ?? {}),
     loading: query.isLoading,
     error: query.error instanceof Error ? query.error.message : urlQuery.error instanceof Error ? urlQuery.error.message : null,
     canLoadMore: page.length === PHOTO_PAGE_SIZE,

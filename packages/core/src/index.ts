@@ -5,6 +5,7 @@ export * from "./schemas";
 export * from "./magic";
 export * from "./capture-year";
 export * from "./photograph-order";
+export * from "./photo-image";
 export * from "./caption";
 export * from "./moderation";
 export * from "./glance-token";

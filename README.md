@@ -28,6 +28,25 @@ cp apps/web/.dev.vars.example apps/web/.dev.vars
 pnpm dev
 ```
 
+## Photograph copies and thumbnails
+
+Every photograph is stored three times under `photos/{id}/`: `thumb.jpg` (about 480 px, for archive tiles), `display.jpg` (1600 px, for the open photograph and the photograph page) and `master.webp` (4096 px, lossless, the print original). Photon's WebP encoder is lossless and about ten times the size of a JPEG, so the two small copies are JPEG at quality 80 (`DERIVED_JPEG_QUALITY`). Photographs saved before this keep their lossless `display.webp` until it is regenerated.
+
+Screens load a copy from one stable address, `/api/v1/photos/{id}/image/{thumb|display|master}`. The route checks the member's sign-in and the database's visibility rules, reads the file on the server, and answers with `Cache-Control: private`, an `ETag` and `X-Content-Type-Options: nosniff`. The family link still uses signed links.
+
+Rolling this out, in order:
+
+1. Apply `supabase/migrations/20261218120000_photo_thumbnails.sql` by hand. It adds `thumb_key`, `width` and `height` and changes nothing that exists. To undo it, run `supabase/rollbacks/20261218120000_photo_thumbnails.down.sql` by hand. That folder is not a migrations folder, so the CLI never applies it.
+2. Backfill the photographs saved before thumbnails. With the environment variables below exported, or loaded with `node --env-file`:
+
+```bash
+pnpm --filter web backfill:thumbnails            # dry run: reads, writes nothing, prints sizes
+pnpm --filter web backfill:thumbnails -- --apply # makes the thumbnails and saves the sizes
+```
+
+   It needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`, never prints their values, and is safe to run twice.
+3. Merge and deploy.
+
 ## Restore a backup
 
 Supabase Free will not restore itself. Download the `.gpg` object from the private `ajinkyans-backups` bucket and decrypt it with the passphrase that only you hold:

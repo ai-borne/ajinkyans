@@ -14,15 +14,13 @@ export function ReviewList() {
     <ul className="grid gap-6">
       {review.photos.map((photo) => (
         <li key={photo.id} className="grid gap-3 rounded-md bg-cream-100 p-4">
-          {review.urls[photo.id] ? (
-            <img
-              src={review.urls[photo.id]}
-              alt={heldAlt(photo)}
-              className="max-h-80 w-full rounded-md bg-cream-100 object-contain"
-            />
-          ) : (
-            <div className="aspect-[4/3] animate-pulse rounded-md bg-cream-100" />
-          )}
+          <img
+            src={review.imagesFor(photo.id).display ?? undefined}
+            alt={heldAlt(photo)}
+            loading="lazy"
+            decoding="async"
+            className="max-h-80 w-full rounded-md bg-cream-100 object-contain"
+          />
           <p className="text-sm text-ink-900">{heldCaption(photo)}</p>
           <p className="text-sm text-maroon-800">{copy.review.held}</p>
           <div className="flex flex-wrap gap-3">

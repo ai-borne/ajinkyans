@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { buildPhotographCaption, type HeldPhoto } from "@ajinkyans/core";
 import { useHeldPhotos } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
-import { useDisplayUrlMap } from "./use-display-urls";
+import { memberImages } from "./photo-images";
 
 const noPhotos: HeldPhoto[] = [];
 
@@ -30,8 +30,6 @@ export function useReview() {
   const client = useOptionalSupabase();
   const query = useHeldPhotos(client);
   const photos = query.data ?? noPhotos;
-  const ids = useMemo(() => photos.map((photo) => photo.id), [photos]);
-  const urls = useDisplayUrlMap(client, ids);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function post(id: string, path: "allow" | "delete", failed: string, succeeded: string) {
@@ -56,7 +54,7 @@ export function useReview() {
   return {
     client,
     photos,
-    urls: urls.data ?? {},
+    imagesFor: memberImages,
     loading: query.isLoading,
     failed: query.error != null,
     busyId,

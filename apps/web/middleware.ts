@@ -55,6 +55,10 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Photograph images are left out. Their route sets its own private cache headers and checks the sign-in itself,
+// and running this middleware on each of a page's many images would add a login check to every one.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|og.png|manifest.webmanifest|sw.js).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|og.png|manifest.webmanifest|sw.js|api/v1/photos/[0-9a-f-]{36}/image/(?:thumb|display|master)$).*)",
+  ],
 };
