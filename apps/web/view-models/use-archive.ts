@@ -1,26 +1,26 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PHOTO_PAGE_SIZE, cursorFromPhotograph, type PhotoCursor } from "@ajinkyans/core";
-import { usePhotos, type PhotoCard } from "@ajinkyans/core/client";
+import { feedCursorFrom, usePhotos, type FeedCursor, type PhotoCard } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
 import { archiveFiltersActive, archivePresentation, sheetFilterCount } from "@/lib/archive-presentation";
+import { hasMorePages, joinPages } from "./join-pages";
 import { memberImages } from "./photo-images";
 import { usePhotoGrid } from "./use-photo-grid";
 
 const noPhotos: PhotoCard[] = [];
 
-// The Feed (every year) and a Batch page (that one year): the photographs, the Filter sheet's choices, and the viewer.
+// The Feed (every year) and a Batch page (that one year), newest posted first: the photographs, the Filter sheet's choices, and the viewer.
 export function useArchive(presetBatch: number | undefined, passoutYear: number | null) {
   const client = useOptionalSupabase();
   const [decade, setDecade] = useState("");
   const [house, setHouse] = useState("");
   const [occasion, setOccasion] = useState("");
   const [schoolNumber, setSchoolNumber] = useState("");
-  const [cursor, setCursor] = useState<PhotoCursor | null>(null);
-  const [earlier, setEarlier] = useState<PhotoCard[]>([]);
+  const [cursor, setCursor] = useState<FeedCursor | null>(null);
+  const [earlier, setEarlier] = useState<readonly PhotoCard[]>([]);
   const decades = useMemo(() => decadeOptions(), []);
   const batch = presetBatch != null ? String(presetBatch) : "";
   const fields = { batch, decade, house, occasion, schoolNumber };
@@ -35,7 +35,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const census = usePhotos(client, censusFilters);
   const query = usePhotos(client, toPhotoFilters({ ...fields, cursor }));
   const page = query.data ?? noPhotos;
-  const photos = useMemo(() => (cursor ? [...earlier, ...page] : page), [cursor, earlier, page]);
+  const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
   const archiveEmpty = census.isSuccess && (census.data?.length ?? 0) === 0;
   const filtersActive = archiveEmpty ? false : archiveFiltersActive(fields);
   const presentation = archivePresentation({
@@ -74,7 +74,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     const last = page[page.length - 1];
     if (!last) return;
     setEarlier(photos);
-    setCursor(cursorFromPhotograph(last));
+    setCursor(feedCursorFrom(last));
   }
 
   return {
@@ -92,7 +92,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     imagesFor: memberImages,
     loading: query.isLoading,
     error: blocked === "error" ? copy.archive.loadFailed : null,
-    canLoadMore: page.length === PHOTO_PAGE_SIZE,
+    canLoadMore: hasMorePages(page.length),
     setDecade: choose(setDecade),
     setHouse: choose(setHouse),
     setOccasion: choose(setOccasion),

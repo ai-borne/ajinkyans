@@ -3,17 +3,18 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  PHOTO_PAGE_SIZE,
+  feedCursorFrom,
   fetchMyPhotos,
   myPhotosKey,
   myPhotosOwnerKey,
   type CoreClient,
+  type FeedCursor,
   type MyPhotosOwner,
   type PhotoCard,
 } from "@ajinkyans/core/client";
-import { cursorFromPhotograph, type PhotoCursor } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
+import { hasMorePages, joinPages } from "./join-pages";
 import { memberImages } from "./photo-images";
 import { usePhotoGrid } from "./use-photo-grid";
 
@@ -27,8 +28,8 @@ const noPhotos: PhotoCard[] = [];
 export function useMyPhotos(owner: MyPhotosOwner | null) {
   const client = useOptionalSupabase();
   const queries = useQueryClient();
-  const [cursor, setCursor] = useState<PhotoCursor | null>(null);
-  const [earlier, setEarlier] = useState<PhotoCard[]>([]);
+  const [cursor, setCursor] = useState<FeedCursor | null>(null);
+  const [earlier, setEarlier] = useState<readonly PhotoCard[]>([]);
   const ready = client != null && owner != null;
   // Without a session the query is switched off, so its reader is never called.
   const query = useQuery({
@@ -37,7 +38,7 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
     enabled: ready,
   });
   const page = ready ? (query.data ?? noPhotos) : noPhotos;
-  const photos = useMemo(() => (cursor ? [...earlier, ...page] : page), [cursor, earlier, page]);
+  const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
   const grid = usePhotoGrid(photos, memberImages);
   const loading = ready && query.isLoading;
 
@@ -45,7 +46,7 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
     const last = page[page.length - 1];
     if (!last) return;
     setEarlier(photos);
-    setCursor(cursorFromPhotograph(last));
+    setCursor(feedCursorFrom(last));
   }, [page, photos]);
 
   // After an upload: back to the newest page, read again.
@@ -60,7 +61,7 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
     loading,
     empty: ready && query.isSuccess && photos.length === 0,
     error: query.isError && photos.length === 0 ? copy.archive.loadFailed : null,
-    canLoadMore: ready && page.length === PHOTO_PAGE_SIZE,
+    canLoadMore: ready && hasMorePages(page.length),
     loadMore,
     refresh,
     ...grid,

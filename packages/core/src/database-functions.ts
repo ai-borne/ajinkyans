@@ -1,6 +1,19 @@
 import type { HeldPhoto, Occasion, PhotoCard, PhotoHouse } from "./database";
 
 export type DatabaseFunctions = {
+  feed_photos: {
+    Args: {
+      p_batch?: number | null;
+      p_decade?: number | null;
+      p_house?: PhotoHouse | null;
+      p_occasion?: Occasion | null;
+      p_school_number?: string | null;
+      p_cursor_created_at?: string | null;
+      p_cursor_id?: string | null;
+      p_limit?: number;
+    };
+    Returns: PhotoCard[];
+  };
   search_photos: {
     Args: {
       p_batch?: number | null;

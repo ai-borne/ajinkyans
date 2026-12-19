@@ -1,8 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_SIZE } from "./constants";
 import type { Database, Occasion, PhotoHouse } from "./database";
-import type { PhotoCursor } from "./photograph-order";
+import { feedArgs, type FeedCursor } from "./feed-query";
 import { withPhotoVersions } from "./photo-versions";
 
 export type CoreClient = SupabaseClient<Database>;
@@ -13,7 +12,7 @@ export type PhotoFilters = {
   house?: PhotoHouse | null;
   occasion?: Occasion | null;
   schoolNumber?: string | null;
-  cursor?: PhotoCursor | null;
+  cursor?: FeedCursor | null;
 };
 
 export function photoFiltersKey(filters: PhotoFilters) {
@@ -24,24 +23,14 @@ export function photoFiltersKey(filters: PhotoFilters) {
     filters.house ?? null,
     filters.occasion ?? null,
     filters.schoolNumber ?? null,
-    filters.cursor?.captureOn ?? null,
     filters.cursor?.createdAt ?? null,
     filters.cursor?.id ?? null,
   ] as const;
 }
 
+// One page of the Feed (or of a Batch page, which is the Feed filtered to one year), newest posted first.
 export async function fetchPhotos(client: CoreClient, filters: PhotoFilters) {
-  const { data, error } = await client.rpc("search_photos", {
-    p_batch: filters.batchYear ?? null,
-    p_decade: filters.decade ?? null,
-    p_house: filters.house ?? null,
-    p_occasion: filters.occasion ?? null,
-    p_school_number: filters.schoolNumber ?? null,
-    p_cursor_capture_on: filters.cursor?.captureOn ?? null,
-    p_cursor_created_at: filters.cursor?.createdAt ?? null,
-    p_cursor_id: filters.cursor?.id ?? null,
-    p_limit: PHOTO_PAGE_SIZE,
-  });
+  const { data, error } = await client.rpc("feed_photos", feedArgs(filters));
   if (error) throw error;
   return withPhotoVersions(client, data ?? []);
 }
