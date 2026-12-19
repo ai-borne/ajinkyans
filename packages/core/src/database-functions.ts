@@ -14,20 +14,6 @@ export type DatabaseFunctions = {
     };
     Returns: PhotoCard[];
   };
-  search_photos: {
-    Args: {
-      p_batch?: number | null;
-      p_decade?: number | null;
-      p_house?: PhotoHouse | null;
-      p_occasion?: Occasion | null;
-      p_school_number?: string | null;
-      p_cursor_capture_on?: string | null;
-      p_cursor_created_at?: string | null;
-      p_cursor_id?: string | null;
-      p_limit?: number;
-    };
-    Returns: PhotoCard[];
-  };
   glance_photos: {
     Args: {
       p_token_hash: string;
@@ -78,6 +64,10 @@ export type DatabaseFunctions = {
   complete_tag_email: {
     Args: { notification_id: string; status: string };
     Returns: undefined;
+  };
+  resolve_photo_report: {
+    Args: { p_photo_id: string; p_remove: boolean };
+    Returns: number;
   };
   photo_like_summary: {
     Args: { p_photo_ids: string[] };

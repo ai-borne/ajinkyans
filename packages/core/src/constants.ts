@@ -29,8 +29,26 @@ export const UPLOAD_BURST_WINDOW_MINUTES = 10;
 export const PHOTO_PAGE_SIZE = 24;
 export const PHOTO_PAGE_MAX = 48;
 // The kinds of notice the database writes into the bell. The SQL that writes each one is checked against these names.
-export const NOTICE_KINDS = { tag: "photo_tag", like: "photo_like" } as const;
+export const NOTICE_KINDS = {
+  tag: "photo_tag",
+  like: "photo_like",
+  // For admins only: a photograph's first open report, and reports holding it. Neither names the reporter.
+  report: "photo_report",
+  reportHold: "photo_report_hold",
+} as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
+// The Postgres error codes the app acts on: a unique rule refused a row, and one of the database's own rate limits
+// (upload bursts, daily reports) said "too many".
+export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290" } as const;
+// Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.
+// A photograph goes back to held once this many different members have an open report on it, until an admin looks.
+export const REPORT_HOLD_THRESHOLD = 3;
+export const REPORT_DAILY_LIMIT = 10;
+export const REPORT_NOTE_MAX = 200;
+export const REPORT_REASONS = ["not_from_school", "offensive", "privacy", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export const REPORT_RESOLUTIONS = ["keep", "remove"] as const;
+export type ReportResolution = (typeof REPORT_RESOLUTIONS)[number];
 export const GLANCE_GUESS_LIMIT = 8;
 export const GLANCE_GUESS_WINDOW_MS = 10 * 60 * 1000;
 

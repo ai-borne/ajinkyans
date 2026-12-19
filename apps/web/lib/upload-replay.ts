@@ -1,8 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { uploadKeySchema, type Database, type ModerationDecision, type ModerationStatus } from "@ajinkyans/core";
+import { DB_ERROR_CODES, uploadKeySchema, type Database, type ModerationDecision, type ModerationStatus } from "@ajinkyans/core";
 
-// Postgres says 23505 when a unique rule refuses a row. Here that rule is "one upload key per uploader".
-const DUPLICATE_KEY_CODE = "23505";
+// Postgres says DB_ERROR_CODES.duplicate when a unique rule refuses a row. Here that rule is "one upload key per uploader".
 
 export type SavedUpload = { id: string; moderation_status: ModerationStatus };
 
@@ -14,7 +13,7 @@ export function readUploadKey(value: FormDataEntryValue | null): { ok: true; key
 }
 
 export function isDuplicateKeyError(code: string | undefined): boolean {
-  return code === DUPLICATE_KEY_CODE;
+  return code === DB_ERROR_CODES.duplicate;
 }
 
 // The same answer a first save gives. A photograph that is not clear yet is reported as held, as the first save would.

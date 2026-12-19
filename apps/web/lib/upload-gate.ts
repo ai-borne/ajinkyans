@@ -1,4 +1,5 @@
 import {
+  DB_ERROR_CODES,
   MAX_UPLOAD_BYTES,
   UPLOAD_BURST_LIMIT,
   createUploadFieldsSchema,
@@ -71,7 +72,7 @@ export function assessUpload(input: {
 }
 
 export function savedUploadError(code: string | undefined, detail?: string): { status: 400 | 429; error: string } {
-  if (code === "P4290" || detail?.includes("upload burst limit reached")) {
+  if (code === DB_ERROR_CODES.tooMany || detail?.includes("upload burst limit reached")) {
     return { status: 429, error: apiErrors.burst };
   }
   return { status: 400, error: apiErrors.saveFailed };
