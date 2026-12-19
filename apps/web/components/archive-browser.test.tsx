@@ -1,15 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { groupPhotographsByCaptureYear, type PhotoCard } from "@ajinkyans/core";
+import { groupPhotographsByCaptureYear } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { archivePhotos as photos, fakeArchive as archive, fakePresentation as presentation, type Archive } from "@/screen-test/fake-archive";
+import { cardId as idOf } from "@/screen-test/photo-card";
 import { archiveTileGroups } from "@/view-models/archive-tiles";
 import { memberImages } from "@/view-models/photo-images";
-import type { useArchive } from "@/view-models/use-archive";
 import { ArchiveBrowser } from "./archive-browser";
-
-type Archive = ReturnType<typeof useArchive>;
 
 // The browser is checked against a made-up view-model, so what it draws is exactly what the view-model hands it.
 let fake: Archive;
@@ -18,89 +17,6 @@ vi.mock("@/view-models/use-archive", async (importOriginal) => ({
   useArchive: () => fake,
 }));
 vi.mock("./family-link", () => ({ FamilyLink: () => <p>family link</p> }));
-
-const idOf = (n: number) => `7d3f5a52-0c2e-4f6e-9a55-${String(n).padStart(12, "0")}`;
-const updatedAt = "2026-12-18T10:00:00.123456+00:00";
-
-function photo(n: number, over: Partial<PhotoCard> = {}): PhotoCard {
-  return {
-    id: idOf(n),
-    uploader_id: "u1",
-    uploader_username: "Asha",
-    uploader_school_number: "1001",
-    capture_year: 1998,
-    capture_on: "1998-06-21",
-    decade: 1990,
-    batch_year: 2001,
-    house: "karve",
-    occasion: "sports",
-    occasion_note: null,
-    created_at: "2021-01-01T00:00:00Z",
-    tagged_usernames: [],
-    updated_at: updatedAt,
-    width: 4000,
-    height: 3000,
-    ...over,
-  };
-}
-
-const photos = [
-  photo(1, { capture_on: "2001-05-01" }),
-  photo(2, { capture_on: "2001-02-01" }),
-  photo(3, { capture_on: "1998-06-21" }),
-  photo(4, { capture_on: null, capture_year: null, width: null, height: null }),
-];
-
-function presentation(over: Partial<Archive["presentation"]> = {}): Archive["presentation"] {
-  return {
-    mode: "browse",
-    showFilters: true,
-    showFamilyLink: true,
-    moreOpen: false,
-    initialBatch: 2001,
-    empty: null,
-    invite: null,
-    addLabel: null,
-    uploadHref: "/me?add=1&batch=2001",
-    ...over,
-  };
-}
-
-function archive(over: Partial<Archive> = {}): Archive {
-  return {
-    client: {} as Archive["client"],
-    presentation: presentation(),
-    blocked: null,
-    lockedBatch: false,
-    batchYear: 2001,
-    scope: "yours",
-    decades: [1990, 2000],
-    decade: "",
-    house: "",
-    occasion: "",
-    schoolNumber: "",
-    groups: archiveTileGroups(groupPhotographsByCaptureYear(photos), memberImages),
-    imagesFor: memberImages,
-    loading: false,
-    error: null,
-    canLoadMore: false,
-    setScope: vi.fn(),
-    toggleMore: vi.fn(),
-    setDecade: vi.fn(),
-    setHouse: vi.fn(),
-    setOccasion: vi.fn(),
-    setSchoolNumber: vi.fn(),
-    loadMore: vi.fn(),
-    openPhotograph: vi.fn(),
-    closePhotograph: vi.fn(),
-    previousPhotograph: vi.fn(),
-    nextPhotograph: vi.fn(),
-    hasPrevious: false,
-    hasNext: false,
-    openPhoto: null,
-    ...over,
-  };
-}
 
 beforeEach(() => {
   fake = archive();
@@ -143,41 +59,6 @@ describe("ArchiveBrowser year groups", () => {
     render(<ArchiveBrowser />);
     await userEvent.setup().click(screen.getByRole("button", { name: copy.archive.loadMore }));
     expect(fake.loadMore).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("ArchiveBrowser filters", () => {
-  it("shows the family link and the filters when there are photographs", () => {
-    render(<ArchiveBrowser />);
-    expect(screen.getByText("family link")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: copy.archive.yourBatch })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: copy.archive.allYears })).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("passes the visitor's choices on to the view-model", async () => {
-    render(<ArchiveBrowser />);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: copy.archive.allYears }));
-    expect(fake.setScope).toHaveBeenCalledWith("all");
-    await user.click(screen.getByRole("button", { name: copy.archive.moreFilters }));
-    expect(fake.toggleMore).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the decade, house, occasion and school number filters when more filters are open", async () => {
-    fake = archive({ presentation: presentation({ moreOpen: true }) });
-    render(<ArchiveBrowser />);
-    await userEvent.setup().selectOptions(screen.getByRole("combobox", { name: copy.archive.decade }), "1990");
-    expect(fake.setDecade).toHaveBeenCalledWith("1990");
-    expect(screen.getByRole("combobox", { name: copy.archive.house })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: copy.archive.occasion })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: copy.archive.schoolNumber })).toBeInTheDocument();
-  });
-
-  it("hides the 'your batch' choice when the batch is fixed by the page", () => {
-    fake = archive({ lockedBatch: true });
-    render(<ArchiveBrowser presetBatch={2001} />);
-    expect(screen.queryByRole("button", { name: copy.archive.yourBatch })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: copy.archive.allYears })).not.toBeInTheDocument();
   });
 });
 

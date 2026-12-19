@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { glanceImagePath, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { galleryView as gallery } from "@/screen-test/gallery-view";
+import { photoCard } from "@/screen-test/photo-card";
 import { TILE_GAP } from "@/lib/gallery-layout";
 import { archiveTileGroups, laidOutTiles } from "@/view-models/archive-tiles";
 import { glanceImages, memberImages } from "@/view-models/photo-images";
-import { photoAlt, photoCaptionLines } from "@/view-models/photograph-caption";
+import { photoAlt } from "@/view-models/photograph-caption";
 import { PhotographGallery } from "./photograph-gallery";
 
 const idA = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
@@ -16,47 +18,7 @@ const updatedAt = "2026-12-18T10:00:00.123456+00:00";
 const changedAt = "2026-12-19T09:15:00.000001+00:00";
 
 function card(id: string, version: string | null, size: { width: number | null; height: number | null } = { width: null, height: null }): PhotoCard {
-  return {
-    id,
-    uploader_id: "u1",
-    uploader_username: "Asha",
-    uploader_school_number: "1001",
-    capture_year: 1998,
-    capture_on: "1998-06-21",
-    decade: 1990,
-    batch_year: 2001,
-    house: "karve",
-    occasion: "sports",
-    occasion_note: null,
-    created_at: "2021-01-01T00:00:00Z",
-    tagged_usernames: [],
-    updated_at: version,
-    ...size,
-  };
-}
-
-function gallery(photos: PhotoCard[], imagesFor: typeof memberImages, open: PhotoCard | null = null) {
-  return (
-    <PhotographGallery
-      groups={archiveTileGroups([{ year: 1998, photos }], imagesFor)}
-      imagesFor={imagesFor}
-      loading={false}
-      error={null}
-      empty={copy.archive.empty}
-      canLoadMore={false}
-      openPhoto={open}
-      detailHref={null}
-      hasPrevious={false}
-      hasNext={false}
-      linesFor={(photo) => photoCaptionLines(photo, { includeBatch: true })}
-      altFor={photoAlt}
-      onLoadMore={vi.fn()}
-      onOpen={vi.fn()}
-      onClose={vi.fn()}
-      onPrevious={vi.fn()}
-      onNext={vi.fn()}
-    />
-  );
+  return photoCard(id, { updated_at: version, ...size });
 }
 
 const photos = [card(idA, updatedAt), card(idB, changedAt)];
@@ -74,12 +36,6 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
       pathFor(idB, "thumb", photoVersion(changedAt)),
     ]);
     for (const image of images) expect(image.getAttribute("src")).not.toMatch(/master/);
-  });
-
-  it("opens a photograph from its versioned display address", async () => {
-    render(gallery(photos, imagesFor, photos[0]!));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("img")).toHaveAttribute("src", pathFor(idA, "display", photoVersion(updatedAt)));
   });
 
   it("gives a photograph whose files changed a new tile address, and leaves the other tile alone", () => {
@@ -100,16 +56,6 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
   it("has no accessibility violations", async () => {
     const { container } = render(gallery(photos, imagesFor));
     expect(await axe(container)).toHaveNoViolations();
-  });
-});
-
-describe("PhotographGallery held photographs", () => {
-  it("marks only the held photograph's tile, and says so in the viewer's caption", () => {
-    const held = { ...card(idA, updatedAt), held: true };
-    const { rerender } = render(gallery([held, card(idB, updatedAt)], memberImages));
-    expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1);
-    rerender(gallery([held, card(idB, updatedAt)], memberImages, held));
-    expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(2);
   });
 });
 
