@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
 import { DAILY_TAG_EMAIL_LIMIT, TAG_EMAIL_STATUS } from "@ajinkyans/core";
+import { tagEmailCopy } from "../content/tag-email.ts";
 import { deliverTagEmails } from "./tags.ts";
 
 // The database decides who may get a tag email (it leaves out anyone who has blocked the tagger); the sender only emails
@@ -60,6 +61,19 @@ describe("tag email delivery", () => {
         { name: "tag_emails_sent_today", args: { p_tagger: tagger } },
       ],
     );
+  });
+
+  it("takes its words from content/tag-email.ts and links to the photograph, never attaching it", async () => {
+    const bodies: { subject: string; text: string }[] = [];
+    globalThis.fetch = (async (_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body));
+      return new Response(null, { status: 200 });
+    }) as never;
+    const { client } = fakeClient([candidate(1)]);
+    await deliverTagEmails(client, env as never, { photoId: "photo-1", taggerId: tagger, site });
+    assert.deepEqual(bodies.map(({ subject, text }) => ({ subject, text })), [
+      { subject: tagEmailCopy.subject("4001"), text: tagEmailCopy.text("4001", `${site}/photo/photo-1`) },
+    ]);
   });
 
   it("sends nothing when the database lists nobody, such as a member who has blocked the tagger", async () => {
