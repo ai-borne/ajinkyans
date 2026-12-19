@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" role="img" aria-labelledby="t d">
+  <!-- Original line-and-shape drawing of a hill fort, made for this project. It copies no photograph and no school
+       insignia. Every colour is a role token from apps/web/app/globals.css, so it follows light and dark mode.
+       It only shows its colours when inlined in a page that loads those tokens (Phase 13); opened on its own it is plain. -->
+  <title id="t">Ajinkyatara fort on its hill</title>
+  <desc id="d">An illustration of a flat-topped hill with a fort wall, three bastions and a gateway along its crest, a flag, and a low sun.</desc>
+  <rect width="1200" height="480" fill="var(--color-surface)"/>
+  <circle cx="930" cy="190" r="64" fill="var(--color-brass)" opacity="0.85"/>
+  <path d="M0 330 C140 270 260 250 380 276 C470 296 520 300 600 296 L600 480 L0 480Z" fill="var(--color-surface-sunken)"/>
+  <path d="M600 296 C720 290 840 260 980 268 C1090 274 1150 296 1200 320 L1200 480 L600 480Z" fill="var(--color-surface-sunken)"/>
+  <path d="M150 480 C220 420 270 370 330 330 C380 290 440 250 520 232 L880 232 C960 250 1030 296 1090 340 C1130 380 1165 430 1200 480Z" fill="var(--color-text-muted)"/>
+  <path d="M0 480 C120 430 250 410 380 420 C520 432 640 440 780 424 C940 406 1070 416 1200 450 L1200 480Z" fill="var(--color-border-subtle)"/>
+  <g fill="var(--color-text)">
+    <!-- fort wall along the crest, with a crenelated top -->
+    <path d="M512 236 L512 196 L888 196 L888 236Z"/>
+    <path d="M512 196 h12 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 H888 v6 H512Z"/>
+    <!-- bastions -->
+    <path d="M488 236 L488 172 L538 172 L538 236Z"/>
+    <path d="M676 236 L676 160 L724 160 L724 236Z"/>
+    <path d="M862 236 L862 172 L912 172 L912 236Z"/>
+    <path d="M484 172 h58 l-6 -14 h-46Z M672 160 h56 l-6 -14 h-44Z M858 172 h58 l-6 -14 h-46Z"/>
+  </g>
+  <!-- gateway arch, cut out of the wall in the surface colour -->
+  <path d="M628 236 L628 208 A22 22 0 0 1 672 208 L672 236Z" fill="var(--color-surface)"/>
+  <!-- flag on the central bastion -->
+  <rect x="698" y="104" width="4" height="44" fill="var(--color-text)"/>
+  <path d="M702 106 L744 118 L702 132Z" fill="var(--color-action)"/>
+</svg>
