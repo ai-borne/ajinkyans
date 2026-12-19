@@ -1,4 +1,4 @@
-import { parseSchoolNumberList, schoolNumberSchema } from "@ajinkyans/core";
+import { DB_ERROR_CODES, parseSchoolNumberList, schoolNumberSchema } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { siteUrl, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
@@ -21,7 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       created_by: auth.userId,
     })),
   );
-  if (error && error.code !== "23505") return json({ error: error.message }, 400);
+  if (error && error.code !== DB_ERROR_CODES.duplicate) return json({ error: error.message }, 400);
   await deliverTagEmails(auth.client, workerEnv(), id, siteUrl(request, workerEnv()));
   return json({ ok: true });
 }

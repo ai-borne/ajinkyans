@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { DB_ERROR_CODES } from "./constants";
 import { ids, rows, token, type Scenario } from "./definer-harness";
 import { call, clearPhoto, onePhoto, pendingNote, photosBy, probeProfiles } from "./definer-scenario-kit";
 
@@ -48,7 +49,7 @@ export const parity: Scenario[] = [
   { name: "notify_photo_tag", actor: "member", seed: onePhoto, act: tag("1005"), state: tagState("1005"), expect: { state: [{ notes: 1 }] } },
   { name: "upload_burst_count", actor: "member", seed: photosBy(3), act: call(`select public.upload_burst_count() as n`), expect: { result: { value: [{ n: 3 }] } } },
   { name: "enforce_upload_burst", actor: "member", seed: photosBy(3), act: upload, state: uploaded, expect: { state: [{ photos: 4 }] } },
-  { name: "enforce_upload_burst", actor: "member", seed: photosBy(40), act: upload, state: uploaded, expect: { result: { error: expect.stringContaining("P4290") }, state: [{ photos: 40 }] } },
+  { name: "enforce_upload_burst", actor: "member", seed: photosBy(40), act: upload, state: uploaded, expect: { result: { error: expect.stringContaining(DB_ERROR_CODES.tooMany) }, state: [{ photos: 40 }] } },
   { name: "glance_photos", actor: "service", role: "service_role", seed: clearPhoto + realLink, act: glance, expect: { result: { value: [{ id: rows.photo }] } } },
   { name: "complete_tag_email", actor: "member", seed: onePhoto + pendingNote, act: call(`select public.complete_tag_email($1, 'bogus')`, [rows.note]), state: noteState, expect: { result: { error: expect.stringContaining("invalid email status") }, state: [{ email_status: "pending" }] } },
   { name: "complete_tag_email", actor: "admin", seed: onePhoto + pendingNote, act: complete, state: noteState, expect: { state: [{ email_status: "pending" }] } },

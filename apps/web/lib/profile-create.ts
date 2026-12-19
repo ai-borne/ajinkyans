@@ -1,4 +1,4 @@
-import { hasArchiveAccess, readVouchingEnabled, usernameSchema } from "@ajinkyans/core";
+import { DB_ERROR_CODES, hasArchiveAccess, readVouchingEnabled, usernameSchema } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { uploadEntryHref } from "./upload-entry";
 
@@ -28,10 +28,10 @@ export function profileWriteError(error: {
   message?: string;
 }): { message: string; nameTaken: boolean } {
   const text = error.message ?? "";
-  if (error.code === "23505" && /school_number/i.test(text)) {
+  if (error.code === DB_ERROR_CODES.duplicate && /school_number/i.test(text)) {
     return { message: copy.profile.numberTaken, nameTaken: false };
   }
-  if (error.code === "23505" && /username/i.test(text)) {
+  if (error.code === DB_ERROR_CODES.duplicate && /username/i.test(text)) {
     return { message: copy.profile.nameTaken, nameTaken: true };
   }
   return { message: copy.profile.check, nameTaken: false };

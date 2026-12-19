@@ -69,7 +69,7 @@ describe("filing a report", () => {
     for (const photo of extra) {
       await db.query(
         `insert into public.photos (id, uploader_id, display_key, master_key, moderation_status)
-         values ($1::uuid, $2, 'd/' || $1::text, 'm/' || $1::text, 'clear')`,
+         values ($1::uuid, $2, 'photos/' || $1::text || '/display.webp', 'photos/' || $1::text || '/master.webp', 'clear')`,
         [photo, people.uploader],
       );
     }
@@ -97,6 +97,13 @@ describe("who reads reports", () => {
     await report(db, people.one, shots.clear);
     expect(await readReports(people.admin)).toEqual([{ reporter_id: people.one }]);
     for (const who of [people.one, people.two, people.uploader]) expect(await readReports(who)).toEqual([]);
+  });
+
+  it("shows which photographs reports held to admins only", async () => {
+    for (const who of reporters) await report(db, who, shots.clear);
+    const holds = async (who: string) => (await asMember(db, who, `select photo_id from public.photo_report_holds`)).rows;
+    expect(await holds(people.admin)).toEqual([{ photo_id: shots.clear }]);
+    for (const who of [people.one, people.uploader]) expect(await holds(who)).toEqual([]);
   });
 });
 

@@ -1,14 +1,24 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NOTICE_KINDS, REPORT_DAILY_LIMIT, REPORT_HOLD_THRESHOLD, REPORT_NOTE_MAX, REPORT_REASONS } from "./constants";
-import { readSupabase } from "./definer-chain-fixture";
-import { reportsBlocksName } from "./reports-blocks-fixture";
 
 // Each report number lives once, in constants.ts. The SQL has to repeat it (a migration cannot import TypeScript), so
-// these tests keep the two in step: change one without the other and CI fails.
-const sql = readSupabase(`migrations/${reportsBlocksName}.sql`).replace(/--.*$/gm, "");
+// these tests keep the two in step: change one without the other and CI fails. The migration is found by what it
+// creates, so this unit test needs neither a database nor the integration fixtures.
+const migrations = fileURLToPath(new URL("../../../supabase/migrations/", import.meta.url));
+const creators = readdirSync(migrations)
+  .map((name) => readFileSync(join(migrations, name), "utf8").replace(/--.*$/gm, ""))
+  .filter((text) => text.includes("create type public.report_reason"));
+const sql = creators[0] ?? "";
 const numbersAfter = (pattern: RegExp) => [...sql.matchAll(pattern)].map((match) => Number(match[1]));
 
 describe("the reports migration agrees with constants.ts", () => {
+  it("is exactly one migration: the one that creates the report reasons", () => {
+    expect(creators).toHaveLength(1);
+  });
+
   it("holds a photograph at REPORT_HOLD_THRESHOLD different members", () => {
     const found = numbersAfter(/v_reporters >= (\d+)/g);
     expect(found.length).toBeGreaterThan(0);

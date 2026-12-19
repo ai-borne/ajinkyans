@@ -41,7 +41,7 @@ function assertReportsOnlyNarrow(sql: string, name: string) {
   assert.equal(sql.split("create or replace function public.can_read_photo(").length - 1, 1, name);
   assert.doesNotMatch(sql, /photos_select|on public\.photos\b/i, name);
   const rules = [...sql.matchAll(/(?:create|alter|drop) policy (?:if exists )?\w+ on ([\w.]+)/gi)].map((match) => match[1]);
-  assert.deepEqual([...new Set(rules)].sort(), ["public.member_blocks", "public.notifications", "public.photo_reports"], name);
+  assert.deepEqual([...new Set(rules)].sort(), ["public.member_blocks", "public.notifications", "public.photo_report_holds", "public.photo_reports"], name);
   const writes = [...sql.matchAll(/set moderation_status = '(\w+)'/g)].map((match) => match[1]);
   assert.deepEqual(writes.sort(), ["clear", "quarantined"], name);
   const resolve = sql.slice(sql.indexOf("function public.resolve_photo_report("));

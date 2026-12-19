@@ -98,11 +98,17 @@ describe("blocks are private to the blocker", () => {
   });
 
   it("goes with either member's account", async () => {
-    await block(db, people.one, people.pest);
+    await block(db, people.two, people.three);
+    await block(db, people.three, people.two);
+    await block(db, people.one, people.two);
     await db.exec("begin");
-    await db.query(`delete from auth.users where id = $1`, [people.pest]);
-    expect((await db.query(`select 1 from public.member_blocks`)).rows).toEqual([]);
-    await db.exec("rollback");
+    try {
+      await db.query(`delete from auth.users where id = $1`, [people.three]);
+      const left = await db.query(`select blocker_id, blocked_id from public.member_blocks`);
+      expect(left.rows).toEqual([{ blocker_id: people.one, blocked_id: people.two }]);
+    } finally {
+      await db.exec("rollback");
+    }
   });
 });
 

@@ -28,8 +28,13 @@ function fake(answer: { data?: unknown; count?: number | null; error?: unknown }
 }
 
 describe("NOTICE_KINDS", () => {
-  it("names the tag and like notices the database writes", () => {
-    expect(NOTICE_KINDS).toEqual({ tag: "photo_tag", like: "photo_like" });
+  it("names the tag, like and report notices the database writes", () => {
+    expect(NOTICE_KINDS).toEqual({
+      tag: "photo_tag",
+      like: "photo_like",
+      report: "photo_report",
+      reportHold: "photo_report_hold",
+    });
   });
 });
 

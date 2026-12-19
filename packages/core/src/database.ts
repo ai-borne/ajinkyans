@@ -1,4 +1,5 @@
 import type { DatabaseFunctions } from "./database-functions";
+import type { ReportReason, ReportResolution } from "./constants";
 
 export type ProfileStatus = "pending" | "vouched";
 // Mirrors the profile_role enum. A retired value stays listed because the enum keeps it; a check stops any profile using it.
@@ -209,6 +210,36 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      photo_reports: {
+        Row: {
+          id: string;
+          photo_id: string;
+          reporter_id: string;
+          reason: ReportReason;
+          note: string | null;
+          created_at: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          resolution: ReportResolution | null;
+        };
+        // Members write only these; the database fills in the reporter from the session. Only admins read reports.
+        Insert: { photo_id: string; reason: ReportReason; note?: string | null };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      photo_report_holds: {
+        Row: { photo_id: string; held_at: string };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      member_blocks: {
+        Row: { blocker_id: string; blocked_id: string; created_at: string };
+        // Members write only whom they block; the database fills in the blocker from the session.
+        Insert: { blocked_id: string };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       vouches: {
         Row: {
           id: string;
@@ -250,6 +281,7 @@ export type Database = {
       photo_house: PhotoHouse;
       occasion: Occasion;
       moderation_status: ModerationStatus;
+      report_reason: ReportReason;
     };
     CompositeTypes: Record<string, never>;
   };
