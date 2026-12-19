@@ -5,7 +5,7 @@
 // To change a file in the list below, raise VERSION: the new cache is filled and the old one is deleted.
 // Nothing is stored while answering a request. The cache is filled once, on install, from the list and nothing else.
 
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `ajinkyans-public-${VERSION}`;
 const CACHE_PREFIX = "ajinkyans-";
 const PUBLIC_FILES = [
@@ -17,7 +17,6 @@ const PUBLIC_FILES = [
   "/apple-touch-icon.png",
   "/favicon.ico",
   "/fonts/inter-latin.woff2",
-  "/fonts/source-serif-4-latin.woff2",
 ];
 
 self.addEventListener("install", (event) => {

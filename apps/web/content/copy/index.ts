@@ -17,6 +17,7 @@ import { waiting } from "./waiting.ts";
 import { turnstile } from "./turnstile.ts";
 import { glance } from "./glance.ts";
 import { errors } from "./errors.ts";
+import { theme } from "./theme.ts";
 
 export { DISCLAIMER } from "./common.ts";
 
@@ -41,4 +42,5 @@ export const copy = {
   turnstile,
   glance,
   errors,
+  theme,
 } as const;

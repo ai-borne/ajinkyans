@@ -1,0 +1,62 @@
+// Every text and control colour pair the app draws, named by role. The contrast tests check each pair in the light
+// theme and in the dark theme (content/theme-contrast.test.ts). Raw values live in app/globals.css and nowhere else.
+
+export type Pair = readonly [foreground: string, background: string];
+
+export const TEXT = 4.5;
+export const NON_TEXT = 3;
+
+// Text colour on the background it is drawn over. Raw values live in globals.css only.
+export const textPairs: Pair[] = [
+  ["text", "surface"],
+  ["text", "surface-raised"],
+  ["text", "surface-sunken"],
+  ["text-muted", "surface"],
+  ["text-muted", "surface-raised"],
+  ["text-muted", "surface-sunken"],
+  ["heading", "surface"],
+  ["heading", "surface-raised"],
+  ["heading", "surface-sunken"],
+  ["accent", "surface"],
+  ["accent", "surface-raised"],
+  ["accent", "surface-sunken"],
+  ["error", "surface"],
+  ["error", "surface-raised"],
+  ["error", "surface-sunken"],
+  ["action", "surface"],
+  ["action", "surface-raised"],
+  ["action-hover", "surface"],
+  ["on-action", "action"],
+  ["on-action", "action-hover"],
+  ["brass", "surface"],
+  ["brass", "surface-raised"],
+  ["brass", "surface-sunken"],
+  ["on-viewer", "viewer"],
+  ["on-viewer-muted", "viewer"],
+  ["on-viewer", "viewer-raised"],
+  ["on-viewer-muted", "viewer-raised"],
+  ["on-viewer", "viewer-hover"],
+  // A failed photograph's message, drawn on the page and on its raised card.
+  ["progress-failed", "surface"],
+  ["progress-failed", "surface-raised"],
+];
+
+// Borders, focus rings and the edges of controls need 3 to 1 against what they sit on.
+export const nonTextPairs: Pair[] = [
+  ["border", "surface"],
+  ["border", "surface-raised"],
+  ["border", "surface-sunken"],
+  ["focus", "surface"],
+  ["focus", "surface-raised"],
+  ["focus", "surface-sunken"],
+  ["viewer-focus", "viewer"],
+  ["viewer-focus", "viewer-raised"],
+  ["viewer-border", "viewer"],
+  ["viewer-disabled", "viewer-raised"],
+  ["action", "surface"],
+  ["disabled-text", "disabled-surface"],
+  // The upload progress bar: its fill against its track and the page, and a failed photograph's outline.
+  ["progress-fill", "progress-track"],
+  ["progress-fill", "surface"],
+  ["progress-failed", "surface"],
+];

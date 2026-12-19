@@ -4,7 +4,8 @@ import { iconPage, socialImagePage, type BrandInput } from "./brand-pages.ts";
 
 const input: BrandInput = {
   colors: { background: "#112233", onBackground: "#fafafa", muted: "#eeeeee", accent: "#aa8800" },
-  fonts: { serif: "file:///serif.woff2", sans: "file:///sans.woff2" },
+  fonts: { sans: "file:///sans.woff2" },
+  heading: { weight: 650, tracking: "-0.02em" },
   text: { name: "Ajinkyans", eyebrow: "Sainik School Satara alumni", tagline: "A private alumni archive of Sainik School Satara.", host: "ajinkyans.com", mark: "A" },
 };
 
@@ -26,15 +27,24 @@ describe("socialImagePage", () => {
     assert.deepEqual([...used].sort(), Object.values(input.colors).sort());
   });
 
-  it("loads its two fonts from the files it was given, never from another site", () => {
-    assert.ok(page.includes(input.fonts.serif) && page.includes(input.fonts.sans));
+  it("loads its one font from the file it was given, never from another site", () => {
+    assert.ok(page.includes(input.fonts.sans));
     assert.doesNotMatch(page, /https?:\/\//);
+  });
+
+  it("sets the name in the same family as the rest, with the heading weight and tracking it was given, and no serif", () => {
+    assert.match(page, /\.name\s*\{[^}]*font-family:\s*"Brand Sans"[^}]*font-weight:\s*650[^}]*letter-spacing:\s*-0\.02em/);
+    assert.doesNotMatch(page, /Brand Serif|(?<!sans-)serif/i);
+  });
+
+  it("declares the heading weight inside the weight range of the font face it loads", () => {
+    assert.match(page, /@font-face\s*\{[^}]*font-weight:\s*400 700/);
   });
 
   it("shows no photograph and no person: no image elements at all", () => {
     assert.doesNotMatch(page, /<img|<picture|<svg|background-image/i);
     const loaded = [...page.matchAll(/url\(\s*["']?([^"')]+)/g)].map((match) => match[1]);
-    assert.deepEqual(loaded.sort(), [input.fonts.sans, input.fonts.serif].sort());
+    assert.deepEqual(loaded, [input.fonts.sans]);
   });
 
   it("writes text out safely, so a quote or a tag in the words cannot change the page", () => {
@@ -68,5 +78,11 @@ describe("iconPage", () => {
   it("draws the letter it was given in the colours it was given", () => {
     const page = iconPage(input, { size: 512, shape: "maskable" });
     assert.ok(page.includes(">A<") && page.includes("#fafafa"));
+  });
+
+  it("sets the letter in the heading font, weight and tracking it was given, and no serif", () => {
+    const page = iconPage(input, { size: 512, shape: "square" });
+    assert.match(page, /\.icon\s*\{[^}]*font-family:\s*"Brand Sans"[^}]*font-weight:\s*650/);
+    assert.doesNotMatch(page, /Brand Serif|(?<!sans-)serif/i);
   });
 });

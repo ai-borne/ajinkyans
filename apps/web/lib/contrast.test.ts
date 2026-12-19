@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { blend, contrastRatio, parseHex, relativeLuminance } from "./contrast.ts";
+import { blend, contrastRatio, parseHex, relativeLuminance, toRgbText } from "./contrast.ts";
 
 describe("parseHex", () => {
   it("reads six and three digit colours, with or without capitals", () => {
@@ -75,5 +75,16 @@ describe("today's failing pairs, before the Phase 2 tokens", () => {
     assert.ok(Math.abs(border - 1.46) < 0.05, `border ${border}`);
     assert.ok(Math.abs(placeholder - 2.5) < 0.1, `placeholder ${placeholder}`);
     assert.ok(Math.abs(brass - 3.2) < 0.1, `brass ${brass}`);
+  });
+});
+
+describe("toRgbText", () => {
+  it("writes a hex colour the way a browser reports it", () => {
+    assert.equal(toRgbText("#fbf7f0"), "rgb(251, 247, 240)");
+    assert.equal(toRgbText("#000"), "rgb(0, 0, 0)");
+  });
+
+  it("rejects what is not a hex colour", () => {
+    assert.throws(() => toRgbText("red"), /Not a hex colour/);
   });
 });

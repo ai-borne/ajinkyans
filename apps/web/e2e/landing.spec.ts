@@ -2,6 +2,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { loadBudget } from "../lib/performance-budget.ts";
 import { accessibilityScore } from "./lighthouse.ts";
+import { SCHEMES } from "./schemes.ts";
 
 // Browser tests on the signed-out pages, served from the real build by vite.e2e.config.ts with Turnstile's test keys
 // and no database. They measure what a browser really fetched and run Lighthouse's accessibility audit, against the
@@ -50,9 +51,12 @@ for (const { name, path, heading } of pages) {
       expect(fetched.fontBytes).toBeLessThanOrEqual(budget.fontBytes);
     });
 
-    test("scores at least the budget's accessibility score in Lighthouse", async ({ baseURL }) => {
-      const score = await accessibilityScore(new URL(path, baseURL).href);
-      expect(score).toBeGreaterThanOrEqual(budget.minAccessibilityScore);
-    });
+    // Both looks, measured on the real page by Lighthouse in a browser whose own setting is light or dark.
+    for (const scheme of SCHEMES) {
+      test(`scores at least the budget's accessibility score in Lighthouse in ${scheme} mode`, async ({ baseURL }) => {
+        const score = await accessibilityScore(new URL(path, baseURL).href, scheme);
+        expect(score).toBeGreaterThanOrEqual(budget.minAccessibilityScore);
+      });
+    }
   });
 }

@@ -8,7 +8,7 @@ export function HeaderBar({ children }: { children: ReactNode }) {
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="inline-flex min-h-11 items-center font-serif text-xl text-action">
+        <Link href="/" className="inline-flex min-h-11 items-center type-heading text-xl text-action">
           {copy.brand}
         </Link>
         {children}

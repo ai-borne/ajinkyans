@@ -26,3 +26,12 @@ export function filesUnder(dir: string, keep: (name: string) => boolean = () => 
 export function appSourceFiles(webRoot: string): string[] {
   return appFolders.flatMap((folder) => filesUnder(join(webRoot, folder), (name) => isCode(name) && !isTestFile(name)));
 }
+
+// Everything above plus the scripts and browser tests, which are code the app's own folders do not hold. This is what
+// the colour guard reads (lib/colour-guard.test.ts), so a colour cannot hide in a script.
+export function guardedSourceFiles(webRoot: string): string[] {
+  return [
+    ...appSourceFiles(webRoot),
+    ...["scripts", "e2e"].flatMap((folder) => filesUnder(join(webRoot, folder), (name) => isCode(name) && !isTestFile(name))),
+  ];
+}

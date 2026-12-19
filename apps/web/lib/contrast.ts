@@ -33,3 +33,8 @@ export function blend(foreground: string, background: string, opacity: number): 
   const hex = fg.map((value, i) => Math.round(value * opacity + (bg[i] ?? 0) * (1 - opacity)).toString(16).padStart(2, "0"));
   return `#${hex.join("")}`;
 }
+
+// The CSS text a browser reports for a colour, as getComputedStyle gives it: "rgb(251, 247, 240)".
+export function toRgbText(color: string): string {
+  return `rgb(${parseHex(color).join(", ")})`;
+}
