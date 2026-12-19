@@ -30,7 +30,7 @@ export function LoginForm({
         {login.busy ? copy.login.opening : label}
       </Button>
       {login.error ? (
-        <p role="alert" className="text-base text-maroon-800">
+        <p role="alert" className="text-base text-error">
           {login.error}
         </p>
       ) : null}

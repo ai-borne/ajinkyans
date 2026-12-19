@@ -11,8 +11,8 @@ export default async function UploadPage({ searchParams }: { searchParams: Promi
   const batchYear = uploadBatchPrefill((await searchParams).batch);
   return (
     <main className="grid gap-4">
-      <h1 className="text-4xl text-maroon-950">{copy.upload.title}</h1>
-      <p className="max-w-xl text-ink-900/80">{copy.upload.lede}</p>
+      <h1 className="text-4xl text-heading">{copy.upload.title}</h1>
+      <p className="max-w-xl text-text-muted">{copy.upload.lede}</p>
       <UploadForm siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} batchYear={batchYear} captainReview={viewer.captainReview} />
     </main>
   );

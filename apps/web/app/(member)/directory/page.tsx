@@ -12,8 +12,8 @@ export default async function DirectoryPage() {
   await requireVouched();
   return (
     <main className="grid gap-4">
-      <h1 className="text-4xl text-maroon-950">{copy.directory.title}</h1>
-      <p className="max-w-xl text-ink-900/80">{copy.directory.lede}</p>
+      <h1 className="text-4xl text-heading">{copy.directory.title}</h1>
+      <p className="max-w-xl text-text-muted">{copy.directory.lede}</p>
       <DirectoryList siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} />
     </main>
   );

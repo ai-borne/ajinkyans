@@ -1,6 +1,7 @@
 import type { EncodedPhoto } from "./image-encode";
 import type { Orientation } from "./image-orientation";
-import { photoObjectKeys, storedDisplayKey } from "./r2";
+import { checkFix, encodeMarker, sha256Hex } from "./orientation-fix-marker";
+import { orientationFixKey, photoObjectKeys, storedDisplayKey } from "./r2";
 
 export type BackfillPhoto = {
   id: string;
@@ -79,6 +80,8 @@ export function safeReason(error: unknown): string {
 const REFRESH_FAILED =
   "photograph is already turned but its version was not refreshed; do not run the fix again, save the row once more instead";
 
+const ALREADY_TURNED = "already turned by an earlier fix (its marker is stored); nothing was changed";
+
 const ALL_COPIES: BackfillCopy[] = ["master", "display", "thumbnail"];
 
 function plannedCopies(photo: BackfillPhoto, keys: ReturnType<typeof photoObjectKeys>): BackfillCopy[] {
@@ -102,6 +105,12 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
   try {
     const master = await deps.readObject(photo.master_key);
     if (!master) return { id: photo.id, status: "failed", reason: "master file is missing" };
+    if (orientation) {
+      // A photograph turned before is never turned again: its marker says so, in a dry run and a real one.
+      const check = await checkFix(await deps.readObject(orientationFixKey(photo.id)), master);
+      if (check.state === "done") return { id: photo.id, status: "skipped", reason: ALREADY_TURNED };
+      if (check.state === "refused") return { id: photo.id, status: "failed", reason: check.reason };
+    }
     const turned = orientation ? deps.reorient(master, orientation) : null;
     const made = turned ?? deps.encodeCopies(master);
     const detail = {
@@ -128,11 +137,14 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
     await deps.saveRow(photo.id, values);
     // A turned master is the one file that is overwritten, so it is written after everything else has succeeded. If it
     // fails, nothing else is lost, and running the same command again finishes the job: the master is still the old one.
-    if (turned) {
+    // The marker goes in first, with the master's hash before and after, so a later run can tell which of the two it finds.
+    if (turned && orientation) {
+      const before = await sha256Hex(master);
+      await deps.putObject(orientationFixKey(photo.id), encodeMarker({ orientation, before, after: await sha256Hex(turned.master) }));
       await deps.putObject(keys.master, turned.master);
       // The master was overwritten after the row was saved, and the row's version moves whenever it is saved. Saving the
       // same values again moves it past the new master, so no browser keeps the old master under the new version.
-      // If only this save fails the photograph is already turned, and running the fix again would turn it back.
+      // If only this save fails the photograph is already turned. Its marker stops a second run from turning it back.
       try {
         await deps.saveRow(photo.id, values);
       } catch {

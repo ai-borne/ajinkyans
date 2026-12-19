@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { type Build, chunksLoaded, containing, lazyChunks, openBuild, totalBytes } from "./build-chunks.ts";
 import { loadBudget } from "./performance-budget.ts";
+import { filesUnder, isTestFile } from "./source-files.ts";
 
 // Integration test, on the real build. It measures the scripts the signed-out landing page loads from the files the
 // build wrote (the chunk graph), because starting the built app needs Cloudflare sign-in and every secret.
@@ -25,16 +26,8 @@ const MEMBER_LIBRARIES = {
   "the toasts": "data-sonner",
 } as const;
 
-function newestSource(dir: string): number {
-  let newest = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (["node_modules", ".cloudflare", ".vinext", "dist", ".turbo", ".next"].includes(entry.name)) continue;
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) newest = Math.max(newest, newestSource(path));
-    else if (!/\.test\.tsx?$/.test(entry.name) && !entry.name.endsWith(".tsbuildinfo")) newest = Math.max(newest, statSync(path).mtimeMs);
-  }
-  return newest;
-}
+const newestSource = (dir: string) =>
+  Math.max(0, ...filesUnder(dir, (name) => !isTestFile(name) && !name.endsWith(".tsbuildinfo")).map((path) => statSync(path).mtimeMs));
 
 function ensureBuild() {
   const marker = join(output, ".vite/manifest.json");

@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { DISCLAIMER } from "./copy/index.ts";
+import { filesUnder } from "../lib/source-files.ts";
 
-function files(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return files(path);
-    return path.endsWith(".tsx") ? [path] : [];
-  });
-}
+const files = (dir: string) => filesUnder(dir, (name) => name.endsWith(".tsx"));
 
 function visibleText(source: string): string[] {
   const hits: string[] = [];
@@ -21,16 +16,7 @@ function visibleText(source: string): string[] {
   return hits;
 }
 
-const SKIP = new Set(["node_modules", ".next", ".vinext", ".cloudflare", "dist"]);
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    if (SKIP.has(name)) return [];
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return path.endsWith(".ts") || path.endsWith(".tsx") ? [path] : [];
-  });
-}
+const sourceFiles = (dir: string) => filesUnder(dir, (name) => name.endsWith(".ts") || name.endsWith(".tsx"));
 
 describe("screen copy", () => {
   it("keeps the independence disclaimer as one sentence", () => {

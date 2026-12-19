@@ -13,11 +13,11 @@ export function NotificationList({ userId }: { userId: string }) {
   return (
     <ul className="grid gap-3">
       {notices.rows.map((row) => (
-        <li key={row.id} className="rounded-lg border border-maroon-800/10 bg-white p-4">
+        <li key={row.id} className="rounded-lg border border-border-subtle bg-surface-raised p-4">
           <p>{copy.notices.tagged(row.school_number ?? "")}</p>
           <div className="mt-3 flex gap-3">
             {row.photo_id ? (
-              <Link className="text-base text-maroon-800" href={`/photo/${row.photo_id}`}>
+              <Link className="text-base text-accent" href={`/photo/${row.photo_id}`}>
                 {copy.notices.open}
               </Link>
             ) : null}

@@ -12,8 +12,8 @@ export default async function AdminPage() {
   if (elsewhere) redirect(elsewhere);
   return (
     <main className="grid gap-4">
-      <h1 className="text-4xl text-maroon-950">{copy.admin.title}</h1>
-      <p className="max-w-xl text-ink-900/80">{copy.admin.lede}</p>
+      <h1 className="text-4xl text-heading">{copy.admin.title}</h1>
+      <p className="max-w-xl text-text-muted">{copy.admin.lede}</p>
       <AdminPanel />
     </main>
   );

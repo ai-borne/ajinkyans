@@ -13,16 +13,16 @@ export function ReviewList() {
   return (
     <ul className="grid gap-6">
       {review.photos.map((photo) => (
-        <li key={photo.id} className="grid gap-3 rounded-md bg-cream-100 p-4">
+        <li key={photo.id} className="grid gap-3 rounded-md bg-surface-sunken p-4">
           <img
             src={review.imagesFor(photo).display ?? undefined}
             alt={heldAlt(photo)}
             loading="lazy"
             decoding="async"
-            className="max-h-80 w-full rounded-md bg-cream-100 object-contain"
+            className="max-h-80 w-full rounded-md bg-surface-sunken object-contain"
           />
-          <p className="text-base text-ink-900">{heldCaption(photo)}</p>
-          <p className="text-small text-maroon-800">{copy.review.held}</p>
+          <p className="text-base text-text">{heldCaption(photo)}</p>
+          <p className="text-small text-accent">{copy.review.held}</p>
           <div className="flex flex-wrap gap-3">
             <Button disabled={review.busyId === photo.id} type="button" onClick={() => void review.allow(photo.id)}>
               {copy.review.allow}

@@ -24,7 +24,7 @@ export function DirectoryList({ siteKey }: { siteKey: string }) {
             <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
                 <p className="font-medium">{profile.username}</p>
-                <p className="text-small text-ink-900/70">
+                <p className="text-small text-text-muted">
                   {copy.directory.span(profile.school_number, profile.joining_year, profile.passout_year)}
                 </p>
               </div>

@@ -64,6 +64,10 @@
   --color-border: var(--color-ink-400);
   --color-focus: var(--color-ink-900);
   --color-brass: var(--color-gold-500);
+  --color-heading: var(--color-maroon-950); /* page and section titles */
+  --color-accent: var(--color-action); /* links, eyebrows and labels that point at something */
+  --color-error: var(--color-maroon-800); /* a message that says something went wrong */
+  --color-border-subtle: var(--color-stone-200); /* the soft edge of a card, which holds its own text */
   --color-disabled-surface: var(--color-stone-200);
   --color-disabled-text: var(--color-slate-500);
   --color-viewer: var(--color-night-950);
@@ -78,7 +82,7 @@
   /* Upload progress: the bar's empty track, its fill, and a photograph that was not added. */
   --color-progress-track: var(--color-surface-sunken);
   --color-progress-fill: var(--color-action);
-  --color-progress-failed: var(--color-maroon-800);
+  --color-progress-failed: var(--color-error);
 
   /* Soft colours a photograph's tile shows while its picture loads. Each tile keeps the same one for good. */
   --color-placeholder-1: var(--color-stone-200);

@@ -120,7 +120,8 @@ describe("the backfill command", () => {
     assert.match(header, /master is read and never written, with ONE exception/i);
     assert.match(header, /--fix-orientation/);
     assert.match(header, /dry run/i);
-    assert.match(header, /NOT skipped on a second run/);
+    assert.match(header, /second --fix-orientation for the same photograph is skipped/);
+    assert.match(header, /orientation-fix\.json/);
   });
 
   it("exits with a failure when any photograph failed", () => {

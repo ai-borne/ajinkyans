@@ -6,7 +6,7 @@ import { TILE_GAP } from "@/lib/gallery-layout";
 export function ArchiveYearGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="grid gap-grid-2">
-      <h2 className="text-2xl text-maroon-950">{label}</h2>
+      <h2 className="text-2xl text-heading">{label}</h2>
       <ul className="flex flex-wrap items-start" style={{ gap: TILE_GAP }}>
         {children}
       </ul>
