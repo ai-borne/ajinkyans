@@ -44,6 +44,8 @@ export const textPairs: Pair[] = [
   ["text-muted", "sheet"],
   ["heading", "sheet"],
   ["action", "sheet"],
+  // The link from a photograph's details sheet to its own page.
+  ["accent", "sheet"],
   ["on-badge", "badge"],
   ["on-fab", "fab"],
   ["text", "placeholder-1"],

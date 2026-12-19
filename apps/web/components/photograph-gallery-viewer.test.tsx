@@ -50,7 +50,7 @@ describe("PhotographGallery viewer for a held photograph", () => {
   it("marks only the held photograph's tile, and says so first in the viewer's details", async () => {
     const held = photoCard(cardId(1), { held: true });
     const { rerender } = render(gallery([held, photoCard(cardId(2))], memberImages));
-    expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: new RegExp(copy.archive.waitingForReview) })).toHaveLength(1);
     rerender(gallery([held, photoCard(cardId(2))], memberImages, held));
     const sheet = await details();
     expect(within(sheet).getAllByRole("definition")[0]).toHaveTextContent(copy.archive.waitingForReview);
@@ -69,5 +69,6 @@ describe("PhotographGallery viewer actions", () => {
     const sheet = await details();
     expect(within(sheet).queryByRole("textbox")).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("link")).not.toBeInTheDocument();
+    expect(sheet.querySelector("[data-sheet-panel]")?.lastElementChild?.tagName).toBe("DL");
   });
 });

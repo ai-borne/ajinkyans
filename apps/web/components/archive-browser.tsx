@@ -1,57 +1,74 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
-import { photoAlt, photoCaptionLines, useArchive } from "@/view-models/use-archive";
+import { photoAlt } from "@/view-models/photograph-caption";
+import { useArchive } from "@/view-models/use-archive";
 import { ArchiveEmpty } from "./archive-empty";
-import { ArchiveFilters } from "./archive-filters";
+import { ArchiveFilterSheet } from "./archive-filter-sheet";
 import { ArchiveSkeleton } from "./archive-skeleton";
 import { FamilyLink } from "./family-link";
+import { PhotoActions } from "./photo-actions";
 import { PhotographGallery } from "./photograph-gallery";
 import { UploadFab } from "./upload-fab";
 
+// The Feed and a Batch page: a header with the title and the Filter button, then the square grid.
 export function ArchiveBrowser({
+  title,
   presetBatch,
   passoutYear = null,
   canRotate = false,
+  canRemove = false,
 }: {
+  title: string;
   presetBatch?: number;
   passoutYear?: number | null;
   canRotate?: boolean;
+  // Whether the viewer may remove photographs from the viewer's details. The server checks again either way.
+  canRemove?: boolean;
 }) {
   const archive = useArchive(presetBatch, passoutYear);
-  if (!archive.client) return <p>{copy.archive.missingKeys}</p>;
-  if (archive.blocked === "loading") return <ArchiveSkeleton />;
-  if (archive.blocked === "error") return <p className="text-action">{archive.error}</p>;
-
   const presentation = archive.presentation;
-  if (presentation.mode === "invite" && presentation.invite && presentation.addLabel) {
-    return <ArchiveEmpty sentence={presentation.invite} action={presentation.addLabel} href={presentation.uploadHref} />;
-  }
-
-  return (
-    <div className="grid gap-6">
-      {presentation.showFamilyLink ? <FamilyLink canRotate={canRotate} /> : null}
-      {presentation.showFilters ? (
-        <ArchiveFilters
-          lockedBatch={archive.lockedBatch}
-          yourBatch={presentation.initialBatch}
-          scope={archive.scope}
-          moreOpen={presentation.moreOpen}
+  const ready = archive.client != null && archive.blocked == null;
+  const header = (
+    <div className="flex flex-wrap items-center justify-between gap-grid-2">
+      <h1 className="text-4xl text-heading">{title}</h1>
+      {ready && presentation.showFilters ? (
+        <ArchiveFilterSheet
+          activeFilters={archive.activeFilters}
           decades={archive.decades}
           decade={archive.decade}
           house={archive.house}
           occasion={archive.occasion}
           schoolNumber={archive.schoolNumber}
-          onScope={archive.setScope}
-          onMore={archive.toggleMore}
           onDecade={archive.setDecade}
           onHouse={archive.setHouse}
           onOccasion={archive.setOccasion}
           onSchoolNumber={archive.setSchoolNumber}
+          onClear={archive.clearFilters}
         />
       ) : null}
+    </div>
+  );
+  const frame = (body: ReactNode) => (
+    <div className="grid gap-6">
+      {header}
+      {body}
+    </div>
+  );
+
+  if (!archive.client) return frame(<p>{copy.archive.missingKeys}</p>);
+  if (archive.blocked === "loading") return frame(<ArchiveSkeleton />);
+  if (archive.blocked === "error") return frame(<p className="text-action">{archive.error}</p>);
+  if (presentation.mode === "invite" && presentation.invite && presentation.addLabel) {
+    return frame(<ArchiveEmpty sentence={presentation.invite} action={presentation.addLabel} href={presentation.uploadHref} />);
+  }
+
+  return frame(
+    <>
+      {presentation.showFamilyLink ? <FamilyLink canRotate={canRotate} /> : null}
       <PhotographGallery
-        groups={archive.groups}
+        tiles={archive.tiles}
         imagesFor={archive.imagesFor}
         loading={archive.loading}
         error={archive.error}
@@ -61,8 +78,10 @@ export function ArchiveBrowser({
         detailHref={archive.openPhoto ? `/photo/${archive.openPhoto.id}` : null}
         hasPrevious={archive.hasPrevious}
         hasNext={archive.hasNext}
-        linesFor={photoCaptionLines}
         altFor={photoAlt}
+        actionsFor={(photo) => (
+          <PhotoActions photoId={photo.id} canRemove={canRemove} onRemoved={() => archive.removePhotograph(photo.id)} />
+        )}
         onLoadMore={archive.loadMore}
         onOpen={archive.openPhotograph}
         onClose={archive.closePhotograph}
@@ -70,6 +89,6 @@ export function ArchiveBrowser({
         onNext={archive.nextPhotograph}
       />
       <UploadFab batchYear={archive.batchYear} />
-    </div>
+    </>,
   );
 }

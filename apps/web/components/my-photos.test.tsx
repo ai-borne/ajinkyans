@@ -69,7 +69,7 @@ describe("Me screen", () => {
 
   it("marks a held photograph as waiting for review", async () => {
     me([row(1, "pending"), row(2, "clear")]);
-    await waitFor(() => expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: new RegExp(copy.archive.waitingForReview) })).toHaveLength(1));
   });
 
   it("says so, from the content file, when the member has posted nothing yet", async () => {

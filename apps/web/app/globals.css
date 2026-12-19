@@ -144,6 +144,8 @@
   --spacing-tabs: 3.5rem;
   /* The smallest thing a finger is asked to press: 44px, Apple's and WCAG's target size. */
   --spacing-touch: 2.75rem;
+  /* The page's side padding. The photograph grid steps out past it on a phone, so it runs edge to edge. */
+  --spacing-gutter: 1rem;
   /* The floating Add button, and the gap it keeps from the edges and the tab bar. */
   --spacing-fab: 3.5rem;
   --spacing-fab-gap: 1rem;
@@ -177,6 +179,13 @@
   @media (width >= 48rem) {
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) * 2);
     right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap) * 2);
+  }
+}
+
+/* The photograph grid runs edge to edge on a phone: out past the page's side padding by exactly that padding. */
+@utility bleed-x {
+  @media (width < 48rem) {
+    margin-inline: calc(-1 * var(--spacing-gutter));
   }
 }
 

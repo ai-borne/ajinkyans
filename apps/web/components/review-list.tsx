@@ -1,7 +1,8 @@
 "use client";
 
 import { copy } from "@/content/copy";
-import { heldAlt, heldCaption, useReview } from "@/view-models/use-review";
+import { photoAlt } from "@/view-models/photograph-caption";
+import { heldCaption, useReview } from "@/view-models/use-review";
 import { Button } from "./ui/button";
 
 export function ReviewList() {
@@ -16,7 +17,7 @@ export function ReviewList() {
         <li key={photo.id} className="grid gap-3 rounded-md bg-surface-sunken p-4">
           <img
             src={review.imagesFor(photo).display ?? undefined}
-            alt={heldAlt(photo)}
+            alt={photoAlt(photo)}
             loading="lazy"
             decoding="async"
             className="max-h-80 w-full rounded-md bg-surface-sunken object-contain"

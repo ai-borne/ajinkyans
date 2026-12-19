@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { useSupabase } from "@/components/providers";
@@ -11,7 +12,9 @@ async function bearer(client: ReturnType<typeof useSupabase>) {
   return data.session ? { authorization: `Bearer ${data.session.access_token}` } : undefined;
 }
 
-export function useDeletePhoto(photoId: string) {
+// After a removal the photograph's own page goes back to the Feed. In the viewer, onRemoved takes it out of the grid
+// and the viewer instead, so the member stays where they were.
+export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
   const client = useSupabase();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -29,6 +32,10 @@ export function useDeletePhoto(photoId: string) {
         return;
       }
       toast.success(copy.photo.removed);
+      if (onRemoved) {
+        onRemoved();
+        return;
+      }
       router.push("/archive");
       router.refresh();
     } finally {
@@ -42,6 +49,7 @@ export function useDeletePhoto(photoId: string) {
 export function useTagPhoto(photoId: string) {
   const client = useSupabase();
   const router = useRouter();
+  const queries = useQueryClient();
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -62,7 +70,9 @@ export function useTagPhoto(photoId: string) {
       }
       toast.success(copy.photo.tagSaved);
       form.reset();
+      // The page and any photograph list read their tags again, so the new names show where the member is.
       router.refresh();
+      await queries.invalidateQueries();
     } finally {
       setBusy(false);
     }

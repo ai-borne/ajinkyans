@@ -28,20 +28,3 @@ export function cursorFromPhotograph(photo: PhotographOrder): PhotoCursor {
 export function isAfterPhotographCursor(photo: PhotographOrder, cursor: PhotographOrder): boolean {
   return comparePhotographs(photo, cursor) > 0;
 }
-
-function captureYearOf(captureOn: string | null): number | null {
-  if (!captureOn) return null;
-  const match = /^(\d{4})-\d{2}-\d{2}/.exec(captureOn);
-  return match ? Number(match[1]) : null;
-}
-
-export function groupPhotographsByCaptureYear<T extends { capture_on: string | null }>(photos: readonly T[]) {
-  const groups: { year: number | null; photos: T[] }[] = [];
-  for (const photo of photos) {
-    const year = captureYearOf(photo.capture_on);
-    const last = groups.at(-1);
-    if (last && last.year === year) last.photos.push(photo);
-    else groups.push({ year, photos: [photo] });
-  }
-  return groups;
-}

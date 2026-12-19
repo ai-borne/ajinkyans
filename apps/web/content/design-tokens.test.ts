@@ -134,3 +134,15 @@ describe("hand-written utilities", () => {
     assert.deepEqual(utilities.filter((name) => generated.has(name)), []);
   });
 });
+
+describe("the edge-to-edge grid", () => {
+  it("steps out past the page's side padding by exactly that padding, from one gutter token, on a phone only", () => {
+    const shell = readFileSync(join(root, "components/page-shell.tsx"), "utf8");
+    assert.ok("--spacing-gutter" in tokens, "--spacing-gutter is missing from globals.css");
+    assert.match(shell, /\bpx-gutter\b/);
+    assert.doesNotMatch(shell, /\bpx-\d/);
+    const bleed = /@utility bleed-x\s*{([\s\S]*?)\n}/.exec(css)?.[1] ?? "";
+    assert.match(bleed, /margin-inline:\s*calc\(-1 \* var\(--spacing-gutter\)\)/);
+    assert.match(bleed, /@media \(width < 48rem\)/);
+  });
+});

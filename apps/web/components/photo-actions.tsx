@@ -5,8 +5,19 @@ import { useDeletePhoto, useTagPhoto } from "@/view-models/use-photo-actions";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
-export function DeletePhotoButton({ photoId }: { photoId: string }) {
-  const action = useDeletePhoto(photoId);
+// What a member can do with a photograph, on its own page and in the viewer's details sheet: tag school numbers, and
+// remove it when they may (the server checks again either way).
+export function PhotoActions({ photoId, canRemove, onRemoved }: { photoId: string; canRemove: boolean; onRemoved?: () => void }) {
+  return (
+    <>
+      <TagForm photoId={photoId} />
+      {canRemove ? <DeletePhotoButton photoId={photoId} onRemoved={onRemoved} /> : null}
+    </>
+  );
+}
+
+function DeletePhotoButton({ photoId, onRemoved }: { photoId: string; onRemoved?: () => void }) {
+  const action = useDeletePhoto(photoId, onRemoved);
   return (
     <Button disabled={action.busy} variant="outline" onClick={() => void action.remove()} type="button">
       {copy.photo.remove}
@@ -14,7 +25,7 @@ export function DeletePhotoButton({ photoId }: { photoId: string }) {
   );
 }
 
-export function TagForm({ photoId }: { photoId: string }) {
+function TagForm({ photoId }: { photoId: string }) {
   const action = useTagPhoto(photoId);
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={action.onSubmit}>

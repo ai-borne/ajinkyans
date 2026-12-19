@@ -8,6 +8,7 @@ export * from "./photograph-order";
 export * from "./photo-image";
 export * from "./photo-versions";
 export * from "./caption";
+export * from "./tagged-names";
 export * from "./captain-review";
 export * from "./remove-photo";
 export * from "./moderation";

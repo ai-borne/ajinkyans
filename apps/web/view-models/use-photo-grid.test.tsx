@@ -1,9 +1,11 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PhotoCard } from "@ajinkyans/core";
 import { cardId, photoCard } from "@/screen-test/photo-card";
 import { glanceImages, memberImages } from "./photo-images";
 import { usePhotoGrid } from "./use-photo-grid";
+import { SHEET_HISTORY_KEY, sheetOnTop } from "./use-sheet";
+import { openedPhotoId } from "./lightbox";
 
 const photos = [photoCard(cardId(1)), photoCard(cardId(2)), photoCard(cardId(3))];
 const ids = (list: readonly { id: string }[]) => list.map((item) => item.id);
@@ -55,5 +57,18 @@ describe("usePhotoGrid", () => {
     const { result } = grid();
     act(() => result.current.removePhotograph("not-a-photo"));
     expect(ids(result.current.tiles)).toEqual(ids(photos));
+  });
+
+  it("closes the details sheet and the viewer together when the open photograph is removed from its details", async () => {
+    window.history.pushState({ start: true }, "");
+    const { result } = grid();
+    act(() => result.current.openPhotograph(cardId(2)));
+    act(() => window.history.pushState({ [SHEET_HISTORY_KEY]: true }, ""));
+    act(() => result.current.removePhotograph(cardId(2)));
+    await waitFor(() => expect(result.current.openPhoto).toBeNull());
+    expect(ids(result.current.tiles)).toEqual([cardId(1), cardId(3)]);
+    await waitFor(() => expect(window.history.state).toEqual({ start: true }));
+    expect(sheetOnTop()).toBe(false);
+    expect(openedPhotoId(window.history.state)).toBeNull();
   });
 });

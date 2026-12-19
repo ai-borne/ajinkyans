@@ -8,8 +8,6 @@ export const common = {
   signOut: "Sign out",
   any: "Any",
   none: "None",
-  undated: "Undated",
-  untagged: "untagged",
   notFound: "Not found",
   returnHome: "Return home",
 } as const;

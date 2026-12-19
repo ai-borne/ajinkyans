@@ -131,7 +131,7 @@ describe("archive boundary", () => {
     assert.match(hook, /toPhotoFilters\(/);
     assert.match(hook, /archivePresentation\(/);
     assert.match(hook, /archiveFiltersActive\(/);
-    assert.match(hook, /archiveBatchYear\(/);
+    assert.match(hook, /sheetFilterCount\(/);
     assert.match(hook, /archiveEmpty \? false : archiveFiltersActive\(/);
     assert.match(hook, /usePhotos\(client, censusFilters\)/);
     assert.match(hook, /copy\.archive\.loadFailed/);
@@ -142,7 +142,8 @@ describe("archive boundary", () => {
 
     assert.match(page, /archiveEntry\(/);
     assert.match(page, /passoutYear=\{viewer\.profile\.passout_year\}/);
-    assert.match(page, /canRotate=\{viewer\.profile\.role === "admin"\}/);
+    assert.match(page, /const admin = viewer\.profile\.role === "admin";/);
+    assert.match(page, /canRotate=\{admin\} canRemove=\{admin\}/);
     assert.doesNotMatch(page, /FamilyLink/);
     assert.doesNotMatch(page, /usePhotos|from\("photos"\)/);
     assert.doesNotMatch(browser, /usePhotos|from\("photos"\)|photoCount|filtersActive/);

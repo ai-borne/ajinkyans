@@ -193,19 +193,18 @@ describe("ArchiveTile accessibility", () => {
 });
 
 describe("ArchiveTile held for review", () => {
-  it("marks a held photograph with an icon, and with the words 'Waiting for review' for screen readers", () => {
+  it("marks a held photograph with an icon, and says 'Waiting for review' in the tile's name for screen readers", () => {
     tile({ held: true });
-    const words = screen.getByText(copy.archive.waitingForReview);
-    expect(words).toHaveClass("sr-only");
-    const badge = words.closest("[data-held-badge]");
+    const badge = document.querySelector("[data-held-badge]");
     expect(badge?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("button")).toHaveAccessibleName(`${alt} ${copy.archive.waitingForReview}`);
+    expect(screen.getByRole("button")).toHaveAccessibleName(`${alt}. ${copy.archive.waitingForReview}`);
+    expect(screen.getByRole("img", { name: alt })).toBeInTheDocument();
   });
 
   it("puts nothing on a photograph that is not held", () => {
     tile({});
     tile({ held: false });
-    expect(screen.queryByText(copy.archive.waitingForReview)).not.toBeInTheDocument();
+    for (const button of screen.getAllByRole("button")) expect(button).toHaveAccessibleName(alt);
     expect(document.querySelector("[data-held-badge]")).toBeNull();
   });
 

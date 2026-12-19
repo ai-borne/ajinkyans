@@ -4,15 +4,27 @@ import type { ReactNode } from "react";
 import { Plus } from "lucide-react";
 import type { MyPhotosOwner } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
-import { photoAlt, photoCaptionLines } from "@/view-models/photograph-caption";
+import { photoAlt } from "@/view-models/photograph-caption";
 import { useMe } from "@/view-models/use-me";
+import { PhotoActions } from "./photo-actions";
 import { PhotographGallery } from "./photograph-gallery";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
 
 // The Me tab: a title with the Add button, the member's own photographs newest first (held ones marked), and the upload
 // form in a sheet. The form is handed in by the page, so this screen draws only what it is given.
-export function MyPhotos({ owner, startAdding, children }: { owner: MyPhotosOwner; startAdding: boolean; children: ReactNode }) {
+export function MyPhotos({
+  owner,
+  startAdding,
+  canRemove = false,
+  children,
+}: {
+  owner: MyPhotosOwner;
+  startAdding: boolean;
+  // Whether the member may remove photographs from the viewer's details. The server checks again either way.
+  canRemove?: boolean;
+  children: ReactNode;
+}) {
   const { photos, sheet } = useMe(owner, startAdding);
   return (
     <main className="grid gap-grid-3">
@@ -24,8 +36,7 @@ export function MyPhotos({ owner, startAdding, children }: { owner: MyPhotosOwne
         </Button>
       </div>
       <PhotographGallery
-        groups={photos.groups}
-        headings={false}
+        tiles={photos.tiles}
         imagesFor={photos.imagesFor}
         loading={photos.loading}
         error={photos.error}
@@ -35,8 +46,10 @@ export function MyPhotos({ owner, startAdding, children }: { owner: MyPhotosOwne
         detailHref={photos.openPhoto ? `/photo/${photos.openPhoto.id}` : null}
         hasPrevious={photos.hasPrevious}
         hasNext={photos.hasNext}
-        linesFor={photoCaptionLines}
         altFor={photoAlt}
+        actionsFor={(photo) => (
+          <PhotoActions photoId={photo.id} canRemove={canRemove} onRemoved={() => photos.removePhotograph(photo.id)} />
+        )}
         onLoadMore={photos.loadMore}
         onOpen={photos.openPhotograph}
         onClose={photos.closePhotograph}

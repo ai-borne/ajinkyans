@@ -3,6 +3,7 @@ import type { PhotoCard } from "./database";
 import type { PhotoCursor } from "./photograph-order";
 import { factsFromRow, type WithVersion } from "./photo-versions";
 import type { CoreClient } from "./queries";
+import { fetchTaggedNames } from "./tagged-names";
 
 // The member whose photographs Me lists. Their name and number go on each card, since the cards are their own.
 export type MyPhotosOwner = { id: string; username: string; schoolNumber: string };
@@ -47,29 +48,6 @@ type MyPhotoRow = {
   moderation_status: unknown;
 };
 
-// The names tagged on each photograph, in name order, as the archive's search gives them: its tags, then the tagged
-// members' names, both read through the member's own session. If either read fails the cards keep no names; a
-// photograph is never hidden because its tags could not be read.
-async function taggedNames(client: CoreClient, photoIds: string[]): Promise<Map<string, string[]>> {
-  try {
-    const { data: tags, error } = await client.from("photo_tags").select("photo_id, school_number").in("photo_id", photoIds);
-    if (error || !tags || tags.length === 0) return new Map();
-    const numbers = [...new Set(tags.map((tag) => tag.school_number))];
-    const { data: people, error: peopleError } = await client.from("profiles").select("school_number, username").in("school_number", numbers);
-    if (peopleError || !people) return new Map();
-    const nameOf = new Map(people.map((person) => [person.school_number, person.username] as const));
-    const names = new Map<string, string[]>();
-    for (const tag of tags) {
-      const name = nameOf.get(tag.school_number);
-      if (name !== undefined) names.set(tag.photo_id, [...(names.get(tag.photo_id) ?? []), name]);
-    }
-    for (const list of names.values()) list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-    return names;
-  } catch {
-    return new Map();
-  }
-}
-
 function toCard(row: MyPhotoRow, owner: MyPhotosOwner, tagged: string[]): WithVersion<PhotoCard> {
   return {
     id: row.id,
@@ -105,6 +83,6 @@ export async function fetchMyPhotos(client: CoreClient, owner: MyPhotosOwner, cu
   if (error) throw error;
   const rows = ((data ?? []) as MyPhotoRow[]).filter((row) => row.uploader_id === owner.id);
   if (rows.length === 0) return [];
-  const names = await taggedNames(client, rows.map((row) => row.id));
+  const names = await fetchTaggedNames(client, rows.map((row) => row.id));
   return rows.map((row) => toCard(row, owner, names.get(row.id) ?? []));
 }

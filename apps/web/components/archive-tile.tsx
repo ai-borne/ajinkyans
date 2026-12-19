@@ -1,11 +1,11 @@
 "use client";
 
+import { Clock } from "lucide-react";
 import { copy } from "@/content/copy";
 import type { PlaceholderTone } from "@/lib/photo-placeholder";
 import type { Size } from "@/lib/image-sizes";
 import { cn } from "@/lib/utils";
 import { useTileReveal } from "@/view-models/use-tile-reveal";
-import { ArchiveCaption } from "./archive-caption";
 
 // Tailwind finds a class only when it is written out in full, so each tone is spelled out here.
 const toneClass: Record<PlaceholderTone, string> = {
@@ -16,15 +16,16 @@ const toneClass: Record<PlaceholderTone, string> = {
   "placeholder-5": "bg-placeholder-5",
 };
 
+// One square of the grid. The square's size and place come from the grid, so it is known before the picture arrives.
+// The picture fills the square, cropped at the edges. No words sit on or under it: the details are in the viewer.
 export function ArchiveTile({
   photoId,
   url,
   size,
-  box,
   placeholder,
   alt,
-  lines,
   held = false,
+  place,
   onOpen,
 }: {
   // Lets the photo viewer give the focus back to this tile when it closes.
@@ -32,29 +33,25 @@ export function ArchiveTile({
   url: string | null;
   // The picture's own width and height, which tell the browser its shape before it has arrived.
   size: Size;
-  // The box the layout reserved for the tile. It never changes while the picture loads.
-  box: Size;
   placeholder: PlaceholderTone;
   alt: string;
-  lines?: readonly string[];
-  // True while the photograph is held for review. The tile then says so on the picture.
+  // True while the photograph is held for review. The tile then shows a small clock badge, and its name says so.
   held?: boolean;
+  // The square's row and column in the grid, counted from 1.
+  place?: { row: number; column: number };
   onOpen: () => void;
 }) {
   const { visible, fades, watch, onLoad, onError } = useTileReveal(url);
   return (
-    <li className="shrink-0" style={{ width: box.width }}>
+    <li className="aspect-square" style={place ? { gridRowStart: place.row, gridColumnStart: place.column } : undefined}>
       <button
         type="button"
         data-photo-id={photoId}
         onClick={onOpen}
-        aria-label={url ? undefined : held ? `${alt}. ${copy.archive.waitingForReview}` : alt}
-        className="block w-full rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        aria-label={held ? `${alt}. ${copy.archive.waitingForReview}` : url ? undefined : alt}
+        className="block size-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
       >
-        <span
-          className={cn("relative block overflow-hidden rounded-md", toneClass[placeholder], !url && fades && "animate-pulse")}
-          style={{ height: box.height }}
-        >
+        <span className={cn("relative block size-full overflow-hidden", toneClass[placeholder], !url && fades && "animate-pulse")}>
           {url ? (
             <img
               ref={watch}
@@ -67,19 +64,21 @@ export function ArchiveTile({
               onLoad={onLoad}
               onError={onError}
               className={cn(
-                "h-full w-full object-contain",
+                "h-full w-full object-cover",
                 visible ? "opacity-100" : "opacity-0",
                 fades && "transition-opacity duration-300 ease-out",
               )}
             />
           ) : null}
           {held ? (
-            <span className="absolute left-grid-1 top-grid-1 rounded-md border border-border bg-surface-raised px-grid-1 text-small text-text">
-              {copy.archive.waitingForReview}
+            <span
+              data-held-badge=""
+              className="absolute top-grid-1 right-grid-1 inline-flex size-grid-4 items-center justify-center rounded-full border border-border bg-surface-raised text-text"
+            >
+              <Clock aria-hidden="true" className="size-5" />
             </span>
           ) : null}
         </span>
-        {lines && lines.length > 0 ? <ArchiveCaption lines={lines} /> : null}
       </button>
     </li>
   );

@@ -14,8 +14,6 @@ export type ArchivePresentation = {
   mode: "invite" | "filtered-empty" | "browse";
   showFilters: boolean;
   showFamilyLink: boolean;
-  moreOpen: boolean;
-  initialBatch: number | null;
   empty: string | null;
   invite: string | null;
   addLabel: string | null;
@@ -27,14 +25,13 @@ export function archiveBatchYear(passoutYear: number | null, now = new Date()): 
   return uploadBatchPrefill(passoutYear == null ? null : String(passoutYear), now);
 }
 
+/** How many of the Filter sheet's own choices are on. The batch a page is fixed to is not one of them. */
+export function sheetFilterCount(fields: ArchiveFilterFields): number {
+  return [fields.decade, fields.house, fields.occasion, fields.schoolNumber].filter((value) => value !== "").length;
+}
+
 export function archiveFiltersActive(fields: ArchiveFilterFields): boolean {
-  return (
-    fields.batch !== "" ||
-    fields.decade !== "" ||
-    fields.house !== "" ||
-    fields.occasion !== "" ||
-    fields.schoolNumber !== ""
-  );
+  return fields.batch !== "" || sheetFilterCount(fields) > 0;
 }
 
 export function archivePresentation(
@@ -42,19 +39,15 @@ export function archivePresentation(
     photoCount: number;
     passoutYear: number | null;
     filtersActive: boolean;
-    moreOpen: boolean;
   },
   now = new Date(),
 ): ArchivePresentation {
-  const initialBatch = archiveBatchYear(input.passoutYear, now);
-  const uploadHref = uploadEntryHref(initialBatch, now);
+  const uploadHref = uploadEntryHref(archiveBatchYear(input.passoutYear, now), now);
   if (input.photoCount === 0 && !input.filtersActive) {
     return {
       mode: "invite",
       showFilters: false,
       showFamilyLink: false,
-      moreOpen: false,
-      initialBatch,
       empty: null,
       invite: copy.archive.invite,
       addLabel: copy.profile.addPhotograph,
@@ -66,8 +59,6 @@ export function archivePresentation(
       mode: "filtered-empty",
       showFilters: true,
       showFamilyLink: true,
-      moreOpen: input.moreOpen,
-      initialBatch,
       empty: copy.archive.empty,
       invite: null,
       addLabel: null,
@@ -78,8 +69,6 @@ export function archivePresentation(
     mode: "browse",
     showFilters: true,
     showFamilyLink: true,
-    moreOpen: input.moreOpen,
-    initialBatch,
     empty: null,
     invite: null,
     addLabel: null,

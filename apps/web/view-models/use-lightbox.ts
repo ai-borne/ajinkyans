@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sheetOnTop } from "./use-sheet";
 import {
   closeInHistory,
   lightboxAfterKey,
@@ -28,9 +29,10 @@ export function useLightbox({ ids, urlAt }: { ids: readonly string[]; urlAt: (in
     idsRef.current = ids;
   }, [index, ids]);
 
-  // Keep the history entry on the open photograph as the viewer moves.
+  // Keep the history entry on the open photograph as the viewer moves. While a sheet is over the viewer its own entry
+  // is on top, and the viewer cannot move then, so the entry under it is left as it is.
   useEffect(() => {
-    if (index == null) return;
+    if (index == null || sheetOnTop()) return;
     const id = ids[index];
     if (id) moveInHistory(window.history, id);
   }, [index, ids]);
@@ -72,6 +74,8 @@ export function useLightbox({ ids, urlAt }: { ids: readonly string[]; urlAt: (in
   useEffect(() => {
     if (index == null) return;
     function onKey(event: KeyboardEvent) {
+      // A sheet over the viewer (its details) takes Escape and the arrows for itself.
+      if (sheetOnTop()) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();
