@@ -45,7 +45,7 @@ describe("profile create fields", () => {
 describe("after create", () => {
   it("opens upload on the pass-out year when the member can enter, and /enter when they cannot", () => {
     const upload = afterCreatePath({ canEnterArchive: true, passoutYear: 1978 });
-    assert.equal(upload, "/upload?batch=1978");
+    assert.equal(upload, "/me?add=1&batch=1978");
     assert.equal(upload.includes("school"), false);
     assert.equal(afterCreatePath({ canEnterArchive: false, passoutYear: 1978 }), "/enter");
   });
