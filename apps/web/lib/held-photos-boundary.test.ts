@@ -33,6 +33,6 @@ describe("held photographs boundary", () => {
 
   it("never marks a photograph held from a guess: the badge needs held to be exactly true", () => {
     assert.match(read("view-models/archive-tiles.ts"), /held: photo\.held === true/);
-    assert.match(read("view-models/photograph-caption.ts"), /photo\.held === true/);
+    assert.match(read("view-models/photo-details.ts"), /held: photo\.held === true/);
   });
 });

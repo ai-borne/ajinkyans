@@ -54,16 +54,15 @@ function wrapper(client: CoreClient | null) {
   };
 }
 
-const tiles = (groups: { tiles: { id: string; held: boolean }[] }[]) => groups.flatMap((group) => group.tiles);
 
 describe("useMyPhotos", () => {
-  it("loads the member's own photographs, newest first, as one group with no year heading", async () => {
+  it("loads the member's own photographs, newest first, as one list of tiles", async () => {
     const database = fakeClient([[row(0), row(1)]]);
     const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.groups).toHaveLength(1);
-    expect(tiles(result.current.groups).map((tile) => tile.id)).toEqual([row(0).id, row(1).id]);
+    expect(result.current.tiles).toHaveLength(2);
+    expect(result.current.tiles.map((tile) => tile.id)).toEqual([row(0).id, row(1).id]);
     expect(result.current.empty).toBe(false);
     expect(result.current.error).toBeNull();
   });
@@ -72,7 +71,7 @@ describe("useMyPhotos", () => {
     const database = fakeClient([[row(0, "pending"), row(1), row(2, "quarantined")]]);
     const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(tiles(result.current.groups).map((tile) => tile.held)).toEqual([true, false, true]);
+    expect(result.current.tiles.map((tile) => tile.held)).toEqual([true, false, true]);
   });
 
   it("offers more only after a full page, and pages from the last card it holds", async () => {
@@ -81,7 +80,7 @@ describe("useMyPhotos", () => {
     const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
     await waitFor(() => expect(result.current.canLoadMore).toBe(true));
     act(() => result.current.loadMore());
-    await waitFor(() => expect(tiles(result.current.groups)).toHaveLength(PHOTO_PAGE_SIZE + 1));
+    await waitFor(() => expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 1));
     const last = first.at(-1)!;
     expect(database.asked).toEqual([`created_at.lt."${last.created_at}",and(created_at.eq."${last.created_at}",id.lt.${last.id})`]);
     expect(result.current.canLoadMore).toBe(false);
@@ -92,7 +91,7 @@ describe("useMyPhotos", () => {
     const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.empty).toBe(true);
-    expect(result.current.groups).toEqual([]);
+    expect(result.current.tiles).toEqual([]);
   });
 
   it("returns nothing, and reads nothing, without a session", () => {
@@ -102,7 +101,7 @@ describe("useMyPhotos", () => {
       [database.client, null],
     ] as const) {
       const { result } = renderHook(() => useMyPhotos(member), { wrapper: wrapper(client) });
-      expect(result.current.groups).toEqual([]);
+      expect(result.current.tiles).toEqual([]);
       expect(result.current.loading).toBe(false);
       expect(result.current.canLoadMore).toBe(false);
     }
@@ -119,6 +118,6 @@ describe("useMyPhotos", () => {
     await act(async () => {
       await result.current.refresh();
     });
-    await waitFor(() => expect(tiles(result.current.groups).map((tile) => tile.id)).toEqual([row(5).id, row(0).id, row(1).id]));
+    await waitFor(() => expect(result.current.tiles.map((tile) => tile.id)).toEqual([row(5).id, row(0).id, row(1).id]));
   });
 });

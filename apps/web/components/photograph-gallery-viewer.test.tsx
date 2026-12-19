@@ -1,8 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { glanceImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { galleryView as gallery } from "@/screen-test/gallery-view";
+import { galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
 import { CARD_UPDATED_AT, cardId, photoCard } from "@/screen-test/photo-card";
 import { glanceImages, memberImages } from "@/view-models/photo-images";
 
@@ -12,20 +13,61 @@ const sources = [
   ["the family link", glanceImages, glanceImagePath],
 ] as const;
 
+beforeEach(() => {
+  window.history.replaceState(null, "");
+  screenWidth(390);
+});
+afterEach(() => vi.restoreAllMocks());
+
+async function details() {
+  await userEvent.setup().click(screen.getByRole("button", { name: copy.photo.details }));
+  return screen.getByRole("dialog", { name: copy.photo.details });
+}
+
 describe.each(sources)("PhotographGallery viewer on %s", (_name, imagesFor, pathFor) => {
   it("opens a photograph from its versioned display address", () => {
     render(gallery(photos, imagesFor, photos[0]!));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("img")).toHaveAttribute("src", pathFor(cardId(1), "display", photoVersion(CARD_UPDATED_AT)));
   });
+
+  it("names the open photograph by the date in words", () => {
+    render(gallery(photos, imagesFor, photos[0]!));
+    expect(screen.getByRole("dialog", { name: copy.archive.alt("21 Jun 1998") })).toBeInTheDocument();
+  });
+
+  it("shows names only in the details, never a school number", async () => {
+    const tagged = photoCard(cardId(1), { tagged_usernames: ["Vikram"], uploader_username: "Meera", uploader_school_number: "4321" });
+    render(gallery([tagged], imagesFor, tagged));
+    const sheet = await details();
+    expect(sheet).toHaveTextContent("Vikram");
+    expect(sheet).toHaveTextContent("Meera");
+    expect(sheet).not.toHaveTextContent("4321");
+  });
 });
 
 describe("PhotographGallery viewer for a held photograph", () => {
-  it("marks only the held photograph's tile, and says so in the viewer's caption", () => {
+  it("marks only the held photograph's tile, and says so first in the viewer's details", async () => {
     const held = photoCard(cardId(1), { held: true });
     const { rerender } = render(gallery([held, photoCard(cardId(2))], memberImages));
     expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1);
     rerender(gallery([held, photoCard(cardId(2))], memberImages, held));
-    expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(2);
+    const sheet = await details();
+    expect(within(sheet).getAllByRole("definition")[0]).toHaveTextContent(copy.archive.waitingForReview);
+  });
+});
+
+describe("PhotographGallery viewer actions", () => {
+  it("puts the actions a page gives for the open photograph in its details sheet", async () => {
+    render(gallery(photos, memberImages, photos[1]!, (photo) => <button type="button">{`Act on ${photo.id}`}</button>));
+    const sheet = await details();
+    expect(within(sheet).getByRole("button", { name: `Act on ${cardId(2)}` })).toBeInTheDocument();
+  });
+
+  it("shows no actions where the page gives none, as on the family link", async () => {
+    render(gallery(photos, glanceImages, photos[0]!));
+    const sheet = await details();
+    expect(within(sheet).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole("link")).not.toBeInTheDocument();
   });
 });

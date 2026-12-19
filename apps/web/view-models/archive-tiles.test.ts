@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { THUMB_MAX_EDGE, groupPhotographsByCaptureYear, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
+import { THUMB_MAX_EDGE, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
 import { placeholderTone } from "@/lib/photo-placeholder";
 import { TILE_SIZE, glanceImages, memberImages } from "./photo-images.ts";
-import { TILE_GAP } from "@/lib/gallery-layout";
-import { archiveTileGroups, archiveTileModel, laidOutTiles, tileImageSize } from "./archive-tiles.ts";
+import { archiveTileModel, archiveTiles, tileImageSize } from "./archive-tiles.ts";
 
 const updatedAt = "2026-12-18T10:00:00.123456+00:00";
 const idOf = (n: number) => `7d3f5a52-0c2e-4f6e-9a55-${String(n).padStart(12, "0")}`;
@@ -93,7 +92,7 @@ describe("a tile's picture and colour", () => {
   });
 });
 
-describe("the archive's tile groups", () => {
+describe("the archive's tiles", () => {
   const photos = [
     card(1, { capture_on: "2001-05-01" }),
     card(2, { capture_on: "2001-02-01" }),
@@ -102,27 +101,16 @@ describe("the archive's tile groups", () => {
     card(5, { capture_on: "1998-01-01" }),
   ];
 
-  it("keeps the archive's order: the same years in the same order, and the same photographs in each", () => {
-    const expected = groupPhotographsByCaptureYear(photos);
-    const groups = archiveTileGroups(expected, memberImages);
-    assert.deepEqual(
-      groups.map((group) => [group.year, group.tiles.map((tile) => tile.id)]),
-      expected.map((group) => [group.year, group.photos.map((photo) => photo.id)]),
-    );
-  });
-
-  it("neither drops nor repeats a photograph", () => {
-    const ids = archiveTileGroups(groupPhotographsByCaptureYear(photos), memberImages).flatMap((group) => group.tiles.map((tile) => tile.id));
-    assert.deepEqual(ids, photos.map((photo) => photo.id));
+  it("keeps the list's own order, one tile per photograph, neither dropping nor repeating one", () => {
+    assert.deepEqual(archiveTiles(photos, memberImages).map((tile) => tile.id), photos.map((photo) => photo.id));
   });
 
   it("gives every tile its sizes", () => {
-    const groups = archiveTileGroups(groupPhotographsByCaptureYear(photos), memberImages);
-    for (const tile of groups.flatMap((group) => group.tiles)) assert.deepEqual([tile.width, tile.height], [THUMB_MAX_EDGE, 360]);
+    for (const tile of archiveTiles(photos, memberImages)) assert.deepEqual([tile.width, tile.height], [THUMB_MAX_EDGE, 360]);
   });
 
-  it("gives no groups for no photographs", () => {
-    assert.deepEqual(archiveTileGroups([], memberImages), []);
+  it("gives no tiles for no photographs", () => {
+    assert.deepEqual(archiveTiles([], memberImages), []);
   });
 });
 
@@ -133,33 +121,5 @@ describe("the picture size a tile states", () => {
 
   it("is the four to three thumbnail box when it is not", () => {
     assert.deepEqual(tileImageSize(archiveTileModel(card(1, { width: null, height: null }), memberImages)), TILE_SIZE);
-  });
-});
-
-describe("the boxes the tiles are laid out in", () => {
-  const tiles = Array.from({ length: 10 }, (_, n) => archiveTileModel(card(n, n % 4 === 3 ? { width: null, height: null } : {}), memberImages));
-
-  it("gives one box to every tile, in the archive's order", () => {
-    const laid = laidOutTiles(tiles, 1024);
-    assert.deepEqual(laid.map((item) => item.tile.id), tiles.map((tile) => tile.id));
-  });
-
-  it("makes every full row exactly as wide as the screen", () => {
-    const laid = laidOutTiles(tiles, 1024);
-    const rows = new Map<number, number[]>();
-    laid.forEach((item, position) => rows.set(item.row, [...(rows.get(item.row) ?? []), position]));
-    const widths = [...rows.values()].map((positions) => positions.reduce((sum, position) => sum + laid[position]!.box.width, 0) + TILE_GAP * (positions.length - 1));
-    assert.ok(widths.length > 1, "ten photographs need more than one row");
-    for (const width of widths.slice(0, -1)) assert.equal(width, 1024);
-  });
-
-  it("gives a tile with no size the same box a four to three photograph gets", () => {
-    const unknown = laidOutTiles([archiveTileModel(card(1, { width: null, height: null }), memberImages)], 800);
-    const known = laidOutTiles([archiveTileModel(card(1), memberImages)], 800);
-    assert.deepEqual(unknown[0]?.box, known[0]?.box);
-  });
-
-  it("gives no boxes for no tiles", () => {
-    assert.deepEqual(laidOutTiles([], 800), []);
   });
 });

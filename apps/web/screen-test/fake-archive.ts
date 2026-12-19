@@ -1,6 +1,5 @@
 import { vi } from "vitest";
-import { groupPhotographsByCaptureYear } from "@ajinkyans/core";
-import { archiveTileGroups } from "@/view-models/archive-tiles";
+import { archiveTiles } from "@/view-models/archive-tiles";
 import { memberImages } from "@/view-models/photo-images";
 import type { useArchive } from "@/view-models/use-archive";
 import { cardId, photoCard } from "./photo-card";
@@ -20,8 +19,6 @@ export function fakePresentation(over: Partial<Archive["presentation"]> = {}): A
     mode: "browse",
     showFilters: true,
     showFamilyLink: true,
-    moreOpen: false,
-    initialBatch: 2001,
     empty: null,
     invite: null,
     addLabel: null,
@@ -35,30 +32,29 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     client: {} as Archive["client"],
     presentation: fakePresentation(),
     blocked: null,
-    lockedBatch: false,
     batchYear: 2001,
-    scope: "yours",
     decades: [1990, 2000],
     decade: "",
     house: "",
     occasion: "",
     schoolNumber: "",
-    groups: archiveTileGroups(groupPhotographsByCaptureYear(archivePhotos), memberImages),
+    activeFilters: 0,
+    tiles: archiveTiles(archivePhotos, memberImages),
     imagesFor: memberImages,
     loading: false,
     error: null,
     canLoadMore: false,
-    setScope: vi.fn(),
-    toggleMore: vi.fn(),
     setDecade: vi.fn(),
     setHouse: vi.fn(),
     setOccasion: vi.fn(),
     setSchoolNumber: vi.fn(),
+    clearFilters: vi.fn(),
     loadMore: vi.fn(),
     openPhotograph: vi.fn(),
     closePhotograph: vi.fn(),
     previousPhotograph: vi.fn(),
     nextPhotograph: vi.fn(),
+    removePhotograph: vi.fn(),
     hasPrevious: false,
     hasNext: false,
     openPhoto: null,

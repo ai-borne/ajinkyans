@@ -1,15 +1,13 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { glanceImagePath, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { GRID_GAP, squareGrid } from "@/lib/square-grid";
 import { axe } from "@/screen-test/axe";
-import { galleryView as gallery } from "@/screen-test/gallery-view";
-import { photoCard } from "@/screen-test/photo-card";
-import { TILE_GAP } from "@/lib/gallery-layout";
-import { archiveTileGroups, laidOutTiles } from "@/view-models/archive-tiles";
+import { galleryProps, galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
+import { cardId, photoCard } from "@/screen-test/photo-card";
 import { glanceImages, memberImages } from "@/view-models/photo-images";
-import { photoAlt } from "@/view-models/photograph-caption";
 import { PhotographGallery } from "./photograph-gallery";
 
 const idA = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
@@ -21,7 +19,15 @@ function card(id: string, version: string | null, size: { width: number | null; 
   return photoCard(id, { updated_at: version, ...size });
 }
 
+const view = (props: Partial<React.ComponentProps<typeof PhotographGallery>>) => <PhotographGallery {...galleryProps([], memberImages, props)} />;
 const photos = [card(idA, updatedAt), card(idB, changedAt)];
+const sized = Array.from({ length: 8 }, (_, n) => card(cardId(n + 10), updatedAt, { width: 4000, height: 3000 }));
+const list = () => screen.getByRole("list");
+const items = () => screen.getAllByRole("listitem");
+
+beforeEach(() => screenWidth(390));
+afterEach(() => vi.restoreAllMocks());
+
 const sources = [
   ["a member's archive", memberImages, photoImagePath],
   ["the family link", glanceImages, glanceImagePath],
@@ -35,7 +41,7 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
       pathFor(idA, "thumb", photoVersion(updatedAt)),
       pathFor(idB, "thumb", photoVersion(changedAt)),
     ]);
-    for (const image of images) expect(image.getAttribute("src")).not.toMatch(/master/);
+    for (const image of images) expect(image.getAttribute("src")).not.toMatch(/master|display/);
   });
 
   it("gives a photograph whose files changed a new tile address, and leaves the other tile alone", () => {
@@ -53,6 +59,12 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
     expect(screen.getByRole("img")).toHaveAttribute("src", pathFor(idA, "thumb"));
   });
 
+  it("puts no words under or over a tile, so the family view shows no school number on the grid", () => {
+    render(gallery([photoCard(idA, { tagged_usernames: ["Vikram"], uploader_school_number: "4321" })], imagesFor));
+    expect(list()).toHaveTextContent(/^$/);
+    expect(list().innerHTML).not.toMatch(/4321|Vikram|Asha/);
+  });
+
   it("has no accessibility violations", async () => {
     const { container } = render(gallery(photos, imagesFor));
     expect(await axe(container)).toHaveNoViolations();
@@ -62,140 +74,70 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
 describe("PhotographGallery tile opening", () => {
   it("still tells the page which photograph was opened", async () => {
     const onOpen = vi.fn();
-    render(
-      <PhotographGallery
-        groups={archiveTileGroups([{ year: 1998, photos }], glanceImages)}
-        imagesFor={glanceImages}
-        loading={false}
-        error={null}
-        empty={copy.glance.empty}
-        canLoadMore={false}
-        openPhoto={null}
-        detailHref={null}
-        hasPrevious={false}
-        hasNext={false}
-        linesFor={() => []}
-        altFor={photoAlt}
-        onLoadMore={vi.fn()}
-        onOpen={onOpen}
-        onClose={vi.fn()}
-        onPrevious={vi.fn()}
-        onNext={vi.fn()}
-      />,
-    );
+    render(view({ tiles: galleryProps(photos, glanceImages).tiles, imagesFor: glanceImages, onOpen }));
     await userEvent.click(screen.getAllByRole("button")[1]!);
     expect(onOpen).toHaveBeenCalledWith(idB);
   });
 });
 
-// jsdom has no layout. This gives every element the width the page around the gallery would have.
-function screenWidth(width: number) {
-  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(width);
-}
-
-function view(props: Partial<React.ComponentProps<typeof PhotographGallery>>) {
-  return (
-    <PhotographGallery
-      groups={[]}
-      imagesFor={memberImages}
-      loading={false}
-      error={null}
-      empty={copy.archive.empty}
-      canLoadMore={false}
-      openPhoto={null}
-      detailHref={null}
-      hasPrevious={false}
-      hasNext={false}
-      linesFor={() => []}
-      altFor={photoAlt}
-      onLoadMore={vi.fn()}
-      onOpen={vi.fn()}
-      onClose={vi.fn()}
-      onPrevious={vi.fn()}
-      onNext={vi.fn()}
-      {...props}
-    />
-  );
-}
-
-const ids = Array.from({ length: 8 }, (_, n) => `7d3f5a52-0c2e-4f6e-9a55-${String(n + 10).padStart(12, "0")}`);
-const sized = ids.map((id) => card(id, updatedAt, { width: 4000, height: 3000 }));
-
-afterEach(() => vi.restoreAllMocks());
-
-describe("PhotographGallery rows", () => {
-  it("lays the tiles out in rows of even height that fill the screen's width", () => {
-    screenWidth(800);
-    render(gallery(sized, memberImages));
-    const tiles = screen.getAllByRole("listitem");
-    const wanted = laidOutTiles(archiveTileGroups([{ year: 1998, photos: sized }], memberImages)[0]!.tiles, 800);
-    expect(tiles.map((tile) => tile.style.width)).toEqual(wanted.map((item) => `${item.box.width}px`));
-    const firstRow = wanted.filter((item) => item.row === 0);
-    expect(firstRow.length).toBeGreaterThan(1);
-    expect(firstRow.reduce((sum, item) => sum + item.box.width, 0) + TILE_GAP * (firstRow.length - 1)).toBe(800);
+describe("PhotographGallery square grid", () => {
+  it("sets three equal squares across a phone, with the thin gap, filling the width exactly", () => {
+    render(gallery(sized));
+    const grid = squareGrid(sized.length, 390);
+    expect(grid.columns).toBe(3);
+    expect(list()).toHaveStyle({ gridTemplateColumns: `repeat(3, ${grid.side}px)`, gridAutoRows: `${grid.side}px`, gap: `${GRID_GAP}px` });
   });
 
-  it("spaces the tiles by the same gap the layout counted", () => {
-    screenWidth(800);
-    render(gallery(sized, memberImages));
-    expect(screen.getByRole("list")).toHaveStyle({ gap: `${TILE_GAP}px` });
+  it("puts each tile in the row and column the grid gave it, so the last row starts on the left", () => {
+    render(gallery(sized.slice(0, 7)));
+    const places = items().map((item) => [item.style.gridRowStart, item.style.gridColumnStart]);
+    expect(places).toEqual([
+      ["1", "1"], ["1", "2"], ["1", "3"],
+      ["2", "1"], ["2", "2"], ["2", "3"],
+      ["3", "1"],
+    ]);
   });
 
-  it("lays the tiles out again when the screen is a different width", () => {
-    screenWidth(360);
-    const narrow = render(gallery(sized, memberImages));
-    const before = screen.getAllByRole("listitem").map((tile) => tile.style.width);
-    narrow.unmount();
-    screenWidth(1280);
-    render(gallery(sized, memberImages));
-    expect(screen.getAllByRole("listitem").map((tile) => tile.style.width)).not.toEqual(before);
+  it("sets more squares across a wider screen", () => {
+    screenWidth(1120);
+    render(gallery(sized));
+    expect(list().style.gridTemplateColumns).toBe(`repeat(${squareGrid(sized.length, 1120).columns}, ${squareGrid(sized.length, 1120).side}px)`);
+    expect(squareGrid(sized.length, 1120).columns).toBeGreaterThan(3);
   });
 
-  it("gives every tile its own height, as well as its width, before any picture has arrived", () => {
-    screenWidth(800);
-    render(gallery(sized, memberImages));
-    for (const image of screen.getAllByRole("img")) expect(image.parentElement?.style.height).toMatch(/^\d+px$/);
+  it("gives a photograph whose size is not known the same square as one whose size is", () => {
+    const { unmount } = render(gallery(sized.map((photo) => card(photo.id, updatedAt))));
+    const guessed = [list().getAttribute("style"), items().map((item) => item.getAttribute("style"))];
+    unmount();
+    render(gallery(sized));
+    expect([list().getAttribute("style"), items().map((item) => item.getAttribute("style"))]).toEqual(guessed);
   });
 
-  it("keeps every tile's box exactly as it was when the pictures arrive", () => {
-    screenWidth(800);
-    render(gallery(sized, memberImages));
-    const boxes = () => screen.getAllByRole("listitem").map((tile) => [tile.style.width, tile.querySelector("span")?.style.height]);
-    const before = boxes();
+  it("keeps every square exactly where it was when the pictures arrive", () => {
+    render(gallery(sized));
+    const before = [list().getAttribute("style"), items().map((item) => item.getAttribute("style"))];
     for (const image of screen.getAllByRole("img")) fireEvent.load(image);
-    expect(boxes()).toEqual(before);
+    expect([list().getAttribute("style"), items().map((item) => item.getAttribute("style"))]).toEqual(before);
   });
 
-  it("shows photographs whose size is not known yet in the same boxes they get once it is", () => {
-    screenWidth(800);
-    const unknown = sized.map((photo) => card(photo.id, updatedAt));
-    const first = render(gallery(unknown, memberImages));
-    const guessed = screen.getAllByRole("listitem").map((tile) => tile.style.width);
-    first.unmount();
-    render(gallery(sized, memberImages));
-    expect(screen.getAllByRole("listitem").map((tile) => tile.style.width)).toEqual(guessed);
+  it("keeps the squares already drawn where they were when more photographs are added below", () => {
+    const { rerender } = render(gallery(sized.slice(0, 4)));
+    const before = items().map((item) => item.getAttribute("style"));
+    rerender(gallery(sized));
+    expect(items().slice(0, 4).map((item) => item.getAttribute("style"))).toEqual(before);
   });
 
-  it("draws exactly the photographs it is given, no more and no fewer", () => {
-    render(gallery(sized.slice(0, 3), memberImages));
+  it("draws exactly the photographs it is given, no more and no fewer, in one list with no year headings", () => {
+    render(gallery(sized.slice(0, 3)));
     expect(screen.getAllByRole("img")).toHaveLength(3);
     expect(screen.getAllByRole("button")).toHaveLength(3);
+    expect(screen.getAllByRole("list")).toHaveLength(1);
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
   });
-});
 
-describe("PhotographGallery year groups", () => {
-  it("puts each year's heading above its own photographs, in the order given", () => {
-    const groups = archiveTileGroups(
-      [
-        { year: 2001, photos: [sized[0]!] },
-        { year: 1998, photos: [sized[1]!, sized[2]!] },
-        { year: null, photos: [sized[3]!] },
-      ],
-      memberImages,
-    );
-    render(view({ groups }));
-    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["2001", "1998", copy.undated]);
-    expect(screen.getAllByRole("list").map((list) => within(list).getAllByRole("listitem").length)).toEqual([1, 2, 1]);
+  it("runs edge to edge on a phone, past the page's side margins", () => {
+    const { container } = render(gallery(sized));
+    expect(container.firstElementChild?.querySelector("[data-grid-bleed]")).toHaveClass("bleed-x");
   });
 });
 
@@ -207,10 +149,9 @@ describe("PhotographGallery loading", () => {
   });
 
   it("puts the placeholder below the photographs when more are loading, so nothing above it moves", () => {
-    const groups = archiveTileGroups([{ year: 1998, photos: sized.slice(0, 2) }], memberImages);
-    const { container } = render(view({ groups, loading: true }));
+    const { container } = render(view({ tiles: galleryProps(sized.slice(0, 2)).tiles, loading: true }));
     const root = container.firstElementChild as HTMLElement;
-    expect(root.firstElementChild?.tagName).toBe("SECTION");
+    expect(root.firstElementChild).toContainElement(list());
     expect(root.lastElementChild).toContainElement(screen.getByRole("status"));
     expect(screen.getAllByRole("img")).toHaveLength(2);
   });
@@ -227,6 +168,13 @@ describe("PhotographGallery loading", () => {
     expect(screen.getByText(copy.archive.loadFailed)).toBeInTheDocument();
   });
 
+  it("offers more photographs when there are more", async () => {
+    const onLoadMore = vi.fn();
+    render(view({ tiles: galleryProps(sized).tiles, canLoadMore: true, onLoadMore }));
+    await userEvent.click(screen.getByRole("button", { name: copy.archive.loadMore }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
   it("has no accessibility violations while loading, when empty, or with photographs", async () => {
     const loading = render(view({ loading: true }));
     expect(await axe(loading.container)).toHaveNoViolations();
@@ -234,8 +182,7 @@ describe("PhotographGallery loading", () => {
     const empty = render(view({}));
     expect(await axe(empty.container)).toHaveNoViolations();
     empty.unmount();
-    screenWidth(800);
-    const filled = render(gallery(sized, memberImages));
+    const filled = render(gallery(sized));
     expect(await axe(filled.container)).toHaveNoViolations();
   });
 });

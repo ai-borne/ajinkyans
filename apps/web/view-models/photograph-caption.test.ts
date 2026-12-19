@@ -1,42 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { photoCaption, photoCaptionLines } from "./photograph-caption.ts";
+import { photoAlt } from "./photograph-caption.ts";
 
-function card(over: Partial<PhotoCard> = {}): PhotoCard {
-  return {
-    id: "7d3f5a52-0c2e-4f6e-9a55-000000000001",
-    uploader_id: "u1",
-    uploader_username: "Asha",
-    uploader_school_number: "1001",
-    capture_year: 1998,
-    capture_on: "1998-06-21",
-    decade: 1990,
-    batch_year: 2001,
-    house: "karve",
-    occasion: "sports",
-    occasion_note: null,
-    created_at: "2021-01-01T00:00:00Z",
-    tagged_usernames: [],
-    ...over,
-  };
-}
-
-describe("a photograph's caption lines", () => {
-  it("lead with 'Waiting for review' while the photograph is held, so the viewer says it too", () => {
-    const lines = photoCaptionLines(card({ held: true }));
-    assert.equal(lines[0], copy.archive.waitingForReview);
-    assert.deepEqual(lines.slice(1), photoCaptionLines(card()));
+describe("a photograph's description for screen readers", () => {
+  it("names it by the date in words, never the raw ISO date", () => {
+    assert.equal(photoAlt({ capture_on: "1998-06-21", capture_year: 1998 }), copy.archive.alt("21 Jun 1998"));
+    assert.doesNotMatch(photoAlt({ capture_on: "1998-06-21", capture_year: 1998 }), /\d{4}-\d{2}-\d{2}/);
   });
 
-  it("do not mention review for a clear photograph, or when the status is not known", () => {
-    for (const held of [false, null, undefined]) {
-      assert.equal(photoCaptionLines(card({ held })).includes(copy.archive.waitingForReview), false, String(held));
-    }
+  it("names it by the year alone when only the year is known", () => {
+    assert.equal(photoAlt({ capture_on: null, capture_year: 1975 }), copy.archive.alt("1975"));
   });
 
-  it("carry the label into the one-line caption too", () => {
-    assert.ok(photoCaption(card({ held: true })).startsWith(copy.archive.waitingForReview));
+  it("says it is undated, in a sentence of its own, when nothing is known", () => {
+    assert.equal(photoAlt({ capture_on: null, capture_year: null }), copy.archive.altUndated);
+    assert.equal(photoAlt({ capture_on: "garbage", capture_year: null }), copy.archive.altUndated);
   });
 });
