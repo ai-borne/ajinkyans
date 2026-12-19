@@ -18,6 +18,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<Q
   return (
     <MyPhotos
       owner={{ id: profile.id, username: profile.username, schoolNumber: profile.school_number }}
+      role={profile.role}
       startAdding={add.open}
       canRemove={profile.role === "admin"}
     >

@@ -22,7 +22,7 @@ describe("archive presentation", () => {
     );
     assert.equal(presentation.mode, "invite");
     assert.equal(presentation.showFilters, false);
-    assert.equal(presentation.showFamilyLink, false);
+    assert.equal(presentation.showShare, false);
     assert.equal(presentation.invite, INVITE);
     assert.equal(presentation.invite, copy.archive.invite);
     assert.equal(presentation.addLabel, "Add a photograph");
@@ -41,7 +41,7 @@ describe("archive presentation", () => {
     );
     assert.equal(presentation.mode, "filtered-empty");
     assert.equal(presentation.showFilters, true);
-    assert.equal(presentation.showFamilyLink, true);
+    assert.equal(presentation.showShare, true);
     assert.equal(presentation.empty, FILTER_EMPTY);
     assert.equal(presentation.empty, copy.archive.empty);
     assert.equal(presentation.invite, null);
@@ -55,7 +55,7 @@ describe("archive presentation", () => {
     );
     assert.equal(presentation.mode, "browse");
     assert.equal(presentation.showFilters, true);
-    assert.equal(presentation.showFamilyLink, true);
+    assert.equal(presentation.showShare, true);
     assert.equal(presentation.uploadHref, `/me?add=1&batch=${uploadBatchPrefill("1978", now)}`);
     assert.equal(presentation.empty, null);
     assert.equal(presentation.invite, null);
@@ -143,13 +143,14 @@ describe("archive boundary", () => {
     assert.match(page, /archiveEntry\(/);
     assert.match(page, /passoutYear=\{viewer\.profile\.passout_year\}/);
     assert.match(page, /const admin = viewer\.profile\.role === "admin";/);
-    assert.match(page, /canRotate=\{admin\} canRemove=\{admin\}/);
+    assert.match(page, /role=\{viewer\.profile\.role\} canRemove=\{admin\}/);
+    assert.doesNotMatch(page + batch + browser, /canRotate/);
     assert.doesNotMatch(page, /FamilyLink/);
     assert.doesNotMatch(page, /usePhotos|from\("photos"\)/);
     assert.doesNotMatch(browser, /usePhotos|from\("photos"\)|photoCount|filtersActive/);
     assert.match(browser, /presentation\.mode === "invite"/);
     assert.match(browser, /presentation\.showFilters/);
-    assert.match(browser, /presentation\.showFamilyLink/);
+    assert.match(browser, /presentation\.showShare/);
     assert.match(browser, /presentation\.uploadHref/);
     assert.match(browser, /<UploadFab batchYear=\{archive\.batchYear\}/);
     assert.match(browser, /presentation\.empty/);
@@ -168,7 +169,6 @@ describe("archive boundary", () => {
     const tile = readFileSync(join(root, "components/archive-tile.tsx"), "utf8");
     const lightbox = readFileSync(join(root, "components/archive-lightbox.tsx"), "utf8");
     const filterSheet = readFileSync(join(root, "components/archive-filter-sheet.tsx"), "utf8");
-    const family = readFileSync(join(root, "components/family-link.tsx"), "utf8");
 
     assert.doesNotMatch(gallery, /captionsOnTile|linesFor|ArchiveYearGroup|heading/);
     assert.doesNotMatch(tile, /ArchiveCaption|lines/);
@@ -182,7 +182,8 @@ describe("archive boundary", () => {
 
     assert.match(filterSheet, /<Sheet/);
     assert.match(filterSheet, /<ArchiveFilters/);
-    assert.match(family, /canRotate \?/);
-    assert.match(family, /copy\.glance\.rotate/);
+    // The viewer's Share control is handed in by the screen, so the family view, which hands in none, has no Share.
+    assert.match(lightbox, /\{share\}/);
+    assert.doesNotMatch(readFileSync(join(root, "components/glance-gallery.tsx"), "utf8"), /shareFor|ShareButton/);
   });
 });

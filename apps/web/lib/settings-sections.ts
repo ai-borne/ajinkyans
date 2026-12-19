@@ -4,6 +4,7 @@ import { canReleaseHeld } from "./captain-review";
 export type SettingsSection =
   | { kind: "profile"; id: "profile"; title: string }
   | { kind: "appearance"; id: "appearance"; title: string }
+  | { kind: "admin"; id: "admin"; title: string }
   | { kind: "link"; id: "directory" | "review" | "captains"; title: string; href: string }
   | { kind: "account"; id: "account"; title: string; signOut: string };
 
@@ -12,8 +13,9 @@ function link(id: "directory" | "review" | "captains", title: string, href: stri
 }
 
 /**
- * What the Settings tab holds, in order: the member's profile, the theme, the pages their role opens, and last the
- * account with Sign out. Presentation only: /directory, /review and /admin check the member again on the server.
+ * What the Settings tab holds, in order: the member's profile, the theme, the pages their role opens, for an admin the
+ * Admin section (replacing the family link), and last the account with Sign out. Presentation only: /directory, /review
+ * and /admin check the member again on the server, and so does the family link's replace route.
  * Phase 4 removes Captains and the captain part of Review.
  */
 export function settingsSections(input: { role: string; vouchingEnabled: boolean; captainReview: boolean }): SettingsSection[] {
@@ -25,6 +27,7 @@ export function settingsSections(input: { role: string; vouchingEnabled: boolean
     { kind: "profile", id: "profile", title: copy.settings.profile },
     { kind: "appearance", id: "appearance", title: copy.settings.appearance },
     ...places,
+    ...(input.role === "admin" ? [{ kind: "admin", id: "admin", title: copy.settings.admin } satisfies SettingsSection] : []),
     { kind: "account", id: "account", title: copy.settings.account, signOut: copy.signOut },
   ];
 }

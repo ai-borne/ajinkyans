@@ -12,13 +12,15 @@ import { ViewerStage } from "./viewer-stage";
 
 // The photo viewer: the whole screen, near-black, so the photograph is what stands out. Its details are one tap away
 // in a sheet, never over the picture. Closing is one step back in the browser's history, which the view-model handles
-// (view-models/use-lightbox.ts); the details sheet adds one step of its own, so back closes the sheet first.
+// (view-models/use-lightbox.ts); the details sheet adds one step of its own, so back closes the sheet first. The Share
+// control is handed in by the screen (none on the family view), and its own sheet works the same way.
 export function ArchiveLightbox({
   photoId,
   alt,
   url,
   details,
   actions,
+  share,
   detailHref,
   hasPrevious,
   hasNext,
@@ -31,6 +33,7 @@ export function ArchiveLightbox({
   url: string | null;
   details: readonly PhotoDetailRow[];
   actions?: ReactNode;
+  share?: ReactNode;
   detailHref: string | null;
   hasPrevious: boolean;
   hasNext: boolean;
@@ -78,10 +81,13 @@ export function ArchiveLightbox({
           >
             <ChevronLeft aria-hidden="true" className="size-6" />
           </Button>
-          <Button type="button" variant="viewer" onClick={sheet.show}>
-            <Info aria-hidden="true" className="size-5" />
-            {copy.photo.details}
-          </Button>
+          <div className="flex items-center gap-grid-2">
+            {share}
+            <Button type="button" variant="viewer" onClick={sheet.show}>
+              <Info aria-hidden="true" className="size-5" />
+              {copy.photo.details}
+            </Button>
+          </div>
           <Button
             type="button"
             variant="viewer"

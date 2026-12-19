@@ -14,6 +14,7 @@ vi.mock("@/lib/viewer", () => ({
 }));
 vi.mock("@/components/profile-form", () => ({ ProfileForm: () => <p>profile form</p> }));
 vi.mock("@/components/theme-picker", () => ({ ThemePicker: () => <p>theme picker</p> }));
+vi.mock("@/components/replace-family-link", () => ({ ReplaceFamilyLink: () => <p>replace family link</p> }));
 
 beforeEach(() => {
   role = "alumnus";
@@ -48,6 +49,19 @@ describe("Settings page", () => {
     await open();
     expect(screen.getByRole("link", { name: copy.nav.review })).toHaveAttribute("href", "/review");
     expect(screen.getByRole("link", { name: copy.nav.captains })).toHaveAttribute("href", "/admin");
+  });
+
+  it("gives an admin the Admin section, where the family link is replaced, and a member no such section", async () => {
+    const view = await open();
+    expect(screen.queryByRole("heading", { level: 2, name: copy.settings.admin })).not.toBeInTheDocument();
+    expect(screen.queryByText("replace family link")).not.toBeInTheDocument();
+    view.unmount();
+    role = "admin";
+    await open();
+    const section = screen.getByRole("heading", { level: 2, name: copy.settings.admin }).closest("section")!;
+    expect(within(section).getByText("replace family link")).toBeInTheDocument();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.settings.admin, copy.settings.account]);
   });
 
   it("links to the Directory only while vouching is on", async () => {

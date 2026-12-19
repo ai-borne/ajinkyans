@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
-import { WHATSAPP_SHARE_BASE, batchSharePath, shareLink, shareMessage } from "./whatsapp-share.ts";
+import { WHATSAPP_SHARE_BASE, batchInviteLink, batchSharePath, shareLink, shareMessage } from "./whatsapp-share.ts";
 
 const origin = "https://ajinkyans.com";
 
@@ -83,6 +83,28 @@ describe("whatsapp link", () => {
   it("never carries a photograph address or a signed link", () => {
     const text = sharedText(shareLink({ count: 5, rawBatchYear: "1978", origin }));
     for (const leak of ["/photo/", "/api/", "/g/", "X-Amz", "Signature", "token", "r2.cloudflarestorage"]) {
+      assert.equal(text.includes(leak), false, leak);
+    }
+  });
+});
+
+describe("batch invite from the Share sheet", () => {
+  it("tells the batch where its photographs are, with the batch page and nothing else", () => {
+    const link = batchInviteLink({ year: 1978, origin });
+    assert.ok(link?.startsWith(`${WHATSAPP_SHARE_BASE}?text=`));
+    assert.equal(new URL(link ?? "").searchParams.size, 1);
+    assert.equal(sharedText(link), `${copy.share.invite(1978)}\n${origin}/batch/1978`);
+  });
+
+  it("shares nothing for a year that is not a valid pass-out year, or an origin that is not a plain web address", () => {
+    for (const year of [1800, 99999, 1978.5, Number.NaN]) assert.equal(batchInviteLink({ year, origin }), null, String(year));
+    for (const bad of ["", "javascript:alert(1)", "ftp://ajinkyans.com"]) assert.equal(batchInviteLink({ year: 1978, origin: bad }), null, bad);
+  });
+
+  it("never carries a photograph address, a school number, a signed link or sign-in details", () => {
+    const text = sharedText(batchInviteLink({ year: 1978, origin: "https://member:secret@ajinkyans.com/photo/abc?token=1#f" }));
+    assert.ok(text.endsWith("\nhttps://ajinkyans.com/batch/1978"));
+    for (const leak of ["/photo/", "/api/", "/g/", "token", "secret", "member:", "School No", "Signature"]) {
       assert.equal(text.includes(leak), false, leak);
     }
   });

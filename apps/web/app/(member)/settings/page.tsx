@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProfileForm } from "@/components/profile-form";
+import { ReplaceFamilyLink } from "@/components/replace-family-link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemePicker } from "@/components/theme-picker";
 import { copy } from "@/content/copy";
@@ -10,7 +11,7 @@ export const metadata = { title: copy.nav.settings, robots: { index: false, foll
 
 const heading = "text-2xl text-heading";
 
-// The Settings tab: the profile form, the theme, the pages the member's role opens, and Sign out last. Which sections
+// The Settings tab: the profile form, the theme, the pages the member's role opens, an admin's family link, and Sign out last. Which sections
 // show is decided in lib/settings-sections.ts; the pages it links to check the member again on the server.
 export default async function SettingsPage() {
   const viewer = await requireVouched();
@@ -49,6 +50,13 @@ export default async function SettingsPage() {
                   ))}
                 </ul>
               </nav>
+            );
+          case "admin":
+            return (
+              <section key={section.id} className="grid gap-grid-2">
+                <h2 className={heading}>{section.title}</h2>
+                <ReplaceFamilyLink />
+              </section>
             );
           case "account":
             return (

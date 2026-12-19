@@ -43,7 +43,7 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
           title={title}
           presetBatch={yearNumber}
           passoutYear={viewer.profile?.passout_year ?? null}
-          canRotate={admin}
+          role={viewer.profile?.role ?? ""}
           canRemove={admin}
         />
       </main>
