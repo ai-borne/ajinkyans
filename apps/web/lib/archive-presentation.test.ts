@@ -181,8 +181,12 @@ describe("archive boundary", () => {
 
     assert.match(filterSheet, /<Sheet/);
     assert.match(filterSheet, /<ArchiveFilters/);
-    // The viewer's Share control is handed in by the screen, so the family view, which hands in none, has no Share.
-    assert.match(lightbox, /\{share\}/);
-    assert.doesNotMatch(readFileSync(join(root, "components/glance-gallery.tsx"), "utf8"), /shareFor|ShareButton/);
+    // The viewer's action row (Like and Share) and its double tap are handed in by the screen, so the family view,
+    // which hands in neither, has no row and no likes.
+    assert.match(lightbox, /\{actionRow\}/);
+    assert.doesNotMatch(lightbox, /\{share\}/);
+    const glance = readFileSync(join(root, "components/glance-gallery.tsx"), "utf8");
+    assert.doesNotMatch(glance, /shareFor|actionRowFor|onLike|PhotoActions|ShareButton|LikeButton|useLikes/);
+    assert.doesNotMatch(readFileSync(join(root, "view-models/use-glance.ts"), "utf8"), /useLikes|photo_like/);
   });
 });

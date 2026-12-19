@@ -113,3 +113,23 @@ describe("the app shell's colours", () => {
     for (const theme of THEMES) assert.ok(relativeLuminance(color("scrim", theme)) < 0.05, `${theme} scrim is ${color("scrim", theme)}`);
   });
 });
+
+describe("the liked heart", () => {
+  it("is checked as a control edge on the page and in the viewer, in both themes", () => {
+    for (const bg of ["surface", "surface-raised", "surface-sunken"]) {
+      assert.ok(nonTextPairs.some(([f, b]) => f === "liked" && b === bg), `liked on ${bg} is not checked`);
+    }
+    for (const bg of ["viewer", "viewer-raised", "viewer-hover"]) {
+      assert.ok(nonTextPairs.some(([f, b]) => f === "viewer-liked" && b === bg), `viewer-liked on ${bg} is not checked`);
+    }
+  });
+
+  it("changes with the theme on the page, and stays the same in the always-dark viewer", () => {
+    assert.ok(isThemed(tokens, "--color-liked"), "liked is the same in both themes");
+    assert.equal(color("viewer-liked", "light"), color("viewer-liked", "dark"));
+  });
+
+  it("stands apart from the maroon used for actions, so a liked heart never reads as a button's fill", () => {
+    for (const theme of THEMES) assert.notEqual(color("liked", theme), color("action", theme));
+  });
+});

@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  DOUBLE_TAP_DISTANCE,
+  DOUBLE_TAP_MS,
   MAX_SCALE,
   MIN_SCALE,
   SWIPE_MIN_DISTANCE,
+  TAP_MAX_TRAVEL,
   clampPan,
   clampScale,
+  isDoubleTap,
   pinchScale,
   swipeDirection,
   swipeTarget,
+  tapFrom,
   touchDistance,
 } from "./viewer-gestures.ts";
 
@@ -109,5 +114,47 @@ describe("pan", () => {
     assert.deepEqual(clampPan({ x: 1000, y: -1000 }, 2, box), { x: 200, y: -150 });
     assert.deepEqual(clampPan({ x: 40, y: -20 }, 2, box), { x: 40, y: -20 });
     assert.deepEqual(clampPan({ x: -1000, y: 1000 }, 4, box), { x: -600, y: 450 });
+  });
+});
+
+describe("double tap", () => {
+  const here = { x: 100, y: 200 };
+  const tapAt = (at: number, x = here.x, y = here.y) => tapFrom({ x, y }, { x, y }, at, 1);
+
+  it("keeps the limits small: a third of a second, and a fingertip's width apart", () => {
+    assert.equal(DOUBLE_TAP_MS, 300);
+    assert.equal(DOUBLE_TAP_DISTANCE, 40);
+    assert.ok(TAP_MAX_TRAVEL < SWIPE_MIN_DISTANCE);
+  });
+
+  it("counts a one-finger touch that barely moved as a tap, where it ended and when", () => {
+    assert.deepEqual(tapFrom(here, { x: here.x + TAP_MAX_TRAVEL, y: here.y }, 500, 1), { x: here.x + TAP_MAX_TRAVEL, y: here.y, at: 500 });
+  });
+
+  it("does not count a touch that travelled, or one that ever had two fingers (a pinch), as a tap", () => {
+    assert.equal(tapFrom(here, { x: here.x + TAP_MAX_TRAVEL + 1, y: here.y }, 500, 1), null);
+    assert.equal(tapFrom(here, here, 500, 2), null);
+    assert.equal(tapFrom(here, here, 500, 0), null);
+  });
+
+  it("counts a second tap within the time and distance limits", () => {
+    assert.equal(isDoubleTap(tapAt(1000), tapAt(1000 + DOUBLE_TAP_MS)!), true);
+    assert.equal(isDoubleTap(tapAt(1000), tapAt(1100, here.x + 24, here.y + 32)!), true);
+  });
+
+  it("does not count two slow taps, or two taps far apart", () => {
+    assert.equal(isDoubleTap(tapAt(1000), tapAt(1000 + DOUBLE_TAP_MS + 1)!), false);
+    assert.equal(isDoubleTap(tapAt(1000), tapAt(1100, here.x + DOUBLE_TAP_DISTANCE + 1, here.y)!), false);
+  });
+
+  it("does not count a first tap alone, or taps whose times run backwards", () => {
+    assert.equal(isDoubleTap(null, tapAt(1000)!), false);
+    assert.equal(isDoubleTap(tapAt(1000), tapAt(900)!), false);
+  });
+
+  it("never counts a pinch, which gives no tap at all", () => {
+    const pinch = tapFrom(here, here, 1100, 2);
+    assert.equal(pinch, null);
+    assert.equal(pinch == null ? false : isDoubleTap(tapAt(1000), pinch), false);
   });
 });

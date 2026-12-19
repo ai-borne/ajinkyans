@@ -19,8 +19,13 @@ vi.mock("@/lib/viewer", () => ({
 }));
 vi.mock("@/lib/photo-page", () => ({ loadPhoto: async () => detail }));
 vi.mock("@/components/photo-frame", () => ({ PhotoFrame: ({ alt }: { alt: string }) => <p>{`frame: ${alt}`}</p> }));
-vi.mock("@/components/photo-actions", () => ({
-  PhotoActions: ({ canRemove }: { canRemove: boolean }) => <p>{canRemove ? "tag and remove" : "tag only"}</p>,
+vi.mock("@/components/photo-manage", () => ({
+  PhotoManage: ({ canRemove }: { canRemove: boolean }) => <p>{canRemove ? "tag and remove" : "tag only"}</p>,
+}));
+vi.mock("@/components/photo-page-actions", () => ({
+  PhotoPageActions: ({ photoId: id, role, held }: { photoId: string; role: string; held: boolean }) => (
+    <p>{`action row: ${id} ${role} ${held ? "held" : "clear"}`}</p>
+  ),
 }));
 
 function photoDetail(over: Record<string, unknown> = {}) {
@@ -78,6 +83,19 @@ describe("Photograph page", () => {
     detail = { ...photoDetail(), canDelete: true };
     await open();
     expect(screen.getByText("tag and remove")).toBeInTheDocument();
+  });
+
+  it("puts the Like and Share row under the picture, for this photograph and the member's role", async () => {
+    await open();
+    const frame = screen.getByText(/^frame: /);
+    const row = screen.getByText(`action row: ${photoId} alumnus clear`);
+    expect(frame.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("tells the row a held photograph is held, so it shows none", async () => {
+    detail = photoDetail({ moderation_status: "pending" });
+    await open();
+    expect(screen.getByText(`action row: ${photoId} alumnus held`)).toBeInTheDocument();
   });
 
   it("says once, in its fuller note, that a held photograph is waiting for review", async () => {

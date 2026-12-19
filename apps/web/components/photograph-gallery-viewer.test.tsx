@@ -1,9 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { glanceImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
+import { PhotographGallery } from "./photograph-gallery";
+import { galleryProps, galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
 import { CARD_UPDATED_AT, cardId, photoCard } from "@/screen-test/photo-card";
 import { glanceImages, memberImages } from "@/view-models/photo-images";
 
@@ -70,5 +71,32 @@ describe("PhotographGallery viewer actions", () => {
     expect(within(sheet).queryByRole("textbox")).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("link")).not.toBeInTheDocument();
     expect(sheet.querySelector("[data-sheet-panel]")?.lastElementChild?.tagName).toBe("DL");
+  });
+});
+
+describe("PhotographGallery viewer action row", () => {
+  const tapTwice = () => {
+    const stage = screen.getByRole("dialog").querySelector("img")!.parentElement!;
+    for (let n = 0; n < 2; n += 1) {
+      fireEvent.touchStart(stage, { touches: [{ clientX: 120, clientY: 120 }] });
+      fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 120, clientY: 120 }], touches: [] });
+    }
+  };
+
+  it("puts the row a page gives for the open photograph under it, and hands a double tap over with that photograph", () => {
+    const onLike = vi.fn();
+    const actionRowFor = (photo: (typeof photos)[number]) => <button type="button">{`Row for ${photo.id}`}</button>;
+    render(<PhotographGallery {...galleryProps(photos, memberImages, { openPhoto: photos[1]!, actionRowFor, onLike })} />);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: `Row for ${cardId(2)}` })).toBeInTheDocument();
+    tapTwice();
+    expect(onLike).toHaveBeenCalledWith(photos[1]);
+  });
+
+  it("has no row and no like where the page gives none, as on the family link", () => {
+    render(gallery(photos, glanceImages, photos[0]!));
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: copy.likes.like })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
+    tapTwice();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

@@ -77,4 +77,11 @@ export const nonTextPairs: Pair[] = [
   ["fab", "surface"],
   ["border", "sheet"],
   ["focus", "sheet"],
+  // The liked heart: on the Like button (raised, sunken when hovered) on the page, and on the viewer's own buttons.
+  ["liked", "surface"],
+  ["liked", "surface-raised"],
+  ["liked", "surface-sunken"],
+  ["viewer-liked", "viewer"],
+  ["viewer-liked", "viewer-raised"],
+  ["viewer-liked", "viewer-hover"],
 ];
