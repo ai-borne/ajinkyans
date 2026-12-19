@@ -1,6 +1,6 @@
 import { PHOTO_PAGE_SIZE } from "./constants";
 import type { PhotoCard } from "./database";
-import type { PhotoCursor } from "./photograph-order";
+import type { FeedCursor } from "./feed-query";
 import { factsFromRow, type WithVersion } from "./photo-versions";
 import type { CoreClient } from "./queries";
 import { fetchTaggedNames } from "./tagged-names";
@@ -17,7 +17,7 @@ export const MY_PHOTO_COLUMNS =
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function afterCursor(cursor: PhotoCursor): string {
+function afterCursor(cursor: FeedCursor): string {
   if (!TIMESTAMP.test(cursor.createdAt) || !UUID.test(cursor.id)) throw new Error("my-photos: cursor is not a timestamp and an id");
   return `created_at.lt."${cursor.createdAt}",and(created_at.eq."${cursor.createdAt}",id.lt.${cursor.id})`;
 }
@@ -27,7 +27,7 @@ export function myPhotosOwnerKey(ownerId: string) {
   return ["my-photos", ownerId] as const;
 }
 
-export function myPhotosKey(ownerId: string, cursor: PhotoCursor | null) {
+export function myPhotosKey(ownerId: string, cursor: FeedCursor | null) {
   return [...myPhotosOwnerKey(ownerId), cursor?.createdAt ?? null, cursor?.id ?? null] as const;
 }
 
@@ -72,7 +72,7 @@ function toCard(row: MyPhotoRow, owner: MyPhotosOwner, tagged: string[]): WithVe
  * the member's own session, so the database's row rules decide what comes back (they already let an uploader see their
  * own held photographs, and hide removed ones). A row that is somehow not theirs is dropped all the same.
  */
-export async function fetchMyPhotos(client: CoreClient, owner: MyPhotosOwner, cursor: PhotoCursor | null) {
+export async function fetchMyPhotos(client: CoreClient, owner: MyPhotosOwner, cursor: FeedCursor | null) {
   const filter = cursor ? afterCursor(cursor) : null;
   let query = client.from("photos").select(MY_PHOTO_COLUMNS).eq("uploader_id", owner.id).is("deleted_at", null);
   if (filter) query = query.or(filter);

@@ -105,7 +105,7 @@ describe("fetchMyPhotos", () => {
 
   it("pages after the last card with the existing cursor: older posts, or the same moment with a smaller id", async () => {
     const database = fake({ data: [] });
-    await fetchMyPhotos(database.client, owner, { captureOn: "1998-06-21", createdAt: row.created_at, id: photoId });
+    await fetchMyPhotos(database.client, owner, { createdAt: row.created_at, id: photoId });
     const or = database.calls.find((call) => call.method === "or");
     expect(or?.args).toEqual([`created_at.lt."${row.created_at}",and(created_at.eq."${row.created_at}",id.lt.${photoId})`]);
     const methods = database.on("photos").map((call) => call.method);
@@ -114,9 +114,9 @@ describe("fetchMyPhotos", () => {
 
   it("refuses a cursor that is not a timestamp and an id, so nothing odd reaches the filter", async () => {
     const bad = [
-      { captureOn: null, createdAt: 'x",id.gt.0', id: photoId },
-      { captureOn: null, createdAt: row.created_at, id: "1),or(true" },
-      { captureOn: null, createdAt: "", id: photoId },
+      { createdAt: 'x",id.gt.0', id: photoId },
+      { createdAt: row.created_at, id: "1),or(true" },
+      { createdAt: "", id: photoId },
     ];
     for (const cursor of bad) {
       const database = fake({ data: [row] });
@@ -223,6 +223,6 @@ describe("the names tagged on the member's photographs", () => {
 describe("myPhotosKey", () => {
   it("is the member's own key for each page, apart from the archive's", () => {
     expect(myPhotosKey(owner.id, null)).toEqual(["my-photos", owner.id, null, null]);
-    expect(myPhotosKey(owner.id, { captureOn: null, createdAt: row.created_at, id: photoId })).toEqual(["my-photos", owner.id, row.created_at, photoId]);
+    expect(myPhotosKey(owner.id, { createdAt: row.created_at, id: photoId })).toEqual(["my-photos", owner.id, row.created_at, photoId]);
   });
 });

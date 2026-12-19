@@ -1,5 +1,5 @@
-import { schoolNumberSchema, type PhotoCursor } from "@ajinkyans/core";
-import type { PhotoFilters } from "@ajinkyans/core/client";
+import { schoolNumberSchema } from "@ajinkyans/core";
+import type { FeedCursor, PhotoFilters } from "@ajinkyans/core/client";
 
 export function decadeOptions(now = new Date()): number[] {
   const end = Math.floor(now.getUTCFullYear() / 10) * 10;
@@ -14,7 +14,7 @@ export function toPhotoFilters(input: {
   house: string;
   occasion: string;
   schoolNumber: string;
-  cursor: PhotoCursor | null;
+  cursor: FeedCursor | null;
 }): PhotoFilters {
   return {
     batchYear: Number(input.batch) || null,
@@ -22,6 +22,7 @@ export function toPhotoFilters(input: {
     house: (input.house || null) as PhotoFilters["house"],
     occasion: (input.occasion || null) as PhotoFilters["occasion"],
     schoolNumber: schoolNumberSchema.safeParse(input.schoolNumber).success ? input.schoolNumber : null,
-    cursor: input.cursor,
+    // Only the posted time and id go to the server, whatever else the cursor object carries.
+    cursor: input.cursor ? { createdAt: input.cursor.createdAt, id: input.cursor.id } : null,
   };
 }

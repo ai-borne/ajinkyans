@@ -6,6 +6,15 @@ import { describe, it } from "node:test";
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
+// Phase 5's Feed function asks the one read rule about each row, exactly as search_photos does. It may call the rule,
+// once and with the row's own columns, but never redefine it or touch a row rule.
+const readRuleCall = "public.can_read_photo(p.uploader_id, p.moderation_status, p.deleted_at)";
+function assertOnlyCallsReadRule(sql: string, name: string) {
+  assert.doesNotMatch(sql, /function public\.can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
+  assert.equal(sql.split(readRuleCall).length - 1, 1, name);
+  assert.doesNotMatch(sql.replace(readRuleCall, ""), /can_read_photo|moderation_status/i, name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -25,6 +34,7 @@ describe("held photographs boundary", () => {
       // The release guard watches the status on update, so it names the column. It must still change no read rule.
       // The hardening migration rewrites function bodies only; glance_photos names the column to keep showing clear photographs only.
       if (name.startsWith("20261218200000_") || name.includes("harden_definer_search_path")) assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
+      else if (name.startsWith("20261219140000_")) assertOnlyCallsReadRule(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

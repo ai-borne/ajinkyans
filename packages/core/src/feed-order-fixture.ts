@@ -59,13 +59,13 @@ async function seed(db: PGlite) {
   for (const shot of seeds) {
     const year = shot.captureOn == null ? null : Number(shot.captureOn.slice(0, 4));
     await db.query(
-      `insert into public.photos (id, uploader_id, display_key, master_key, capture_year, capture_on, decade, batch_year,
+      `insert into public.photos (id, uploader_id, display_key, master_key, capture_year, capture_on, batch_year,
          house, occasion, moderation_status, created_at, deleted_at, deleted_by)
        values ($1::uuid, $2, 'photos/' || $1::text || '/display.webp', 'photos/' || $1::text || '/master.webp', $3, $4::date,
-         $5, $6, $7::public.photo_house, $8::public.occasion, $9, $10::timestamptz,
-         case when $11::boolean then '2024-07-01T00:00:00Z'::timestamptz end, case when $11::boolean then $2::uuid end)`,
-      [shot.id, shot.uploader, year, shot.captureOn, year == null ? null : Math.floor(year / 10) * 10, shot.batch,
-        shot.house, shot.occasion, shot.status, shot.posted, shot.removed ?? false],
+         $5, $6::public.photo_house, $7::public.occasion, $8, $9::timestamptz,
+         case when $10::boolean then '2024-07-01T00:00:00Z'::timestamptz end, case when $10::boolean then $2::uuid end)`,
+      [shot.id, shot.uploader, year, shot.captureOn, shot.batch, shot.house, shot.occasion, shot.status, shot.posted,
+        shot.removed ?? false],
     );
   }
   await db.query(`insert into public.photo_tags (photo_id, school_number, created_by) values ($1, '2005', $2)`, [
