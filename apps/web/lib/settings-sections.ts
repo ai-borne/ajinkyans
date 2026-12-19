@@ -1,32 +1,59 @@
 import { isAdmin } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { CONTACT_EMAIL, contactHref } from "@/content/contact";
+import { MEMBER_PATHS } from "./member-nav";
+import { PUBLIC_PATHS } from "./public-paths";
+
+export type HelpLink = { id: "rules" | "privacy"; title: string; href: string };
 
 export type SettingsSection =
   | { kind: "profile"; id: "profile"; title: string }
   | { kind: "appearance"; id: "appearance"; title: string }
+  | { kind: "blocked"; id: "blocked"; title: string }
   | { kind: "admin"; id: "admin"; title: string }
   | { kind: "link"; id: "directory" | "review"; title: string; href: string }
+  | {
+      kind: "help";
+      id: "help";
+      title: string;
+      links: HelpLink[];
+      contact: { label: string; address: string; href: string };
+    }
   | { kind: "account"; id: "account"; title: string; signOut: string };
 
 function link(id: "directory" | "review", title: string, href: string): SettingsSection {
   return { kind: "link", id, title, href };
 }
 
+const help: SettingsSection = {
+  kind: "help",
+  id: "help",
+  title: copy.settings.help,
+  links: [
+    { id: "rules", title: copy.rules.title, href: PUBLIC_PATHS.rules },
+    { id: "privacy", title: copy.privacy.title, href: PUBLIC_PATHS.privacy },
+  ],
+  contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
+};
+
 /**
- * What the Settings tab holds, in order: the member's profile, the theme, the pages their role opens, for an admin the
- * Admin section (replacing the family link), and last the account with Sign out. Presentation only: /directory and
- * /review check the member again on the server, and so does the family link's replace route.
+ * What the Settings tab holds, in order: the member's profile, the theme, the members they have blocked, the pages
+ * their role opens, for an admin the Admin section (replacing the family link), the rules, privacy and contact, and
+ * last the account with Sign out. Presentation only: /directory and /review check the member again on the server, and
+ * so do the family link's replace route and the block rules.
  */
 export function settingsSections(input: { role: string; vouchingEnabled: boolean }): SettingsSection[] {
   const admin = isAdmin(input.role);
   const places: SettingsSection[] = [];
   if (input.vouchingEnabled) places.push(link("directory", copy.nav.directory, "/directory"));
-  if (admin) places.push(link("review", copy.nav.review, "/review"));
+  if (admin) places.push(link("review", copy.nav.review, MEMBER_PATHS.review));
   return [
     { kind: "profile", id: "profile", title: copy.settings.profile },
     { kind: "appearance", id: "appearance", title: copy.settings.appearance },
+    { kind: "blocked", id: "blocked", title: copy.block.listTitle },
     ...places,
     ...(admin ? [{ kind: "admin", id: "admin", title: copy.settings.admin } satisfies SettingsSection] : []),
+    help,
     { kind: "account", id: "account", title: copy.settings.account, signOut: copy.signOut },
   ];
 }

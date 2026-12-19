@@ -20,6 +20,7 @@ export function ArchiveBrowser({
   presetBatch,
   passoutYear = null,
   role,
+  memberId,
   canRemove = false,
 }: {
   title: string;
@@ -27,6 +28,8 @@ export function ArchiveBrowser({
   passoutYear?: number | null;
   // The member's role, for the Share sheet. The server checks again whatever is shared.
   role: string;
+  // Who is looking: their own photographs have no Report.
+  memberId: string;
   // Whether the viewer may remove photographs from the viewer's details. The server checks again either way.
   canRemove?: boolean;
 }) {
@@ -89,7 +92,15 @@ export function ArchiveBrowser({
           <PhotoManage photoId={photo.id} canRemove={canRemove} onRemoved={() => archive.removePhotograph(photo.id)} />
         )}
         actionRowFor={(photo) => (
-          <PhotoActions photoId={photo.id} role={role} held={photo.held === true} likes={archive.likes} tone="viewer" />
+          <PhotoActions
+            photoId={photo.id}
+            role={role}
+            held={photo.held === true}
+            likes={archive.likes}
+            memberId={memberId}
+            uploader={{ id: photo.uploader_id, name: photo.uploader_username }}
+            tone="viewer"
+          />
         )}
         onLike={archive.likes.likeByGesture}
         onLoadMore={archive.loadMore}

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { profileRoles } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { CONTACT_EMAIL, contactHref } from "@/content/contact";
+import { MEMBER_PATHS } from "./member-nav.ts";
+import { PUBLIC_PATHS } from "./public-paths.ts";
 import { settingsBlocks, settingsSections, type SettingsSection } from "./settings-sections.ts";
 
 const alumnus = { role: "alumnus", vouchingEnabled: false };
@@ -10,16 +13,40 @@ const ids = (input: Parameters<typeof settingsSections>[0]) => settingsSections(
 const nonAdmins = [...profileRoles.filter((value) => value !== "admin"), "founder", ""];
 
 describe("settings sections", () => {
-  it("gives every member Profile, Appearance and Account, with the titles from the content file", () => {
+  const blocked: SettingsSection = { kind: "blocked", id: "blocked", title: copy.block.listTitle };
+  const help: SettingsSection = {
+    kind: "help",
+    id: "help",
+    title: copy.settings.help,
+    links: [
+      { id: "rules", title: copy.rules.title, href: PUBLIC_PATHS.rules },
+      { id: "privacy", title: copy.privacy.title, href: PUBLIC_PATHS.privacy },
+    ],
+    contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
+  };
+
+  it("gives every member Profile, Appearance, Blocked members, Rules and privacy, and Account, with words from the content files", () => {
     assert.deepEqual(settingsSections(alumnus), [
       { kind: "profile", id: "profile", title: copy.settings.profile },
       { kind: "appearance", id: "appearance", title: copy.settings.appearance },
+      blocked,
+      help,
       { kind: "account", id: "account", title: copy.settings.account, signOut: copy.signOut },
     ] satisfies SettingsSection[]);
   });
 
+  it("gives every role, an admin included, the blocked list and the rules, privacy and contact section", () => {
+    for (const role of [...nonAdmins, "admin"]) {
+      for (const vouchingEnabled of [false, true]) {
+        const sections = settingsSections({ role, vouchingEnabled });
+        assert.deepEqual(sections.find((section) => section.id === "blocked"), blocked);
+        assert.deepEqual(sections.find((section) => section.id === "help"), help);
+      }
+    }
+  });
+
   it("adds Directory only while vouching is on", () => {
-    assert.deepEqual(ids({ ...alumnus, vouchingEnabled: true }), ["profile", "appearance", "directory", "account"]);
+    assert.deepEqual(ids({ ...alumnus, vouchingEnabled: true }), ["profile", "appearance", "blocked", "directory", "help", "account"]);
     const directory = settingsSections({ ...alumnus, vouchingEnabled: true }).find((section) => section.id === "directory");
     assert.deepEqual(directory, { kind: "link", id: "directory", title: copy.nav.directory, href: "/directory" });
     assert.equal(ids(alumnus).includes("directory"), false);
@@ -29,9 +56,9 @@ describe("settings sections", () => {
     const sections = settingsSections({ ...alumnus, role: "admin" });
     assert.deepEqual(
       sections.map((section) => section.id),
-      ["profile", "appearance", "review", "admin", "account"],
+      ["profile", "appearance", "blocked", "review", "admin", "help", "account"],
     );
-    assert.deepEqual(sections.find((section) => section.id === "review"), { kind: "link", id: "review", title: copy.nav.review, href: "/review" });
+    assert.deepEqual(sections.find((section) => section.id === "review"), { kind: "link", id: "review", title: copy.nav.review, href: MEMBER_PATHS.review });
   });
 
   it("gives every other role neither Review nor the Admin section", () => {
@@ -63,7 +90,12 @@ describe("settings sections", () => {
   it("links only to pages that check the member again on the server, and never to /admin", () => {
     const all = settingsSections({ role: "admin", vouchingEnabled: true });
     const hrefs = all.flatMap((section) => (section.kind === "link" ? [section.href] : []));
-    assert.deepEqual(hrefs, ["/directory", "/review"]);
+    assert.deepEqual(hrefs, ["/directory", MEMBER_PATHS.review]);
+  });
+
+  it("links the help section only to the public rules and privacy pages", () => {
+    const section = settingsSections(alumnus).find((found) => found.kind === "help");
+    assert.deepEqual(section?.kind === "help" ? section.links.map((link) => link.href) : [], [PUBLIC_PATHS.rules, PUBLIC_PATHS.privacy]);
   });
 });
 
@@ -72,7 +104,7 @@ describe("settings blocks, what the page draws", () => {
     const blocks = settingsBlocks({ role: "admin", vouchingEnabled: true });
     assert.deepEqual(
       blocks.map((block) => block.kind),
-      ["profile", "appearance", "places", "admin", "account"],
+      ["profile", "appearance", "blocked", "places", "admin", "help", "account"],
     );
     const places = blocks.find((block) => block.kind === "places");
     assert.deepEqual(places, {
@@ -81,7 +113,7 @@ describe("settings blocks, what the page draws", () => {
       title: copy.settings.places,
       links: [
         { kind: "link", id: "directory", title: copy.nav.directory, href: "/directory" },
-        { kind: "link", id: "review", title: copy.nav.review, href: "/review" },
+        { kind: "link", id: "review", title: copy.nav.review, href: MEMBER_PATHS.review },
       ],
     });
   });
@@ -89,7 +121,7 @@ describe("settings blocks, what the page draws", () => {
   it("has no list of places for a member whose role opens none", () => {
     assert.deepEqual(
       settingsBlocks(alumnus).map((block) => block.kind),
-      ["profile", "appearance", "account"],
+      ["profile", "appearance", "blocked", "help", "account"],
     );
   });
 });

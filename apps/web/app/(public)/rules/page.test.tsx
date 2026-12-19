@@ -1,0 +1,34 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { copy } from "@/content/copy";
+import { CONTACT_EMAIL, contactHref } from "@/content/contact";
+import { axe } from "@/screen-test/axe";
+import Page, { metadata } from "./page";
+
+// The real page: static, public, and drawn from the content files alone.
+const words = copy.rules;
+
+describe("rules page", () => {
+  it("is titled, introduced and divided into sections, every word from the content file", () => {
+    render(<Page />);
+    expect(screen.getByRole("heading", { level: 1, name: words.title })).toBeInTheDocument();
+    expect(screen.getByText(words.lede)).toBeInTheDocument();
+    for (const section of words.sections) {
+      expect(screen.getByRole("heading", { level: 2, name: section.title })).toBeInTheDocument();
+      expect(screen.getByText(section.body)).toBeInTheDocument();
+    }
+    expect(metadata.title).toBe(words.title);
+    expect(metadata.description).toBe(words.metaDescription);
+  });
+
+  it("offers the one contact address from content/contact.ts as a mailto: link", () => {
+    render(<Page />);
+    expect(screen.getByText(words.contact, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: CONTACT_EMAIL })).toHaveAttribute("href", contactHref);
+  });
+
+  it("passes the accessibility check", async () => {
+    const { container } = render(<Page />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

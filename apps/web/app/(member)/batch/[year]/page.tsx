@@ -44,6 +44,7 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
           presetBatch={yearNumber}
           passoutYear={viewer.profile?.passout_year ?? null}
           role={viewer.profile?.role ?? ""}
+          memberId={viewer.profile?.id ?? ""}
           canRemove={canDeletePhoto(viewer.profile?.role ?? "")}
         />
       </main>

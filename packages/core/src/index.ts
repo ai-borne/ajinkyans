@@ -12,6 +12,8 @@ export * from "./tagged-names";
 export * from "./remove-photo";
 export * from "./likes";
 export * from "./reports";
+export * from "./report-review";
+export * from "./member-names";
 export * from "./blocks";
 export * from "./write-result";
 export * from "./notices";

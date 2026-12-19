@@ -17,10 +17,12 @@ const publicEntries = [
   app("(public)/layout.tsx"),
   app("(public)/page.tsx"),
   app("(public)/login/page.tsx"),
+  app("(public)/rules/page.tsx"),
+  app("(public)/privacy/page.tsx"),
   app("not-found.tsx"),
 ];
 
-describe("public pages: the landing page, the sign-in page and the not-found page", () => {
+describe("public pages: the landing page, the sign-in page, the rules and privacy pages and the not-found page", () => {
   it("have every entry point where the plan puts it", () => {
     for (const entry of publicEntries) assert.ok(existsSync(entry), `${entry} is missing`);
   });
@@ -40,6 +42,17 @@ describe("public pages: the landing page, the sign-in page and the not-found pag
   it("still send the sign-in form, the Turnstile check and the service worker registration", () => {
     for (const file of ["components/login-form.tsx", "components/turnstile-field.tsx", "components/service-worker.tsx"]) {
       assert.ok(code.files.has(file), `${file} should be on the public pages`);
+    }
+  });
+
+  it("keep the rules and privacy pages static: no signed-in member's lookup, no session, no client code of their own", () => {
+    for (const page of ["rules", "privacy"]) {
+      const source = read(`app/(public)/${page}/page.tsx`);
+      for (const name of ["getViewer", "requireVouched", "createSupabaseServer", "cookies(", "headers(", '"use client"']) {
+        assert.equal(source.includes(name), false, `app/(public)/${page}/page.tsx has ${name}`);
+      }
+      const own = clientCode([app(`(public)/${page}/page.tsx`)], root);
+      for (const name of MEMBER_ONLY_PACKAGES) assert.equal(own.packages.has(name), false, `${name} reaches /${page}`);
     }
   });
 

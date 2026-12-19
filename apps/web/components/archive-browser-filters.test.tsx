@@ -25,34 +25,34 @@ const sheet = () => screen.getByRole("dialog", { name: copy.archive.filtersTitle
 
 async function openSheet() {
   const user = userEvent.setup();
-  render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+  render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
   await user.click(filterButton());
   return user;
 }
 
 describe("ArchiveBrowser Filter button", () => {
   it("sits in the page's header, beside the title", () => {
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     const heading = screen.getByRole("heading", { level: 1, name: copy.nav.feed });
     expect(heading.parentElement).toContainElement(filterButton());
   });
 
   it("shows how many filters are on, in its name and on the button", () => {
     fake = archive({ activeFilters: 2 });
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     const button = screen.getByRole("button", { name: copy.archive.filterActive(2) });
     expect(button).toHaveTextContent("2");
   });
 
   it("leaves out the old 'Your batch' and 'All years' switch: the Feed is every year", () => {
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     expect(screen.queryByRole("button", { name: /your batch|all years/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("is not offered while the archive is empty", () => {
     fake = archive({ tiles: [], presentation: presentation({ mode: "invite", showFilters: false, invite: copy.archive.invite, addLabel: copy.profile.addPhotograph }) });
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     expect(screen.queryByRole("button", { name: copy.archive.filter })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: copy.nav.feed })).toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe("ArchiveBrowser Filter sheet", () => {
   it("clears every filter at once", async () => {
     fake = archive({ activeFilters: 1, decade: "1990" });
     const user = userEvent.setup();
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     await user.click(screen.getByRole("button", { name: copy.archive.filterActive(1) }));
     await user.click(within(sheet()).getByRole("button", { name: copy.archive.clearFilters }));
     expect(fake.clearFilters).toHaveBeenCalledTimes(1);

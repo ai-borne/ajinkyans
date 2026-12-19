@@ -59,7 +59,15 @@ export function MyPhotos({
           <PhotoManage photoId={photo.id} canRemove={canRemove} onRemoved={() => photos.removePhotograph(photo.id)} />
         )}
         actionRowFor={(photo) => (
-          <PhotoActions photoId={photo.id} role={role} held={photo.held === true} likes={photos.likes} tone="viewer" />
+          <PhotoActions
+            photoId={photo.id}
+            role={role}
+            held={photo.held === true}
+            likes={photos.likes}
+            memberId={owner.id}
+            uploader={{ id: photo.uploader_id, name: photo.uploader_username }}
+            tone="viewer"
+          />
         )}
         onLike={photos.likes.likeByGesture}
         onLoadMore={photos.loadMore}

@@ -9,7 +9,14 @@ export type MemberTab = {
 };
 
 // The shell's own addresses, named once. The header's bell and avatar use these too.
-export const MEMBER_PATHS = { feed: "/archive", me: "/me", settings: "/settings", notifications: "/notifications" } as const;
+export const MEMBER_PATHS = {
+  feed: "/archive",
+  me: "/me",
+  settings: "/settings",
+  notifications: "/notifications",
+  // Admins only; the page checks the role again on the server.
+  review: "/review",
+} as const;
 const BATCH_PREFIX = "/batch";
 
 // A tab is current on its own address, and Batch on any batch's address, so it stays lit while a member looks round.

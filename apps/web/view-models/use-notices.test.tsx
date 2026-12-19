@@ -63,7 +63,7 @@ describe("useNotices", () => {
   });
 
   it("never hands the screen an unknown kind, even if the database sends one", async () => {
-    const database = fakeClient([notice("n1", NOTICE_KINDS.like), notice("n2", NOTICE_KINDS.tag), notice("n3", "photo_report")]);
+    const database = fakeClient([notice("n1", NOTICE_KINDS.like), notice("n2", NOTICE_KINDS.tag), notice("n3", "photo_comment")]);
     const { result } = renderHook(() => useNotices(user), { wrapper: wrapper(database.client) });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.rows.map((row) => row.id)).toEqual(["n1", "n2"]);

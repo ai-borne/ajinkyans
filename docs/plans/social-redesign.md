@@ -514,6 +514,15 @@ Security checks: every action goes through the Phase 8 rules; the screen never s
 
 **Extra exit checks:** on localhost three test accounts report a test photo; it disappears for everyone but the uploader and the admin, the admin sees the notices, opens Review and keeps it; blocking from the Report sheet hides that member's photos for the blocker only.
 
+As built (19 December 2026), beyond the letter of the list above, for Sunil to confirm:
+
+- Review's Reports part shows each report's note (never who wrote it), since the Report sheet asks for one and only admins read it.
+- A photograph held by reports is marked in Held photographs and decided under Reports (Keep or Remove), so its reports close with the decision; it has no Allow of its own.
+- Remove on Review asks for confirmation in both parts, Held and Reports.
+- Settings gains "Blocked members" for every member and a "Rules and privacy" section with the contact line; the footer links both pages on every page.
+- The rules and privacy words in `content/copy/rules.ts` and `content/copy/privacy.ts` are a draft for Sunil's approval.
+- Two core reads were added for Review (`report-review.ts`) and the bell's name read became `member-names.ts`, shared with the blocked list. No database change.
+
 Ends with the Phase 9 summary.
 
 ## Phase 10: Share links for one photograph or one album (database)

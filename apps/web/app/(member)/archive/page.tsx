@@ -16,7 +16,7 @@ export default async function ArchivePage() {
   if (next !== "/archive" || !viewer.profile) redirect(next === "/archive" ? "/onboarding" : next);
   return (
     <main>
-      <ArchiveBrowser title={copy.nav.feed} passoutYear={viewer.profile.passout_year} role={viewer.profile.role} canRemove={canDeletePhoto(viewer.profile.role)} />
+      <ArchiveBrowser title={copy.nav.feed} passoutYear={viewer.profile.passout_year} role={viewer.profile.role} memberId={viewer.profile.id} canRemove={canDeletePhoto(viewer.profile.role)} />
     </main>
   );
 }

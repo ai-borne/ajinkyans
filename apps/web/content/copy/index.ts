@@ -9,6 +9,11 @@ import { photo } from "./photo.ts";
 import { profile } from "./profile.ts";
 import { share } from "./share.ts";
 import { likes } from "./likes.ts";
+import { report } from "./report.ts";
+import { block } from "./block.ts";
+import { rules } from "./rules.ts";
+import { privacy } from "./privacy.ts";
+import { footer } from "./footer.ts";
 import { upload } from "./upload.ts";
 import { directory } from "./directory.ts";
 import { review } from "./review.ts";
@@ -36,6 +41,11 @@ export const copy = {
   profile,
   share,
   likes,
+  report,
+  block,
+  rules,
+  privacy,
+  footer,
   upload,
   directory,
   review,

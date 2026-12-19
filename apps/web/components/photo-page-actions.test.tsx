@@ -32,7 +32,7 @@ function page(held = false) {
   return render(
     <QueryClientProvider client={queries}>
       <SupabaseContext.Provider value={client()}>
-        <PhotoPageActions photoId={photoId} role="alumnus" held={held} />
+        <PhotoPageActions photoId={photoId} role="alumnus" held={held} memberId="member-1" uploader={{ id: "uploader-1", name: "Meera" }} />
       </SupabaseContext.Provider>
     </QueryClientProvider>,
   );

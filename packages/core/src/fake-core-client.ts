@@ -4,7 +4,7 @@ import type { CoreClient } from "./queries";
 // supabase-js that records every call, in order, and answers with what it is given.
 export type FakeAnswer = { data?: unknown; error?: unknown } | "throws";
 
-const builderMethods = ["select", "insert", "upsert", "delete", "eq", "order"] as const;
+const builderMethods = ["select", "insert", "upsert", "delete", "eq", "in", "is", "order"] as const;
 
 export function fakeCoreClient(answer: FakeAnswer) {
   const asked: unknown[][] = [];
