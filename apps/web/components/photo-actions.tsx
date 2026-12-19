@@ -1,41 +1,30 @@
-"use client";
-
+import { LikeButton } from "./like-button";
+import { ShareButton } from "./share-button";
 import { copy } from "@/content/copy";
-import { useDeletePhoto, useTagPhoto } from "@/view-models/use-photo-actions";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import type { LikesModel } from "@/view-models/use-likes";
 
-// What a member can do with a photograph, on its own page and in the viewer's details sheet: tag school numbers, and
-// remove it when they may (the server checks again either way).
-export function PhotoActions({ photoId, canRemove, onRemoved }: { photoId: string; canRemove: boolean; onRemoved?: () => void }) {
+// The one action row under a photograph, in the viewer and on its own page: Like (with its count) and Share, each at
+// least 44px. A held photograph shows no row; the family view never draws one. Report joins in Phase 9.
+export function PhotoActions({
+  photoId,
+  role,
+  held,
+  likes,
+  tone = "page",
+}: {
+  photoId: string;
+  // The member's role, for the Share sheet. The server checks again whatever is shared.
+  role: string;
+  held: boolean;
+  likes: LikesModel;
+  tone?: "page" | "viewer";
+}) {
+  if (held) return null;
+  const like = likes.viewOf(photoId);
   return (
-    <>
-      <TagForm photoId={photoId} />
-      {canRemove ? <DeletePhotoButton photoId={photoId} onRemoved={onRemoved} /> : null}
-    </>
-  );
-}
-
-function DeletePhotoButton({ photoId, onRemoved }: { photoId: string; onRemoved?: () => void }) {
-  const action = useDeletePhoto(photoId, onRemoved);
-  return (
-    <Button disabled={action.busy} variant="outline" onClick={() => void action.remove()} type="button">
-      {copy.photo.remove}
-    </Button>
-  );
-}
-
-function TagForm({ photoId }: { photoId: string }) {
-  const action = useTagPhoto(photoId);
-  return (
-    <form className="flex flex-wrap items-end gap-3" onSubmit={action.onSubmit}>
-      <label className="grid gap-1 text-base">
-        {copy.photo.tagLabel}
-        <Input name="schoolNumbers" placeholder={copy.photo.tagPlaceholder} />
-      </label>
-      <Button disabled={action.busy} type="submit">
-        {copy.photo.tag}
-      </Button>
-    </form>
+    <div role="group" aria-label={copy.likes.actions} className="flex flex-wrap items-center gap-grid-2">
+      <LikeButton liked={like.liked} count={like.count} tone={tone} onToggle={() => void likes.toggle(photoId)} />
+      <ShareButton context={{ kind: "photo", photoId }} role={role} variant={tone === "viewer" ? "viewer" : "outline"} />
+    </div>
   );
 }

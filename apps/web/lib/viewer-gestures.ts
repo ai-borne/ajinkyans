@@ -44,3 +44,24 @@ export function clampPan(offset: Point, scale: number, box: Size): Point {
   const limit = (value: number, max: number) => (max <= 0 ? 0 : Math.min(max, Math.max(-max, value)));
   return { x: limit(offset.x, limitX), y: limit(offset.y, limitY) };
 }
+
+// A double tap likes the photograph. Two quick taps close together count; a slow pair, a pair far apart, a touch that
+// travelled (a swipe or a drag) and anything that had two fingers down (a pinch) do not.
+export const DOUBLE_TAP_MS = 300;
+export const DOUBLE_TAP_DISTANCE = 40;
+// A finger may wander this far and still be tapping. Well under a swipe, so the two never overlap.
+export const TAP_MAX_TRAVEL = 10;
+
+export type Tap = Point & { at: number };
+
+// The tap a finished touch makes, or null when it was not a tap. `fingers` is the most that were down during it.
+export function tapFrom(start: Point, end: Point, at: number, fingers: number): Tap | null {
+  if (fingers !== 1 || touchDistance(start, end) > TAP_MAX_TRAVEL) return null;
+  return { x: end.x, y: end.y, at };
+}
+
+export function isDoubleTap(previous: Tap | null, current: Tap): boolean {
+  if (!previous) return false;
+  const gap = current.at - previous.at;
+  return gap >= 0 && gap <= DOUBLE_TAP_MS && touchDistance(previous, current) <= DOUBLE_TAP_DISTANCE;
+}

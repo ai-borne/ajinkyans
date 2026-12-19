@@ -8,6 +8,7 @@ import { batch } from "./batch.ts";
 import { photo } from "./photo.ts";
 import { profile } from "./profile.ts";
 import { share } from "./share.ts";
+import { likes } from "./likes.ts";
 import { upload } from "./upload.ts";
 import { directory } from "./directory.ts";
 import { review } from "./review.ts";
@@ -34,6 +35,7 @@ export const copy = {
   photo,
   profile,
   share,
+  likes,
   upload,
   directory,
   review,

@@ -8,6 +8,7 @@ import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
 import { archiveFiltersActive, archivePresentation, sheetFilterCount } from "@/lib/archive-presentation";
 import { hasMorePages, joinPages } from "./join-pages";
 import { memberImages } from "./photo-images";
+import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
 
 const noPhotos: PhotoCard[] = [];
@@ -44,6 +45,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     filtersActive: census.isSuccess ? filtersActive : false,
   });
   const grid = usePhotoGrid(photos, memberImages);
+  const likes = useLikes(grid.tiles);
   const blocked: "loading" | "error" | null = !census.isFetched
     ? "loading"
     : census.isError
@@ -99,6 +101,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     setSchoolNumber: choose(setSchoolNumber),
     clearFilters,
     loadMore,
+    likes,
     ...grid,
   };
 }

@@ -13,7 +13,8 @@ describe("likes boundary", () => {
   it("writes and reads likes only through the core functions, which send a photograph's id and nothing else", () => {
     const hook = code(read("view-models/use-likes.ts"));
     for (const name of ["fetchLikeSummary", "likePhoto", "unlikePhoto"]) assert.match(hook, new RegExp(`\\b${name}\\(`), name);
-    assert.doesNotMatch(hook, /\.from\(|\.rpc\(|\.upsert\(|\.insert\(|\.delete\(/);
+    // No table or function is named here at all (a Map's own .delete is not a database call, so .from and .rpc are the test).
+    assert.doesNotMatch(hook, /\.from\(|\.rpc\(|\.upsert\(|\.insert\(|photo_likes/);
     assert.doesNotMatch(hook, /profile_id|user_id|actor_id|auth\.|getSession/);
   });
 

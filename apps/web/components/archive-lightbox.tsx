@@ -12,15 +12,17 @@ import { ViewerStage } from "./viewer-stage";
 
 // The photo viewer: the whole screen, near-black, so the photograph is what stands out. Its details are one tap away
 // in a sheet, never over the picture. Closing is one step back in the browser's history, which the view-model handles
-// (view-models/use-lightbox.ts); the details sheet adds one step of its own, so back closes the sheet first. The Share
-// control is handed in by the screen (none on the family view), and its own sheet works the same way.
+// (view-models/use-lightbox.ts); the details sheet adds one step of its own, so back closes the sheet first. The action
+// row (Like and Share) and what a double tap does are handed in by the screen (neither on the family view), and the
+// Share sheet works the same way.
 export function ArchiveLightbox({
   photoId,
   alt,
   url,
   details,
   actions,
-  share,
+  actionRow,
+  onLike,
   detailHref,
   hasPrevious,
   hasNext,
@@ -33,7 +35,8 @@ export function ArchiveLightbox({
   url: string | null;
   details: readonly PhotoDetailRow[];
   actions?: ReactNode;
-  share?: ReactNode;
+  actionRow?: ReactNode;
+  onLike?: () => void;
   detailHref: string | null;
   hasPrevious: boolean;
   hasNext: boolean;
@@ -69,7 +72,9 @@ export function ArchiveLightbox({
           hasNext={hasNext}
           onPrevious={onPrevious}
           onNext={onNext}
+          onDoubleTap={onLike}
         />
+        {actionRow ? <div className="flex justify-center px-grid-2 pt-grid-2">{actionRow}</div> : null}
         <div className="flex items-center justify-between gap-grid-2 p-grid-2 pb-[max(var(--spacing-grid-2),env(safe-area-inset-bottom))]">
           <Button
             type="button"
@@ -81,13 +86,10 @@ export function ArchiveLightbox({
           >
             <ChevronLeft aria-hidden="true" className="size-6" />
           </Button>
-          <div className="flex items-center gap-grid-2">
-            {share}
-            <Button type="button" variant="viewer" onClick={sheet.show}>
-              <Info aria-hidden="true" className="size-5" />
-              {copy.photo.details}
-            </Button>
-          </div>
+          <Button type="button" variant="viewer" onClick={sheet.show}>
+            <Info aria-hidden="true" className="size-5" />
+            {copy.photo.details}
+          </Button>
           <Button
             type="button"
             variant="viewer"

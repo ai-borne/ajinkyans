@@ -43,7 +43,7 @@ describe("ArchiveLightbox screen", () => {
     expect(screen.getByRole("dialog", { name: "Photograph 1" })).toBeInTheDocument();
   });
 
-  it("puts the action row it is handed next to Details, opens the Share sheet over the viewer, and closes only the sheet on Escape", async () => {
+  it("puts the action row it is handed under the photograph, opens the Share sheet over the viewer, and closes only the sheet on Escape", async () => {
     const user = userEvent.setup();
     render(<Page actionRow={<ShareButton context={{ kind: "photo", photoId: "7d3f5a52-0c2e-4f6e-9a55-000000000001" }} role="alumnus" variant="viewer" />} />);
     await user.click(screen.getByRole("button", { name: "Tile 1" }));

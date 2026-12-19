@@ -16,6 +16,7 @@ import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 import { hasMorePages, joinPages } from "./join-pages";
 import { memberImages } from "./photo-images";
+import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
 
 const noPhotos: PhotoCard[] = [];
@@ -40,6 +41,7 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
   const page = ready ? (query.data ?? noPhotos) : noPhotos;
   const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
   const grid = usePhotoGrid(photos, memberImages);
+  const likes = useLikes(grid.tiles);
   const loading = ready && query.isLoading;
 
   const loadMore = useCallback(() => {
@@ -64,6 +66,7 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
     canLoadMore: ready && hasMorePages(page.length),
     loadMore,
     refresh,
+    likes,
     ...grid,
   };
 }

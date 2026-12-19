@@ -9,6 +9,7 @@ import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveFilterSheet } from "./archive-filter-sheet";
 import { ArchiveSkeleton } from "./archive-skeleton";
 import { PhotoActions } from "./photo-actions";
+import { PhotoManage } from "./photo-manage";
 import { PhotographGallery } from "./photograph-gallery";
 import { ShareButton } from "./share-button";
 import { UploadFab } from "./upload-fab";
@@ -85,9 +86,12 @@ export function ArchiveBrowser({
         hasNext={archive.hasNext}
         altFor={photoAlt}
         actionsFor={(photo) => (
-          <PhotoActions photoId={photo.id} canRemove={canRemove} onRemoved={() => archive.removePhotograph(photo.id)} />
+          <PhotoManage photoId={photo.id} canRemove={canRemove} onRemoved={() => archive.removePhotograph(photo.id)} />
         )}
-        shareFor={(photo) => <ShareButton context={{ kind: "photo", photoId: photo.id }} role={role} variant="viewer" />}
+        actionRowFor={(photo) => (
+          <PhotoActions photoId={photo.id} role={role} held={photo.held === true} likes={archive.likes} tone="viewer" />
+        )}
+        onLike={archive.likes.likeByGesture}
         onLoadMore={archive.loadMore}
         onOpen={archive.openPhotograph}
         onClose={archive.closePhotograph}

@@ -39,8 +39,16 @@ function fakeClient() {
       );
     return builder;
   }
-  const settle = (answer: Write) => act(async () => pending.shift()?.(answer));
-  return { client: { rpc, from } as unknown as CoreClient, rpc, writes, pending, settle };
+  // A write is only waiting once the hook has awaited it, a moment after the tap. So: let that happen, answer the oldest
+  // write, then let every step after it finish before the test looks again.
+  const tick = () => new Promise((done) => setTimeout(done, 0));
+  const settle = (answer: Write) =>
+    act(async () => {
+      await tick();
+      pending.shift()?.(answer);
+      await tick();
+    });
+  return { client: { rpc, from } as unknown as CoreClient, rpc, writes, settle };
 }
 
 function wrapper(client: CoreClient | null) {
@@ -125,11 +133,12 @@ describe("useLikes", () => {
       void result.current.toggle(first);
       void result.current.toggle(first);
     });
-    expect(database.pending).toHaveLength(1);
+    const sent = () => database.writes.filter(([, method]) => method === "upsert" || method === "delete").map(([, method]) => method);
+    expect(sent()).toEqual(["upsert"]);
     expect(result.current.viewOf(first)).toEqual({ liked: true, count: 6 });
     await database.settle({ error: null });
     act(() => void result.current.toggle(first));
-    expect(database.pending).toHaveLength(1);
+    expect(sent()).toEqual(["upsert", "delete"]);
     expect(result.current.viewOf(first)).toEqual({ liked: false, count: 5 });
   });
 
@@ -140,7 +149,8 @@ describe("useLikes", () => {
     act(() => result.current.likeByGesture({ id: first }));
     await database.settle({ error: null });
     act(() => result.current.likeByGesture({ id: first }));
-    expect(database.pending).toHaveLength(0);
+    expect(database.writes.filter(([, method]) => method === "delete")).toEqual([]);
+    expect(database.writes.filter(([, method]) => method === "upsert")).toHaveLength(1);
     expect(result.current.viewOf(first)).toEqual({ liked: true, count: 6 });
   });
 });
