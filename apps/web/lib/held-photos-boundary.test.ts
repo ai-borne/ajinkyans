@@ -28,6 +28,28 @@ function assertLikesOnlyAskReadRule(sql: string, name: string) {
   assert.deepEqual(rest.match(/[\w.]*moderation_status[^\n]*/gi), ["p.moderation_status = 'clear'"], name);
 }
 
+// Phase 8 narrows the read rule once more: Phase 4's rule, and not uploaded by someone the caller has blocked. Its own row
+// rules sit on its new tables and the notices rule. It sets a photograph held when reports hold it, and clear again only
+// in the admin-only resolve function, and only for a photograph the reports held.
+function assertReportsOnlyNarrow(sql: string, name: string) {
+  const start = sql.indexOf("create or replace function public.can_read_photo(");
+  assert.notEqual(start, -1, name);
+  const rule = sql.slice(sql.indexOf("as $$", start), sql.indexOf("$$;", sql.indexOf("as $$", start) + 5));
+  assert.match(rule, /p_status = 'clear'\s+or p_uploader = \(select auth\.uid\(\)\)\s+or \(select public\.is_admin\(\)\)\s+\)/, name);
+  assert.match(rule, /and not exists \(\s*select 1 from public\.member_blocks b\s+where b\.blocker_id = \(select auth\.uid\(\)\) and b\.blocked_id = p_uploader\s*\)/, name);
+  assert.equal(rule.match(/\bor\b/g)?.length, 2, name);
+  assert.equal(sql.split("create or replace function public.can_read_photo(").length - 1, 1, name);
+  assert.doesNotMatch(sql, /photos_select|on public\.photos\b/i, name);
+  const rules = [...sql.matchAll(/(?:create|alter|drop) policy (?:if exists )?\w+ on ([\w.]+)/gi)].map((match) => match[1]);
+  assert.deepEqual([...new Set(rules)].sort(), ["public.member_blocks", "public.notifications", "public.photo_reports"], name);
+  const writes = [...sql.matchAll(/set moderation_status = '(\w+)'/g)].map((match) => match[1]);
+  assert.deepEqual(writes.sort(), ["clear", "quarantined"], name);
+  const resolve = sql.slice(sql.indexOf("function public.resolve_photo_report("));
+  const release = resolve.indexOf("set moderation_status = 'clear'");
+  assert.ok(resolve.indexOf("public.is_admin()") > -1 && resolve.indexOf("public.is_admin()") < release, name);
+  assert.match(resolve.slice(0, release), /photo_report_holds/, name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -36,11 +58,12 @@ describe("held photographs boundary", () => {
     assert.match(sql, /and can_read_photo\(p\.uploader_id, p\.batch_year, uploader\.passout_year, p\.moderation_status, p\.deleted_at\)/);
   });
 
-  it("changes no visibility rule after the photo versions, except Phase 4, which only narrows it to uploader and admins", () => {
+  it("changes no visibility rule after the photo versions, except Phases 4 and 8, which only narrow it", () => {
     const later = readdirSync(join(root, "../../supabase/migrations")).filter((name) => name > "20261218180000_photo_versions.sql");
     // Phase 4's migration, named by its timestamp: the retired-role guard in lib keeps that role's name out of the app.
     const narrowing = later.find((name) => name.startsWith("20261219120000_")) ?? "";
     assert.notEqual(narrowing, "");
+    assert.ok(later.some((name) => name.startsWith("20261219180000_")), "Phase 8's reports and blocks migration");
     for (const name of later) {
       const sql = readFileSync(join(root, "../../supabase/migrations", name), "utf8").replace(/--.*$/gm, "");
       if (name === narrowing) continue;
@@ -49,6 +72,7 @@ describe("held photographs boundary", () => {
       if (name.startsWith("20261218200000_") || name.includes("harden_definer_search_path")) assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
       else if (name.startsWith("20261219140000_")) assertOnlyCallsReadRule(sql, name);
       else if (name.startsWith("20261219160000_")) assertLikesOnlyAskReadRule(sql, name);
+      else if (name.startsWith("20261219180000_")) assertReportsOnlyNarrow(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

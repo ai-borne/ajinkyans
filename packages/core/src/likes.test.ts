@@ -1,42 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PHOTO_PAGE_MAX } from "./constants";
+import { fakeCoreClient as fake, plainFailures as failures } from "./fake-core-client";
 import { fetchLikeSummary, likePhoto, unlikePhoto } from "./likes";
-import type { CoreClient } from "./queries";
 
 const a = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const b = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e02";
-
-type Answer = { data?: unknown; error?: unknown } | "throws";
-
-// A stand-in for supabase-js that records every call, in order, and answers with what it is given.
-function fake(answer: Answer) {
-  const asked: unknown[][] = [];
-  const settle = () => {
-    if (answer === "throws") return Promise.reject(new Error("network"));
-    return Promise.resolve({ data: answer.data ?? null, error: answer.error ?? null });
-  };
-  const builder: Record<string, unknown> = {};
-  for (const method of ["upsert", "delete", "eq"]) {
-    builder[method] = (...args: unknown[]) => {
-      asked.push([method, ...args]);
-      return builder;
-    };
-  }
-  builder.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => settle().then(resolve, reject);
-  const client = {
-    rpc: (name: string, args: unknown) => {
-      asked.push(["rpc", name, args]);
-      return settle();
-    },
-    from: (table: string) => {
-      asked.push(["from", table]);
-      return builder;
-    },
-  };
-  return { client: client as unknown as CoreClient, asked };
-}
-
-const failures: Answer[] = [{ error: { message: "denied" } }, { data: [], error: { message: "denied" } }, "throws"];
 
 describe("fetchLikeSummary", () => {
   it("asks photo_like_summary once with exactly the page's ids, and names each answer for the screen", async () => {
