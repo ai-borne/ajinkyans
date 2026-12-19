@@ -25,6 +25,14 @@ describe("isPrivatePath", () => {
   });
 });
 
+describe("the Settings page", () => {
+  it("is private, so it is sent no-store and noindex and the service worker never keeps it", () => {
+    assert.ok((PRIVATE_PREFIXES as readonly string[]).includes("/settings"));
+    assert.equal(isPrivatePath("/settings"), true);
+    assert.equal(isPrivatePath("/settings/anything"), true);
+  });
+});
+
 describe("the one list of private paths", () => {
   it("covers every member folder, the API, the auth routes' members and the family link, so a new page cannot be forgotten", () => {
     const expected = [...folders("app/(member)"), "api", "g", "glance"];

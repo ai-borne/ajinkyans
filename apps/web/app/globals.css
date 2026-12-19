@@ -65,7 +65,7 @@
 
   /* Roles: what a screen asks for. A role that changes with the theme is written once, as
      light-dark(light colour, dark colour): the browser picks the side from the phone's own setting, or from the
-     Light / Dark choice on the Me tab (see :root below). Every text pair is 4.5 to 1 or better and every border and
+     Light / Dark choice in Settings (see :root below). Every text pair is 4.5 to 1 or better and every border and
      focus ring 3 to 1 or better, in both themes (see content/theme-contrast.test.ts). */
   --color-action: light-dark(var(--color-maroon-800), var(--color-maroon-200));
   --color-action-hover: light-dark(var(--color-maroon-700), var(--color-maroon-100));
@@ -98,6 +98,15 @@
   --color-progress-track: var(--color-surface-sunken);
   --color-progress-fill: var(--color-action);
   --color-progress-failed: var(--color-error);
+
+  /* The app shell. A sheet is a raised card over a dimmed page; the Add button and the bell's count use the action's
+     colours, so they read as the one thing to press. The scrim is near-black in both themes and is drawn at 60%. */
+  --color-scrim: var(--color-night-950);
+  --color-sheet: var(--color-surface-raised);
+  --color-fab: var(--color-action);
+  --color-on-fab: var(--color-on-action);
+  --color-badge: var(--color-action);
+  --color-on-badge: var(--color-on-action);
 
   /* Soft colours a photograph's tile shows while its picture loads. Each tile keeps the same one for good. */
   --color-placeholder-1: light-dark(var(--color-stone-200), var(--color-stone-700));
@@ -133,11 +142,47 @@
 
   /* One tab in the phone's bottom bar. At least 44px, so a thumb always lands on one. */
   --spacing-tabs: 3.5rem;
+  /* The smallest thing a finger is asked to press: 44px, Apple's and WCAG's target size. */
+  --spacing-touch: 2.75rem;
+  /* The floating Add button, and the gap it keeps from the edges and the tab bar. */
+  --spacing-fab: 3.5rem;
+  --spacing-fab-gap: 1rem;
+  /* The bell's count, a small round badge. */
+  --spacing-badge: 1.25rem;
+  /* The avatar in the header. */
+  --spacing-avatar: 2.25rem;
+
+  /* A sheet slides up from the bottom edge on a phone. People who ask for less motion get no slide. */
+  --animate-sheet-up: sheet-up 200ms ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 /* Room under the page for the phone's tab bar, plus the phone's own bottom edge. */
 @utility pb-tab-bar {
   padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+}
+
+/* The floating Add button sits above the tab bar and the phone's bottom edge; on a wide screen there is no tab bar. */
+@utility fab-offset {
+  bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap));
+  right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap));
+  @media (width >= 48rem) {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) * 2);
+    right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap) * 2);
+  }
+}
+
+/* A sheet's own bottom padding, so its last control is never under the home indicator. */
+@utility pb-sheet-safe {
+  padding-bottom: calc(var(--spacing-grid-3) + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -163,7 +208,7 @@ h3 {
 }
 
 @layer base {
-  /* Follow the phone's light or dark setting. The Me tab's choice puts data-theme on <html> (lib/theme.ts), which
+  /* Follow the phone's light or dark setting. The Settings choice puts data-theme on <html> (lib/theme.ts), which
      pins one side. The photo viewer paints its own dark roles, so it looks the same either way. */
   :root {
     color-scheme: light dark;

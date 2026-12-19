@@ -20,7 +20,7 @@ function wholePositive(value: unknown): value is number {
 }
 
 // The two sizes are saved together or not at all. Anything else is treated as not known, never as a guess.
-function factsFromRow(row: { updated_at: unknown; width: unknown; height: unknown; moderation_status: unknown }): PhotoFileFacts {
+export function factsFromRow(row: { updated_at: unknown; width: unknown; height: unknown; moderation_status: unknown }): PhotoFileFacts {
   const sized = wholePositive(row.width) && wholePositive(row.height);
   return {
     updated_at: typeof row.updated_at === "string" ? row.updated_at : null,

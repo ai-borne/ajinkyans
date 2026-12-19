@@ -1,5 +1,6 @@
 import { hasArchiveAccess, readVouchingEnabled, usernameSchema } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { uploadEntryHref } from "./upload-entry";
 
 export function profileCreateFields(input: {
   suggestedName: string | null;
@@ -13,7 +14,7 @@ export function profileCreateFields(input: {
 
 export function afterCreatePath(input: { canEnterArchive: boolean; passoutYear: number }): string {
   if (!input.canEnterArchive) return "/enter";
-  return `/upload?batch=${input.passoutYear}`;
+  return uploadEntryHref(input.passoutYear);
 }
 
 /** A missing vouching flag stays on. Founder promotion is the only other way a new profile can enter. */

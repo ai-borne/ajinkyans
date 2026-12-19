@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
 import { distinctColours, decodePng, pngSize } from "./png.ts";
-import { SITE_ORIGIN, SOCIAL_IMAGE, siteMetadata, socialImageTag } from "./site-metadata.ts";
+import { parseTokens, resolveToken } from "./css-tokens.ts";
+import { SITE_ORIGIN, SOCIAL_IMAGE, siteMetadata, siteViewport, socialImageTag } from "./site-metadata.ts";
 import { filesUnder } from "./source-files.ts";
 
 const publicDir = join(import.meta.dirname, "../public");
@@ -82,5 +83,34 @@ describe("the words in the sharing image", () => {
   it("come from content/copy: the name, the line under it and the school", () => {
     assert.ok(copy.brand.length > 0 && copy.meta.social.length > 0 && copy.home.eyebrow.length > 0);
     assert.match(copy.meta.imageAlt, new RegExp(copy.brand));
+  });
+});
+
+describe("the viewport", () => {
+  const tokens = parseTokens(readFileSync(join(import.meta.dirname, "../app/globals.css"), "utf8"));
+
+  it("covers the whole screen, so the app can pad itself for the notch and the home indicator", () => {
+    assert.equal(siteViewport.viewportFit, "cover");
+    assert.equal(siteViewport.width, "device-width");
+    assert.equal(siteViewport.initialScale, 1);
+    // Zoom is never locked: people who need larger text must be able to pinch.
+    assert.equal(siteViewport.maximumScale, undefined);
+    assert.equal(siteViewport.userScalable, undefined);
+  });
+
+  it("colours the phone's own bar with the page colour of each theme, read from the tokens", () => {
+    const themeColor = siteViewport.themeColor as Array<{ media: string; color: string }>;
+    assert.deepEqual(
+      themeColor.map((entry) => [entry.media, entry.color.toLowerCase()]),
+      [
+        ["(prefers-color-scheme: light)", resolveToken(tokens, "--color-surface", "light").toLowerCase()],
+        ["(prefers-color-scheme: dark)", resolveToken(tokens, "--color-surface", "dark").toLowerCase()],
+      ],
+    );
+  });
+
+  it("is the one the root layout exports", () => {
+    const layout = readFileSync(join(import.meta.dirname, "../app/layout.tsx"), "utf8");
+    assert.match(layout, /export const viewport(?:: Viewport)? = siteViewport/);
   });
 });

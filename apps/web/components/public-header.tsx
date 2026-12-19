@@ -8,7 +8,7 @@ export function PublicHeader() {
   return (
     <HeaderBar>
       <nav className="flex flex-wrap items-center justify-end gap-2 text-base">
-        <Link className="inline-flex min-h-11 items-center" href="/login">
+        <Link className="inline-flex min-h-touch items-center" href="/login">
           {copy.signIn}
         </Link>
       </nav>

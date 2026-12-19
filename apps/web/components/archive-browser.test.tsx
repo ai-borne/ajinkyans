@@ -61,7 +61,7 @@ function presentation(over: Partial<Archive["presentation"]> = {}): Archive["pre
     empty: null,
     invite: null,
     addLabel: null,
-    uploadHref: "/upload?batch=2001",
+    uploadHref: "/me?add=1&batch=2001",
     ...over,
   };
 }
@@ -72,6 +72,7 @@ function archive(over: Partial<Archive> = {}): Archive {
     presentation: presentation(),
     blocked: null,
     lockedBatch: false,
+    batchYear: 2001,
     scope: "yours",
     decades: [1990, 2000],
     decade: "",
@@ -194,7 +195,7 @@ describe("ArchiveBrowser empty states", () => {
     });
     render(<ArchiveBrowser />);
     expect(screen.getByText(copy.archive.invite)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveAttribute("href", "/upload?batch=2001");
+    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveAttribute("href", "/me?add=1&batch=2001");
     expect(screen.queryByRole("button", { name: copy.archive.allYears })).not.toBeInTheDocument();
     expect(screen.queryByText("family link")).not.toBeInTheDocument();
   });

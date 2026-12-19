@@ -28,7 +28,7 @@ describe("archive presentation", () => {
     assert.equal(presentation.invite, copy.archive.invite);
     assert.equal(presentation.addLabel, "Add a photograph");
     assert.equal(presentation.addLabel, copy.profile.addPhotograph);
-    assert.equal(presentation.uploadHref, "/upload?batch=1978");
+    assert.equal(presentation.uploadHref, "/me?add=1&batch=1978");
     assert.equal(presentation.uploadHref.includes("school"), false);
     assert.equal(presentation.empty, null);
     assert.equal(presentation.initialBatch, 1978);
@@ -85,7 +85,7 @@ describe("archive presentation", () => {
     );
     assert.equal(presentation.mode, "browse");
     assert.equal(presentation.initialBatch, null);
-    assert.equal(presentation.uploadHref, "/upload");
+    assert.equal(presentation.uploadHref, "/me?add=1");
     assert.equal(presentation.moreOpen, false);
   });
 
@@ -131,6 +131,8 @@ describe("archive boundary", () => {
     const filters = readFileSync(join(root, "lib/archive-filters.ts"), "utf8");
 
     assert.match(presentation, /uploadBatchPrefill\(/);
+    assert.match(presentation, /uploadEntryHref\(/);
+    assert.doesNotMatch(presentation, /"\/upload/);
     assert.doesNotMatch(presentation, /YEAR_MIN/);
     assert.match(filters, /schoolNumberSchema/);
     assert.match(hook, /toPhotoFilters\(/);
@@ -155,6 +157,7 @@ describe("archive boundary", () => {
     assert.match(browser, /presentation\.showFilters/);
     assert.match(browser, /presentation\.showFamilyLink/);
     assert.match(browser, /presentation\.uploadHref/);
+    assert.match(browser, /<UploadFab batchYear=\{archive\.batchYear\}/);
     assert.match(browser, /presentation\.empty/);
     assert.doesNotMatch(browser, /admin/);
 

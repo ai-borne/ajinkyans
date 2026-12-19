@@ -17,8 +17,9 @@ const roles = Object.entries(tokens)
   .filter(([name, value]) => name.startsWith("--color-") && !/^#[0-9a-f]{3,8}$/i.test(value))
   .map(([name]) => name.slice("--color-".length));
 const isViewerRole = (role: string) => /^(on-)?viewer(-|$)/.test(role);
-// Colours that carry no text and no control edge: a card's soft outline and the tint a photograph shows while it loads.
-const decorative = new Set(["border-subtle", "placeholder-1", "placeholder-2", "placeholder-3", "placeholder-4", "placeholder-5"]);
+// Colours that carry no text and no control edge: a card's soft outline, the dimmed page behind a sheet, and the tint a
+// photograph shows while it loads.
+const decorative = new Set(["border-subtle", "scrim", "placeholder-1", "placeholder-2", "placeholder-3", "placeholder-4", "placeholder-5"]);
 
 for (const theme of THEMES) {
   describe(`${theme} theme contrast`, () => {
@@ -85,5 +86,30 @@ describe("the two themes", () => {
       assert.equal(color(role, "light"), color(role, "dark"), `${role} changes with the theme`);
     }
     for (const theme of THEMES) assert.ok(contrastRatio(color("viewer", theme), "#000000") < 1.3, `viewer is not near-black in ${theme}`);
+  });
+});
+
+describe("the app shell's colours", () => {
+  const has = (list: readonly (readonly [string, string])[], fg: string, bg: string) => list.some(([f, b]) => f === fg && b === bg);
+  const tones = [1, 2, 3, 4, 5].map((n) => `placeholder-${n}`);
+
+  it("check the bell's count, the Add button, the sheet and the avatar's letters, in both themes", () => {
+    const text: Array<[string, string]> = [
+      ["on-badge", "badge"],
+      ["on-fab", "fab"],
+      ["text", "sheet"],
+      ["text-muted", "sheet"],
+      ["heading", "sheet"],
+      ["action", "sheet"],
+      ...tones.map((tone): [string, string] => ["text", tone]),
+    ];
+    for (const [fg, bg] of text) assert.ok(has(textPairs, fg, bg), `text pair ${fg} on ${bg} is not checked`);
+    for (const [fg, bg] of [["fab", "surface"], ["border", "sheet"], ["focus", "sheet"]] as const) {
+      assert.ok(has(nonTextPairs, fg, bg), `edge pair ${fg} on ${bg} is not checked`);
+    }
+  });
+
+  it("dim the page behind a sheet with a dark scrim in both themes", () => {
+    for (const theme of THEMES) assert.ok(relativeLuminance(color("scrim", theme)) < 0.05, `${theme} scrim is ${color("scrim", theme)}`);
   });
 });

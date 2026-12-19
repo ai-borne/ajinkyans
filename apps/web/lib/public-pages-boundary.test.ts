@@ -45,7 +45,7 @@ describe("public pages: the landing page, the sign-in page and the not-found pag
 
   it("keep the root layout free of providers, the signed-in member's lookup and the member header", () => {
     const layout = read("app/layout.tsx");
-    for (const name of ["AppProviders", "getViewer", "SiteHeader", "BottomTabs", "headers("]) {
+    for (const name of ["AppProviders", "getViewer", "SiteHeader", "AppHeader", "BottomTabs", "headers("]) {
       assert.equal(layout.includes(name), false, `app/layout.tsx still has ${name}`);
     }
   });
@@ -56,6 +56,7 @@ describe("member pages", () => {
     const layout = read("app/(member)/layout.tsx");
     assert.match(layout, /<AppProviders/);
     assert.match(layout, /<SiteHeader/);
+    assert.match(layout, /<AppHeader/);
     assert.match(layout, /<BottomTabs member=\{open\}/);
     assert.match(layout, /pb-tab-bar/);
     const code = clientCode([app("(member)/layout.tsx")], root);
@@ -64,7 +65,7 @@ describe("member pages", () => {
   });
 
   it("live in the member group, so every signed-in page is under that layout", () => {
-    for (const page of ["admin", "archive", "batch/[year]", "directory", "enter", "me", "notifications", "onboarding", "photo/[id]", "review", "upload", "waiting"]) {
+    for (const page of ["admin", "archive", "batch/[year]", "directory", "enter", "me", "notifications", "onboarding", "photo/[id]", "review", "settings", "upload", "waiting"]) {
       assert.ok(existsSync(app(`(member)/${page}/page.tsx`)), `app/(member)/${page}/page.tsx is missing`);
     }
   });
@@ -72,7 +73,7 @@ describe("member pages", () => {
   it("keep the family link page on providers alone, with no member header", () => {
     const layout = read("app/glance/layout.tsx");
     assert.match(layout, /<AppProviders/);
-    assert.doesNotMatch(layout, /SiteHeader|getViewer/);
+    assert.doesNotMatch(layout, /SiteHeader|AppHeader|getViewer/);
   });
 });
 

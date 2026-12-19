@@ -1,0 +1,96 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { CoreClient } from "@ajinkyans/core/client";
+import { copy } from "@/content/copy";
+import { axe } from "@/screen-test/axe";
+import { MyPhotos } from "./my-photos";
+import { SupabaseContext } from "./providers-context";
+
+const owner = { id: "11111111-1111-4111-8111-111111111111", username: "Ravi Patil", schoolNumber: "1204" };
+
+function row(index: number, status: string) {
+  return {
+    id: `7d3f5a52-0c2e-4f6e-9a55-${String(index).padStart(12, "0")}`,
+    uploader_id: owner.id,
+    capture_year: 1998,
+    capture_on: "1998-06-21",
+    decade: 1990,
+    batch_year: 2001,
+    house: null,
+    occasion: null,
+    occasion_note: null,
+    created_at: `2026-12-18T10:00:0${index}+00:00`,
+    updated_at: null,
+    width: 400,
+    height: 300,
+    moderation_status: status,
+  };
+}
+
+// Answers every read with the rows it was given: the screen draws only what it is handed.
+function clientWith(rows: unknown[]): CoreClient {
+  const builder: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "is", "or", "order", "limit"]) builder[method] = () => builder;
+  builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: rows, error: null });
+  return { from: () => builder } as unknown as CoreClient;
+}
+
+function me(rows: unknown[], startAdding = false) {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queries}>
+      <SupabaseContext.Provider value={clientWith(rows)}>
+        <MyPhotos owner={owner} startAdding={startAdding}>
+          <p>{copy.upload.lede}</p>
+        </MyPhotos>
+      </SupabaseContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => window.history.replaceState(null, ""));
+
+describe("Me screen", () => {
+  it("is titled from the content file and lists the member's own photographs, with no year headings", async () => {
+    me([row(1, "clear"), row(2, "clear")]);
+    expect(screen.getByRole("heading", { level: 1, name: copy.profile.meTitle })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
+    expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
+  });
+
+  it("marks a held photograph as waiting for review", async () => {
+    me([row(1, "pending"), row(2, "clear")]);
+    await waitFor(() => expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1));
+  });
+
+  it("says so, from the content file, when the member has posted nothing yet", async () => {
+    me([]);
+    expect(await screen.findByText(copy.profile.meEmpty)).toBeInTheDocument();
+  });
+
+  it("opens the upload form in a sheet from the Add button in Me's header, and gives the focus back after", async () => {
+    const user = userEvent.setup();
+    me([]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const add = screen.getByRole("button", { name: copy.profile.addPhotograph });
+    await user.click(add);
+    const dialog = await screen.findByRole("dialog", { name: copy.upload.title });
+    expect(within(dialog).getByText(copy.upload.lede)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(add).toHaveFocus();
+  });
+
+  it("opens the upload sheet straight away when the address asks for it", async () => {
+    me([], true);
+    expect(await screen.findByRole("dialog", { name: copy.upload.title })).toBeInTheDocument();
+  });
+
+  it("passes the accessibility check", async () => {
+    const { container } = me([row(1, "pending")]);
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

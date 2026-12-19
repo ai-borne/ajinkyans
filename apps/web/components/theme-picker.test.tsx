@@ -21,7 +21,8 @@ describe("ThemePicker screen", () => {
     expect(screen.getByRole("radio", { name: copy.theme.light })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: copy.theme.dark })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: copy.theme.system })).toBeInTheDocument();
-    expect(screen.getByText(copy.theme.title)).toBeInTheDocument();
+    // Its heading belongs to the Settings section it sits in, so it draws none of its own.
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
   });
 
   it("starts on System", () => {

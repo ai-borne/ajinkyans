@@ -1,5 +1,6 @@
 import { copy } from "@/content/copy";
 import { uploadBatchPrefill } from "./upload-batch";
+import { uploadEntryHref } from "./upload-entry";
 
 export type ArchiveFilterFields = {
   batch: string;
@@ -46,7 +47,7 @@ export function archivePresentation(
   now = new Date(),
 ): ArchivePresentation {
   const initialBatch = archiveBatchYear(input.passoutYear, now);
-  const uploadHref = initialBatch == null ? "/upload" : `/upload?batch=${initialBatch}`;
+  const uploadHref = uploadEntryHref(initialBatch, now);
   if (input.photoCount === 0 && !input.filtersActive) {
     return {
       mode: "invite",

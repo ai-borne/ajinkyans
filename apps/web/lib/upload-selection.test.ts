@@ -153,7 +153,8 @@ describe("upload screen boundary", () => {
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
     const picker = readFileSync(join(root, "components/upload-picker.tsx"), "utf8");
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
-    const page = readFileSync(join(root, "app/(member)/upload/page.tsx"), "utf8");
+    const page = readFileSync(join(root, "app/(member)/me/page.tsx"), "utf8");
+    const me = readFileSync(join(root, "components/my-photos.tsx"), "utf8");
     const route = readFileSync(join(root, "app/api/v1/uploads/route.ts"), "utf8");
     const gate = readFileSync(join(root, "lib/upload-gate.ts"), "utf8");
     const outcome = readFileSync(join(root, "lib/upload-outcome.ts"), "utf8");
@@ -186,9 +187,9 @@ describe("upload screen boundary", () => {
     assert.doesNotMatch(hook, /console\./);
     assert.doesNotMatch(hook, /file\.type/);
 
-    assert.match(page, /\{copy\.upload\.title\}/);
-    assert.match(page, /uploadBatchPrefill\(/);
-    assert.match(page, /batchYear=\{batchYear\}/);
+    assert.match(me, /title=\{copy\.upload\.title\}/);
+    assert.match(page, /addRequest\(/);
+    assert.match(page, /batchYear=\{add\.batchYear\}/);
 
     assert.ok(form.indexOf("<UploadPicker") < form.indexOf("<UploadDetails"));
     assert.ok(form.indexOf("<UploadDetails") < form.indexOf("<TurnstileField"));

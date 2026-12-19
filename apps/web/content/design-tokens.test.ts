@@ -109,12 +109,28 @@ describe("components use the tokens", () => {
   it("styles the basic parts with role names only, never a raw palette name or hex value", () => {
     const dir = join(root, "components/ui");
     const files = readdirSync(dir).filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"));
-    assert.deepEqual(files.sort(), ["button.tsx", "card.tsx", "input.tsx", "label.tsx", "textarea.tsx"]);
+    assert.deepEqual(files.sort(), ["button.tsx", "card.tsx", "input.tsx", "label.tsx", "sheet.tsx", "textarea.tsx"]);
     for (const file of files) {
       const source = readFileSync(join(dir, file), "utf8");
       assert.doesNotMatch(source, RAW_PALETTE, file);
       assert.doesNotMatch(source, /#[0-9a-fA-F]{3,8}\b/, file);
       assert.doesNotMatch(source, /\btext-(sm|xs)\b|\btext-\[/, file);
     }
+  });
+});
+
+describe("hand-written utilities", () => {
+  // Tailwind makes bottom-*, p-*, size-* and the like from every --spacing-* token. A hand-written @utility with one of
+  // those names would be drawn by whichever rule comes last, so the two are kept apart.
+  const spacingFamilies = ["inset", "inset-x", "inset-y", "top", "right", "bottom", "left", "start", "end", "m", "mx", "my", "mt", "mr", "mb", "ml", "p", "px", "py", "pt", "pr", "pb", "pl", "w", "h", "size", "min-w", "min-h", "max-w", "max-h", "gap", "gap-x", "gap-y", "space-x", "space-y", "translate-x", "translate-y", "scroll-m", "scroll-p"];
+
+  it("never share a name with a utility Tailwind builds from a spacing token", () => {
+    const spacing = Object.keys(tokens)
+      .filter((name) => name.startsWith("--spacing-"))
+      .map((name) => name.slice("--spacing-".length));
+    const generated = new Set(spacingFamilies.flatMap((family) => spacing.map((token) => `${family}-${token}`)));
+    const utilities = [...css.matchAll(/@utility\s+([\w-]+)/g)].map((match) => match[1] as string);
+    assert.ok(utilities.includes("fab-offset") && utilities.includes("pb-tab-bar"), utilities.join(", "));
+    assert.deepEqual(utilities.filter((name) => generated.has(name)), []);
   });
 });

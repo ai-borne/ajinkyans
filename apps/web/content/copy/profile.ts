@@ -23,6 +23,7 @@ export const profile = {
   addPhotograph: "Add a photograph",
   numberTaken: "That school number already belongs to a profile.",
   nameTaken: "That name is already taken. Change it slightly so batchmates can tell you apart.",
-  meTitle: "Your profile",
+  meTitle: "Your photographs",
+  meEmpty: "Nothing posted yet. Your photographs will show here, newest first, with any still waiting for review marked.",
   locked: (schoolNumber: string) => `School No. ${schoolNumber} is locked.`,
 } as const;

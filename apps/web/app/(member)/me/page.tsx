@@ -1,18 +1,24 @@
-import { ProfileForm } from "@/components/profile-form";
-import { ThemePicker } from "@/components/theme-picker";
+import { MyPhotos } from "@/components/my-photos";
+import { UploadForm } from "@/components/upload-form";
 import { copy } from "@/content/copy";
+import { workerEnv } from "@/lib/env";
+import { addRequest } from "@/lib/upload-entry";
 import { requireVouched } from "@/lib/viewer";
 
 export const metadata = { title: copy.profile.meTitle, robots: { index: false, follow: false } };
 
-export default async function MePage() {
+type Query = Record<string, string | string[] | undefined>;
+
+// The Me tab: the member's own photographs, and adding one in a sheet. ?add=1 (from the Feed's Add button, an empty
+// archive or a new profile) opens the sheet at once, with a valid ?batch= filled in.
+export default async function MePage({ searchParams }: { searchParams: Promise<Query> }) {
   const viewer = await requireVouched();
+  const profile = viewer.profile!;
+  const add = addRequest(await searchParams);
   return (
-    <main className="grid gap-4">
-      <h1 className="text-4xl text-heading">{copy.profile.meTitle}</h1>
-      <p className="text-small text-text-muted">{copy.profile.locked(viewer.profile!.school_number)}</p>
-      <ProfileForm mode="edit" profile={viewer.profile} />
-      <ThemePicker />
-    </main>
+    <MyPhotos owner={{ id: profile.id, username: profile.username, schoolNumber: profile.school_number }} startAdding={add.open}>
+      <p className="max-w-xl text-text-muted">{copy.upload.lede}</p>
+      <UploadForm siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} batchYear={add.batchYear} captainReview={viewer.captainReview} />
+    </MyPhotos>
   );
 }
