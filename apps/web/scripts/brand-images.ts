@@ -24,7 +24,8 @@ const font = (file: string) => `data:font/woff2;base64,${readFileSync(join(root,
 
 const input: BrandInput = {
   colors: { background: color("action"), onBackground: color("on-action"), muted: color("cream-100"), accent: color("gold-500") },
-  fonts: { serif: font("source-serif-4-latin.woff2"), sans: font("inter-latin.woff2") },
+  fonts: { sans: font("inter-latin.woff2") },
+  heading: { weight: Number(resolveToken(tokens, "--heading-weight")), tracking: resolveToken(tokens, "--heading-tracking") },
   text: {
     name: copy.brand,
     eyebrow: copy.home.eyebrow,
@@ -55,7 +56,7 @@ async function launch(): Promise<Browser> {
 async function draw(browser: Browser, html: string, width: number, height: number, transparent: boolean): Promise<Buffer> {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   await page.setContent(html);
-  await page.evaluate("document.fonts.ready.then(() => document.fonts.load('700 100px \"Brand Serif\"'))");
+  await page.evaluate("document.fonts.ready.then(() => document.fonts.load('650 100px \"Brand Sans\"'))");
   const png = await page.screenshot({ type: "png", omitBackground: transparent });
   await page.close();
   return png;

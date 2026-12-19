@@ -110,4 +110,10 @@ describe("the other icons", () => {
     const fills = [...svg.matchAll(/fill="(#[0-9a-f]{6})"/gi)].map((match) => (match[1] as string).toLowerCase());
     assert.deepEqual([...new Set(fills)].sort(), [color("action"), color("surface")].sort());
   });
+
+  it("draws icon.svg's letter as an outline, so every browser shows the same shape and no system font is needed", () => {
+    const svg = readFileSync(publicFile("icon.svg"), "utf8");
+    assert.doesNotMatch(svg, /<text|font-family/);
+    assert.match(svg, /<path[^>]*\sd="M[^"]+"/);
+  });
 });

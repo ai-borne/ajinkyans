@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Fonts are served from this app (public/fonts), never from another site.
-   Latin letters only; each file is a variable font covering weights 400 to 700. */
+/* One family, Inter, for headings and body. It is served from this app (public/fonts), never from another site.
+   Latin letters only; the file is a variable font covering weights 400 to 700. */
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -12,24 +12,21 @@
     U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212;
 }
 
-@font-face {
-  font-family: "Source Serif 4";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("/fonts/source-serif-4-latin.woff2") format("woff2");
-  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014,
-    U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212;
-}
-
 /* Design tokens. Raw colour values and sizes live here and nowhere else.
    Components use the role names (bg-surface, text-text, border-border, ring-focus ...). */
 @theme {
+  /* One family only: Tailwind's own serif and mono stacks are switched off, so no serif font can be asked for. */
+  --font-serif: initial;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --font-serif: "Source Serif 4", "Iowan Old Style", Palatino, Georgia, serif;
+  --font-heading: var(--font-sans);
+  /* Headings are the same family as the body, so they stand out by weight and tight tracking instead. */
+  --heading-weight: 650;
+  --heading-tracking: -0.02em;
 
   /* Palette */
   --color-maroon-950: #3a1016;
+  --color-maroon-100: #f2c4cb;
+  --color-maroon-200: #e8a7b2;
   --color-maroon-800: #6b1d2a;
   --color-maroon-700: #7c2433;
   --color-cream-50: #fbf7f0;
@@ -38,6 +35,7 @@
   --color-ink-900: #1b2a41; /* navy ink */
   --color-ink-600: #4a5568;
   --color-ink-400: #78839a;
+  --color-gold-300: #d9b46a; /* brass, lightened to read as text on dark */
   --color-gold-500: #84652a; /* brass, darkened to read as text */
   --color-night-950: #0d0f14; /* the photo viewer */
   --color-night-200: #c9c4ba;
@@ -51,25 +49,42 @@
   --color-sage-100: #dbe2d2;
   --color-mist-100: #d8e0e8;
 
-  /* Roles: what a screen asks for. Every text pair is 4.5 to 1 or better,
-     every border and focus ring 3 to 1 or better (see content/design-tokens.test.ts). */
-  --color-action: var(--color-maroon-800);
-  --color-action-hover: var(--color-maroon-700);
-  --color-on-action: var(--color-cream-50);
-  --color-surface: var(--color-cream-50);
-  --color-surface-raised: var(--color-white);
-  --color-surface-sunken: var(--color-cream-100);
-  --color-text: var(--color-ink-900);
-  --color-text-muted: var(--color-ink-600);
-  --color-border: var(--color-ink-400);
-  --color-focus: var(--color-ink-900);
-  --color-brass: var(--color-gold-500);
-  --color-heading: var(--color-maroon-950); /* page and section titles */
+  /* The dark theme's own palette: a warm near-black (umber) for the page, and a soft stone (taupe) for muted text and edges. */
+  --color-umber-950: #0e0b0a;
+  --color-umber-900: #14100e;
+  --color-umber-800: #211b18;
+  --color-umber-700: #2e2722;
+  --color-taupe-500: #8c8272;
+  --color-taupe-400: #a1978a;
+  --color-taupe-300: #b9ae9c;
+  --color-stone-700: #332d27;
+  --color-sand-700: #373024;
+  --color-rose-700: #3c2d2b;
+  --color-sage-700: #2d3329;
+  --color-mist-700: #2a3340;
+
+  /* Roles: what a screen asks for. A role that changes with the theme is written once, as
+     light-dark(light colour, dark colour): the browser picks the side from the phone's own setting, or from the
+     Light / Dark choice on the Me tab (see :root below). Every text pair is 4.5 to 1 or better and every border and
+     focus ring 3 to 1 or better, in both themes (see content/theme-contrast.test.ts). */
+  --color-action: light-dark(var(--color-maroon-800), var(--color-maroon-200));
+  --color-action-hover: light-dark(var(--color-maroon-700), var(--color-maroon-100));
+  --color-on-action: light-dark(var(--color-cream-50), var(--color-maroon-950));
+  --color-surface: light-dark(var(--color-cream-50), var(--color-umber-900));
+  --color-surface-raised: light-dark(var(--color-white), var(--color-umber-800));
+  --color-surface-sunken: light-dark(var(--color-cream-100), var(--color-umber-950));
+  --color-text: light-dark(var(--color-ink-900), var(--color-cream-100));
+  --color-text-muted: light-dark(var(--color-ink-600), var(--color-taupe-300));
+  --color-border: light-dark(var(--color-ink-400), var(--color-taupe-500));
+  --color-focus: light-dark(var(--color-ink-900), var(--color-cream-50));
+  --color-brass: light-dark(var(--color-gold-500), var(--color-gold-300));
+  --color-heading: light-dark(var(--color-maroon-950), var(--color-cream-50)); /* page and section titles */
   --color-accent: var(--color-action); /* links, eyebrows and labels that point at something */
-  --color-error: var(--color-maroon-800); /* a message that says something went wrong */
-  --color-border-subtle: var(--color-stone-200); /* the soft edge of a card, which holds its own text */
-  --color-disabled-surface: var(--color-stone-200);
-  --color-disabled-text: var(--color-slate-500);
+  --color-error: var(--color-action); /* a message that says something went wrong */
+  --color-border-subtle: light-dark(var(--color-stone-200), var(--color-umber-700)); /* the soft edge of a card, which holds its own text */
+  --color-disabled-surface: light-dark(var(--color-stone-200), var(--color-umber-700));
+  --color-disabled-text: light-dark(var(--color-slate-500), var(--color-taupe-400));
+  /* The photo viewer is dark in both themes, so its roles never change. */
   --color-viewer: var(--color-night-950);
   --color-on-viewer: var(--color-cream-50);
   --color-on-viewer-muted: var(--color-night-200);
@@ -85,11 +100,11 @@
   --color-progress-failed: var(--color-error);
 
   /* Soft colours a photograph's tile shows while its picture loads. Each tile keeps the same one for good. */
-  --color-placeholder-1: var(--color-stone-200);
-  --color-placeholder-2: var(--color-sand-200);
-  --color-placeholder-3: var(--color-rose-100);
-  --color-placeholder-4: var(--color-sage-100);
-  --color-placeholder-5: var(--color-mist-100);
+  --color-placeholder-1: light-dark(var(--color-stone-200), var(--color-stone-700));
+  --color-placeholder-2: light-dark(var(--color-sand-200), var(--color-sand-700));
+  --color-placeholder-3: light-dark(var(--color-rose-100), var(--color-rose-700));
+  --color-placeholder-4: light-dark(var(--color-sage-100), var(--color-sage-700));
+  --color-placeholder-5: light-dark(var(--color-mist-100), var(--color-mist-700));
 
   /* Type scale. Body text is 17px and nothing is smaller than 15px. */
   --text-*: initial;
@@ -134,13 +149,34 @@ body {
   line-height: var(--text-base--line-height);
 }
 
+/* One heading style, for h1 to h3 and for the brand name in the header. */
+@utility type-heading {
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+}
+
 h1,
 h2,
 h3 {
-  font-family: var(--font-serif);
+  @apply type-heading;
 }
 
 @layer base {
+  /* Follow the phone's light or dark setting. The Me tab's choice puts data-theme on <html> (lib/theme.ts), which
+     pins one side. The photo viewer paints its own dark roles, so it looks the same either way. */
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
   a {
     color: inherit;
   }
