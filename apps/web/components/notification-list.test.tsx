@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "@/screen-test/axe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NOTICE_KINDS } from "@ajinkyans/core";
+import { REPORT_HOLD_THRESHOLD } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { MEMBER_PATHS } from "@/lib/member-nav";
 import type { NoticeLine } from "@/view-models/notice-lines";
 import { useNotices } from "@/view-models/use-notices";
 import { NotificationList } from "./notification-list";
@@ -25,6 +27,8 @@ const read = line({ id: "n2", schoolNumber: "1990-007" });
 const liked = line({ id: "n3", kind: NOTICE_KINDS.like, actorName: "Meera", href: "/photo/p2", unread: true });
 const likedRemoved = line({ id: "n4", kind: NOTICE_KINDS.like, actorName: "Vikram" });
 const likedUnnamed = line({ id: "n5", kind: NOTICE_KINDS.like });
+const reported = line({ id: "n6", kind: NOTICE_KINDS.report, href: MEMBER_PATHS.review, unread: true });
+const reportHeld = line({ id: "n7", kind: NOTICE_KINDS.reportHold, href: MEMBER_PATHS.review });
 
 function showing(rows: NoticeLine[], loading = false) {
   vi.mocked(useNotices).mockReturnValue({ loading, rows, markRead } as unknown as ReturnType<typeof useNotices>);
@@ -74,6 +78,16 @@ describe("NotificationList screen", () => {
     expect(screen.getByText(copy.likes.notice(copy.likes.someone))).toBeInTheDocument();
   });
 
+  it("words both report notices from the content file, naming nobody, and opens Review from each", () => {
+    showing([reported, reportHeld]);
+    render(<NotificationList userId="u1" />);
+    expect(screen.getByText(copy.notices.reported)).toBeInTheDocument();
+    expect(screen.getByText(copy.notices.reportHeld(REPORT_HOLD_THRESHOLD))).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: copy.notices.openReview });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([MEMBER_PATHS.review, MEMBER_PATHS.review]);
+    expect(screen.queryByRole("link", { name: copy.notices.open })).not.toBeInTheDocument();
+  });
+
   it("hands the tap on Mark read to the view-model", async () => {
     showing([unread]);
     render(<NotificationList userId="u1" />);
@@ -82,7 +96,7 @@ describe("NotificationList screen", () => {
   });
 
   it("has no accessibility violations", async () => {
-    showing([unread, read, liked, likedRemoved]);
+    showing([unread, read, liked, likedRemoved, reported, reportHeld]);
     const { container } = render(<NotificationList userId="u1" />);
     expect(await axe(container)).toHaveNoViolations();
   });
