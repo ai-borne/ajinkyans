@@ -1,18 +1,9 @@
 // Every sentence key that content/copy.ts held before it was split by screen (Phase 2).
 // Keys ending in () are functions that build a sentence. The split must never lose one;
-// later phases may add keys, so content/copy.test.ts checks this list is a subset.
+// later phases may add keys, so content/copy.test.ts checks this list is a subset. Phase 4 removed the admin.* keys
+// and one nav key with the retired batch role, and made review.lede and upload.addedHeld plain sentences.
 export const COPY_KEY_PATHS: readonly string[] = [
   "DISCLAIMER",
-  "admin.appoint",
-  "admin.appointed()",
-  "admin.failed",
-  "admin.invalid",
-  "admin.lede",
-  "admin.missing",
-  "admin.passout",
-  "admin.row()",
-  "admin.schoolNumber",
-  "admin.title",
   "any",
   "archive.alt()",
   "archive.close",
@@ -76,7 +67,6 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "meta.photo",
   "meta.social",
   "meta.title",
-  "nav.captains",
   "nav.directory",
   "nav.review",
   "nav.waiting",
@@ -134,7 +124,7 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "review.empty",
   "review.failed",
   "review.held",
-  "review.lede()",
+  "review.lede",
   "review.loading",
   "review.title",
   "share.button",
@@ -145,7 +135,7 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "turnstile.missing",
   "upload.added",
   "upload.addedArchive",
-  "upload.addedHeld()",
+  "upload.addedHeld",
   "upload.addedMany()",
   "upload.addedManyArchive()",
   "upload.addedManyHeld()",

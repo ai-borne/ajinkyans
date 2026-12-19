@@ -1,5 +1,3 @@
-import { reviewerWords } from "../reviewers.ts";
-
 export const photo = {
   back: "Back to the archive",
   anonymous: "an alumnus",
@@ -15,8 +13,7 @@ export const photo = {
     uploadedBy: "Uploaded by",
   },
   occasionWithNote: (occasion: string, note: string) => `${occasion} — ${note}`,
-  waiting: (captainReview: boolean) =>
-    `Only the uploader, the captains and the admins can see this photograph until ${reviewerWords(captainReview)} approves it.`,
+  waiting: "Only you and the admins can see this photograph until an admin approves it.",
   remove: "Remove photograph",
   removed: "Photograph removed",
   removeFailed: "Could not remove the photograph",

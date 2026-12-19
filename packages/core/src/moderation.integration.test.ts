@@ -1,15 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
+import { idsOf, openCaptainWorld, people, shots, statusOf } from "./former-captain-fixture";
 import { asUser, ids, openModerationDb } from "./moderation-fixture";
 
 let db: PGlite;
+let world: PGlite;
 
 beforeAll(async () => {
-  db = await openModerationDb();
-});
+  [db, world] = await Promise.all([openModerationDb(), openCaptainWorld({ migrated: true })]);
+}, 120_000);
 
 afterAll(async () => {
-  await db?.close();
+  await Promise.all([db?.close(), world?.close()]);
 });
 
 describe("upload moderation boundary", () => {
@@ -26,9 +28,6 @@ describe("upload moderation boundary", () => {
     expect(own.rows.map((row) => row.id)).toContain(ids.highShot);
     expect(own.rows.map((row) => row.id)).not.toContain(ids.errorShot);
 
-    const captain = await asUser<{ id: string }>(db, ids.captain, `select id from search_photos()`);
-    expect(captain.rows.map((row) => row.id)).toEqual(expect.arrayContaining([ids.highShot, ids.uploaderYear, ids.legacy]));
-    expect(captain.rows.map((row) => row.id)).not.toContain(ids.errorShot);
   });
 
   it("rejects an insert that skips the pending status", async () => {
@@ -47,12 +46,9 @@ describe("upload moderation boundary", () => {
 });
 
 describe("review access", () => {
-  it("shows every held row to an admin, a captain's year only, and an empty list to an alumnus", async () => {
+  it("shows every held row to an admin and an empty list to an alumnus", async () => {
     const admin = await asUser<{ id: string }>(db, ids.admin, `select id from held_photos()`);
     expect(admin.rows.map((row) => row.id)).toEqual([ids.highShot, ids.errorShot, ids.uploaderYear]);
-
-    const captain = await asUser<{ id: string }>(db, ids.captain, `select id from held_photos()`);
-    expect(captain.rows.map((row) => row.id)).toEqual([ids.highShot, ids.uploaderYear]);
 
     const alumnus = await asUser<{ id: string }>(db, ids.uploaderA, `select id from held_photos()`);
     expect(alumnus.rows).toEqual([]);
@@ -67,17 +63,31 @@ describe("review access", () => {
     expect(stranger.rows).toEqual([]);
   });
 
-  it("lets a captain or an admin allow a held photograph from their year", async () => {
-    await asUser(db, ids.captain, `update photos set moderation_status = 'clear' where id = $1`, [ids.errorShot]);
-    await asUser(db, ids.captain, `update photos set moderation_status = 'clear' where id = $1`, [ids.highShot]);
-    const outside = await db.query<{ moderation_status: string }>(`select moderation_status from photos where id = $1`, [
-      ids.errorShot,
-    ]);
-    const allowed = await db.query<{ moderation_status: string }>(`select moderation_status from photos where id = $1`, [
-      ids.highShot,
-    ]);
-    expect(outside.rows[0]?.moderation_status).toBe("quarantined");
+  it("lets an admin allow a held photograph, and nobody else", async () => {
+    await asUser(db, ids.uploaderA, `update photos set moderation_status = 'clear' where id = $1`, [ids.highShot]);
+    await asUser(db, ids.bystander, `update photos set moderation_status = 'clear' where id = $1`, [ids.highShot]);
+    const refused = await db.query<{ moderation_status: string }>(`select moderation_status from photos where id = $1`, [ids.highShot]);
+    expect(refused.rows[0]?.moderation_status).toBe("quarantined");
+    await asUser(db, ids.admin, `update photos set moderation_status = 'clear' where id = $1`, [ids.highShot]);
+    const allowed = await db.query<{ moderation_status: string }>(`select moderation_status from photos where id = $1`, [ids.highShot]);
     expect(allowed.rows[0]?.moderation_status).toBe("clear");
     await db.query(`update photos set moderation_status = 'quarantined' where id = $1`, [ids.highShot]);
+  });
+});
+
+// These were captain cases until Phase 4. On the real migrations, a former captain reviews nothing: their search and
+// their review list are a vouched member's, and they cannot allow a held photograph of their batch.
+describe("review access for a former batch captain", () => {
+  it("searches exactly what a vouched member searches, beside their own upload, and lists nothing for review", async () => {
+    const member = await idsOf(world, people.member, `select id from public.search_photos()`);
+    expect(await idsOf(world, people.captainA, `select id from public.search_photos()`)).toEqual([...member, shots.ownHeld].sort());
+    expect(await idsOf(world, people.captainA, `select id from public.held_photos()`)).toEqual([]);
+  });
+
+  it("cannot allow a held photograph from their batch or their pass-out year", async () => {
+    for (const shot of [shots.heldInA, shots.heldByYear]) {
+      await idsOf(world, people.captainA, `update public.photos set moderation_status = 'clear' where id = $1 returning id`, [shot]);
+      expect((await statusOf(world, shot))?.s).toBe("quarantined");
+    }
   });
 });

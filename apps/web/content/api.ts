@@ -15,7 +15,6 @@ export const apiErrors = {
   checkDetails: "Check the photograph details",
   unreadable: "Could not read that photograph",
   storage: "Photo storage is not configured",
-  captainInput: "Choose a vouched alumnus and a pass-out year",
   vouchCheckFailed: "Vouch check failed",
   vouchClosed: "Vouching is turned off",
   choosePerson: "Choose a person to vouch for",

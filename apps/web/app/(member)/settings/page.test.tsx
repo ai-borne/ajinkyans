@@ -7,10 +7,9 @@ import SettingsPage from "./page";
 // The real page, with only the signed-in viewer made up, and the two forms it holds (tested on their own) stood in for.
 let role = "alumnus";
 let vouchingEnabled = false;
-let captainReview = false;
 
 vi.mock("@/lib/viewer", () => ({
-  requireVouched: async () => ({ profile: { role, school_number: "1204" }, vouchingEnabled, captainReview }),
+  requireVouched: async () => ({ profile: { role, school_number: "1204" }, vouchingEnabled }),
 }));
 vi.mock("@/components/profile-form", () => ({ ProfileForm: () => <p>profile form</p> }));
 vi.mock("@/components/theme-picker", () => ({ ThemePicker: () => <p>theme picker</p> }));
@@ -19,7 +18,6 @@ vi.mock("@/components/replace-family-link", () => ({ ReplaceFamilyLink: () => <p
 beforeEach(() => {
   role = "alumnus";
   vouchingEnabled = false;
-  captainReview = false;
 });
 
 async function open() {
@@ -40,15 +38,14 @@ describe("Settings page", () => {
     expect(signOut.closest("form")).toHaveAttribute("method", "post");
   });
 
-  it("links an admin to Review and Captains, and a member to neither", async () => {
+  it("links an admin to Review, and a member to no page their role opens, with no link to /admin for anyone", async () => {
     const view = await open();
     expect(screen.queryByRole("link", { name: copy.nav.review })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: copy.nav.captains })).not.toBeInTheDocument();
     view.unmount();
     role = "admin";
-    await open();
+    const admin = await open();
     expect(screen.getByRole("link", { name: copy.nav.review })).toHaveAttribute("href", "/review");
-    expect(screen.getByRole("link", { name: copy.nav.captains })).toHaveAttribute("href", "/admin");
+    expect(admin.container.querySelector('a[href="/admin"]')).toBeNull();
   });
 
   it("gives an admin the Admin section, where the family link is replaced, and a member no such section", async () => {

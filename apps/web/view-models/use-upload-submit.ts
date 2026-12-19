@@ -37,14 +37,11 @@ export function useUploadSubmit({
   queue,
   busyRef,
   transfer,
-  captainReview,
 }: {
   siteKey: string;
   queue: SubmitQueue;
   busyRef: MutableRefObject<boolean>;
   transfer: UploadTransfer;
-  // Whether captains may release held photographs, which decides who the finished state names as the approver.
-  captainReview: boolean;
 }) {
   const supabase = useSupabase();
   const router = useRouter();
@@ -164,9 +161,7 @@ export function useUploadSubmit({
 
   function finish(snapshot: readonly UploadItem[]) {
     // The page stays on the form and shows what happened, with a way to the photographs and the share button.
-    setFinished(
-      finishedUpload([...saved.current.values()], { rawBatchYear: sharedYear.current, origin: window.location.origin, captainReview }),
-    );
+    setFinished(finishedUpload([...saved.current.values()], { rawBatchYear: sharedYear.current, origin: window.location.origin }));
     saved.current.clear();
     keys.current.clear();
     transfer.clear();

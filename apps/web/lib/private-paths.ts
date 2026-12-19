@@ -11,7 +11,6 @@ export const PRIVATE_PREFIXES = [
   "/directory",
   "/me",
   "/settings",
-  "/admin",
   "/review",
   "/notifications",
   "/enter",

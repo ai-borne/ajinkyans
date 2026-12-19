@@ -29,20 +29,12 @@ export type DatabaseFunctions = {
     Args: Record<string, never>;
     Returns: boolean;
   };
-  captain_review_enabled: {
-    Args: Record<string, never>;
-    Returns: boolean;
-  };
   remove_photo: {
     Args: { p_photo_id: string };
     Returns: string | null;
   };
   vouch_for: {
     Args: { subject: string; ip_hash: string };
-    Returns: undefined;
-  };
-  appoint_captain: {
-    Args: { target: string; year: number };
     Returns: undefined;
   };
   promote_founder: {

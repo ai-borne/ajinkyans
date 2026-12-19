@@ -65,7 +65,7 @@ describe("member pages", () => {
   });
 
   it("live in the member group, so every signed-in page is under that layout", () => {
-    for (const page of ["admin", "archive", "batch/[year]", "directory", "enter", "me", "notifications", "onboarding", "photo/[id]", "review", "settings", "upload", "waiting"]) {
+    for (const page of ["archive", "batch/[year]", "directory", "enter", "me", "notifications", "onboarding", "photo/[id]", "review", "settings", "upload", "waiting"]) {
       assert.ok(existsSync(app(`(member)/${page}/page.tsx`)), `app/(member)/${page}/page.tsx is missing`);
     }
   });

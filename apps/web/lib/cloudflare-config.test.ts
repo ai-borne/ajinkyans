@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, it } from "node:test";
 import config from "../cloudflare.config.ts";
-import { filesUnder, isTestFile } from "./source-files.ts";
 
 type Binding = { type: string; dev?: { remote?: boolean } };
 
@@ -23,23 +20,5 @@ describe("cloudflare worker bindings", () => {
     for (const [name, binding] of others) {
       assert.notEqual(binding.dev?.remote, true, name);
     }
-  });
-});
-
-describe("the captain review setting", () => {
-  const root = join(import.meta.dirname, "..");
-
-  it("is not a worker setting: it lives in the database, so the app and the database guard read one value", () => {
-    assert.equal(env.CAPTAIN_REVIEW, undefined);
-    assert.doesNotMatch(readFileSync(join(root, "cloudflare-workers.d.ts"), "utf8"), /CAPTAIN_REVIEW/);
-    assert.doesNotMatch(readFileSync(join(root, ".dev.vars.example"), "utf8"), /CAPTAIN_REVIEW/);
-  });
-
-  it("has no copy in the app's code, whatever it is called", () => {
-    const named = ["app", "components", "lib", "view-models", "content"]
-      .flatMap((folder) => filesUnder(join(root, folder), (name) => (name.endsWith(".ts") || name.endsWith(".tsx")) && !isTestFile(name)))
-      .filter((path) => readFileSync(path, "utf8").includes("CAPTAIN_REVIEW"))
-      .map((path) => path.slice(root.length + 1));
-    assert.deepEqual(named, []);
   });
 });

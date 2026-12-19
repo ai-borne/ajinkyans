@@ -2,6 +2,7 @@ import { MyPhotos } from "@/components/my-photos";
 import { UploadForm } from "@/components/upload-form";
 import { copy } from "@/content/copy";
 import { workerEnv } from "@/lib/env";
+import { canDeletePhoto } from "@/lib/photo-access";
 import { addRequest } from "@/lib/upload-entry";
 import { requireVouched } from "@/lib/viewer";
 
@@ -20,10 +21,10 @@ export default async function MePage({ searchParams }: { searchParams: Promise<Q
       owner={{ id: profile.id, username: profile.username, schoolNumber: profile.school_number }}
       role={profile.role}
       startAdding={add.open}
-      canRemove={profile.role === "admin"}
+      canRemove={canDeletePhoto(profile.role)}
     >
       <p className="max-w-xl text-text-muted">{copy.upload.lede}</p>
-      <UploadForm siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} batchYear={add.batchYear} captainReview={viewer.captainReview} />
+      <UploadForm siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} batchYear={add.batchYear} />
     </MyPhotos>
   );
 }

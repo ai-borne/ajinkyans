@@ -8,12 +8,12 @@ export const metadata = { title: copy.review.title, robots: { index: false, foll
 
 export default async function ReviewPage() {
   const viewer = await requireVouched();
-  const elsewhere = reviewPath(viewer.profile!.role, viewer.captainReview);
+  const elsewhere = reviewPath(viewer.profile!.role);
   if (elsewhere) redirect(elsewhere);
   return (
     <main className="grid gap-4">
       <h1 className="text-4xl text-heading">{copy.review.title}</h1>
-      <p className="max-w-xl text-text-muted">{copy.review.lede(viewer.captainReview)}</p>
+      <p className="max-w-xl text-text-muted">{copy.review.lede}</p>
       <ReviewList />
     </main>
   );

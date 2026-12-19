@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
+import { asMember, openCaptainWorld, people, shots } from "./former-captain-fixture";
 import { asUser, ids, openModerationDb } from "./moderation-fixture";
 
 const migrationPath = join(
@@ -127,17 +128,31 @@ describe("one upload key can be saved only once for one uploader", () => {
 });
 
 describe("a saved key cannot be changed", () => {
-  it("refuses a change by a captain who is allowed to moderate the photograph", async () => {
+  it("refuses a change by an admin, who is allowed to moderate the photograph", async () => {
     await expect(
-      asUser(db, ids.captain, `update photos set upload_key = $1 where id = $2`, [keyB, ids.highShot]),
+      asUser(db, ids.admin, `update photos set upload_key = $1 where id = $2`, [keyB, ids.highShot]),
     ).rejects.toThrow(/upload key cannot be changed/);
   });
+
+  // Until Phase 4 this was a captain who could moderate the photograph. A former captain cannot reach the row at all.
+  it("leaves a former batch captain unable to touch the key of a photograph in their old batch", async () => {
+    const world = await openCaptainWorld({ migrated: true });
+    try {
+      await expect(
+        asMember(world, people.captainA, `update public.photos set upload_key = $1 where id = $2`, [keyB, shots.clearInA]),
+      ).rejects.toMatchObject({ code: "42501" });
+      const row = await world.query<{ upload_key: string | null }>(`select upload_key from public.photos where id = $1`, [shots.clearInA]);
+      expect(row.rows[0]?.upload_key).toBeNull();
+    } finally {
+      await world.close();
+    }
+  }, 120_000);
 
   it("refuses a change from the database side as well, and still allows moderation", async () => {
     await expect(db.query(`update photos set upload_key = $1 where id = $2`, [keyB, newId(1)])).rejects.toThrow(
       /upload key cannot be changed/,
     );
-    await asUser(db, ids.captain, `update photos set moderation_status = 'clear' where id = $1`, [ids.highShot]);
+    await asUser(db, ids.admin, `update photos set moderation_status = 'clear' where id = $1`, [ids.highShot]);
     const row = await db.query<{ moderation_status: string; upload_key: string | null }>(
       `select moderation_status, upload_key from photos where id = $1`,
       [ids.highShot],

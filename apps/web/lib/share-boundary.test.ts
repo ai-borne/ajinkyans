@@ -23,7 +23,7 @@ describe("share boundary", () => {
     }
     assert.match(read("view-models/use-replace-family-link.ts"), /"replace"/);
     // The server still refuses anyone but an admin.
-    assert.match(read("app/api/v1/glance/rotate/route.ts"), /prepared\.role !== "admin"/);
+    assert.match(read("app/api/v1/glance/rotate/route.ts"), /if \(!isAdmin\(prepared\.role\)\) return json\(\{ error: apiErrors\.forbidden \}, 403\)/);
   });
 
   it("keeps logging, image addresses, school numbers and signed links out of the share code", () => {

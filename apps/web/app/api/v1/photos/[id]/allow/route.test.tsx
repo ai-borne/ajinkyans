@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { profileRoles } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { POST } from "./route";
 
-// The real route and the real release logic, with only the sign-in and the database client made up. The setting comes from
-// the database function, as it does for the app and for the database guard.
-// This pins that the server itself refuses a captain while captain review is off, not just the screen.
-let captainReview = false;
+// The real route and the real release logic, with only the sign-in and the database client made up.
+// This pins that the server itself refuses everyone but an admin, not just the screen.
 let role: string | null = "admin";
 let rows: { id: string }[] = [{ id: "ok" }];
 let updates: unknown[] = [];
 let tables: string[] = [];
+let functions: string[] = [];
 let signedIn = true;
 
 vi.mock("@/lib/http", () => ({
@@ -17,7 +17,10 @@ vi.mock("@/lib/http", () => ({
   authedClient: async () => {
     if (!signedIn) return { error: Response.json({ error: "sign in" }, { status: 401 }) };
     const client = {
-      rpc: async () => ({ data: captainReview, error: null }),
+      rpc: async (name: string) => {
+        functions.push(name);
+        return { data: null, error: null };
+      },
       from(table: string) {
         tables.push(table);
         if (table === "profiles") {
@@ -42,70 +45,45 @@ function call(photoId = id) {
 }
 
 beforeEach(() => {
-  captainReview = false;
   role = "admin";
   rows = [{ id }];
   updates = [];
   tables = [];
+  functions = [];
   signedIn = true;
 });
 afterEach(() => vi.clearAllMocks());
 
-describe("allow route with captain review off (the default)", () => {
-  it("lets an admin release a held photograph", async () => {
+describe("allow route", () => {
+  it("lets an admin release a held photograph, asking the database for no setting", async () => {
     const response = await call();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
     expect(updates).toEqual([{ moderation_status: "clear" }]);
+    expect(functions).toEqual([]);
   });
 
-  it("refuses a captain on the server, with the usual sentence, and never touches the photograph", async () => {
-    role = "captain";
-    const response = await call();
-    expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: apiErrors.cannotAllow });
+  it("refuses every other role on the server, a former batch role included, and never touches the photograph", async () => {
+    for (const other of profileRoles.filter((value) => value !== "admin")) {
+      role = other;
+      const response = await call();
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: apiErrors.cannotAllow });
+    }
     expect(updates).toEqual([]);
     expect(tables).not.toContain("photos");
   });
 
-  it("refuses an alumnus and a member whose role cannot be read", async () => {
-    for (const refused of ["alumnus", null]) {
-      role = refused;
-      expect((await call()).status).toBe(403);
-    }
-    expect(updates).toEqual([]);
-  });
-});
-
-describe("allow route with captain review on", () => {
-  beforeEach(() => {
-    captainReview = true;
-  });
-
-  it("lets an admin and a captain release a held photograph", async () => {
-    for (const allowed of ["admin", "captain"]) {
-      role = allowed;
-      expect((await call()).status).toBe(200);
-    }
-    expect(updates).toHaveLength(2);
-  });
-
-  it("still refuses an alumnus", async () => {
-    role = "alumnus";
+  it("refuses a member whose role cannot be read", async () => {
+    role = null;
     expect((await call()).status).toBe(403);
     expect(updates).toEqual([]);
   });
-});
 
-describe("allow route in either state", () => {
   it("answers 404 for an id that is not an id, and 401 when nobody is signed in, before looking at any role", async () => {
-    for (const on of [false, true]) {
-      captainReview = on;
-      expect((await call("not-an-id")).status).toBe(404);
-      signedIn = false;
-      expect((await call()).status).toBe(401);
-      signedIn = true;
-    }
+    expect((await call("not-an-id")).status).toBe(404);
+    signedIn = false;
+    expect((await call()).status).toBe(401);
     expect(tables).toEqual([]);
   });
 

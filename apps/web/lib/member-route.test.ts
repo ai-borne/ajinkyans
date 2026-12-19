@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { profileRoles } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import {
-  adminPath,
   archiveEntry,
   enterPath,
   homePath,
@@ -42,22 +42,11 @@ describe("member routes", () => {
     assert.equal(onboardingPath(viewer), "/archive");
   });
 
-  it("keeps captain appointment on the admin role", () => {
-    assert.equal(adminPath("admin"), null);
-    assert.equal(adminPath("captain"), "/archive");
-  });
-
-  it("opens review for an admin or a captain and sends an alumnus back to the archive, when captain review is on", () => {
-    assert.equal(reviewPath("admin", true), null);
-    assert.equal(reviewPath("captain", true), null);
-    assert.equal(reviewPath("alumnus", true), "/archive");
-  });
-
-  it("opens review for an admin only, and sends a captain back to the archive, while captain review is off", () => {
-    assert.equal(reviewPath("admin", false), null);
-    assert.equal(reviewPath("captain", false), "/archive");
-    assert.equal(reviewPath("alumnus", false), "/archive");
-    assert.equal(reviewPath("", false), "/archive");
+  it("opens review for an admin only, and sends every other role back to the Feed", () => {
+    assert.equal(reviewPath("admin"), null);
+    for (const role of [...profileRoles.filter((value) => value !== "admin"), "", "founder"]) {
+      assert.equal(reviewPath(role), "/archive", role);
+    }
   });
 
   it("sends a signed-in viewer with a profile from home to enter and leaves a signed-out viewer on the home page", () => {

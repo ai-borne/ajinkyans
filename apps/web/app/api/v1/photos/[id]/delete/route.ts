@@ -3,7 +3,7 @@ import { apiErrors } from "@/content/api";
 import { authedClient, json } from "@/lib/http";
 
 // Removing a photograph is the database's call, through its one removal function, which holds the rule for who may
-// (an admin, or the captain of the photograph's batch). A direct update is refused for everyone by the row rules.
+// (admins only). A direct update is refused for everyone by the row rules.
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const auth = await authedClient(request);

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { adminPath, reviewPath } from "./member-route.ts";
+import { profileRoles } from "@ajinkyans/core";
+import { reviewPath } from "./member-route.ts";
 import * as nav from "./member-nav.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -22,9 +23,9 @@ describe("the member header", () => {
     assert.match(header, /<HeaderBar/);
     assert.match(header, /useAppHeader\(/);
     assert.ok(header.indexOf("bell.href") < header.indexOf("avatar.href"));
-    assert.doesNotMatch(header, /=== "admin"|=== "captain"|=== "alumnus"|\.role\b|email/);
+    assert.doesNotMatch(header, /=== "admin"|=== "alumnus"|isAdmin|\.role\b|email/);
     assert.doesNotMatch(header, /href="\/(upload|me|review|admin|directory|notifications|settings)"/);
-    assert.doesNotMatch(header, /reviewPath|adminPath|\/auth\/sign-out/);
+    assert.doesNotMatch(header, /reviewPath|\/auth\/sign-out/);
   });
 
   it("keeps the sign-out button in its own file, as a POST form, used by the signed-out header and Settings", () => {
@@ -35,15 +36,11 @@ describe("the member header", () => {
     assert.match(read("app/(member)/settings/page.tsx"), /<SignOutButton/);
   });
 
-  it("keeps review and admin on the server gates, whatever the header or Settings show", () => {
-    assert.equal(reviewPath("alumnus", true), "/archive");
-    assert.equal(reviewPath("captain", true), null);
-    assert.equal(reviewPath("admin", true), null);
-    assert.equal(adminPath("alumnus"), "/archive");
-    assert.equal(adminPath("captain"), "/archive");
-    assert.equal(adminPath("admin"), null);
+  it("keeps review on its server gate, whatever the header or Settings show, and has no /admin page left", () => {
+    assert.equal(reviewPath("admin"), null);
+    for (const role of profileRoles.filter((value) => value !== "admin")) assert.equal(reviewPath(role), "/archive", role);
     assert.match(read("app/(member)/review/page.tsx"), /reviewPath\(/);
-    assert.match(read("app/(member)/admin/page.tsx"), /adminPath\(/);
+    assert.equal(existsSync(join(root, "app/(member)/admin")), false);
   });
 
   it("uses 16px control text and a 44px target on the header, the sheet, the Add button and the forms", () => {

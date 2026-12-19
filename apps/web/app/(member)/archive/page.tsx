@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArchiveBrowser } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
 import { GLANCE_COOKIE } from "@/lib/glance-cookie";
+import { canDeletePhoto } from "@/lib/photo-access";
 import { archiveEntry } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";
 
@@ -13,10 +14,9 @@ export default async function ArchivePage() {
   const glance = (await cookies()).get(GLANCE_COOKIE)?.value ?? null;
   const next = archiveEntry(viewer, glance);
   if (next !== "/archive" || !viewer.profile) redirect(next === "/archive" ? "/onboarding" : next);
-  const admin = viewer.profile.role === "admin";
   return (
     <main>
-      <ArchiveBrowser title={copy.nav.feed} passoutYear={viewer.profile.passout_year} role={viewer.profile.role} canRemove={admin} />
+      <ArchiveBrowser title={copy.nav.feed} passoutYear={viewer.profile.passout_year} role={viewer.profile.role} canRemove={canDeletePhoto(viewer.profile.role)} />
     </main>
   );
 }

@@ -20,7 +20,7 @@ const DETAILS_HEADING = "photo-details-heading";
 export default async function PhotoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const viewer = await requireVouched();
-  const detail = await loadPhoto(id, { id: viewer.profile!.id, role: viewer.profile!.role });
+  const detail = await loadPhoto(id, viewer.profile!.role);
   if (!detail) notFound();
   const { photo, uploaderName, taggedNames, canDelete } = detail;
   return (
@@ -28,7 +28,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
       <Link href="/archive" className="text-base text-accent">
         {copy.photo.back}
       </Link>
-      <PhotoReviewNote held={isHeldStatus(photo.moderation_status) === true} captainReview={viewer.captainReview} />
+      <PhotoReviewNote held={isHeldStatus(photo.moderation_status) === true} />
       <PhotoFrame id={photo.id} width={photo.width} height={photo.height} updatedAt={photo.updated_at} alt={photoAlt(photo)} />
       <section aria-labelledby={DETAILS_HEADING} className="grid gap-grid-2">
         <h2 id={DETAILS_HEADING} className="text-2xl text-heading">

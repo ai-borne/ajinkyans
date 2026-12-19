@@ -8,8 +8,8 @@ export function readVouchingEnabled(flag: boolean | null | undefined): boolean {
   return flag !== false;
 }
 
-// Whether captains may release held photographs, as the database reports it. Unlike vouching, the safe answer is off:
-// only a real true switches it on, so a missing, odd or failed answer leaves release to admins.
-export function readCaptainReview(flag: boolean | null | undefined): boolean {
-  return flag === true;
+// The one place the app reads a member's role. Only admins review, release and remove photographs; every other value,
+// including one the database type still lists but no profile may hold, means an ordinary member.
+export function isAdmin(role: string | null | undefined): boolean {
+  return role === "admin";
 }

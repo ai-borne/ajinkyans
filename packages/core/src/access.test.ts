@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasArchiveAccess, readCaptainReview, readVouchingEnabled } from "./access";
+import { hasArchiveAccess, isAdmin, readVouchingEnabled } from "./access";
 
 describe("archive access", () => {
   it("admits a saved profile while vouching is suppressed", () => {
@@ -22,13 +22,18 @@ describe("archive access", () => {
   });
 });
 
-describe("readCaptainReview", () => {
-  it("is on only when the database says exactly true, the opposite way round from vouching", () => {
-    expect(readCaptainReview(true)).toBe(true);
-    for (const other of [false, null, undefined]) expect(readCaptainReview(other)).toBe(false);
+describe("isAdmin", () => {
+  it("is true for the admin role only", () => {
+    expect(isAdmin("admin")).toBe(true);
+    expect(isAdmin("alumnus")).toBe(false);
   });
 
-  it("is off for anything that is not a real yes, so an odd answer can never give captains the power", () => {
-    for (const odd of ["true", "on", 1, "1", {}, []]) expect(readCaptainReview(odd as never)).toBe(false);
+  it("is false for every other role the database type still lists, so a retired value can never mean more", async () => {
+    const { profileRoles } = await import("./database");
+    for (const role of profileRoles.filter((value) => value !== "admin")) expect(isAdmin(role)).toBe(false);
+  });
+
+  it("is false for anything odd: no role, another case, padding, or not a string at all", () => {
+    for (const odd of [null, undefined, "", "Admin", " admin", "admin ", 1, {}, []]) expect(isAdmin(odd as never)).toBe(false);
   });
 });

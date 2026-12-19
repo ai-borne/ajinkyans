@@ -1,7 +1,6 @@
 // The app shell: the four tabs, the header's bell and avatar, the Add button and the sheet's close button.
 export const nav = {
   directory: "Directory",
-  captains: "Captains",
   review: "Review",
   waiting: "Waiting",
   feed: "Feed",

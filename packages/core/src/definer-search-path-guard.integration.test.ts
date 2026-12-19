@@ -2,6 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openChainDb } from "./definer-chain-fixture";
 import { hardenedFunctions, unsafeDefinersSql } from "./definer-guard";
+import { droppedFunctions } from "./former-captain-fixture";
 
 // The guard: after every migration has run, no security definer function may leave its search_path open. A new
 // migration that adds one without a safe setting fails here, in CI, before it can be applied.
@@ -24,7 +25,22 @@ describe("every security definer function in the migrations", () => {
     const { rows } = await db.query<{ proname: string }>(
       `select proname from pg_proc p where prosecdef and pronamespace = 'public'::regnamespace`,
     );
-    expect(rows.map((row) => row.proname)).toEqual(expect.arrayContaining([...hardenedFunctions, "remove_photo"]));
+    const stillThere = hardenedFunctions.filter((name) => !(droppedFunctions as readonly string[]).includes(name));
+    expect(rows.map((row) => row.proname)).toEqual(expect.arrayContaining([...stillThere, "remove_photo"]));
+  });
+
+  it("covers the functions the captain removal replaced: each runs with an empty search_path, and only remove_photo as owner", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[] }>(
+      `select proname, prosecdef, proconfig from pg_proc where pronamespace = 'public'::regnamespace
+         and proname in ('remove_photo', 'can_read_photo', 'guard_photo_release') order by proname`,
+    );
+    expect(rows).toEqual([
+      { proname: "can_read_photo", prosecdef: false, proconfig: ['search_path=""'] },
+      { proname: "guard_photo_release", prosecdef: false, proconfig: ['search_path=""'] },
+      { proname: "remove_photo", prosecdef: true, proconfig: ['search_path=""'] },
+    ]);
+    const gone = await db.query(`select proname from pg_proc where proname = any($1)`, [[...droppedFunctions]]);
+    expect(gone.rows).toEqual([]);
   });
 });
 

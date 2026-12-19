@@ -8,7 +8,7 @@ import HomePage from "./page";
 // The real landing page and the real sign-in form, with only the outside world made up: who is looking (the viewer),
 // the environment, the redirect (shown by throwing, as the real one does), Turnstile's script, the network, and
 // Supabase's browser client.
-const signedOut = { userId: null, email: null, profile: null, vouchingEnabled: true, captainReview: false, suggestedName: null };
+const signedOut = { userId: null, email: null, profile: null, vouchingEnabled: true, suggestedName: null };
 let viewer: Record<string, unknown> = signedOut;
 let environment: Record<string, string> = {};
 const signInWithOAuth = vi.fn();

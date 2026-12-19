@@ -5,6 +5,7 @@ import { hasArchiveAccess } from "@ajinkyans/core";
 import { ArchiveBrowser } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
 import { batchGateCopy } from "@/lib/batch-gate";
+import { canDeletePhoto } from "@/lib/photo-access";
 import { socialImageTag } from "@/lib/site-metadata";
 import { uploadBatchPrefill } from "@/lib/upload-batch";
 import { getViewer } from "@/lib/viewer";
@@ -35,7 +36,6 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
   const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
   const gate = batchGateCopy(viewer.vouchingEnabled);
   const title = copy.batch.title(yearNumber);
-  const admin = viewer.profile?.role === "admin";
   if (open) {
     return (
       <main>
@@ -44,7 +44,7 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
           presetBatch={yearNumber}
           passoutYear={viewer.profile?.passout_year ?? null}
           role={viewer.profile?.role ?? ""}
-          canRemove={admin}
+          canRemove={canDeletePhoto(viewer.profile?.role ?? "")}
         />
       </main>
     );
