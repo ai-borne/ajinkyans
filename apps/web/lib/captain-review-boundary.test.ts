@@ -63,11 +63,14 @@ describe("captain review boundary", () => {
     // The database tests in packages/core/src/soft-delete.integration.test.ts hold that the same people can still release the same photographs.
     const reviewFile = "20261218200000_captain_review.sql";
     const removalFile = "20261218220000_remove_photo.sql";
+    // The hardening migration rewrites captain_review_enabled() with unchanged behaviour (it names the function, nothing else of the review).
+    const hardeningFile = "20261218230000_harden_definer_search_path.sql";
     const code = (name: string) => readFileSync(join(migrations, name), "utf8").replace(/--.*$/gm, "");
     for (const name of readdirSync(migrations).filter((file) => file > "20261218180000_photo_versions.sql")) {
-      if (name !== reviewFile) assert.doesNotMatch(code(name), /captain_review/i, name);
+      if (name !== reviewFile && name !== hardeningFile) assert.doesNotMatch(code(name), /captain_review/i, name);
       if (name !== removalFile) assert.doesNotMatch(code(name), /photos_moderate/i, name);
     }
+    assert.doesNotMatch(code(hardeningFile), /create policy|alter policy|drop policy|create trigger|drop trigger|photos_guard_release|guard_photo_release/i);
     assert.equal(code(removalFile).match(/photos_moderate/gi)?.length, 1);
     assert.match(code(removalFile), /alter policy photos_moderate on public\.photos\s+using \(/i);
   });
