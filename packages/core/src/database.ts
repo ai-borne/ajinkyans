@@ -202,6 +202,13 @@ export type Database = {
         };
         Relationships: [];
       };
+      photo_likes: {
+        Row: { photo_id: string; profile_id: string; created_at: string };
+        // Members write only the photograph; the database fills in who liked from the session.
+        Insert: { photo_id: string };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       vouches: {
         Row: {
           id: string;

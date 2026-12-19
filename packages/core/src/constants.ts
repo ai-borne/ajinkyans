@@ -28,6 +28,9 @@ export const UPLOAD_BURST_LIMIT = 40;
 export const UPLOAD_BURST_WINDOW_MINUTES = 10;
 export const PHOTO_PAGE_SIZE = 24;
 export const PHOTO_PAGE_MAX = 48;
+// The kinds of notice the database writes into the bell. The SQL that writes each one is checked against these names.
+export const NOTICE_KINDS = { tag: "photo_tag", like: "photo_like" } as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
 export const GLANCE_GUESS_LIMIT = 8;
 export const GLANCE_GUESS_WINDOW_MS = 10 * 60 * 1000;
 

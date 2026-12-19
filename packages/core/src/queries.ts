@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Occasion, PhotoHouse } from "./database";
 import { feedArgs, type FeedCursor } from "./feed-query";
+import { fetchNotices } from "./notices";
 import { withPhotoVersions } from "./photo-versions";
 
 export type CoreClient = SupabaseClient<Database>;
@@ -66,26 +67,16 @@ export function useProfile(client: CoreClient, userId: string | null) {
   return useQuery(profileQueryOptions(client, userId));
 }
 
-export function notificationsQueryOptions(client: CoreClient, userId: string | null) {
+export function notificationsQueryOptions(client: CoreClient, userId: string | null, kinds: readonly string[]) {
   return queryOptions({
-    queryKey: ["notifications", userId] as const,
+    queryKey: ["notifications", userId, kinds] as const,
     enabled: Boolean(userId),
-    queryFn: async () => {
-      if (!userId) return [];
-      const { data, error } = await client
-        .from("notifications")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => (userId ? fetchNotices(client, userId, kinds) : Promise.resolve([])),
   });
 }
 
-export function useNotifications(client: CoreClient, userId: string | null) {
-  return useQuery(notificationsQueryOptions(client, userId));
+export function useNotifications(client: CoreClient, userId: string | null, kinds: readonly string[]) {
+  return useQuery(notificationsQueryOptions(client, userId, kinds));
 }
 
 export function pendingProfilesQueryOptions(client: CoreClient, schoolNumber?: string | null) {
