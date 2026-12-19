@@ -6,6 +6,7 @@ import { encodePhoto, type EncodedPhoto } from "@/lib/image-encode";
 import { markPhotoModeration } from "@/lib/mark-moderation";
 import { clefScorer, moderateStoredPhoto } from "@/lib/moderate-photo";
 import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
+import { tagEmailService } from "@/lib/tag-email-service";
 import { deliverTagEmails } from "@/lib/tags";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { assessUpload, savedUploadError } from "@/lib/upload-gate";
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
         created_by: auth.userId,
       })),
     );
-    await deliverTagEmails(auth.client, env, id, siteUrl(request, env));
+    await deliverTagEmails(tagEmailService(env), env, { photoId: id, taggerId: auth.userId, site: siteUrl(request, env) });
   }
   const moderation = await moderateStoredPhoto({
     bytes: encoded.display,

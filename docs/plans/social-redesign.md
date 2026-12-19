@@ -456,6 +456,8 @@ String and colour resources: none on screen yet; reason labels go in `content/co
 
 Security checks: reporters are never shown to anyone but admins; admin notices hold a photo id, not the reporter; the one-report rule, the different-members count and the daily cap stop one member from holding a photo alone or flooding; blocks are private to the blocker.
 
+Admins who block a member are not exempt: the block hides that member's photographs (held ones in Review included), notices and tag emails from the admin exactly as it does for any member (Sunil kept this as is, 19 December 2026).
+
 Database change
 
 - Rollback: drop the triggers, functions and tables; restore Phase 4's `can_read_photo`, the old `notifications` select rule, `search_photos` and `photos_capture_order_idx`; photos held by reports stay held (the rollback lists them for an admin to look at, rather than releasing anything unreviewed).
@@ -466,6 +468,18 @@ Database change
 **Extra exit checks:** none beyond the standard ones.
 
 Ends with the Phase 8 summary.
+
+## Phase 8b: No tag email to a member who has blocked the tagger (database and server)
+
+**Goal:** found in Phase 8: the block hid the tagger's notices in the bell, but the tag email still went. Sunil's decisions: no tag email goes to anyone who has blocked the tagger, admins included; and the tag email functions move to the server, so no member's session can see from the list who is emailed or who has blocked them.
+
+**Branch:** `feature/social-p8b-block-tag-email`. Needs Phase 8 applied.
+
+- Migration `supabase/migrations/20261219200000_block_tag_email.sql`: `notify_photo_tag` still writes the notice (the bell hides it, as Phase 8 made it) but marks its email `skipped` when the member tagged has blocked the tagger. `tag_email_candidates`, `tag_emails_sent_today` and `complete_tag_email` are replaced by versions that take the tagger's id and run only for the service role; the old member-callable versions are dropped. The new `tag_email_candidates` also leaves out anyone who has blocked the tagger, so a block made between the tag and the send stops the email too. One-way: a tagger who has blocked the member they tag still lets the email go. No rows touched.
+- App: `lib/tag-email-service.ts` (new) gives the server-only client; both routes that write tags (`photos/[id]/tags`, `uploads`) pass it and the tagger's id from the checked session to `deliverTagEmails`. Email statuses move to `TAG_EMAIL_STATUS` in `packages/core/src/constants.ts`; the email's words move to `content/tag-email.ts`.
+- Tests: `block-tag-email.test.ts` and `apps/web/lib/tags.test.ts` (unit), `block-tag-email.integration.test.ts` and `block-tag-email-checks.integration.test.ts` (integration, PGlite).
+- Rollback: roll the app back first, then drop the three server-only functions and put back all four as the hardening wrote them, with members' grants; notices already marked `skipped` stay skipped. Pre-check: Phase 8 applied, the four functions as the hardening wrote them, members' grants; KEEP notice counts by kind and email status. Post-check: new fingerprints, service role only, trigger on, Phase 8 untouched, KEEP unchanged.
+- Order: apply the migration, then merge and deploy straight away. Between the two, tags save and reach the bell but no tag email goes.
 
 ## Phase 9: Report, block and review on screen
 
