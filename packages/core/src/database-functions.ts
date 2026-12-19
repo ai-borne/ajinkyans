@@ -79,4 +79,8 @@ export type DatabaseFunctions = {
     Args: { notification_id: string; status: string };
     Returns: undefined;
   };
+  photo_like_summary: {
+    Args: { p_photo_ids: string[] };
+    Returns: { photo_id: string; like_count: number; liked_by_me: boolean }[];
+  };
 };

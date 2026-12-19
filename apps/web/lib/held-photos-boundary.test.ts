@@ -15,6 +15,19 @@ function assertOnlyCallsReadRule(sql: string, name: string) {
   assert.doesNotMatch(sql.replace(readRuleCall, ""), /can_read_photo|moderation_status/i, name);
 }
 
+// Phase 6's likes ask the same rule twice (the like rule and the summary), with the row's own columns, and narrow likes
+// to clear photographs. Every row rule it writes is on photo_likes; it never redefines the read rule or a photos rule.
+function assertLikesOnlyAskReadRule(sql: string, name: string) {
+  assert.doesNotMatch(sql, /function public\.can_read_photo|photos_select|on public\.photos\b/i, name);
+  const rules = [...sql.matchAll(/(?:create|alter|drop) policy (?:if exists )?\w+ on ([\w.]+)/gi)].map((match) => match[1]);
+  assert.ok(rules.length > 0, name);
+  assert.deepEqual([...new Set(rules)], ["public.photo_likes"], name);
+  assert.equal(sql.split(readRuleCall).length - 1, 2, name);
+  const rest = sql.split(readRuleCall).join("");
+  assert.doesNotMatch(rest, /can_read_photo/i, name);
+  assert.deepEqual(rest.match(/[\w.]*moderation_status[^\n]*/gi), ["p.moderation_status = 'clear'"], name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -35,6 +48,7 @@ describe("held photographs boundary", () => {
       // The hardening migration rewrites function bodies only; glance_photos names the column to keep showing clear photographs only.
       if (name.startsWith("20261218200000_") || name.includes("harden_definer_search_path")) assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
       else if (name.startsWith("20261219140000_")) assertOnlyCallsReadRule(sql, name);
+      else if (name.startsWith("20261219160000_")) assertLikesOnlyAskReadRule(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

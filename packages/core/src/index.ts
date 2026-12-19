@@ -10,6 +10,8 @@ export * from "./photo-versions";
 export * from "./caption";
 export * from "./tagged-names";
 export * from "./remove-photo";
+export * from "./likes";
+export * from "./notices";
 export * from "./moderation";
 export * from "./glance-token";
 export * from "./ip-hash";

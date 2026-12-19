@@ -42,6 +42,19 @@ describe("every security definer function in the migrations", () => {
     const gone = await db.query(`select proname from pg_proc where proname = any($1)`, [[...droppedFunctions]]);
     expect(gone.rows).toEqual([]);
   });
+
+  it("covers the likes functions: both run as owner with an empty search_path, and members cannot call the trigger", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[]; member: boolean; anon: boolean }>(
+      `select proname, prosecdef, proconfig, has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon
+       from pg_proc where pronamespace = 'public'::regnamespace
+         and proname in ('notify_photo_like', 'photo_like_summary') order by proname`,
+    );
+    expect(rows).toEqual([
+      { proname: "notify_photo_like", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
+      { proname: "photo_like_summary", prosecdef: true, proconfig: ['search_path=""'], member: true, anon: false },
+    ]);
+  });
 });
 
 describe("the guard itself", () => {
