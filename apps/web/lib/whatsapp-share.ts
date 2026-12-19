@@ -38,3 +38,15 @@ export function shareLink(input: { count: number; rawBatchYear: string | null | 
   const text = shareMessage({ count: input.count, batchYear, url: `${origin}${path}` });
   return `${WHATSAPP_SHARE_BASE}?text=${encodeURIComponent(text)}`;
 }
+
+/**
+ * The WhatsApp link for the Share sheet's "Tell your batch on WhatsApp", or null when there is nothing safe to share.
+ * The text names the batch and links its members-only page. Photograph ids, school numbers and signed links never go in.
+ */
+export function batchInviteLink(input: { year: number; origin: string }): string | null {
+  const year = Number.isInteger(input.year) ? uploadBatchPrefill(String(input.year)) : null;
+  const origin = plainOrigin(input.origin);
+  if (year == null || !origin) return null;
+  const text = `${copy.share.invite(year)}\n${origin}${batchSharePath(String(year))}`;
+  return `${WHATSAPP_SHARE_BASE}?text=${encodeURIComponent(text)}`;
+}

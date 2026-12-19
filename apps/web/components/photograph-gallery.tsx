@@ -28,6 +28,7 @@ export function PhotographGallery({
   hasNext,
   altFor,
   actionsFor,
+  shareFor,
   onLoadMore,
   onOpen,
   onClose,
@@ -48,6 +49,8 @@ export function PhotographGallery({
   altFor: (photo: PhotoCard) => string;
   // What a member can do with the open photograph, shown under its details. The family link gives nothing here.
   actionsFor?: (photo: PhotoCard) => ReactNode;
+  // The viewer's Share control for the open photograph. The family link gives none.
+  shareFor?: (photo: PhotoCard) => ReactNode;
   onLoadMore: () => void;
   onOpen: (id: string) => void;
   onClose: () => void;
@@ -101,6 +104,7 @@ export function PhotographGallery({
           url={imagesFor(openPhoto).display}
           details={cardDetailRows(openPhoto)}
           actions={actionsFor?.(openPhoto)}
+          share={shareFor?.(openPhoto)}
           detailHref={detailHref}
           hasPrevious={hasPrevious}
           hasNext={hasNext}

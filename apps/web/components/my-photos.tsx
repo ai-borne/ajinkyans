@@ -8,18 +8,22 @@ import { photoAlt } from "@/view-models/photograph-caption";
 import { useMe } from "@/view-models/use-me";
 import { PhotoActions } from "./photo-actions";
 import { PhotographGallery } from "./photograph-gallery";
+import { ShareButton } from "./share-button";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
 
-// The Me tab: a title with the Add button, the member's own photographs newest first (held ones marked), and the upload
+// The Me tab: a title with Share and the Add button, the member's own photographs newest first (held ones marked), and the upload
 // form in a sheet. The form is handed in by the page, so this screen draws only what it is given.
 export function MyPhotos({
   owner,
+  role,
   startAdding,
   canRemove = false,
   children,
 }: {
   owner: MyPhotosOwner;
+  // The member's role, for the Share sheet. The server checks again whatever is shared.
+  role: string;
   startAdding: boolean;
   // Whether the member may remove photographs from the viewer's details. The server checks again either way.
   canRemove?: boolean;
@@ -30,10 +34,13 @@ export function MyPhotos({
     <main className="grid gap-grid-3">
       <div className="flex flex-wrap items-center justify-between gap-grid-2">
         <h1 className="text-4xl text-heading">{copy.profile.meTitle}</h1>
-        <Button type="button" onClick={sheet.show}>
-          <Plus aria-hidden="true" className="size-5" />
-          {copy.profile.addPhotograph}
-        </Button>
+        <div className="flex flex-wrap items-center gap-grid-2">
+          <ShareButton context={{ kind: "mine" }} role={role} />
+          <Button type="button" onClick={sheet.show}>
+            <Plus aria-hidden="true" className="size-5" />
+            {copy.profile.addPhotograph}
+          </Button>
+        </div>
       </div>
       <PhotographGallery
         tiles={photos.tiles}
@@ -50,6 +57,7 @@ export function MyPhotos({
         actionsFor={(photo) => (
           <PhotoActions photoId={photo.id} canRemove={canRemove} onRemoved={() => photos.removePhotograph(photo.id)} />
         )}
+        shareFor={(photo) => <ShareButton context={{ kind: "photo", photoId: photo.id }} role={role} variant="viewer" />}
         onLoadMore={photos.loadMore}
         onOpen={photos.openPhotograph}
         onClose={photos.closePhotograph}

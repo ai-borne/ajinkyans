@@ -46,7 +46,6 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "errors.signInRequired",
   "errors.supabaseMissing",
   "glance.copied",
-  "glance.copy",
   "glance.copying",
   "glance.empty",
   "glance.failed",

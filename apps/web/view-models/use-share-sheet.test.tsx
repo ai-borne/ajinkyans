@@ -13,7 +13,7 @@ const family = `${origin}/g/token-made-by-the-server`;
 let result: ShareResult;
 let native: NativeShare & { share: ReturnType<typeof vi.fn>; copy: ReturnType<typeof vi.fn> };
 let request: ReturnType<typeof vi.fn<() => Promise<FamilyLinkAnswer>>>;
-let open: ReturnType<typeof vi.fn>;
+let open: ReturnType<typeof vi.fn<(url: string, target: string, features: string) => void>>;
 
 beforeEach(() => {
   window.history.replaceState(null, "");

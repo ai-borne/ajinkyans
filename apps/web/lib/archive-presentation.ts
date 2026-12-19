@@ -13,7 +13,7 @@ export type ArchiveFilterFields = {
 export type ArchivePresentation = {
   mode: "invite" | "filtered-empty" | "browse";
   showFilters: boolean;
-  showFamilyLink: boolean;
+  showShare: boolean;
   empty: string | null;
   invite: string | null;
   addLabel: string | null;
@@ -47,7 +47,7 @@ export function archivePresentation(
     return {
       mode: "invite",
       showFilters: false,
-      showFamilyLink: false,
+      showShare: false,
       empty: null,
       invite: copy.archive.invite,
       addLabel: copy.profile.addPhotograph,
@@ -58,7 +58,7 @@ export function archivePresentation(
     return {
       mode: "filtered-empty",
       showFilters: true,
-      showFamilyLink: true,
+      showShare: true,
       empty: copy.archive.empty,
       invite: null,
       addLabel: null,
@@ -68,7 +68,7 @@ export function archivePresentation(
   return {
     mode: "browse",
     showFilters: true,
-    showFamilyLink: true,
+    showShare: true,
     empty: null,
     invite: null,
     addLabel: null,

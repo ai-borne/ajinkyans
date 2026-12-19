@@ -2,39 +2,44 @@
 
 import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
+import type { ShareContext } from "@/lib/share-targets";
 import { photoAlt } from "@/view-models/photograph-caption";
 import { useArchive } from "@/view-models/use-archive";
 import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveFilterSheet } from "./archive-filter-sheet";
 import { ArchiveSkeleton } from "./archive-skeleton";
-import { FamilyLink } from "./family-link";
 import { PhotoActions } from "./photo-actions";
 import { PhotographGallery } from "./photograph-gallery";
+import { ShareButton } from "./share-button";
 import { UploadFab } from "./upload-fab";
 
-// The Feed and a Batch page: a header with the title and the Filter button, then the square grid.
+// The Feed and a Batch page: a header with the title, Share and the Filter button, then the square grid.
 export function ArchiveBrowser({
   title,
   presetBatch,
   passoutYear = null,
-  canRotate = false,
+  role,
   canRemove = false,
 }: {
   title: string;
   presetBatch?: number;
   passoutYear?: number | null;
-  canRotate?: boolean;
+  // The member's role, for the Share sheet. The server checks again whatever is shared.
+  role: string;
   // Whether the viewer may remove photographs from the viewer's details. The server checks again either way.
   canRemove?: boolean;
 }) {
   const archive = useArchive(presetBatch, passoutYear);
   const presentation = archive.presentation;
   const ready = archive.client != null && archive.blocked == null;
+  const shareContext: ShareContext = presetBatch != null ? { kind: "batch", year: presetBatch } : { kind: "archive" };
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-grid-2">
       <h1 className="text-4xl text-heading">{title}</h1>
-      {ready && presentation.showFilters ? (
-        <ArchiveFilterSheet
+      <div className="flex flex-wrap items-center gap-grid-2">
+        {ready && presentation.showShare ? <ShareButton context={shareContext} role={role} /> : null}
+        {ready && presentation.showFilters ? (
+          <ArchiveFilterSheet
           activeFilters={archive.activeFilters}
           decades={archive.decades}
           decade={archive.decade}
@@ -46,8 +51,9 @@ export function ArchiveBrowser({
           onOccasion={archive.setOccasion}
           onSchoolNumber={archive.setSchoolNumber}
           onClear={archive.clearFilters}
-        />
-      ) : null}
+          />
+        ) : null}
+      </div>
     </div>
   );
   const frame = (body: ReactNode) => (
@@ -66,7 +72,6 @@ export function ArchiveBrowser({
 
   return frame(
     <>
-      {presentation.showFamilyLink ? <FamilyLink canRotate={canRotate} /> : null}
       <PhotographGallery
         tiles={archive.tiles}
         imagesFor={archive.imagesFor}
@@ -82,6 +87,7 @@ export function ArchiveBrowser({
         actionsFor={(photo) => (
           <PhotoActions photoId={photo.id} canRemove={canRemove} onRemoved={() => archive.removePhotograph(photo.id)} />
         )}
+        shareFor={(photo) => <ShareButton context={{ kind: "photo", photoId: photo.id }} role={role} variant="viewer" />}
         onLoadMore={archive.loadMore}
         onOpen={archive.openPhotograph}
         onClose={archive.closePhotograph}

@@ -16,7 +16,7 @@ export default async function ArchivePage() {
   const admin = viewer.profile.role === "admin";
   return (
     <main>
-      <ArchiveBrowser title={copy.nav.feed} passoutYear={viewer.profile.passout_year} canRotate={admin} canRemove={admin} />
+      <ArchiveBrowser title={copy.nav.feed} passoutYear={viewer.profile.passout_year} role={viewer.profile.role} canRemove={admin} />
     </main>
   );
 }
