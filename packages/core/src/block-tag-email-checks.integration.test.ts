@@ -2,13 +2,13 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TAG_EMAIL_STATUS } from "./constants";
 import {
+  asMember,
   block,
   blockTagEmailDown,
   blockTagEmailFunctions,
   blockTagEmailPost,
   blockTagEmailPre,
   blockTagEmailUp,
-  emailsFor,
   numbers,
   openBlockTagWorld,
   people,
@@ -17,7 +17,8 @@ import {
   tagNotices,
 } from "./block-tag-email-fixture";
 
-// The read-only queries Sunil runs before and after the fix, tested like code, and the rollback that undoes it.
+// The read-only queries Sunil runs before and after the fix, tested like code, and the rollback that undoes it. Before the
+// rollback the app must go back to the version that calls the tag email functions with the member's own session.
 type Row = { n: number; check: string; ok: boolean | null; detail: string };
 const oks = (rows: Row[]) => rows.filter((row) => row.ok !== null);
 const failing = (rows: Row[]) => oks(rows).filter((row) => !row.ok).map((row) => row.n);
@@ -35,8 +36,9 @@ async function run(db: PGlite, sql: string) {
 
 const definition = async (db: PGlite) =>
   (await db.query(
-    `select proname, md5(prosrc) as body, proacl::text as acl, array_to_string(proconfig, ',') as config, prosecdef
-     from pg_proc where pronamespace = 'public'::regnamespace and proname = any($1) order by proname`,
+    `select oid::regprocedure::text as fn, md5(prosrc) as body, proacl::text as acl, array_to_string(proconfig, ',') as config,
+            prosecdef, proowner::regrole::text as owner
+     from pg_proc where pronamespace = 'public'::regnamespace and proname = any($1) order by 1`,
     [[...blockTagEmailFunctions]],
   )).rows;
 
@@ -69,8 +71,8 @@ describe("the pre-check", () => {
     expect(keep(await run(before, blockTagEmailPre())).join("\n")).toMatch(/photo_tag pending=1/);
   });
 
-  it("warns once the fix is applied: both functions have changed", async () => {
-    expect(failing(await run(after, blockTagEmailPre()))).toEqual([2, 3]);
+  it("warns once the fix is applied: the functions and who may run them have changed", async () => {
+    expect(failing(await run(after, blockTagEmailPre()))).toEqual([2, 3, 5]);
   });
 
   it("warns when Phase 8 is not applied", async () => {
@@ -88,7 +90,7 @@ describe("the post-check", () => {
   });
 
   it("says not ok before the fix", async () => {
-    expect(failing(await run(before, blockTagEmailPost()))).toEqual(expect.arrayContaining([1, 2]));
+    expect(failing(await run(before, blockTagEmailPost()))).toEqual([1, 2, 4]);
   });
 
   it("carries the same KEEP rows as the pre-check", async () => {
@@ -97,18 +99,20 @@ describe("the post-check", () => {
 });
 
 describe("the rollback", () => {
-  it("puts back both functions exactly as the hardening migration wrote them, with the same grants, even run twice", async () => {
+  it("puts back all four functions exactly as the hardening migration wrote them, with the same grants, even run twice", async () => {
     expect(await definition(undone)).toEqual(await definition(before));
   });
 
   it("leaves a notice the fix marked as no email as it is, so undoing never sends a stale email", async () => {
     expect(await tagNotices(undone, shots.clear)).toEqual([{ user_id: people.one, email_status: TAG_EMAIL_STATUS.skipped }]);
-    expect(await emailsFor(undone, people.pest, shots.clear)).toEqual([]);
   });
 
-  it("brings back the old behaviour for new tags", async () => {
+  it("brings back the old behaviour for new tags: the member's own session picks the emails again", async () => {
     await tag(undone, people.pest, shots.clear, numbers.two);
     await block(undone, people.two, people.pest);
-    expect(await emailsFor(undone, people.pest, shots.clear)).toEqual(["gopal@example.test"]);
+    const picked = await asMember<{ to_email: string }>(undone, people.pest, `select to_email from public.tag_email_candidates($1)`, [
+      shots.clear,
+    ]);
+    expect(picked.rows).toEqual([{ to_email: "gopal@example.test" }]);
   });
 });

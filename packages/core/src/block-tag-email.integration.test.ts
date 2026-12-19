@@ -3,7 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NOTICE_KINDS, TAG_EMAIL_STATUS } from "./constants";
 import {
   asMember,
+  asService,
   block,
+  candidatesSql,
+  completeSql,
   blockTagEmailFunctions,
   blockTagEmailUp,
   emailsFor,
@@ -11,6 +14,7 @@ import {
   openBlockTagWorld,
   people,
   resetTags,
+  sentTodaySql,
   shots,
   tag,
   tagNotices,
@@ -63,9 +67,9 @@ describe("a tag by someone the tagged member has blocked", () => {
       NOTICE_KINDS.tag,
       shots.clear,
     ])).rows[0]?.id;
-    await asMember(db, people.pest, `select public.complete_tag_email($1, $2)`, [note, TAG_EMAIL_STATUS.sent]);
+    await asService(db, completeSql, [note, people.pest, TAG_EMAIL_STATUS.sent]);
     expect(await tagNotices(db, shots.clear)).toEqual([{ user_id: people.one, email_status: TAG_EMAIL_STATUS.skipped }]);
-    expect((await asMember<{ n: number }>(db, people.pest, `select public.tag_emails_sent_today() as n`)).rows[0]?.n).toBe(0);
+    expect((await asService<{ n: number }>(db, sentTodaySql, [people.pest])).rows[0]?.n).toBe(0);
   });
 
   it("stays hidden in the blocker's bell, as Phase 8 made it", async () => {
@@ -73,6 +77,53 @@ describe("a tag by someone the tagged member has blocked", () => {
     await tag(db, people.pest, shots.clear, numbers.one);
     const seen = await asMember(db, people.one, `select 1 from public.notifications where kind = $1`, [NOTICE_KINDS.tag]);
     expect(seen.rows).toEqual([]);
+  });
+});
+
+describe("only the server picks and records tag emails", () => {
+  const memberCalls = [
+    [candidatesSql, [shots.clear, people.pest]],
+    [sentTodaySql, [people.pest]],
+    [completeSql, [shots.clear, people.pest, TAG_EMAIL_STATUS.sent]],
+  ] as const;
+
+  it("refuses all three to a signed-in member, so no member sees who is emailed, or who has blocked them", async () => {
+    await tag(db, people.pest, shots.clear, numbers.one);
+    for (const [sql, params] of memberCalls) {
+      await expect(asMember(db, people.pest, sql, [...params]), sql).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it("refuses them to signed-out visitors", async () => {
+    for (const [sql, params] of memberCalls) {
+      await db.exec("begin; set local role anon");
+      await expect(db.query(sql, [...params]), sql).rejects.toThrow(/permission denied/);
+      await db.exec("rollback");
+    }
+  });
+
+  it("has no version left that a member could call: the old ones without the tagger are gone", async () => {
+    const left = await db.query<{ fn: string }>(
+      `select p.oid::regprocedure::text as fn from pg_proc p
+       where p.pronamespace = 'public'::regnamespace and p.proname = any($1) and p.prorettype <> 'trigger'::regtype order by 1`,
+      [["complete_tag_email", "tag_email_candidates", "tag_emails_sent_today"]],
+    );
+    expect(left.rows.map((row) => row.fn)).toEqual([
+      "complete_tag_email(uuid,uuid,text)",
+      "tag_email_candidates(uuid,uuid)",
+      "tag_emails_sent_today(uuid)",
+    ]);
+  });
+
+  it("keeps each tagger to their own notices: the server cannot record or list another tagger's", async () => {
+    await tag(db, people.pest, shots.clear, numbers.one);
+    expect(await emailsFor(db, people.two, shots.clear)).toEqual([]);
+    const note = (await db.query<{ id: string }>(`select id from public.notifications where photo_id = $1`, [shots.clear])).rows[0]?.id;
+    await asService(db, completeSql, [note, people.two, TAG_EMAIL_STATUS.sent]);
+    expect(await tagNotices(db, shots.clear)).toEqual([{ user_id: people.one, email_status: TAG_EMAIL_STATUS.pending }]);
+    await asService(db, completeSql, [note, people.pest, TAG_EMAIL_STATUS.sent]);
+    expect((await asService<{ n: number }>(db, sentTodaySql, [people.pest])).rows[0]?.n).toBe(1);
+    await expect(asService(db, completeSql, [note, people.pest, "bogus"])).rejects.toThrow(/invalid email status/);
   });
 });
 
@@ -117,13 +168,16 @@ describe("the migration", () => {
       [[...blockTagEmailFunctions]],
     )).rows as Record<string, unknown>[];
 
-  it("keeps each function's arguments, security mode, owner, grants and empty search_path", async () => {
+  it("keeps the trigger function's grants; the other three run only for the service role; all definer, empty search_path", async () => {
     const before = await openBlockTagWorld({ migrated: false });
     try {
-      const strip = (rows: Record<string, unknown>[]) => rows.map(({ body: _body, ...rest }) => rest);
       const [was, now] = [await shape(before), await shape(db)];
-      expect(strip(now)).toEqual(strip(was));
-      expect(now.map((row) => row.config)).toEqual(['search_path=""', 'search_path=""']);
+      const pick = (rows: Record<string, unknown>[], name: string) => rows.find((row) => row.proname === name);
+      expect(pick(now, "notify_photo_tag")?.acl).toEqual(pick(was, "notify_photo_tag")?.acl);
+      for (const row of now) {
+        expect(row, String(row.proname)).toMatchObject({ prosecdef: true, owner: "postgres", config: 'search_path=""' });
+        if (row.proname !== "notify_photo_tag") expect(row.acl, String(row.proname)).toBe("{postgres=X/postgres,service_role=X/postgres}");
+      }
       expect(now.map((row) => row.body)).not.toEqual(was.map((row) => row.body));
     } finally {
       await before.close();

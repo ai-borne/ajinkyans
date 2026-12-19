@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
 import { DAILY_TAG_EMAIL_LIMIT, TAG_EMAIL_STATUS } from "@ajinkyans/core";
 import { deliverTagEmails } from "./tags.ts";
 
 // The database decides who may get a tag email (it leaves out anyone who has blocked the tagger); the sender only emails
-// the members the database lists, and records each outcome with the shared status names.
+// the members the database lists, and records each outcome with the shared status names. It works through the server-only
+// client, naming the tagger the route checked from the session, so no member's session ever sees the list.
 type Call = { name: string; args: unknown };
 const env = { RESEND_API_KEY: "test-key", RESEND_FROM: "archive@example.test" };
 const site = "https://example.test";
+const tagger = "tagger-1";
 const candidate = (n: number) => ({
   notification_id: `note-${n}`,
   to_email: `member${n}@example.test`,
@@ -41,23 +44,28 @@ afterEach(() => {
 });
 
 const completions = (calls: Call[]) => calls.filter((call) => call.name === "complete_tag_email").map((call) => call.args);
+const done = (note: string, status: string) => ({ notification_id: note, p_tagger: tagger, status });
 
 describe("tag email delivery", () => {
   it("emails exactly the members the database lists, and marks each sent", async () => {
     const sentTo = recordEmails();
     const { client, calls } = fakeClient([candidate(1), candidate(2)]);
-    await deliverTagEmails(client, env as never, "photo-1", site);
+    await deliverTagEmails(client, env as never, { photoId: "photo-1", taggerId: tagger, site });
     assert.deepEqual(sentTo, ["member1@example.test", "member2@example.test"]);
-    assert.deepEqual(completions(calls), [
-      { notification_id: "note-1", status: TAG_EMAIL_STATUS.sent },
-      { notification_id: "note-2", status: TAG_EMAIL_STATUS.sent },
-    ]);
+    assert.deepEqual(completions(calls), [done("note-1", TAG_EMAIL_STATUS.sent), done("note-2", TAG_EMAIL_STATUS.sent)]);
+    assert.deepEqual(
+      calls.filter((call) => call.name !== "complete_tag_email"),
+      [
+        { name: "tag_email_candidates", args: { p_photo_id: "photo-1", p_tagger: tagger } },
+        { name: "tag_emails_sent_today", args: { p_tagger: tagger } },
+      ],
+    );
   });
 
   it("sends nothing when the database lists nobody, such as a member who has blocked the tagger", async () => {
     const sentTo = recordEmails();
     const { client, calls } = fakeClient([]);
-    await deliverTagEmails(client, env as never, "photo-1", site);
+    await deliverTagEmails(client, env as never, { photoId: "photo-1", taggerId: tagger, site });
     assert.deepEqual(sentTo, []);
     assert.deepEqual(completions(calls), []);
   });
@@ -65,19 +73,30 @@ describe("tag email delivery", () => {
   it("marks emails over the daily limit skipped, and failed sends failed", async () => {
     const sentTo = recordEmails(false);
     const { client, calls } = fakeClient([candidate(1), candidate(2)], DAILY_TAG_EMAIL_LIMIT - 1);
-    await deliverTagEmails(client, env as never, "photo-1", site);
+    await deliverTagEmails(client, env as never, { photoId: "photo-1", taggerId: tagger, site });
     assert.deepEqual(sentTo, ["member1@example.test", "member2@example.test"]);
-    assert.deepEqual(completions(calls), [
-      { notification_id: "note-1", status: TAG_EMAIL_STATUS.failed },
-      { notification_id: "note-2", status: TAG_EMAIL_STATUS.failed },
-    ]);
+    assert.deepEqual(completions(calls), [done("note-1", TAG_EMAIL_STATUS.failed), done("note-2", TAG_EMAIL_STATUS.failed)]);
   });
 
   it("skips every email when no sender is set up", async () => {
     const sentTo = recordEmails();
     const { client, calls } = fakeClient([candidate(1)]);
-    await deliverTagEmails(client, {} as never, "photo-1", site);
+    await deliverTagEmails(client, {} as never, { photoId: "photo-1", taggerId: tagger, site });
     assert.deepEqual(sentTo, []);
-    assert.deepEqual(completions(calls), [{ notification_id: "note-1", status: TAG_EMAIL_STATUS.skipped }]);
+    assert.deepEqual(completions(calls), [done("note-1", TAG_EMAIL_STATUS.skipped)]);
+  });
+
+  it("does nothing without the server-only client: the notices stay waiting and no email goes", async () => {
+    const sentTo = recordEmails();
+    await deliverTagEmails(null, env as never, { photoId: "photo-1", taggerId: tagger, site });
+    assert.deepEqual(sentTo, []);
+  });
+
+  it("is reached only through the server-only client in both routes that write tags", () => {
+    for (const route of ["../app/api/v1/photos/[id]/tags/route.ts", "../app/api/v1/uploads/route.ts"]) {
+      const text = readFileSync(new URL(route, import.meta.url), "utf8");
+      assert.match(text, /deliverTagEmails\(tagEmailService\(/, route);
+      assert.doesNotMatch(text, /deliverTagEmails\(auth\.client/, route);
+    }
   });
 });

@@ -3,15 +3,16 @@ import { readSupabase } from "./definer-chain-fixture";
 import { NOTICE_KINDS } from "./constants";
 import { asMember, block, openReportsWorld, people, shots, unblock } from "./reports-blocks-fixture";
 
-// Between Phases 8 and 9: no tag email goes to a member who has blocked the tagger. The world is Phase 8's (members,
-// photographs, a tag notice from the member who will be blocked), with Phase 8 applied; `migrated` adds this fix on top.
+// Between Phases 8 and 9: no tag email goes to a member who has blocked the tagger, and only the server picks and records
+// tag emails, so no member can learn from the list who has blocked them. The world is Phase 8's (members, photographs, a
+// tag notice from the member who will be blocked), with Phase 8 applied; `migrated` adds this fix on top.
 export const blockTagEmailName = "20261219200000_block_tag_email";
 export const blockTagEmailUp = () => readSupabase(`migrations/${blockTagEmailName}.sql`);
 export const blockTagEmailDown = () => readSupabase(`rollbacks/${blockTagEmailName}.down.sql`);
 export const blockTagEmailPre = () => readSupabase(`checks/${blockTagEmailName}.pre.sql`);
 export const blockTagEmailPost = () => readSupabase(`checks/${blockTagEmailName}.post.sql`);
-// The two functions it rewrites, and the migration whose bodies the rollback puts back.
-export const blockTagEmailFunctions = ["notify_photo_tag", "tag_email_candidates"] as const;
+// The functions it rewrites, and the migration whose bodies the rollback puts back.
+export const blockTagEmailFunctions = ["complete_tag_email", "notify_photo_tag", "tag_email_candidates", "tag_emails_sent_today"] as const;
 export const hardenedSource = "migrations/20261218230000_harden_definer_search_path.sql";
 
 // School numbers from the Phase 8 world, by member.
@@ -30,9 +31,24 @@ export const tag = (db: PGlite, who: string, photo: string, schoolNumber: string
     schoolNumber,
     who,
   ]);
+// The tag route's server-only client: the service role, naming the tagger it checked from the session.
+export async function asService<T extends Record<string, unknown>>(db: PGlite, sql: string, params: unknown[] = []) {
+  await db.exec("begin");
+  try {
+    await db.exec("set local role service_role");
+    const result = await db.query<T>(sql, params);
+    await db.exec("commit");
+    return result;
+  } catch (error) {
+    await db.exec("rollback");
+    throw error;
+  }
+}
+export const candidatesSql = `select to_email from public.tag_email_candidates($1, $2) order by to_email`;
+export const sentTodaySql = `select public.tag_emails_sent_today($1) as n`;
+export const completeSql = `select public.complete_tag_email($1, $2, $3)`;
 export const emailsFor = async (db: PGlite, tagger: string, photo: string) =>
-  (await asMember<{ to_email: string }>(db, tagger, `select to_email from public.tag_email_candidates($1) order by to_email`, [photo]))
-    .rows.map((row) => row.to_email);
+  (await asService<{ to_email: string }>(db, candidatesSql, [photo, tagger])).rows.map((row) => row.to_email);
 // Each tag notice on a photograph, read as the owner: who it is for and whether an email may still go.
 export const tagNotices = async (db: PGlite, photo: string) =>
   (await db.query<{ user_id: string; email_status: string | null }>(
