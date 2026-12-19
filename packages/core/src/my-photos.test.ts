@@ -24,35 +24,54 @@ const row = {
 };
 
 type Call = { method: string; args: unknown[] };
+type Answer = { data?: unknown; error?: unknown } | "throws";
 
-// A stand-in for supabase-js's query builder: it records every call, in order, and answers with what it is given.
-function fake(answer: { data?: unknown; error?: unknown }) {
+// A stand-in for supabase-js: each table answers with what it is given, and every call is recorded, in order, under
+// the table it was made on.
+function fake(photos: { data?: unknown; error?: unknown }, more: { photo_tags?: Answer; profiles?: Answer } = {}) {
   const calls: Call[] = [];
-  const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "is", "or", "order", "limit"]) {
-    builder[method] = (...args: unknown[]) => {
-      calls.push({ method, args });
-      return builder;
-    };
-  }
-  builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: answer.data ?? null, error: answer.error ?? null });
+  const tables: string[] = [];
+  const answers: Record<string, Answer> = { photos, photo_tags: more.photo_tags ?? { data: [] }, profiles: more.profiles ?? { data: [] } };
   const client = {
     from: (table: string) => {
+      tables.push(table);
       calls.push({ method: "from", args: [table] });
+      const builder: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "is", "in", "or", "order", "limit"]) {
+        builder[method] = (...args: unknown[]) => {
+          calls.push({ method, args });
+          return builder;
+        };
+      }
+      builder.then = (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) => {
+        const answer = answers[table] ?? { data: [] };
+        if (answer === "throws") return reject(new Error("network"));
+        return resolve({ data: answer.data ?? null, error: answer.error ?? null });
+      };
       return builder;
     },
     rpc: () => {
       throw new Error("my photos must not call a database function");
     },
   };
-  return { client: client as unknown as CoreClient, calls };
+  // The calls made on one table, from its from() up to the next from().
+  const on = (table: string) => {
+    const out: Call[] = [];
+    let current = "";
+    for (const call of calls) {
+      if (call.method === "from") current = call.args[0] as string;
+      if (current === table) out.push(call);
+    }
+    return out;
+  };
+  return { client: client as unknown as CoreClient, calls, tables, on };
 }
 
 describe("fetchMyPhotos", () => {
   it("reads the photos table, only the member's own rows, newest posted first, one page at a time", async () => {
     const database = fake({ data: [row] });
     await fetchMyPhotos(database.client, owner, null);
-    expect(database.calls).toEqual([
+    expect(database.on("photos")).toEqual([
       { method: "from", args: ["photos"] },
       { method: "select", args: [MY_PHOTO_COLUMNS] },
       { method: "eq", args: ["uploader_id", owner.id] },
@@ -89,7 +108,7 @@ describe("fetchMyPhotos", () => {
     await fetchMyPhotos(database.client, owner, { captureOn: "1998-06-21", createdAt: row.created_at, id: photoId });
     const or = database.calls.find((call) => call.method === "or");
     expect(or?.args).toEqual([`created_at.lt."${row.created_at}",and(created_at.eq."${row.created_at}",id.lt.${photoId})`]);
-    const methods = database.calls.map((call) => call.method);
+    const methods = database.on("photos").map((call) => call.method);
     expect(methods.indexOf("or")).toBeLessThan(methods.indexOf("order"));
   });
 
@@ -102,7 +121,7 @@ describe("fetchMyPhotos", () => {
     for (const cursor of bad) {
       const database = fake({ data: [row] });
       await expect(fetchMyPhotos(database.client, owner, cursor)).rejects.toThrow();
-      expect(database.calls.some((call) => call.method === "or")).toBe(false);
+      expect(database.calls).toEqual([]);
     }
   });
 
@@ -142,6 +161,62 @@ describe("fetchMyPhotos", () => {
   it("throws when the database reports an error, and gives nothing for no rows", async () => {
     await expect(fetchMyPhotos(fake({ error: { message: "denied" } }).client, owner, null)).rejects.toBeTruthy();
     expect(await fetchMyPhotos(fake({ data: null }).client, owner, null)).toEqual([]);
+  });
+});
+
+describe("the names tagged on the member's photographs", () => {
+  const second = "8d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e02";
+  const rows = [row, { ...row, id: second }];
+  const tags = [
+    { photo_id: photoId, school_number: "1188" },
+    { photo_id: photoId, school_number: "1001" },
+    { photo_id: second, school_number: "1188" },
+    { photo_id: photoId, school_number: "9999" },
+  ];
+  const people = [
+    { school_number: "1188", username: "Vikram" },
+    { school_number: "1001", username: "Asha" },
+  ];
+
+  it("reads the tags of this page's photographs, then the tagged members' names, and puts them on each card in name order", async () => {
+    const database = fake({ data: rows }, { photo_tags: { data: tags }, profiles: { data: people } });
+    const cards = await fetchMyPhotos(database.client, owner, null);
+    expect(cards.map((card) => card.tagged_usernames)).toEqual([["Asha", "Vikram"], ["Vikram"]]);
+    expect(database.tables).toEqual(["photos", "photo_tags", "profiles"]);
+    expect(database.on("photo_tags")).toEqual([
+      { method: "from", args: ["photo_tags"] },
+      { method: "select", args: ["photo_id, school_number"] },
+      { method: "in", args: ["photo_id", [photoId, second]] },
+    ]);
+    expect(database.on("profiles")).toEqual([
+      { method: "from", args: ["profiles"] },
+      { method: "select", args: ["school_number, username"] },
+      { method: "in", args: ["school_number", ["1188", "1001", "9999"]] },
+    ]);
+  });
+
+  it("asks for nothing more when the page is empty or nobody is tagged", async () => {
+    const empty = fake({ data: [] });
+    await fetchMyPhotos(empty.client, owner, null);
+    expect(empty.tables).toEqual(["photos"]);
+    const untagged = fake({ data: rows }, { photo_tags: { data: [] } });
+    await fetchMyPhotos(untagged.client, owner, null);
+    expect(untagged.tables).toEqual(["photos", "photo_tags"]);
+  });
+
+  it("still lists every photograph, with no names, when the tags or the names cannot be read", async () => {
+    for (const more of [
+      { photo_tags: "throws" as const },
+      { photo_tags: { error: { message: "denied" } } },
+      { photo_tags: { data: tags }, profiles: "throws" as const },
+      { photo_tags: { data: tags }, profiles: { error: { message: "denied" } } },
+    ]) {
+      const cards = await fetchMyPhotos(fake({ data: rows }, more).client, owner, null);
+      expect(cards.map((card) => [card.id, card.tagged_usernames])).toEqual([
+        [photoId, []],
+        [second, []],
+      ]);
+    }
   });
 });
 
