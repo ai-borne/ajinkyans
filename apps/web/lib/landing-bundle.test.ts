@@ -4,6 +4,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { type Build, chunksLoaded, containing, lazyChunks, openBuild, totalBytes } from "./build-chunks.ts";
+import { loadBudget } from "./performance-budget.ts";
 
 // Integration test, on the real build. It measures the scripts the signed-out landing page loads from the files the
 // build wrote (the chunk graph), because starting the built app needs Cloudflare sign-in and every secret.
@@ -12,9 +13,9 @@ import { type Build, chunksLoaded, containing, lazyChunks, openBuild, totalBytes
 const root = join(import.meta.dirname, "..");
 const output = join(root, ".cloudflare/output/v1/workers/default/assets");
 
-// Bytes of script the landing page may load, uncompressed. It was 1,018,809 with the member code in it, and is 557,520
-// now. A change that adds about 8% fails here. (The speed budget phase moves this number into one shared file.)
-const LANDING_SCRIPT_BUDGET_BYTES = 600_000;
+// Bytes of script the landing page may load, uncompressed, from performance-budget.json (the one place the limits
+// live). It was 1,018,809 with the member code in it, and is 557,520 now: a change that adds about 8% fails here.
+const budget = loadBudget();
 
 // Whole-library fingerprints, found in the build rather than assumed: the Supabase browser client, the query cache and
 // the toasts. Each is needed by members and by nobody who has only opened the landing page.
@@ -79,7 +80,7 @@ describe("signed-out landing page, in the build", () => {
 
   it("stays under the script size limit", () => {
     const bytes = totalBytes(build, landing);
-    assert.ok(bytes <= LANDING_SCRIPT_BUDGET_BYTES, `the landing page loads ${bytes} bytes of script, over the ${LANDING_SCRIPT_BUDGET_BYTES} limit`);
+    assert.ok(bytes <= budget.landingScriptBytes, `the landing page loads ${bytes} bytes of script, over the ${budget.landingScriptBytes} limit`);
     assert.ok(bytes > 100_000, `${bytes} bytes is too small to be the real landing page: the measurement is wrong`);
   });
 });

@@ -2,12 +2,12 @@
 // apple-touch-icon.png and favicon.ico. Colours come from the tokens in app/globals.css and every word from
 // content/copy, so a change to either is one command away from reaching the pictures:
 //
-//   PLAYWRIGHT_MODULE=/path/to/node_modules/playwright [CHROMIUM_PATH=/path/to/chrome] \
-//     node --import ./test-register.mjs --experimental-strip-types scripts/brand-images.ts
+//   pnpm --filter web brand:images
 //
-// It needs Playwright's Chromium, which is not an app dependency (Playwright is a test-only tool that arrives with the
-// speed budget phase), so point PLAYWRIGHT_MODULE at any install (and CHROMIUM_PATH at a browser, if that install's own is missing). lib/manifest.test.ts and lib/metadata.test.ts check
-// the result, so a stale picture fails the build and tells you to run this again.
+// It uses Playwright's Chromium (a dev dependency since the speed budget phase; install the browser once with
+// `pnpm --filter web exec playwright install chromium`). PLAYWRIGHT_MODULE points it at another Playwright install and
+// CHROMIUM_PATH at another browser, if needed. The pictures are drawn the same way every time: lib/manifest.test.ts and
+// lib/metadata.test.ts check the result, so a stale picture fails the build and tells you to run this again.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";

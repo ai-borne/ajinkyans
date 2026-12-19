@@ -68,13 +68,22 @@ The landing and sign-in pages are drawn on the server and send no member code to
 The sharing image (`public/og.png`), the app icons and `favicon.ico` are drawn from the colour tokens in `app/globals.css` and the words in `content/copy`. After changing either, redraw them and commit the files (the manifest, metadata and icon tests fail until you do):
 
 ```sh
-cd apps/web
-PLAYWRIGHT_MODULE=/path/to/node_modules/playwright node --import ./test-register.mjs --experimental-strip-types scripts/brand-images.ts
+pnpm --filter web exec playwright install chromium   # once
+pnpm --filter web brand:images
 ```
 
-The script needs Playwright's Chromium, which is not an app dependency. `manifest.webmanifest` and `icon.svg` repeat two token colours because a file cannot import them; `lib/manifest.test.ts` checks both.
+The script uses Playwright's Chromium, a dev dependency like the other test tools (it never reaches users). On the Mac that drew them, redrawing from an unchanged tokens file and copy gave the committed files byte for byte; another machine's font rendering may differ slightly, so commit a redraw only when the tokens or the copy changed. `manifest.webmanifest` and `icon.svg` repeat two token colours because a file cannot import them; `lib/manifest.test.ts` checks both.
 
 `public/sw.js` keeps a versioned copy of the app's own public files (icons, fonts, manifest) and nothing else: never a page, a photograph or an API answer. Change a file in its list, then raise `VERSION`. `lib/service-worker.test.ts` runs the real file and tries to make it keep something private.
+
+## Speed budget
+
+`apps/web/performance-budget.json` holds the limits, once: the script the signed-out landing page may load, one archive tile image, all the fonts together, and the lowest Lighthouse accessibility score. Raising a limit is one visible edit to that file, in the pull request that needs it. `lib/performance-budget.ts` reads and validates it, and every check that enforces a limit reads it through there (a test fails if one keeps its own copy).
+
+- `pnpm --filter web test:budget` is the budget step CI runs right after the build: the performance-budget file, the landing bundle (measured from the build), the fonts and the tile image sizes. Build first (`pnpm --filter web build`); the bundle test builds for itself if there is no build.
+- `pnpm --filter web test:e2e` runs `e2e/landing.spec.ts` in Playwright's Chromium on the landing and sign-in pages: they open, what the browser fetched stays within the script and font limits, and Lighthouse scores accessibility at or above the minimum. Build first. Install the browser once with `pnpm --filter web exec playwright install chromium`.
+
+The browser tests serve the build with `vite.e2e.config.ts`, which reads no env file and needs no Cloudflare sign-in, and `lib/e2e-env.ts` gives that server Turnstile's published test keys and empties every other secret, even one set in your shell. They use no real sign-in, no database and no storage, and CI gives them no secrets.
 
 ## Later phases
 

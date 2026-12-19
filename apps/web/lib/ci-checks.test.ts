@@ -33,6 +33,47 @@ describe("automatic checks", () => {
     assert.match(web.scripts["test:screens"] ?? "", /^vitest run\b/);
   });
 
+  it("checks the speed budget right after the build, before the tests", () => {
+    const build = workflow.indexOf("pnpm --filter web build");
+    const budget = workflow.indexOf("pnpm --filter web test:budget");
+    assert.ok(budget > build, "the budget step must come after the build");
+    assert.ok(budget < workflow.indexOf("pnpm test"), "the budget step must come before the tests");
+    assert.equal(workflow.split("pnpm --filter web test:budget").length - 1, 1, "the budget step runs once");
+  });
+
+  it("makes the budget step run every check that reads performance-budget.json", () => {
+    const web = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as { scripts: Record<string, string> };
+    for (const file of ["performance-budget", "landing-bundle", "fonts", "image-encode"]) {
+      assert.match(web.scripts["test:budget"] ?? "", new RegExp(`lib/${file}\\.test\\.ts`), file);
+    }
+  });
+
+  it("runs the browser tests after the build, once Chromium is installed, with no secrets", () => {
+    const install = workflow.indexOf("playwright install");
+    const browser = workflow.indexOf("pnpm --filter web test:e2e");
+    assert.ok(install > workflow.indexOf("pnpm --filter web build"), "Chromium is installed after the build");
+    assert.ok(browser > install, "the browser tests run after Chromium is installed");
+    assert.doesNotMatch(workflow, /secrets\./, "the workflow must not read a repository secret");
+    assert.doesNotMatch(workflow, /SUPABASE|R2_|RESEND|TURNSTILE/, "the workflow must not name a secret: the tests bring their own test keys");
+  });
+
+  it("pins every action to a full commit, with its version in a comment", () => {
+    const uses = [...workflow.matchAll(/^\s*(?:- )?uses:\s*(.+)$/gm)].map((match) => match[1] ?? "");
+    assert.ok(uses.length >= 3, "the workflow uses no actions, so this check would prove nothing");
+    for (const line of uses) assert.match(line, /^[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, line);
+  });
+
+  it("keeps Playwright and Lighthouse out of production dependencies", () => {
+    const web = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    for (const tool of ["@playwright/test", "playwright", "lighthouse"]) {
+      assert.equal(web.dependencies[tool], undefined, `${tool} must not be a production dependency`);
+      assert.ok(web.devDependencies[tool], `${tool} must be a dev dependency`);
+    }
+  });
+
   it("keeps the screen-test tools out of production dependencies", () => {
     const web = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as {
       dependencies: Record<string, string>;

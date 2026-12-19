@@ -4,8 +4,9 @@ import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon/node";
 import { sampleSpecs, samplePhotonImage, samplePng } from "./image-fixtures.ts";
 import { encodeDerivedCopies, encodePhoto } from "./image-encode.ts";
 import { outputSizes } from "./image-sizes.ts";
+import { loadBudget } from "./performance-budget.ts";
 
-const THUMB_LIMIT = 60 * 1024;
+const THUMB_LIMIT = loadBudget().tileImageBytes;
 const DISPLAY_LIMIT = 300 * 1024;
 
 function sizeOf(bytes: Uint8Array) {
@@ -32,8 +33,8 @@ describe("making the three copies of an uploaded photograph", () => {
       const encoded = encodedSamples.get(spec.name)!;
       const expected = outputSizes(spec.width, spec.height);
 
-      it("makes a thumbnail under 60 KB and a display file under 300 KB", () => {
-        assert.ok(encoded.thumb.byteLength < THUMB_LIMIT, `thumb ${encoded.thumb.byteLength}`);
+      it("makes a thumbnail within the tile image budget and a display file under 300 KB", () => {
+        assert.ok(encoded.thumb.byteLength < THUMB_LIMIT, `thumb ${encoded.thumb.byteLength}, the budget is ${THUMB_LIMIT}`);
         assert.ok(encoded.display.byteLength < DISPLAY_LIMIT, `display ${encoded.display.byteLength}`);
       });
 
@@ -96,11 +97,11 @@ describe("making the display and thumbnail copies again from a stored master", (
       const { master, width, height, display: uploaded } = encodedSamples.get(spec.name)!;
       const made = encodeDerivedCopies(master);
 
-      it("makes a JPEG display file under 300 KB and a JPEG thumbnail under 60 KB", () => {
+      it("makes a JPEG display file under 300 KB and a JPEG thumbnail within the tile image budget", () => {
         assert.ok(isJpeg(made.display));
         assert.ok(isJpeg(made.thumb));
         assert.ok(made.display.byteLength < DISPLAY_LIMIT, `display ${made.display.byteLength}`);
-        assert.ok(made.thumb.byteLength < THUMB_LIMIT, `thumb ${made.thumb.byteLength}`);
+        assert.ok(made.thumb.byteLength < THUMB_LIMIT, `thumb ${made.thumb.byteLength}, the budget is ${THUMB_LIMIT}`);
       });
 
       it("fits each copy to the same longest sides an upload uses, and reports the master's size", () => {

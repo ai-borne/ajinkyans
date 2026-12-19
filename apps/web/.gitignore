@@ -11,3 +11,5 @@ next-env.d.ts
 /dist/
 .vinext/
 .cloudflare/
+/test-results/
+/playwright-report/
