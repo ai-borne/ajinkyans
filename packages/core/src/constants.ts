@@ -5,6 +5,10 @@ export const CAPTURE_YEAR_MIN = 1900;
 export const YEAR_MAX_ABSOLUTE = 2100;
 
 export const DAILY_TAG_EMAIL_LIMIT = 20;
+// Where a tag notice's email stands. The notifications table allows exactly these; block-tag-email.test.ts checks the SQL.
+// A notice for a member who has blocked the tagger is written as skipped, so no email ever goes for it.
+export const TAG_EMAIL_STATUS = { pending: "pending", sent: "sent", skipped: "skipped", failed: "failed" } as const;
+export type TagEmailStatus = (typeof TAG_EMAIL_STATUS)[keyof typeof TAG_EMAIL_STATUS];
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 // The biggest original the phone will try to shrink. Anything larger is refused before it is decoded.
 export const MAX_SHRINK_SOURCE_BYTES = 100 * 1024 * 1024;

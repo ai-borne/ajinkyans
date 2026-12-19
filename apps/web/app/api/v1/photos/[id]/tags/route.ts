@@ -2,6 +2,7 @@ import { DB_ERROR_CODES, parseSchoolNumberList, schoolNumberSchema } from "@ajin
 import { apiErrors } from "@/content/api";
 import { siteUrl, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
+import { tagEmailService } from "@/lib/tag-email-service";
 import { deliverTagEmails } from "@/lib/tags";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -22,6 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     })),
   );
   if (error && error.code !== DB_ERROR_CODES.duplicate) return json({ error: error.message }, 400);
-  await deliverTagEmails(auth.client, workerEnv(), id, siteUrl(request, workerEnv()));
+  const env = workerEnv();
+  await deliverTagEmails(tagEmailService(env), env, { photoId: id, taggerId: auth.userId, site: siteUrl(request, env) });
   return json({ ok: true });
 }

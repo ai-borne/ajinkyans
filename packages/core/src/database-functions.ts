@@ -1,3 +1,4 @@
+import type { TagEmailStatus } from "./constants";
 import type { HeldPhoto, Occasion, PhotoCard, PhotoHouse } from "./database";
 
 export type DatabaseFunctions = {
@@ -41,7 +42,7 @@ export type DatabaseFunctions = {
     Returns: undefined;
   };
   tag_email_candidates: {
-    Args: { p_photo_id: string };
+    Args: { p_photo_id: string; p_tagger: string };
     Returns: {
       notification_id: string;
       to_email: string;
@@ -50,7 +51,7 @@ export type DatabaseFunctions = {
     }[];
   };
   tag_emails_sent_today: {
-    Args: Record<string, never>;
+    Args: { p_tagger: string };
     Returns: number;
   };
   upload_burst_count: {
@@ -62,7 +63,7 @@ export type DatabaseFunctions = {
     Returns: HeldPhoto[];
   };
   complete_tag_email: {
-    Args: { notification_id: string; status: string };
+    Args: { notification_id: string; p_tagger: string; status: TagEmailStatus };
     Returns: undefined;
   };
   resolve_photo_report: {
