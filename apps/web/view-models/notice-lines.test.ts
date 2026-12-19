@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { NOTICE_KINDS } from "@ajinkyans/core";
+import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { noticeLines } from "./notice-lines.ts";
 
 const liker = "22222222-2222-4222-8222-222222222222";
@@ -51,5 +52,15 @@ describe("noticeLines", () => {
 
   it("keeps the order it was given", () => {
     assert.deepEqual(noticeLines([row("b"), row("a"), row("c")], links).map((line) => line.id), ["b", "a", "c"]);
+  });
+
+  it("sends both report notices to Review, never to the photograph, whether or not it can be opened, and names nobody", () => {
+    for (const kind of [NOTICE_KINDS.report, NOTICE_KINDS.reportHold]) {
+      for (const known of [links, null]) {
+        const [line] = noticeLines([row("r1", { kind, actor_id: null, photo_id: removed })], known);
+        assert.equal(line?.href, MEMBER_PATHS.review);
+        assert.equal(line?.actorName, null);
+      }
+    }
   });
 });
