@@ -1,9 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { NOTICE_KINDS } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import type { NoticeLine } from "@/view-models/notice-lines";
 import { useNotices } from "@/view-models/use-notices";
 import { Button } from "./ui/button";
+
+// Each kind's words come from the content file. The bell only ever holds the member's own notices, so a like notice
+// names the liker to the uploader and nobody else.
+function sentence(line: NoticeLine): string {
+  if (line.kind === NOTICE_KINDS.like) return copy.likes.notice(line.actorName ?? copy.likes.someone);
+  return copy.notices.tagged(line.schoolNumber ?? "");
+}
 
 export function NotificationList({ userId }: { userId: string }) {
   const notices = useNotices(userId);
@@ -12,20 +21,20 @@ export function NotificationList({ userId }: { userId: string }) {
 
   return (
     <ul className="grid gap-3">
-      {notices.rows.map((row) => (
-        <li key={row.id} className="rounded-lg border border-border-subtle bg-surface-raised p-4">
-          <p>{copy.notices.tagged(row.school_number ?? "")}</p>
+      {notices.rows.map((line) => (
+        <li key={line.id} className="rounded-lg border border-border-subtle bg-surface-raised p-4">
+          <p>{sentence(line)}</p>
           <div className="mt-3 flex gap-3">
-            {row.photo_id ? (
-              <Link className="text-base text-accent" href={`/photo/${row.photo_id}`}>
+            {line.href ? (
+              <Link className="text-base text-accent" href={line.href}>
                 {copy.notices.open}
               </Link>
             ) : null}
-            {row.read_at ? null : (
-              <Button variant="outline" onClick={() => void notices.markRead(row.id)} type="button">
+            {line.unread ? (
+              <Button variant="outline" onClick={() => void notices.markRead(line.id)} type="button">
                 {copy.notices.markRead}
               </Button>
-            )}
+            ) : null}
           </div>
         </li>
       ))}

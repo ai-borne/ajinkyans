@@ -7,6 +7,7 @@ import { copy } from "@/content/copy";
 import { photoAlt } from "@/view-models/photograph-caption";
 import { useMe } from "@/view-models/use-me";
 import { PhotoActions } from "./photo-actions";
+import { PhotoManage } from "./photo-manage";
 import { PhotographGallery } from "./photograph-gallery";
 import { ShareButton } from "./share-button";
 import { Button } from "./ui/button";
@@ -55,9 +56,12 @@ export function MyPhotos({
         hasNext={photos.hasNext}
         altFor={photoAlt}
         actionsFor={(photo) => (
-          <PhotoActions photoId={photo.id} canRemove={canRemove} onRemoved={() => photos.removePhotograph(photo.id)} />
+          <PhotoManage photoId={photo.id} canRemove={canRemove} onRemoved={() => photos.removePhotograph(photo.id)} />
         )}
-        shareFor={(photo) => <ShareButton context={{ kind: "photo", photoId: photo.id }} role={role} variant="viewer" />}
+        actionRowFor={(photo) => (
+          <PhotoActions photoId={photo.id} role={role} held={photo.held === true} likes={photos.likes} tone="viewer" />
+        )}
+        onLike={photos.likes.likeByGesture}
         onLoadMore={photos.loadMore}
         onOpen={photos.openPhotograph}
         onClose={photos.closePhotograph}

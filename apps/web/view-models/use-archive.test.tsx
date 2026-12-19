@@ -29,8 +29,10 @@ function card(n: number) {
 const cards = (from: number, count: number) => Array.from({ length: count }, (_, index) => card(from + index));
 
 type Args = Record<string, unknown>;
+const LIKE_SUMMARY = "photo_like_summary";
 
-// Answers feed_photos with the page that follows the cursor it was sent, and records every call it gets.
+// Answers feed_photos with the page that follows the cursor it was sent, the like summary with nothing, and records
+// every call it gets.
 function fakeClient(pages: Record<string, ReturnType<typeof card>[]>) {
   const calls: { fn: string; args: Args }[] = [];
   const builder: Record<string, unknown> = {};
@@ -39,6 +41,7 @@ function fakeClient(pages: Record<string, ReturnType<typeof card>[]>) {
   const client = {
     rpc: (fn: string, args: Args) => {
       calls.push({ fn, args });
+      if (fn === LIKE_SUMMARY) return Promise.resolve({ data: [], error: null });
       return Promise.resolve({ data: pages[String(args.p_cursor_id ?? "first")] ?? [], error: null });
     },
     from: () => builder,
@@ -65,8 +68,17 @@ describe("useArchive (the Feed)", () => {
     const { result } = renderHook(() => useArchive(undefined, null), { wrapper: wrapper(database.client) });
     await waitFor(() => expect(result.current.tiles).toHaveLength(3));
     expect(ids(result.current.tiles)).toEqual(ids(cards(0, 3)));
-    expect(database.calls.every((call) => call.fn === "feed_photos")).toBe(true);
-    expect(database.calls.every((call) => !("p_cursor_capture_on" in call.args))).toBe(true);
+    const reads = database.calls.filter((call) => call.fn !== LIKE_SUMMARY);
+    expect(reads.every((call) => call.fn === "feed_photos")).toBe(true);
+    expect(reads.every((call) => !("p_cursor_capture_on" in call.args))).toBe(true);
+  });
+
+  it("reads the likes for the photographs on screen in one summary call for the page", async () => {
+    const database = fakeClient({ first: cards(0, 3) });
+    const { result } = renderHook(() => useArchive(undefined, null), { wrapper: wrapper(database.client) });
+    await waitFor(() => expect(database.calls.filter((call) => call.fn === LIKE_SUMMARY)).toHaveLength(1));
+    expect(database.calls.find((call) => call.fn === LIKE_SUMMARY)?.args).toEqual({ p_photo_ids: ids(cards(0, 3)) });
+    expect(result.current.likes.viewOf(cards(0, 1)[0]!.id)).toEqual({ liked: false, count: null });
   });
 
   it("asks for the next page from the last photograph's posted time and id, and joins pages without duplicates", async () => {

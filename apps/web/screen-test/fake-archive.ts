@@ -27,6 +27,11 @@ export function fakePresentation(over: Partial<Archive["presentation"]> = {}): A
   };
 }
 
+// Likes the screen is handed: nothing known yet, and every tap recorded.
+export function fakeLikes(): Archive["likes"] {
+  return { viewOf: vi.fn(() => ({ liked: false, count: 3 })), toggle: vi.fn(async () => undefined), likeByGesture: vi.fn() };
+}
+
 export function fakeArchive(over: Partial<Archive> = {}): Archive {
   return {
     client: {} as Archive["client"],
@@ -58,6 +63,7 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     hasPrevious: false,
     hasNext: false,
     openPhoto: null,
+    likes: fakeLikes(),
     ...over,
   };
 }

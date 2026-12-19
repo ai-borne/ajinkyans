@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -130,6 +130,31 @@ describe("ArchiveBrowser sharing", () => {
     const sheet = screen.getByRole("dialog", { name: copy.share.title });
     await user.click(within(sheet).getByRole("button", { name: copy.share.membersLink }));
     expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/photo/${idOf(1)}`);
+  });
+
+  it("puts Like with its count under the open photograph, and hands a tap and a double tap to the likes", async () => {
+    fake = archive({ openPhoto: photos[0]! });
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+    const viewer = screen.getByRole("dialog", { name: copy.archive.alt("1 May 2001") });
+    const row = within(viewer).getByRole("group", { name: copy.likes.actions });
+    expect(within(row).getByText(copy.likes.count(3))).toBeInTheDocument();
+    await userEvent.setup().click(within(row).getByRole("button", { name: copy.likes.like }));
+    expect(fake.likes.toggle).toHaveBeenCalledWith(idOf(1));
+    const stage = within(viewer).getByRole("img").parentElement!;
+    for (let n = 0; n < 2; n += 1) {
+      fireEvent.touchStart(stage, { touches: [{ clientX: 50, clientY: 50 }] });
+      fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 50, clientY: 50 }], touches: [] });
+    }
+    expect(fake.likes.likeByGesture).toHaveBeenCalledWith(photos[0]);
+  });
+
+  it("shows no Like or Share under a held photograph in the viewer", () => {
+    const held = { ...photos[0]!, held: true };
+    fake = archive({ openPhoto: held, tiles: archiveTiles([held, ...photos.slice(1)], memberImages) });
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" />);
+    const viewer = screen.getByRole("dialog");
+    expect(within(viewer).queryByRole("group", { name: copy.likes.actions })).not.toBeInTheDocument();
+    expect(within(viewer).queryByRole("button", { name: copy.likes.like })).not.toBeInTheDocument();
   });
 });
 

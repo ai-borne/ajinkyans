@@ -48,6 +48,8 @@
   --color-rose-100: #ecd8d3;
   --color-sage-100: #dbe2d2;
   --color-mist-100: #d8e0e8;
+  --color-red-600: #b3263a; /* the liked heart on a light page */
+  --color-red-300: #f08a97; /* the liked heart on dark */
 
   /* The dark theme's own palette: a warm near-black (umber) for the page, and a soft stone (taupe) for muted text and edges. */
   --color-umber-950: #0e0b0a;
@@ -93,6 +95,10 @@
   --color-viewer-hover: var(--color-night-700);
   --color-viewer-border: var(--color-night-500);
   --color-viewer-disabled: var(--color-night-500);
+  --color-viewer-liked: var(--color-red-300);
+
+  /* A liked heart: a warm red, apart from the maroon that marks an action, so it reads as "liked" and not as a button. */
+  --color-liked: light-dark(var(--color-red-600), var(--color-red-300));
 
   /* Upload progress: the bar's empty track, its fill, and a photograph that was not added. */
   --color-progress-track: var(--color-surface-sunken);

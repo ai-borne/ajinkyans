@@ -4,23 +4,28 @@ import { useRef, useState, type TouchEvent } from "react";
 import {
   MIN_SCALE,
   clampPan,
+  isDoubleTap,
   pinchScale,
   swipeDirection,
+  tapFrom,
   touchDistance,
   type Point,
+  type Tap,
 } from "@/lib/viewer-gestures";
 
 type Fingers = TouchEvent<HTMLElement>["touches"];
 
 const point = (touch: { clientX: number; clientY: number }): Point => ({ x: touch.clientX, y: touch.clientY });
 
-// Touch on the photograph: a long swipe moves one photograph, two fingers zoom between 1x and 4x, and one finger
-// drags a zoomed photograph. The maths is in lib/viewer-gestures.ts; this only reads the touches and keeps the result.
+// Touch on the photograph: a long swipe moves one photograph, two fingers zoom between 1x and 4x, one finger drags a
+// zoomed photograph, and a double tap calls onDoubleTap (a like, where the screen gives one). The maths is in
+// lib/viewer-gestures.ts; this only reads the touches and keeps the result.
 export function useViewerGestures(options: {
   hasPrevious: boolean;
   hasNext: boolean;
   onPrevious: () => void;
   onNext: () => void;
+  onDoubleTap?: () => void;
 }) {
   const [scale, setScale] = useState(MIN_SCALE);
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 });
@@ -29,6 +34,9 @@ export function useViewerGestures(options: {
   const origin = useRef<Point | null>(null);
   const last = useRef<Point | null>(null);
   const pinch = useRef<{ distance: number; scale: number } | null>(null);
+  // The most fingers down during this touch (a pinch is never a tap), and the last tap, waiting for a second one.
+  const fingers = useRef(0);
+  const lastTap = useRef<Tap | null>(null);
 
   function twoFingers(touches: Fingers) {
     const [first, second] = [touches[0], touches[1]];
@@ -37,6 +45,7 @@ export function useViewerGestures(options: {
 
   function onTouchStart(event: TouchEvent<HTMLElement>) {
     setTouching(true);
+    fingers.current = Math.max(fingers.current, event.touches.length);
     const distance = twoFingers(event.touches);
     if (distance != null) {
       pinch.current = { distance, scale };
@@ -84,14 +93,31 @@ export function useViewerGestures(options: {
     origin.current = null;
     last.current = null;
     pinch.current = null;
-    if (!ended || !began) return;
+    const most = fingers.current;
+    fingers.current = 0;
+    if (!ended || !began) {
+      lastTap.current = null;
+      return;
+    }
+    noteTap(tapFrom(began, point(ended), event.timeStamp, most));
     const direction = swipeDirection({ dx: ended.clientX - began.x, dy: ended.clientY - began.y }, scale);
     if (direction === 1 && options.hasNext) options.onNext();
     if (direction === -1 && options.hasPrevious) options.onPrevious();
   }
 
+  function noteTap(tap: Tap | null) {
+    if (tap && isDoubleTap(lastTap.current, tap)) {
+      lastTap.current = null;
+      options.onDoubleTap?.();
+      return;
+    }
+    lastTap.current = tap;
+  }
+
   function onTouchCancel() {
     setTouching(false);
+    fingers.current = 0;
+    lastTap.current = null;
     origin.current = null;
     last.current = null;
     pinch.current = null;

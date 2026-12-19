@@ -43,9 +43,9 @@ describe("ArchiveLightbox screen", () => {
     expect(screen.getByRole("dialog", { name: "Photograph 1" })).toBeInTheDocument();
   });
 
-  it("puts the Share control it is handed next to Details, opens the Share sheet over the viewer, and closes only the sheet on Escape", async () => {
+  it("puts the action row it is handed under the photograph, opens the Share sheet over the viewer, and closes only the sheet on Escape", async () => {
     const user = userEvent.setup();
-    render(<Page share={<ShareButton context={{ kind: "photo", photoId: "7d3f5a52-0c2e-4f6e-9a55-000000000001" }} role="alumnus" variant="viewer" />} />);
+    render(<Page actionRow={<ShareButton context={{ kind: "photo", photoId: "7d3f5a52-0c2e-4f6e-9a55-000000000001" }} role="alumnus" variant="viewer" />} />);
     await user.click(screen.getByRole("button", { name: "Tile 1" }));
     const share = within(screen.getByRole("dialog", { name: "Photograph 1" })).getByRole("button", { name: copy.share.open });
     expect(share).toHaveClass("min-h-11");
@@ -57,9 +57,10 @@ describe("ArchiveLightbox screen", () => {
     expect(share).toHaveFocus();
   });
 
-  it("has no Share control when the screen hands it none, as on the family view", async () => {
+  it("has no Share or Like control when the screen hands it no row, as on the family view", async () => {
     await openFirst();
     expect(screen.queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.likes.like })).not.toBeInTheDocument();
   });
 
   it("shows no raw ISO date anywhere in the viewer, with the details open or closed", async () => {
@@ -233,5 +234,59 @@ describe("ArchiveLightbox gestures", () => {
     fireEvent.touchEnd(stage(), { touches: [], changedTouches: [touch(100, 100)] });
     await user.keyboard("{ArrowRight}");
     expect(shown().style.transform).toContain("scale(1)");
+  });
+});
+
+describe("ArchiveLightbox double tap", () => {
+  const stage = () => shown().parentElement!;
+  const tap = (x = 120, y = 120) => {
+    fireEvent.touchStart(stage(), { touches: [touch(x, y)] });
+    fireEvent.touchEnd(stage(), { changedTouches: [touch(x, y)], touches: [] });
+  };
+
+  async function openWithLike() {
+    const onLike = vi.fn();
+    const user = userEvent.setup();
+    render(<Page onLike={onLike} />);
+    await user.click(screen.getByRole("button", { name: "Tile 1" }));
+    return onLike;
+  }
+
+  it("likes the photograph on a quick double tap, once, and stays on the same photograph", async () => {
+    const onLike = await openWithLike();
+    tap();
+    expect(onLike).not.toHaveBeenCalled();
+    tap(130, 125);
+    expect(onLike).toHaveBeenCalledTimes(1);
+    expect(shown()).toHaveAttribute("src", urlOf(0));
+  });
+
+  it("starts afresh after a double tap, so a third tap is not a second like", async () => {
+    const onLike = await openWithLike();
+    tap();
+    tap();
+    tap();
+    expect(onLike).toHaveBeenCalledTimes(1);
+  });
+
+  it("never counts a pinch, a swipe, or two taps far apart as a double tap", async () => {
+    const onLike = await openWithLike();
+    fireEvent.touchStart(stage(), { touches: [touch(100, 100), touch(200, 100)] });
+    fireEvent.touchMove(stage(), { touches: [touch(100, 100), touch(210, 100)] });
+    fireEvent.touchEnd(stage(), { touches: [], changedTouches: [touch(100, 100)] });
+    tap(100, 100);
+    expect(onLike).not.toHaveBeenCalled();
+    tap(300, 300);
+    expect(onLike).not.toHaveBeenCalled();
+    fireEvent.touchStart(stage(), { touches: [touch(300, 300)] });
+    fireEvent.touchEnd(stage(), { changedTouches: [touch(320, 300)], touches: [] });
+    expect(onLike).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on a double tap when the screen hands it no like, as on the family view", async () => {
+    await openFirst();
+    tap();
+    tap();
+    expect(shown()).toHaveAttribute("src", urlOf(0));
   });
 });
