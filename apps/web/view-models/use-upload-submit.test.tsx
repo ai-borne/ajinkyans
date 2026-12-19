@@ -44,7 +44,7 @@ function submit(names: string[], siteKey = "site-key") {
   const busyRef = { current: false };
   const hook = renderHook(() => {
     const transfer = useUploadTransfer();
-    return { transfer, ...useUploadSubmit({ siteKey, queue, busyRef, transfer, captainReview: true }) };
+    return { transfer, ...useUploadSubmit({ siteKey, queue, busyRef, transfer }) };
   });
   act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
   return { ...hook, queue, items, busyRef };

@@ -8,9 +8,10 @@ import type { CoreClient } from "./queries";
 import { removePhoto } from "./remove-photo";
 
 // Removing a photograph sets deleted_at and deleted_by. THE FINDING: with the row rules as they stand, that update is
-// refused for everyone, an admin and a captain included, with "new row violates row-level security policy". The first
+// refused for everyone, an admin included, with "new row violates row-level security policy". The first
 // describe block pins the cause. The rest tests the fix: remove_photo(), drafted in
-// supabase/migrations/20261218220000_remove_photo.sql (not applied to Supabase) with its undo script.
+// supabase/migrations/20261218220000_remove_photo.sql with its undo script. Since Phase 4 only admins remove; a former
+// batch captain's removals are tested on the real migrations in soft-delete-former-captain.integration.test.ts.
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase");
 const read = (path: string) => readFileSync(join(folder, path), "utf8");
@@ -32,7 +33,7 @@ afterAll(async () => {
   await db.close();
 });
 
-// A clear photograph in the captain's batch (1998), uploaded by someone else, put back before each test.
+// A clear photograph in batch 1998, uploaded by someone else, put back before each test.
 beforeEach(async () => {
   await db.query(`delete from photos where id = $1`, [removed]);
   await db.query(
@@ -49,16 +50,11 @@ const remove = (who: string, id = removed) =>
   asUser<{ remove_photo: string | null }>(db, who, `select remove_photo($1) as remove_photo`, [id]).then((r) => r.rows[0]?.remove_photo);
 
 describe("the cause: removing by a direct update", () => {
-  for (const [role, who] of [
-    ["an admin", ids.admin],
-    ["a batch captain", ids.captain],
-  ] as const) {
-    it(`is refused for ${role}, with a bare update or one that returns the row`, async () => {
-      await expect(asUser(db, who, bare, [removed, who])).rejects.toMatchObject(refusal);
-      await expect(asUser(db, who, returning, [removed, who])).rejects.toMatchObject(refusal);
-      expect(await deletedBy()).toBeNull();
-    });
-  }
+  it("is refused for an admin, with a bare update or one that returns the row", async () => {
+    await expect(asUser(db, ids.admin, bare, [removed, ids.admin])).rejects.toMatchObject(refusal);
+    await expect(asUser(db, ids.admin, returning, [removed, ids.admin])).rejects.toMatchObject(refusal);
+    expect(await deletedBy()).toBeNull();
+  });
 
   it("is the select rule, not the update rule: the new row has to pass photos_select, and a removed photograph never does", async () => {
     await db.exec("begin");
@@ -78,31 +74,26 @@ describe("remove_photo()", () => {
     await db.exec(migration);
   });
 
-  for (const [role, who] of [
-    ["an admin", ids.admin],
-    ["a batch captain", ids.captain],
-  ] as const) {
-    it(`lets ${role} remove a photograph, recording who did it, and answers with its id`, async () => {
-      expect(await remove(who)).toBe(removed);
-      expect(await deletedBy()).toBe(who);
-    });
-  }
+  it("lets an admin remove a photograph, recording who did it, and answers with its id", async () => {
+    expect(await remove(ids.admin)).toBe(removed);
+    expect(await deletedBy()).toBe(ids.admin);
+  });
 
-  it("lets a captain remove a held photograph in their batch too", async () => {
-    expect(await remove(ids.captain, ids.highShot)).toBe(ids.highShot);
+  it("lets an admin remove a held photograph too", async () => {
+    expect(await remove(ids.admin, ids.highShot)).toBe(ids.highShot);
     await db.query(`update photos set deleted_at = null, deleted_by = null where id = $1`, [ids.highShot]);
   });
 
-  it("removes nothing, and answers with nothing, for a member who is neither, or a captain outside their batch", async () => {
+  it("removes nothing, and answers with nothing, for a member who is not an admin", async () => {
     expect(await remove(ids.bystander)).toBeNull();
     expect(await remove(ids.uploaderA)).toBeNull();
-    expect(await remove(ids.captain, ids.errorShot)).toBeNull();
+    expect(await remove(ids.bystander, ids.errorShot)).toBeNull();
     expect(await deletedBy()).toBeNull();
   });
 
   it("removes nothing when the photograph is already removed or does not exist", async () => {
     expect(await remove(ids.admin)).toBe(removed);
-    expect(await remove(ids.captain)).toBeNull();
+    expect(await remove(ids.bystander)).toBeNull();
     expect(await remove(ids.admin, "00000000-0000-4000-8000-0000000000ff")).toBeNull();
   });
 
@@ -127,30 +118,23 @@ describe("remove_photo()", () => {
     expect(await deletedBy()).toBeNull();
   });
 
-  it("lets a captain remove a photograph with no batch when its uploader passed out in their year", async () => {
-    expect(await remove(ids.captain, ids.uploaderYear)).toBe(ids.uploaderYear);
-    await db.query(`update photos set deleted_at = null, deleted_by = null where id = $1`, [ids.uploaderYear]);
-  });
-
   it("is final: nobody can bring a removed photograph back through it, or re-stamp it with a later time or another name", async () => {
     const stamp = async () => (await db.query(`select deleted_at, deleted_by from photos where id = $1`, [removed])).rows[0];
     expect(await remove(ids.admin)).toBe(removed);
     const first = await stamp();
-    expect(await remove(ids.captain)).toBeNull();
+    expect(await remove(ids.bystander)).toBeNull();
     expect(await remove(ids.admin)).toBeNull();
     const restore = await asUser(db, ids.admin, `update photos set deleted_at = null, deleted_by = null where id = $1 returning id`, [removed]);
     expect(restore.rows).toHaveLength(0);
     expect(await stamp()).toEqual(first);
   });
 
-  it("removes nothing for a member who is not vouched, an admin or a captain, or when no member is signed in behind the call", async () => {
-    for (const who of [ids.admin, ids.captain]) {
-      await db.exec(`update profiles set status = 'pending' where id = '${who}'`);
-      try {
-        expect(await remove(who)).toBeNull();
-      } finally {
-        await db.exec(`update profiles set status = 'vouched' where id = '${who}'`);
-      }
+  it("removes nothing for an admin who is not vouched, or when no member is signed in behind the call", async () => {
+    await db.exec(`update profiles set status = 'pending' where id = '${ids.admin}'`);
+    try {
+      expect(await remove(ids.admin)).toBeNull();
+    } finally {
+      await db.exec(`update profiles set status = 'vouched' where id = '${ids.admin}'`);
     }
     expect(await remove("")).toBeNull();
     expect(await deletedBy()).toBeNull();
@@ -211,8 +195,7 @@ describe("remove_photo()", () => {
     const release = (who: string, id: string) =>
       asUser(db, who, `update photos set moderation_status = 'clear' where id = $1 returning id`, [id]);
     await db.exec(`update photos set moderation_status = 'quarantined' where id in ('${ids.highShot}', '${ids.errorShot}')`);
-    expect((await release(ids.captain, ids.highShot)).rows).toHaveLength(1);
-    expect((await release(ids.captain, ids.errorShot)).rows).toHaveLength(0);
+    expect((await release(ids.uploaderA, ids.highShot)).rows).toHaveLength(0);
     expect((await release(ids.bystander, ids.errorShot)).rows).toHaveLength(0);
     expect((await release(ids.admin, ids.errorShot)).rows).toHaveLength(1);
   });
@@ -245,9 +228,9 @@ const asMember = (who: string) =>
   }) as unknown as CoreClient;
 
 describe("the app's removePhoto() against the real function", () => {
-  it("is done for an admin and a captain, and the photograph is recorded as removed by them", async () => {
-    expect(await removePhoto(asMember(ids.captain), removed)).toEqual({ ok: true });
-    expect(await deletedBy()).toBe(ids.captain);
+  it("is done for an admin, and the photograph is recorded as removed by them", async () => {
+    expect(await removePhoto(asMember(ids.admin), removed)).toEqual({ ok: true });
+    expect(await deletedBy()).toBe(ids.admin);
   });
 
   it("is refused, and removes nothing, for a member who may not, and for a photograph that is already removed", async () => {

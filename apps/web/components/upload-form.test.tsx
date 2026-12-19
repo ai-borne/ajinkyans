@@ -50,10 +50,10 @@ const cleared = {
   linkLabel: copy.upload.viewArchive,
   canShare: true,
 };
-const held = { sentences: [copy.upload.addedHeld(true)], path: "/photo/abc", linkLabel: copy.upload.viewPhoto, canShare: false };
+const held = { sentences: [copy.upload.addedHeld], path: "/photo/abc", linkLabel: copy.upload.viewPhoto, canShare: false };
 
 function draw() {
-  return render(<UploadForm siteKey="site-key" batchYear={2001} captainReview />);
+  return render(<UploadForm siteKey="site-key" batchYear={2001} />);
 }
 
 beforeEach(() => {
@@ -62,13 +62,10 @@ beforeEach(() => {
 });
 
 describe("UploadForm screen", () => {
-  it("hands the site key and the captain review setting to the view-model, in both states", () => {
+  it("hands the site key, and nothing else, to the view-model", () => {
     draw();
-    render(<UploadForm siteKey="site-key" batchYear={null} captainReview={false} />);
-    expect(asked).toEqual([
-      ["site-key", true],
-      ["site-key", false],
-    ]);
+    render(<UploadForm siteKey="site-key" batchYear={null} />);
+    expect(asked).toEqual([["site-key"], ["site-key"]]);
   });
 
   it("shows no progress bar and no finished state before anything is sent", () => {
@@ -127,7 +124,7 @@ describe("UploadForm screen", () => {
     fake = model({ finished: held });
     draw();
     const done = screen.getByRole("region", { name: copy.upload.finishedTitle });
-    expect(within(done).getByText(copy.upload.addedHeld(true))).toBeInTheDocument();
+    expect(within(done).getByText(copy.upload.addedHeld)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.share.button })).not.toBeInTheDocument();
     expect(screen.queryByText(copy.share.prompt)).not.toBeInTheDocument();
     // The uploader can open it now, so the finish has somewhere to go.

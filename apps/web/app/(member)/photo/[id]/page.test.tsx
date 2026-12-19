@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/viewer", () => ({
-  requireVouched: async () => ({ profile: { id: "u9", role: "alumnus" }, captainReview: false }),
+  requireVouched: async () => ({ profile: { id: "u9", role: "alumnus" } }),
 }));
 vi.mock("@/lib/photo-page", () => ({ loadPhoto: async () => detail }));
 vi.mock("@/components/photo-frame", () => ({ PhotoFrame: ({ alt }: { alt: string }) => <p>{`frame: ${alt}`}</p> }));

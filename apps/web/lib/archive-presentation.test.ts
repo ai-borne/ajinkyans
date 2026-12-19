@@ -142,8 +142,7 @@ describe("archive boundary", () => {
 
     assert.match(page, /archiveEntry\(/);
     assert.match(page, /passoutYear=\{viewer\.profile\.passout_year\}/);
-    assert.match(page, /const admin = viewer\.profile\.role === "admin";/);
-    assert.match(page, /role=\{viewer\.profile\.role\} canRemove=\{admin\}/);
+    assert.match(page, /role=\{viewer\.profile\.role\} canRemove=\{canDeletePhoto\(viewer\.profile\.role\)\}/);
     assert.doesNotMatch(page + batch + browser, /canRotate/);
     assert.doesNotMatch(page, /FamilyLink/);
     assert.doesNotMatch(page, /usePhotos|from\("photos"\)/);

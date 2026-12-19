@@ -14,15 +14,26 @@ describe("held photographs boundary", () => {
     assert.match(sql, /and can_read_photo\(p\.uploader_id, p\.batch_year, uploader\.passout_year, p\.moderation_status, p\.deleted_at\)/);
   });
 
-  it("changes no visibility rule: no migration after the photo versions touches who can read a photograph", () => {
+  it("changes no visibility rule after the photo versions, except Phase 4, which only narrows it to uploader and admins", () => {
     const later = readdirSync(join(root, "../../supabase/migrations")).filter((name) => name > "20261218180000_photo_versions.sql");
+    // Phase 4's migration, named by its timestamp: the retired-role guard in lib keeps that role's name out of the app.
+    const narrowing = later.find((name) => name.startsWith("20261219120000_")) ?? "";
+    assert.notEqual(narrowing, "");
     for (const name of later) {
       const sql = readFileSync(join(root, "../../supabase/migrations", name), "utf8").replace(/--.*$/gm, "");
-      // The captain review guard watches the status on update, so it names the column. It must still change no read rule.
+      if (name === narrowing) continue;
+      // The release guard watches the status on update, so it names the column. It must still change no read rule.
       // The hardening migration rewrites function bodies only; glance_photos names the column to keep showing clear photographs only.
-      if (name.includes("captain_review") || name.includes("harden_definer_search_path")) assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
+      if (name.startsWith("20261218200000_") || name.includes("harden_definer_search_path")) assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy/i, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
+    // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.
+    // Phase 4's PGlite integration tests in packages/core prove it on the real migrations.
+    const sql = readFileSync(join(root, "../../supabase/migrations", narrowing), "utf8");
+    const start = sql.indexOf("create or replace function public.can_read_photo(");
+    const rule = sql.slice(sql.indexOf("as $$", start), sql.indexOf("revoke all on function public.can_read_photo"));
+    assert.match(rule, /p_status = 'clear'\s+or p_uploader = \(select auth\.uid\(\)\)\s+or \(select public\.is_admin\(\)\)\s+\);/);
+    assert.equal(rule.match(/\bor\b/g)?.length, 2);
   });
 
   it("marks held photographs on the photo page from the one shared rule", () => {

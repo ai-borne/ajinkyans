@@ -14,7 +14,6 @@ export const ids = {
   uploaderB: "00000000-0000-4000-8000-000000000012",
   uploaderC: "00000000-0000-4000-8000-000000000013",
   bystander: "00000000-0000-4000-8000-000000000014",
-  captain: "00000000-0000-4000-8000-000000000015",
   admin: "00000000-0000-4000-8000-000000000016",
   legacy: "00000000-0000-4000-8000-0000000000a1",
   clearShot: "00000000-0000-4000-8000-0000000000a2",
@@ -82,6 +81,8 @@ const schema = `
     photo_id uuid not null references photos (id),
     school_number text not null
   );
+  -- Empty on purpose: the historical moderation migration's function bodies name this table, so it must exist for them
+  -- to compile. Nobody holds a seat. Former captains are tested on the real migrations (former-captain-fixture.ts).
   create table batch_captains (
     passout_year integer primary key,
     profile_id uuid not null references profiles (id),
@@ -149,14 +150,9 @@ export async function openModerationDb() {
       ($2, 'Bev', '1002', 2004, 'vouched', 'alumnus'),
       ($3, 'Cara', '1003', 1998, 'vouched', 'alumnus'),
       ($4, 'Dev', '1004', 2010, 'vouched', 'alumnus'),
-      ($5, 'Captain', '1005', 1998, 'vouched', 'captain'),
-      ($6, 'Admin', '1006', 1980, 'vouched', 'admin')`,
-    [ids.uploaderA, ids.uploaderB, ids.uploaderC, ids.bystander, ids.captain, ids.admin],
+      ($5, 'Admin', '1006', 1980, 'vouched', 'admin')`,
+    [ids.uploaderA, ids.uploaderB, ids.uploaderC, ids.bystander, ids.admin],
   );
-  await db.query(`insert into batch_captains (passout_year, profile_id, appointed_by) values (1998, $1, $2)`, [
-    ids.captain,
-    ids.admin,
-  ]);
   await insertPhoto(db, {
     id: ids.legacy,
     uploader: ids.uploaderA,

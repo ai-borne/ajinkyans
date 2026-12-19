@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { profileRoles } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { shareTargets, type ShareContext, type ShareOption } from "./share-targets.ts";
 
 const photoId = "7f9c2a52-1d6e-4c1b-9a51-2f3b8c0d4e11";
-const roles = ["alumnus", "captain", "admin", "", "founder"];
+const roles = [...profileRoles, "", "founder"];
 const ids = (options: ShareOption[]) => options.map((option) => option.id);
 const membersPath = (options: ShareOption[]) => options.find((option) => option.id === "members-link")?.path;
 
