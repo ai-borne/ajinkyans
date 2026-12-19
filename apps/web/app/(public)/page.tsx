@@ -17,18 +17,18 @@ export default async function HomePage() {
   return (
     <main className="grid gap-6" data-home="">
       <section className="max-w-3xl">
-        <p className="text-small font-medium uppercase tracking-[0.16em] text-maroon-800">{copy.home.eyebrow}</p>
-        <h1 className="mt-2 text-4xl leading-tight text-maroon-950 sm:text-5xl">{copy.home.title}</h1>
+        <p className="text-small font-medium uppercase tracking-[0.16em] text-accent">{copy.home.eyebrow}</p>
+        <h1 className="mt-2 text-4xl leading-tight text-heading sm:text-5xl">{copy.home.title}</h1>
         {screen.mode === "open" ? (
           <div className="mt-4 grid gap-3">
             {screen.lines.map((line) => (
-              <p className="text-lg leading-7 text-ink-900/80" key={line}>
+              <p className="text-lg leading-7 text-text-muted" key={line}>
                 {line}
               </p>
             ))}
           </div>
         ) : (
-          <p className="mt-4 text-lg leading-8 text-ink-900/80">{screen.lede}</p>
+          <p className="mt-4 text-lg leading-8 text-text-muted">{screen.lede}</p>
         )}
         <div className="mt-4">
           <LoginForm label={screen.button} siteKey={env.TURNSTILE_SITE_KEY ?? ""} supabase={browserConfig(env)} />
@@ -39,7 +39,7 @@ export default async function HomePage() {
           {screen.points.map((point) => (
             <Card className="p-5" key={point.title}>
               <h2 className="text-xl">{point.title}</h2>
-              <p className="mt-2 text-lg leading-7 text-ink-900/70">{point.body}</p>
+              <p className="mt-2 text-lg leading-7 text-text-muted">{point.body}</p>
             </Card>
           ))}
         </section>

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
 import { distinctColours, decodePng, pngSize } from "./png.ts";
 import { SITE_ORIGIN, SOCIAL_IMAGE, siteMetadata, socialImageTag } from "./site-metadata.ts";
+import { filesUnder } from "./source-files.ts";
 
 const publicDir = join(import.meta.dirname, "../public");
 const image = () => readFileSync(join(publicDir, SOCIAL_IMAGE.path));
@@ -53,15 +54,8 @@ describe("sharing text", () => {
 
   it("names the sharing picture in one place, which the batch page's own preview card uses too", () => {
     assert.deepEqual(socialImageTag, { url: SOCIAL_IMAGE.path, width: 1200, height: 630, alt: copy.meta.imageAlt });
-    const offenders: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const path = join(dir, entry.name);
-        if (entry.isDirectory()) walk(path);
-        else if (/\.tsx?$/.test(entry.name) && !entry.name.includes(".test.") && readFileSync(path, "utf8").includes("/og.png")) offenders.push(path);
-      }
-    };
-    walk(join(import.meta.dirname, "../app"));
+    const offenders = filesUnder(join(import.meta.dirname, "../app"), (name) => /\.tsx?$/.test(name) && !name.includes(".test."))
+      .filter((path) => readFileSync(path, "utf8").includes("/og.png"));
     assert.deepEqual(offenders, []);
   });
 });

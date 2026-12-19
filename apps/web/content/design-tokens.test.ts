@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { contrastRatio } from "../lib/contrast.ts";
 import { parseTokens, resolveToken } from "../lib/css-tokens.ts";
+import { appSourceFiles, filesUnder, isTestFile } from "../lib/source-files.ts";
 
 const root = join(import.meta.dirname, "..");
 const css = readFileSync(join(root, "app/globals.css"), "utf8");
@@ -27,7 +28,13 @@ const textPairs: Array<[string, string]> = [
   ["text-muted", "surface"],
   ["text-muted", "surface-raised"],
   ["text-muted", "surface-sunken"],
-  ["maroon-950", "surface"],
+  ["heading", "surface"],
+  ["heading", "surface-raised"],
+  ["accent", "surface"],
+  ["accent", "surface-raised"],
+  ["accent", "surface-sunken"],
+  ["error", "surface"],
+  ["error", "surface-raised"],
   ["action", "surface"],
   ["action", "surface-raised"],
   ["action-hover", "surface"],
@@ -68,7 +75,7 @@ const nonTextPairs: Array<[string, string]> = [
 
 describe("colour roles", () => {
   it("names every role the plan lists, plus the viewer and disabled roles", () => {
-    for (const role of ["action", "surface", "text", "text-muted", "border", "focus", "brass", "viewer", "disabled-surface", "progress-track", "progress-fill", "progress-failed"]) {
+    for (const role of ["action", "surface", "text", "text-muted", "border", "focus", "brass", "viewer", "disabled-surface", "progress-track", "progress-fill", "progress-failed", "heading", "accent", "error", "border-subtle"]) {
       assert.ok(`--color-${role}` in tokens, `--color-${role} is missing from globals.css`);
     }
   });
@@ -156,19 +163,51 @@ describe("spacing grid", () => {
   });
 });
 
-// A utility that names a raw palette colour (bg-maroon-800, text-white, ring-ink-900/40 ...).
-const RAW_PALETTE = /(?:bg|text|border|ring|ring-offset|placeholder|outline|fill|stroke|divide|from|to)-(?:maroon|cream|ink|gold|night|white|black)\b/;
+// Tailwind ships its own palette, which this app does not use either.
+const TAILWIND_PALETTE = ["slate", "gray", "zinc", "neutral", "stone", "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan", "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose", "black", "white"];
 
-const SKIP = new Set(["node_modules", ".next", ".vinext", ".cloudflare", "dist", "public"]);
+// The raw palette is every colour in globals.css whose value is a literal (a hex), as opposed to a role that points at one.
+// Its names come from the file, so adding a palette colour there needs no change here.
+const paletteStems = new Set([
+  ...Object.entries(tokens)
+    .filter(([name, value]) => name.startsWith("--color-") && /^#[0-9a-f]{3,8}$/i.test(value))
+    .map(([name]) => name.slice("--color-".length).replace(/-\d+$/, "")),
+  ...TAILWIND_PALETTE,
+]);
 
-function sources(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    if (SKIP.has(name)) return [];
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sources(path);
-    return path.endsWith(".tsx") && !path.endsWith(".test.tsx") ? [path] : [];
+const UTILITIES = "bg|text|border|ring|ring-offset|placeholder|outline|fill|stroke|divide|from|via|to|shadow|accent|caret|decoration";
+// A utility that names a raw palette colour: a utility, a dash, a palette name, then maybe a shade, an opacity or a variant before it.
+const RAW_PALETTE = new RegExp(`(?<![\\w-])(?:${UTILITIES})-(?:${[...paletteStems].join("|")})(?:-\\d+)?(?:/\\d+)?(?![\\w-])`);
+
+const sources = (dir: string) => filesUnder(dir, (name) => name.endsWith(".tsx") && !isTestFile(name));
+
+describe("raw palette names", () => {
+  // Joined from parts on purpose: Tailwind reads test files too, and a whole class name written here would ship in the CSS.
+  const cls = (utility: string, colour: string) => `${utility}-${colour}`;
+
+  it("are found by the guard, with any variant prefix or opacity", () => {
+    const bad = [["text", "maroon-950"], ["bg", "white"], ["hover:bg", "cream-100"], ["border", "ink-900/20"], ["text", "red-500"], ["ring-offset", "night-950"], ["to", "black"], ["border", "gold-500/40"]] as const;
+    for (const [utility, colour] of bad) assert.match(cls(utility, colour), RAW_PALETTE, cls(utility, colour));
   });
-}
+
+  it("are not found in role names, which share some words with the palette", () => {
+    for (const good of ["bg-surface", "text-text-muted", "bg-viewer-raised", "border-border-subtle", "text-heading", "ring-viewer-focus", "bg-surface-sunken", "text-on-viewer-muted", "border-brass/40", "to-the-point"]) {
+      assert.doesNotMatch(good, RAW_PALETTE, good);
+    }
+  });
+
+  it("name every palette colour in globals.css, so the guard cannot miss one", () => {
+    for (const stem of ["maroon", "cream", "ink", "gold", "night", "white", "stone", "slate", "sand", "rose", "sage", "mist"]) {
+      assert.ok(paletteStems.has(stem), stem);
+    }
+  });
+
+  it("appear in no page, component or helper the app ships: screens ask for roles (bg-surface, text-heading ...) only", () => {
+    const offenders = appSourceFiles(root)
+      .flatMap((path) => readFileSync(path, "utf8").split("\n").flatMap((line, index) => (RAW_PALETTE.test(line) ? [`${path.slice(root.length + 1)}:${index + 1}`] : [])));
+    assert.deepEqual(offenders, []);
+  });
+});
 
 describe("components use the tokens", () => {
   it("has no 14px, 12px or arbitrary pixel text left in a page or component", () => {

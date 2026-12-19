@@ -19,7 +19,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
   const year = photo.capture_year == null ? copy.photo.missingYear : String(photo.capture_year);
   return (
     <main className="grid gap-6">
-      <Link href="/archive" className="text-base text-maroon-800">
+      <Link href="/archive" className="text-base text-accent">
         {copy.photo.back}
       </Link>
       <PhotoReviewNote held={isHeldStatus(photo.moderation_status) === true} captainReview={viewer.captainReview} />

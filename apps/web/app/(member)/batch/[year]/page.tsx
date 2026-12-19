@@ -36,7 +36,7 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
   const gate = batchGateCopy(viewer.vouchingEnabled);
   return (
     <main className="grid gap-6">
-      <h1 className="text-4xl text-maroon-950">{copy.batch.title(yearNumber)}</h1>
+      <h1 className="text-4xl text-heading">{copy.batch.title(yearNumber)}</h1>
       {open ? (
         <ArchiveBrowser
           presetBatch={yearNumber}
@@ -44,9 +44,9 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
           canRotate={viewer.profile?.role === "admin"}
         />
       ) : (
-        <div className="max-w-xl rounded-lg border border-maroon-800/10 bg-white p-6">
+        <div className="max-w-xl rounded-lg border border-border-subtle bg-surface-raised p-6">
           <p className="text-lg leading-7">{gate.mode === "open" ? gate.story : gate.sentence(yearNumber)}</p>
-          <Link className="mt-4 inline-flex min-h-11 items-center text-maroon-800" href="/login">
+          <Link className="mt-4 inline-flex min-h-11 items-center text-accent" href="/login">
             {gate.signIn}
           </Link>
         </div>

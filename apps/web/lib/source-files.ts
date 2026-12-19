@@ -4,16 +4,25 @@ import { join } from "node:path";
 // The folders that hold the web app's own code. The boundary tests scan these, so the list lives here once.
 const appFolders = ["app", "components", "lib", "view-models"];
 
-const isCode = (name: string) => name.endsWith(".ts") || name.endsWith(".tsx");
-const isTest = (name: string) => /\.test\.tsx?$/.test(name);
+// Folders a walk never enters: dependencies and build output.
+const skippedFolders = new Set(["node_modules", ".next", ".vinext", ".cloudflare", "dist", ".turbo"]);
 
-function codeUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? codeUnder(join(dir, entry.name)) : isCode(entry.name) ? [join(dir, entry.name)] : [],
-  );
+const isCode = (name: string) => name.endsWith(".ts") || name.endsWith(".tsx");
+
+export const isTestFile = (name: string) => /\.test\.tsx?$/.test(name);
+
+// Every file under a folder, at any depth, whose name passes the filter (all of them by default). This is the one
+// folder walk the tests share, so what is skipped is decided here and nowhere else.
+export function filesUnder(dir: string, keep: (name: string) => boolean = () => true): string[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .flatMap((entry) => {
+      if (entry.isDirectory()) return skippedFolders.has(entry.name) ? [] : filesUnder(join(dir, entry.name), keep);
+      return keep(entry.name) ? [join(dir, entry.name)] : [];
+    });
 }
 
 // Every non-test .ts and .tsx file the web app ships, given the web app's own folder.
 export function appSourceFiles(webRoot: string): string[] {
-  return appFolders.flatMap((folder) => codeUnder(join(webRoot, folder))).filter((path) => !isTest(path));
+  return appFolders.flatMap((folder) => filesUnder(join(webRoot, folder), (name) => isCode(name) && !isTestFile(name)));
 }

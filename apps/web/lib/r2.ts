@@ -9,6 +9,12 @@ export function photoObjectKeys(id: string) {
   };
 }
 
+// Written once the repair command has turned a photograph, so a rerun cannot turn it again. It is not one of the
+// photograph's pictures, so it is not in photoObjectKeys: nothing that lists, serves or removes pictures can reach it.
+export function orientationFixKey(id: string): string {
+  return `photos/${id}/orientation-fix.json`;
+}
+
 // Photographs saved before the display copy became a JPEG keep their lossless WebP display file.
 export function legacyDisplayKey(id: string): string {
   return `photos/${id}/display.webp`;
@@ -25,6 +31,11 @@ const IMAGE_TYPES = { jpg: "image/jpeg", webp: "image/webp" } as const;
 export function imageContentType(key: string): string | null {
   const ending = /\.(jpg|webp)$/.exec(key)?.[1] as keyof typeof IMAGE_TYPES | undefined;
   return ending ? IMAGE_TYPES[ending] : null;
+}
+
+// What a key may be stored as: a picture type, or the one marker file the repair command writes. The marker is never served.
+function storedContentType(key: string): string | null {
+  return imageContentType(key) ?? (/^photos\/[\w-]+\/orientation-fix\.json$/.test(key) ? "application/json" : null);
 }
 
 export function remoteR2Configured(env: CloudflareEnv): boolean {
@@ -51,7 +62,7 @@ function objectUrl(env: CloudflareEnv, key: string) {
 }
 
 export async function putPhotoObject(env: CloudflareEnv, key: string, body: Uint8Array): Promise<void> {
-  const contentType = imageContentType(key);
+  const contentType = storedContentType(key);
   if (!contentType) throw new Error("storage");
   if (!remoteR2Configured(env)) {
     await env.PHOTOS_BUCKET.put(key, body, { httpMetadata: { contentType } });

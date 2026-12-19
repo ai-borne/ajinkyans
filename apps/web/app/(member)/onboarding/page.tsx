@@ -12,8 +12,8 @@ export default async function OnboardingPage() {
   if (elsewhere) redirect(elsewhere);
   return (
     <main className="grid gap-4">
-      <h1 className="text-4xl text-maroon-950">{copy.profile.onboardingTitle}</h1>
-      <p className="max-w-xl text-ink-900/80">
+      <h1 className="text-4xl text-heading">{copy.profile.onboardingTitle}</h1>
+      <p className="max-w-xl text-text-muted">
         {viewer.vouchingEnabled ? copy.profile.onboardingLede : copy.profile.openOnboardingLede}
       </p>
       <ProfileForm

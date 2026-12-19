@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { parseTokens, resolveToken } from "./css-tokens.ts";
 import { loadBudget } from "./performance-budget.ts";
+import { filesUnder } from "./source-files.ts";
 
 const root = join(import.meta.dirname, "..");
 const fontsDir = join(root, "public/fonts");
@@ -80,16 +81,7 @@ describe("font declarations", () => {
   });
 });
 
-const SKIP = new Set(["node_modules", ".next", ".vinext", ".cloudflare", "dist"]);
-
-function everyFile(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    if (SKIP.has(name)) return [];
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return everyFile(path);
-    return /\.(tsx?|css|mjs|html|json|webmanifest)$/.test(name) && !name.endsWith(".test.ts") ? [path] : [];
-  });
-}
+const everyFile = (dir: string) => filesUnder(dir, (name) => /\.(tsx?|css|mjs|html|json|webmanifest)$/.test(name) && !name.endsWith(".test.ts"));
 
 describe("no outside font requests", () => {
   it("never mentions Google Fonts or another font host in the app", () => {

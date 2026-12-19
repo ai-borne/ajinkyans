@@ -8,7 +8,7 @@ export default async function NotificationsPage() {
   const viewer = await requireVouched();
   return (
     <main className="grid gap-4">
-      <h1 className="text-4xl text-maroon-950">{copy.notices.title}</h1>
+      <h1 className="text-4xl text-heading">{copy.notices.title}</h1>
       <NotificationList userId={viewer.userId!} />
     </main>
   );

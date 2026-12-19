@@ -25,10 +25,10 @@ export function PhotoFrame({
           width={frame.size.width}
           height={frame.size.height}
           decoding="async"
-          className="h-auto w-full rounded-md bg-cream-100 object-contain"
+          className="h-auto w-full rounded-md bg-surface-sunken object-contain"
         />
       ) : (
-        <img src={frame.src} alt={alt} decoding="async" className="aspect-[4/3] w-full rounded-md bg-cream-100 object-contain" />
+        <img src={frame.src} alt={alt} decoding="async" className="aspect-[4/3] w-full rounded-md bg-surface-sunken object-contain" />
       )}
       <figcaption className="text-base">
         <a
@@ -36,7 +36,7 @@ export function PhotoFrame({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={copy.photo.originalLabel}
-          className="text-maroon-800 underline"
+          className="text-accent underline"
         >
           {copy.photo.original}
         </a>

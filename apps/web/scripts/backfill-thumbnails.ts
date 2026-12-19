@@ -9,8 +9,11 @@
 // has a thumbnail, a size and a JPEG display file is skipped. The master is read and never written, with ONE exception:
 // a photograph named by --fix-orientation has its master, display file and thumbnail all remade turned the way that EXIF
 // orientation says (the stored master carries no EXIF, so the orientation must be given), and its saved size swapped.
-// The turn is exact, so undo it with the opposite orientation (6 and 8 are each other's undo, the rest undo themselves).
-// A fix is NOT skipped on a second run: run it once per photograph. It is a dry run unless --apply is also given.
+// A turned photograph gets a small marker file beside its pictures (photos/<id>/orientation-fix.json: the orientation and two
+// hashes of the master, before and after). A second --fix-orientation for the same photograph is skipped, so it can never be
+// turned twice, and a run that stopped part way is finished by running the same command again. The turn itself is exact (6 and 8
+// are each other's undo, the rest undo themselves), but undoing one on purpose means removing that marker file from storage first.
+// It is a dry run unless --apply is also given.
 // The old display file stays in storage, so a photograph can be pointed back at it by setting display_key to its display.webp.
 // Every save moves the photograph's updated_at (the migration 20261218180000_photo_versions adds it), and the image address carries
 // it as its version, so browsers load the rewritten files from a new address. A fix saves the row a second time, after the

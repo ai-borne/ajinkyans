@@ -3,7 +3,7 @@ import { copy } from "@/content/copy";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
-const selectClass = "min-h-11 w-full rounded-md border border-maroon-800/20 bg-white px-3 text-base";
+const selectClass = "min-h-11 w-full rounded-md border border-border bg-surface-raised px-3 text-base";
 
 export function ArchiveFilters({
   lockedBatch,

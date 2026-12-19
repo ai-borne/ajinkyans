@@ -11,7 +11,7 @@ export default async function WaitingPage() {
   if (elsewhere) redirect(elsewhere);
   return (
     <main className="grid max-w-xl gap-4">
-      <h1 className="text-4xl text-maroon-950">{copy.waiting.title}</h1>
+      <h1 className="text-4xl text-heading">{copy.waiting.title}</h1>
       <p>{copy.waiting.body(viewer.profile!.school_number)}</p>
     </main>
   );

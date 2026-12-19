@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
+import { filesUnder } from "./source-files.ts";
 
 const root = join(import.meta.dirname, "..");
 const source = readFileSync(join(root, "middleware.ts"), "utf8");
@@ -9,12 +10,6 @@ const pattern = /matcher:\s*\[\s*"([^"]+)"/.exec(source)?.[1];
 assert.ok(pattern, "middleware.ts has no matcher");
 // The matcher is one "everything except ..." pattern. As a regular expression it is the same text.
 const runsOn = (path: string) => new RegExp(`^${pattern}$`).test(path);
-
-function filesUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)],
-  );
-}
 
 describe("middleware matcher", () => {
   it("skips every file in public/, so an icon, a font or the service worker never costs a sign-in lookup", () => {

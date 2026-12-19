@@ -9,8 +9,8 @@ export default function NotFound() {
   return (
     <PageShell header={<PublicHeader />}>
       <main className="grid gap-3">
-        <h1 className="text-4xl text-maroon-950">{copy.notFound}</h1>
-        <Link href="/" className="text-maroon-800">
+        <h1 className="text-4xl text-heading">{copy.notFound}</h1>
+        <Link href="/" className="text-accent">
           {copy.returnHome}
         </Link>
       </main>

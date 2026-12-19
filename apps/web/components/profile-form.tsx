@@ -6,7 +6,7 @@ import { useProfileForm } from "@/view-models/use-profile";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
-const selectClass = "min-h-11 rounded-md border border-maroon-800/20 bg-white px-3 text-base";
+const selectClass = "min-h-11 rounded-md border border-border bg-surface-raised px-3 text-base";
 
 export function ProfileForm({
   mode,
@@ -24,7 +24,7 @@ export function ProfileForm({
     <form className="grid max-w-xl gap-4" onSubmit={form.onSubmit}>
       <label className="grid gap-1 text-base">
         {copy.profile.schoolNumber}
-        {mode === "create" ? <span className="text-ink-900/70">{copy.profile.schoolNumberExample}</span> : null}
+        {mode === "create" ? <span className="text-text-muted">{copy.profile.schoolNumberExample}</span> : null}
         <Input
           name="schoolNumber"
           inputMode="numeric"
@@ -33,11 +33,11 @@ export function ProfileForm({
           readOnly={mode === "edit"}
           defaultValue={profile?.school_number ?? ""}
         />
-        {mode === "create" ? <span className="text-ink-900/70">{copy.profile.numberLocks}</span> : null}
+        {mode === "create" ? <span className="text-text-muted">{copy.profile.numberLocks}</span> : null}
       </label>
       <label className="grid gap-1 text-base">
         {copy.profile.passout}
-        {mode === "create" ? <span className="text-ink-900/70">{copy.profile.passoutExample}</span> : null}
+        {mode === "create" ? <span className="text-text-muted">{copy.profile.passoutExample}</span> : null}
         <Input name="passoutYear" inputMode="numeric" required defaultValue={profile?.passout_year ?? ""} />
       </label>
       {form.showUsername ? (
@@ -47,7 +47,7 @@ export function ProfileForm({
         </label>
       ) : null}
       {mode === "edit" ? <ProfileDetails profile={profile} /> : null}
-      {form.error ? <p className="text-base text-maroon-800">{form.error}</p> : null}
+      {form.error ? <p className="text-base text-error">{form.error}</p> : null}
       <Button disabled={form.busy} type="submit">
         {form.busy ? copy.profile.saving : mode === "create" ? copy.profile.addPhotograph : copy.profile.save}
       </Button>

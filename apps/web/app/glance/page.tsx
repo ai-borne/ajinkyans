@@ -23,8 +23,8 @@ export default async function GlancePage({
   }
   return (
     <main className="grid gap-6">
-      <h1 className="text-4xl text-maroon-950">{copy.glance.title}</h1>
-      <p className="max-w-xl text-base text-ink-900/80">{copy.glance.keep}</p>
+      <h1 className="text-4xl text-heading">{copy.glance.title}</h1>
+      <p className="max-w-xl text-base text-text-muted">{copy.glance.keep}</p>
       <GlanceGallery />
     </main>
   );

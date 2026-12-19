@@ -5,6 +5,7 @@ import {
   getPhotoObject,
   imageContentType,
   legacyDisplayKey,
+  orientationFixKey,
   photoObjectKeys,
   storedDisplayKey,
   putPhotoObject,
@@ -49,6 +50,18 @@ describe("photo storage", () => {
   it("uses the remote bucket only when every R2 credential is set", () => {
     assert.equal(remoteR2Configured(remote), true);
     assert.equal(remoteR2Configured(env({ R2_ACCOUNT_ID: "account", R2_BUCKET_NAME: "ajinkyans-photos" })), false);
+  });
+});
+
+describe("the orientation marker's address", () => {
+  it("is built from the photograph's id, beside its picture files", () => {
+    assert.equal(orientationFixKey("abc"), "photos/abc/orientation-fix.json");
+    assert.equal("orientationFix" in photoObjectKeys("abc"), false, "it is not one of the photograph's pictures");
+  });
+
+  it("is never a picture, so no image route can serve it", () => {
+    assert.equal(imageContentType(orientationFixKey("abc")), null);
+    assert.equal(storedDisplayKey("abc", orientationFixKey("abc")), null);
   });
 });
 
@@ -152,5 +165,21 @@ describe("saving a stored picture", () => {
 
   it("refuses to save a key that is not a picture", async () => {
     await assert.rejects(() => putPhotoObject(remote, "photos/a/page.html", new Uint8Array([1])), /storage/);
+  });
+
+  it("saves a photograph's orientation marker as JSON, and no other JSON file", async () => {
+    const puts: { key: string; type: string | undefined }[] = [];
+    const bucket = {
+      put: async (key: string, _body: unknown, options: { httpMetadata?: { contentType?: string } }) => {
+        puts.push({ key, type: options.httpMetadata?.contentType });
+      },
+    };
+    const bound = env({ PHOTOS_BUCKET: bucket as unknown as Bucket });
+    await putPhotoObject(bound, orientationFixKey("abc"), new Uint8Array([1]));
+    assert.deepEqual(puts, [{ key: "photos/abc/orientation-fix.json", type: "application/json" }]);
+    await assert.rejects(() => putPhotoObject(bound, "photos/abc/other.json", new Uint8Array([1])), /storage/);
+    await assert.rejects(() => putPhotoObject(bound, "elsewhere/orientation-fix.json", new Uint8Array([1])), /storage/);
+    await assert.rejects(() => putPhotoObject(bound, "photos/../orientation-fix.json", new Uint8Array([1])), /storage/);
+    await assert.rejects(() => putPhotoObject(bound, "photos/a/b/orientation-fix.json", new Uint8Array([1])), /storage/);
   });
 });

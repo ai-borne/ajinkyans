@@ -4,7 +4,7 @@ import { copy } from "@/content/copy";
 import { useFamilyLink } from "@/view-models/use-family-link";
 import { Button } from "./ui/button";
 
-const linkField = "h-10 w-full rounded-md border border-maroon-800/20 bg-white px-3";
+const linkField = "h-10 w-full rounded-md border border-border bg-surface-raised px-3";
 
 export function FamilyLink({ canRotate }: { canRotate: boolean }) {
   const link = useFamilyLink();
@@ -21,7 +21,7 @@ export function FamilyLink({ canRotate }: { canRotate: boolean }) {
         ) : null}
       </div>
       {link.url ? <input readOnly value={link.url} className={linkField} aria-label={copy.glance.copy} /> : null}
-      {link.message ? <p className="text-base text-ink-900">{link.message}</p> : null}
+      {link.message ? <p className="text-base text-text">{link.message}</p> : null}
     </div>
   );
 }

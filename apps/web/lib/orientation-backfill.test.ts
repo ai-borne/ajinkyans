@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ids, photo, world, NEW_DISPLAY_BYTES, THUMB_BYTES } from "./backfill-fixtures.ts";
-import { photoObjectKeys } from "./r2.ts";
+import { orientationFixKey, photoObjectKeys } from "./r2.ts";
 import { backfillThumbnails, formatBackfillReport } from "./thumbnail-backfill.ts";
 
 const [first, second, third] = ids as [string, string, string];
@@ -37,7 +37,7 @@ describe("a dry run that fixes the orientation of one photograph", () => {
 });
 
 describe("running a fix of the orientation for real", () => {
-  it("stores the thumbnail and display file, saves the row, writes the master, then saves the row again so its version moves after the last file", async () => {
+  it("stores the thumbnail and display file, saves the row, writes the marker and the master, then saves the row again so its version moves after the last file", async () => {
     const w = world([finished(first)]);
     const keys = photoObjectKeys(first);
     const outcome = await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 6 } });
@@ -46,6 +46,7 @@ describe("running a fix of the orientation for real", () => {
       `put ${keys.thumb}`,
       `put ${keys.display}`,
       `save ${first}`,
+      `put ${orientationFixKey(first)}`,
       `put ${keys.master}`,
       `save ${first}`,
     ]);

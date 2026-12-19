@@ -15,7 +15,7 @@ export default async function ArchivePage() {
   if (next !== "/archive" || !viewer.profile) redirect(next === "/archive" ? "/onboarding" : next);
   return (
     <main className="grid gap-6">
-      <h1 className="text-4xl text-maroon-950">{copy.archive.title}</h1>
+      <h1 className="text-4xl text-heading">{copy.archive.title}</h1>
       <ArchiveBrowser passoutYear={viewer.profile.passout_year} canRotate={viewer.profile.role === "admin"} />
     </main>
   );

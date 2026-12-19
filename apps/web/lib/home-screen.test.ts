@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { copy, DISCLAIMER } from "@/content/copy";
 import { homeScreen } from "./home-screen.ts";
+import { filesUnder } from "./source-files.ts";
 
 const OPEN_LINES = [
   "Ajinkyans is a private photograph archive built by alumni of Sainik School Satara.",
@@ -20,17 +21,6 @@ const VOUCHING_POINTS = [
   { title: "Batch years", body: "Every pass-out year has a stable address, ready for a reunion." },
   { title: "Private photographs", body: "Pictures are stripped of location data and are not offered to search engines." },
 ] as const;
-
-const SKIP = new Set(["node_modules", ".next", ".vinext", ".cloudflare", "dist"]);
-
-function filesUnder(dir: string, extension: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    if (SKIP.has(name)) return [];
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return filesUnder(path, extension);
-    return path.endsWith(extension) ? [path] : [];
-  });
-}
 
 describe("home screen", () => {
   it("shows the four lines and the shared button when vouching is off, without a peer-vouch sentence", () => {
@@ -79,8 +69,8 @@ describe("homepage boundary", () => {
     assert.match(layout, /has-\[\[data-home\]\]:min-h-0/);
     assert.match(footer, /peer-has-\[\[data-home\]\]:mt-4/);
     assert.match(page, /text-lg/);
-    assert.match(page, /text-maroon-800/);
-    assert.doesNotMatch(page, /text-gold-500/);
+    assert.match(page, /text-accent/);
+    assert.doesNotMatch(page, /text-gold-500|text-brass/);
     assert.equal(page.includes(DISCLAIMER), false);
     assert.match(login, /copy\.login\.continue/);
     assert.match(login, /TurnstileField/);
@@ -88,11 +78,11 @@ describe("homepage boundary", () => {
     assert.match(login, /w-full/);
   });
 
-  it("fails when a view uses gold text and still allows the footer border", () => {
-    const offenders = filesUnder(root, ".tsx").filter((path) => readFileSync(path, "utf8").includes("text-gold-500"));
+  it("fails when a view uses brass text and still allows the footer border", () => {
+    const offenders = filesUnder(root, (name) => name.endsWith(".tsx")).filter((path) => /text-(?:gold-500|brass)/.test(readFileSync(path, "utf8")));
     assert.deepEqual(offenders, []);
     const footer = readFileSync(join(root, "components/site-footer.tsx"), "utf8");
-    assert.match(footer, /border-gold-500/);
-    assert.doesNotMatch(footer, /text-gold-500/);
+    assert.match(footer, /border-brass/);
+    assert.doesNotMatch(footer, /text-gold-500|text-brass/);
   });
 });

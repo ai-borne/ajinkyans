@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { ids, photo, world } from "./backfill-fixtures.ts";
 import { encodeDerivedCopies, reorientPhoto } from "./image-encode.ts";
 import { quarterFile, readQuarters, upright } from "./image-fixtures.ts";
-import { photoObjectKeys } from "./r2.ts";
+import { orientationFixKey, photoObjectKeys } from "./r2.ts";
 import { backfillThumbnails } from "./thumbnail-backfill.ts";
 
 const [sidewaysId, uprightId, legacyId] = ids as [string, string, string];
@@ -74,9 +74,19 @@ describe("fixing a photograph that was stored sideways, end to end", () => {
     assert.equal(again.summary.failed, 0);
   });
 
-  it("is undone exactly by the opposite orientation", async () => {
+  it("is not turned back by the opposite orientation while its marker stands: a second run changes no file", async () => {
+    const { w } = setup();
+    await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [sidewaysId]: 6 } });
+    const turned = new Map(w.objects);
+    const outcome = await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [sidewaysId]: 8 } });
+    assert.equal(outcome.results.find((item) => item.id === sidewaysId)?.status, "skipped");
+    assert.deepEqual(w.objects, turned);
+  });
+
+  it("is undone exactly by the opposite orientation, once its marker has been removed on purpose", async () => {
     const { w, sideways } = setup();
     await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [sidewaysId]: 6 } });
+    w.objects.delete(orientationFixKey(sidewaysId));
     await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [sidewaysId]: 8 } });
     assert.deepEqual(readQuarters(stored(w, sidewaysId, "master")), readQuarters(sideways));
     assert.deepEqual(
