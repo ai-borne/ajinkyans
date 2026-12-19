@@ -8,7 +8,7 @@ import { useBlock } from "./use-block";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
-const uploader = { id: "22222222-2222-4222-8222-222222222222", name: "Meera" };
+const uploader: { id: string; name: string | null } = { id: "22222222-2222-4222-8222-222222222222", name: "Meera" };
 
 function ready(answer: FakeAnswer | (() => Promise<FakeAnswer>) = {}, options?: { leaveTo?: string }, member = uploader) {
   const database = fakeSupabase({ member_blocks: answer });

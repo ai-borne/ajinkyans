@@ -6,11 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { useSupabase } from "@/components/providers";
-
-async function bearer(client: ReturnType<typeof useSupabase>) {
-  const { data } = await client.auth.getSession();
-  return data.session ? { authorization: `Bearer ${data.session.access_token}` } : undefined;
-}
+import { sessionHeaders as bearer } from "./session-headers";
 
 // After a removal the photograph's own page goes back to the Feed. In the viewer, onRemoved takes it out of the grid
 // and the viewer instead, so the member stays where they were.

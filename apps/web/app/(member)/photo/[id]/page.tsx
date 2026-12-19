@@ -17,7 +17,7 @@ export const metadata = { title: copy.meta.photo, robots: { index: false, follow
 // The page has one details section, so its heading's id is fixed.
 const DETAILS_HEADING = "photo-details-heading";
 
-// A photograph's own page: the picture with the same Like and Share row as the viewer, the same details the viewer's
+// A photograph's own page: the picture with the same Like, Share and Report row as the viewer, the same details the viewer's
 // sheet shows, and the same tag and remove controls.
 export default async function PhotoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,7 +33,13 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
       </Link>
       <PhotoReviewNote held={held} />
       <PhotoFrame id={photo.id} width={photo.width} height={photo.height} updatedAt={photo.updated_at} alt={photoAlt(photo)} />
-      <PhotoPageActions photoId={photo.id} role={viewer.profile!.role} held={held} />
+      <PhotoPageActions
+        photoId={photo.id}
+        role={viewer.profile!.role}
+        held={held}
+        memberId={viewer.profile!.id}
+        uploader={{ id: photo.uploader_id, name: uploaderName }}
+      />
       <section aria-labelledby={DETAILS_HEADING} className="grid gap-grid-2">
         <h2 id={DETAILS_HEADING} className="text-2xl text-heading">
           {copy.photo.details}
