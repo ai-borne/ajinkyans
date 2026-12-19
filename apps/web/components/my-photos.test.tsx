@@ -45,7 +45,7 @@ function me(rows: unknown[], startAdding = false, canRemove = false) {
   return render(
     <QueryClientProvider client={queries}>
       <SupabaseContext.Provider value={clientWith(rows)}>
-        <MyPhotos owner={owner} startAdding={startAdding} canRemove={canRemove}>
+        <MyPhotos owner={owner} role="alumnus" startAdding={startAdding} canRemove={canRemove}>
           <p>{copy.upload.lede}</p>
         </MyPhotos>
       </SupabaseContext.Provider>
@@ -109,6 +109,21 @@ describe("Me screen", () => {
     await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
     await user.click(screen.getByRole("button", { name: copy.photo.details }));
     expect(within(screen.getByRole("dialog", { name: copy.photo.details })).getByRole("button", { name: copy.photo.remove })).toBeInTheDocument();
+  });
+
+  it("has a Share button in Me's header that offers the Feed to members and the family link, and one in the viewer", async () => {
+    const user = userEvent.setup();
+    me([row(1, "clear")]);
+    await user.click(screen.getByRole("button", { name: copy.share.open }));
+    const sheet = screen.getByRole("dialog", { name: copy.share.title });
+    expect(within(sheet).getByRole("button", { name: copy.share.membersLink })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: copy.share.familyLink })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: copy.share.whatsappBatch })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
+    const viewer = screen.getByRole("dialog", { name: copy.archive.alt("21 Jun 1998") });
+    expect(within(viewer).getByRole("button", { name: copy.share.open })).toBeInTheDocument();
   });
 
   it("passes the accessibility check", async () => {

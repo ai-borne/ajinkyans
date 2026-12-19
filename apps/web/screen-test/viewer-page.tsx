@@ -11,7 +11,7 @@ export const viewerCards = viewerIds.map((id, n) =>
   photoCard(id, { capture_on: `199${n + 7}-06-21`, capture_year: 1997 + n, tagged_usernames: ["Vikram", "Asha"], uploader_username: "Meera" }),
 );
 
-export function ViewerPage({ available = true, actions }: { available?: boolean; actions?: ReactNode }) {
+export function ViewerPage({ available = true, actions, share }: { available?: boolean; actions?: ReactNode; share?: ReactNode }) {
   const lightbox = useLightbox({ ids: viewerIds, urlAt: viewerUrl });
   const index = lightbox.index;
   return (
@@ -32,6 +32,7 @@ export function ViewerPage({ available = true, actions }: { available?: boolean;
           url={available ? viewerUrl(index) : null}
           details={photoDetailRows(cardDetails(viewerCards[index]!))}
           actions={actions}
+          share={share}
           detailHref={`/photo/${viewerIds[index]}`}
           hasPrevious={lightbox.hasPrevious}
           hasNext={lightbox.hasNext}

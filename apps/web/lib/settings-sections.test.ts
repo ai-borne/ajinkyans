@@ -27,7 +27,7 @@ describe("settings sections", () => {
       const sections = settingsSections({ ...alumnus, role: "admin", captainReview });
       assert.deepEqual(
         sections.map((section) => section.id),
-        ["profile", "appearance", "review", "captains", "account"],
+        ["profile", "appearance", "review", "captains", "admin", "account"],
       );
       assert.deepEqual(sections.find((section) => section.id === "review"), { kind: "link", id: "review", title: copy.nav.review, href: "/review" });
       assert.deepEqual(sections.find((section) => section.id === "captains"), { kind: "link", id: "captains", title: copy.nav.captains, href: "/admin" });
@@ -44,6 +44,16 @@ describe("settings sections", () => {
       for (const captainReview of [false, true]) {
         const found = ids({ ...alumnus, role, captainReview });
         assert.equal(found.includes("review") || found.includes("captains"), false, `${role} ${captainReview}`);
+      }
+    }
+  });
+
+  it("gives an admin, and only an admin, the Admin section that replaces the family link", () => {
+    const admin = settingsSections({ ...alumnus, role: "admin" }).find((section) => section.id === "admin");
+    assert.deepEqual(admin, { kind: "admin", id: "admin", title: copy.settings.admin });
+    for (const role of ["alumnus", "captain", "founder", ""]) {
+      for (const captainReview of [false, true]) {
+        assert.equal(ids({ ...alumnus, role, captainReview }).includes("admin"), false, `${role} ${captainReview}`);
       }
     }
   });
@@ -74,7 +84,7 @@ describe("settings blocks, what the page draws", () => {
     const blocks = settingsBlocks({ role: "admin", vouchingEnabled: true, captainReview: false });
     assert.deepEqual(
       blocks.map((block) => block.kind),
-      ["profile", "appearance", "places", "account"],
+      ["profile", "appearance", "places", "admin", "account"],
     );
     const places = blocks.find((block) => block.kind === "places");
     assert.deepEqual(places, {

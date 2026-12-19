@@ -14,6 +14,7 @@ import {
   createProfileUpdateSchema,
   createUploadFieldsSchema,
   glanceCursorSchema,
+  photoIdSchema,
   schoolNumberSchema,
   uploadKeySchema,
   usernameSchema,
@@ -154,6 +155,14 @@ describe("what the request schemas accept and refuse", () => {
       expect(uploadKeySchema.safeParse(bad).success).toBe(false);
     }
     expect(uploadKeySchema.safeParse(null).success).toBe(false);
+  });
+
+  it("accepts only a real photograph id, so a share link can never carry a path of someone's choosing", () => {
+    const id = randomUUID();
+    expect(photoIdSchema.parse(id)).toBe(id);
+    for (const bad of ["", "abc", "../admin", `${id}/../me`, `${id}?x=1`, ` ${id}`, id.replaceAll("-", "")]) {
+      expect(photoIdSchema.safeParse(bad).success).toBe(false);
+    }
   });
 
   it("accepts a first-page cursor and a real one, and refuses unknown fields and bad values", () => {

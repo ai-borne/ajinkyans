@@ -18,7 +18,7 @@ export function fakePresentation(over: Partial<Archive["presentation"]> = {}): A
   return {
     mode: "browse",
     showFilters: true,
-    showFamilyLink: true,
+    showShare: true,
     empty: null,
     invite: null,
     addLabel: null,

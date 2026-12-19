@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { ViewerPage, viewerUrl } from "@/screen-test/viewer-page";
+import { ShareButton } from "./share-button";
 
 const urlOf = viewerUrl;
 const Page = ViewerPage;
@@ -40,6 +41,25 @@ describe("ArchiveLightbox screen", () => {
     const sheet = screen.getByRole("dialog", { name: copy.photo.details });
     expect(sheet).toHaveTextContent("21 Jun 1997");
     expect(screen.getByRole("dialog", { name: "Photograph 1" })).toBeInTheDocument();
+  });
+
+  it("puts the Share control it is handed next to Details, opens the Share sheet over the viewer, and closes only the sheet on Escape", async () => {
+    const user = userEvent.setup();
+    render(<Page share={<ShareButton context={{ kind: "photo", photoId: "7d3f5a52-0c2e-4f6e-9a55-000000000001" }} role="alumnus" variant="viewer" />} />);
+    await user.click(screen.getByRole("button", { name: "Tile 1" }));
+    const share = within(screen.getByRole("dialog", { name: "Photograph 1" })).getByRole("button", { name: copy.share.open });
+    expect(share).toHaveClass("min-h-11");
+    await user.click(share);
+    expect(screen.getByRole("dialog", { name: copy.share.title })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: copy.share.title })).not.toBeInTheDocument());
+    expect(screen.getByRole("dialog", { name: "Photograph 1" })).toBeInTheDocument();
+    expect(share).toHaveFocus();
+  });
+
+  it("has no Share control when the screen hands it none, as on the family view", async () => {
+    await openFirst();
+    expect(screen.queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
   });
 
   it("shows no raw ISO date anywhere in the viewer, with the details open or closed", async () => {
