@@ -1,0 +1,38 @@
+// The privacy page (public, static). A draft for Sunil to approve; every app store asks for one. It names only what
+// the app really does, and the services it really uses. The contact address itself comes from content/contact.ts.
+export const privacy = {
+  title: "Privacy",
+  metaDescription: "What Ajinkyans keeps about you, why, and who can see it.",
+  lede: "Ajinkyans is an independent archive run by alumni. It keeps as little about you as it can, never sells it, and shows no advertisements.",
+  sections: [
+    {
+      title: "What we keep",
+      body: "Your email address and name from Google when you sign in. The profile you fill in: your school number, the years you joined and passed out, your houses, and, if you choose, your city and profession. The photographs you add, with their date, occasion and house, and the school numbers tagged in them. Your likes, the notices sent to you, and any reports you send or members you block.",
+    },
+    {
+      title: "Who can see it",
+      body: "Only verified members can see photographs, names, school numbers and tags. Reports are seen by the admins alone, and never with the name of who sent them. Your blocks are seen by nobody but you. Families see only what the family link shows them.",
+    },
+    {
+      title: "Photographs",
+      body: "Location data is stripped from photographs before they are kept, and the archive is not offered to search engines. A photograph can be held for an admin to look at, either by an automatic check when it is added or after reports from members.",
+    },
+    {
+      title: "Emails",
+      body: "When someone tags your school number we may email you to say so, unless you have blocked them. We send no other emails and no marketing.",
+    },
+    {
+      title: "The services we use",
+      body: "Google, for signing in. Supabase, for accounts and the database. Cloudflare, to run the site, store photographs, check that sign-ins come from a person, and run the automatic photograph check. Resend, to send tag emails. Each handles only what its part needs.",
+    },
+    {
+      title: "Cookies",
+      body: "Cookies keep you signed in, and one remembers a family link that has been opened. Your choice of light or dark appearance stays in your own browser. There are no tracking or advertising cookies.",
+    },
+    {
+      title: "Your choices",
+      body: "You can change your profile in Settings at any time. To have a photograph you appear in taken down, report it or write to us. To have your account and everything it holds deleted, write to us from the email address you sign in with.",
+    },
+  ],
+  contact: "Questions about your privacy? Write to",
+} as const;
