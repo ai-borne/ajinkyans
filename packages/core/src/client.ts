@@ -1,2 +1,4 @@
 export * from "./queries";
+export * from "./my-photos";
+export { PHOTO_PAGE_SIZE } from "./constants";
 export type { Database, PhotoCard, Profile, NotificationRow } from "./database";

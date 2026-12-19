@@ -6,7 +6,7 @@ import { GLANCE_COOKIE } from "@/lib/glance-cookie";
 import { archiveEntry } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata = { title: copy.archive.title, robots: { index: false, follow: false } };
+export const metadata = { title: copy.nav.feed, robots: { index: false, follow: false } };
 
 export default async function ArchivePage() {
   const viewer = await getViewer();
@@ -15,7 +15,7 @@ export default async function ArchivePage() {
   if (next !== "/archive" || !viewer.profile) redirect(next === "/archive" ? "/onboarding" : next);
   return (
     <main className="grid gap-6">
-      <h1 className="text-4xl text-heading">{copy.archive.title}</h1>
+      <h1 className="text-4xl text-heading">{copy.nav.feed}</h1>
       <ArchiveBrowser passoutYear={viewer.profile.passout_year} canRotate={viewer.profile.role === "admin"} />
     </main>
   );

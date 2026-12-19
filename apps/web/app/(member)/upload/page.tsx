@@ -1,19 +1,10 @@
-import { UploadForm } from "@/components/upload-form";
-import { copy } from "@/content/copy";
-import { workerEnv } from "@/lib/env";
-import { uploadBatchPrefill } from "@/lib/upload-batch";
-import { requireVouched } from "@/lib/viewer";
+import { redirect } from "next/navigation";
+import { uploadRedirect } from "@/lib/upload-entry";
 
-export const metadata = { title: copy.nav.upload, robots: { index: false, follow: false } };
+type Query = Record<string, string | string[] | undefined>;
 
-export default async function UploadPage({ searchParams }: { searchParams: Promise<{ batch?: string }> }) {
-  const viewer = await requireVouched();
-  const batchYear = uploadBatchPrefill((await searchParams).batch);
-  return (
-    <main className="grid gap-4">
-      <h1 className="text-4xl text-heading">{copy.upload.title}</h1>
-      <p className="max-w-xl text-text-muted">{copy.upload.lede}</p>
-      <UploadForm siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} batchYear={batchYear} captainReview={viewer.captainReview} />
-    </main>
-  );
+// The old upload address. Adding a photograph now happens in a sheet on the Me tab, so this forwards there, keeping only
+// a valid batch year: never another site, and nothing else from the query. Me checks the member itself.
+export default async function UploadPage({ searchParams }: { searchParams: Promise<Query> }) {
+  redirect(uploadRedirect(await searchParams));
 }

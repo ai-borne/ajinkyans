@@ -80,6 +80,8 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     presentation,
     blocked,
     lockedBatch: presetBatch != null,
+    // The batch the list is showing, if any, for the Feed's Add button to carry.
+    batchYear: batch === "" ? null : Number(batch),
     scope: initialBatch == null || scope === "all" ? ("all" as const) : scope,
     decades,
     decade,

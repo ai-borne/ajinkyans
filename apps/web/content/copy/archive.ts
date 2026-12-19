@@ -1,5 +1,4 @@
 export const archive = {
-  title: "Archive",
   decade: "Decade",
   batch: "Batch",
   house: "House",

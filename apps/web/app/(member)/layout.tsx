@@ -1,4 +1,5 @@
 import { AppProviders } from "@/components/providers";
+import { AppHeader } from "@/components/app-header";
 import { BottomTabs } from "@/components/bottom-tabs";
 import { PageShell } from "@/components/page-shell";
 import { SiteHeader } from "@/components/site-header";
@@ -11,27 +12,26 @@ import { getViewer } from "@/lib/viewer";
 export const dynamic = "force-dynamic";
 
 // Everything a signed-in member needs and a visitor does not: the providers (Supabase client, query cache, toasts),
-// the header with the member's menu, and the tab bar. The pages in this group check the sign-in themselves.
+// the header (the app header with the bell and avatar for members, the next step for anyone else), and the tab bar
+// with room left under the page for it and the phone's bottom edge. The pages in this group check the sign-in themselves.
 export default async function MemberLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const viewer = await getViewer();
   const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
   const unread = open && viewer.userId ? await unreadCount(viewer.userId) : 0;
+  const profile = viewer.profile;
+  const passoutYear = profile?.passout_year ?? null;
   return (
     <AppProviders config={browserConfig(workerEnv())}>
       <PageShell
         className={open ? "max-md:pb-tab-bar" : undefined}
         header={
-          <SiteHeader
-            role={viewer.profile?.role ?? null}
-            open={open}
-            signedIn={viewer.userId != null}
-            hasProfile={viewer.profile != null}
-            unread={unread}
-            vouchingEnabled={viewer.vouchingEnabled}
-            captainReview={viewer.captainReview}
-          />
+          open && profile ? (
+            <AppHeader member={{ id: profile.id, username: profile.username, passoutYear }} unread={unread} />
+          ) : (
+            <SiteHeader signedIn={viewer.userId != null} hasProfile={profile != null} />
+          )
         }
-        tabs={<BottomTabs member={open} passoutYear={viewer.profile?.passout_year ?? null} />}
+        tabs={<BottomTabs member={open} passoutYear={passoutYear} />}
       >
         {children}
       </PageShell>

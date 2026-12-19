@@ -13,10 +13,10 @@ describe("captain review boundary", () => {
     const viewer = read("lib/viewer.ts");
     assert.match(viewer, /fetchCaptainReview\(supabase\)/);
     assert.match(viewer, /captainReview: boolean;/);
-    assert.match(read("app/(member)/layout.tsx"), /captainReview=\{viewer\.captainReview\}/);
+    assert.match(read("app/(member)/settings/page.tsx"), /captainReview: viewer\.captainReview/);
     assert.match(read("app/(member)/review/page.tsx"), /reviewPath\(viewer\.profile!\.role, viewer\.captainReview\)/);
     assert.match(read("app/(member)/review/page.tsx"), /copy\.review\.lede\(viewer\.captainReview\)/);
-    assert.match(read("app/(member)/upload/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
+    assert.match(read("app/(member)/me/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
     assert.match(read("app/(member)/photo/[id]/page.tsx"), /captainReview=\{viewer\.captainReview\}/);
   });
 
@@ -27,12 +27,12 @@ describe("captain review boundary", () => {
     assert.match(read("lib/release-held.ts"), /fetchCaptainReview\(input\.client\)/);
   });
 
-  it("keeps the rule in one place, so the page, the menu and the route cannot disagree", () => {
+  it("keeps the rule in one place, so the page, Settings and the route cannot disagree", () => {
     assert.match(read("lib/captain-review.ts"), /export function canReleaseHeld\(/);
-    for (const file of ["lib/member-route.ts", "lib/member-nav.ts", "lib/release-held.ts"]) {
+    for (const file of ["lib/member-route.ts", "lib/settings-sections.ts", "lib/release-held.ts"]) {
       assert.match(read(file), /canReleaseHeld\(/, file);
     }
-    for (const file of ["lib/member-route.ts", "lib/member-nav.ts"]) {
+    for (const file of ["lib/member-route.ts", "lib/settings-sections.ts", "lib/member-nav.ts"]) {
       assert.doesNotMatch(read(file), /role === "captain"/, file);
     }
   });

@@ -11,7 +11,7 @@ describe("UploadFab screen", () => {
   it("is shown on the Feed, named from the content file, and opens upload in Me", () => {
     pathname = "/archive";
     render(<UploadFab batchYear={null} />);
-    const fab = screen.getByRole("link", { name: copy.nav.addPhotograph });
+    const fab = screen.getByRole("link", { name: copy.profile.addPhotograph });
     expect(fab).toHaveAttribute("href", "/me?add=1");
     expect(fab.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
@@ -19,7 +19,7 @@ describe("UploadFab screen", () => {
   it("carries the Feed's batch along", () => {
     pathname = "/archive";
     render(<UploadFab batchYear={2001} />);
-    expect(screen.getByRole("link", { name: copy.nav.addPhotograph })).toHaveAttribute("href", "/me?add=1&batch=2001");
+    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveAttribute("href", "/me?add=1&batch=2001");
   });
 
   it("is not shown anywhere else", () => {
@@ -34,9 +34,9 @@ describe("UploadFab screen", () => {
   it("floats above the tab bar and the home indicator on a phone, in the Add button's own colours, at 44px or more", () => {
     pathname = "/archive";
     render(<UploadFab batchYear={null} />);
-    expect(screen.getByRole("link", { name: copy.nav.addPhotograph })).toHaveClass(
+    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveClass(
       "fixed",
-      "bottom-fab",
+      "fab-offset",
       "z-40",
       "bg-fab",
       "text-on-fab",

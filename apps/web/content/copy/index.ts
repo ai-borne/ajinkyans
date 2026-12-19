@@ -18,6 +18,7 @@ import { turnstile } from "./turnstile.ts";
 import { glance } from "./glance.ts";
 import { errors } from "./errors.ts";
 import { theme } from "./theme.ts";
+import { settings } from "./settings.ts";
 
 export { DISCLAIMER } from "./common.ts";
 
@@ -43,4 +44,5 @@ export const copy = {
   glance,
   errors,
   theme,
+  settings,
 } as const;

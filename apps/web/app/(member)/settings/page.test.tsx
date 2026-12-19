@@ -28,7 +28,7 @@ async function open() {
 describe("Settings page", () => {
   it("is titled from the content file and holds the profile form, the theme picker and Sign out, in that order", async () => {
     await open();
-    expect(screen.getByRole("heading", { level: 1, name: copy.settings.title })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: copy.nav.settings })).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.settings.account]);
     expect(screen.getByText("profile form")).toBeInTheDocument();

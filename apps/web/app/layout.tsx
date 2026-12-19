@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "@/components/service-worker";
-import { siteMetadata } from "@/lib/site-metadata";
+import { siteMetadata, siteViewport } from "@/lib/site-metadata";
 import { themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
 
 export const metadata: Metadata = siteMetadata;
+export const viewport: Viewport = siteViewport;
 
 // The page's outermost frame and nothing more: no providers, no sign-in lookup, no member header. Each group of pages
 // adds what it needs in its own layout: (public), (member) and glance. Two small scripts run everywhere. The first sits

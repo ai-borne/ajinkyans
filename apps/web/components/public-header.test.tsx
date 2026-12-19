@@ -19,7 +19,7 @@ describe("PublicHeader screen", () => {
 
   it("keeps both links at least 44px tall, for a thumb", () => {
     render(<PublicHeader />);
-    for (const link of screen.getAllByRole("link")) expect(link).toHaveClass("min-h-11");
+    for (const link of screen.getAllByRole("link")) expect(link).toHaveClass("min-h-touch");
   });
 
   it("passes the accessibility check", async () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "@/content/copy";
-import { settingsSections, type SettingsSection } from "./settings-sections.ts";
+import { settingsBlocks, settingsSections, type SettingsSection } from "./settings-sections.ts";
 
 const alumnus = { role: "alumnus", vouchingEnabled: false, captainReview: false };
 const ids = (input: Parameters<typeof settingsSections>[0]) => settingsSections(input).map((section) => section.id);
@@ -66,5 +66,33 @@ describe("settings sections", () => {
     const all = settingsSections({ role: "admin", vouchingEnabled: true, captainReview: true });
     const hrefs = all.flatMap((section) => (section.kind === "link" ? [section.href] : []));
     assert.deepEqual(hrefs, ["/directory", "/review", "/admin"]);
+  });
+});
+
+describe("settings blocks, what the page draws", () => {
+  it("puts the role's pages together in one named list, where the first of them falls, and leaves the rest as they are", () => {
+    const blocks = settingsBlocks({ role: "admin", vouchingEnabled: true, captainReview: false });
+    assert.deepEqual(
+      blocks.map((block) => block.kind),
+      ["profile", "appearance", "places", "account"],
+    );
+    const places = blocks.find((block) => block.kind === "places");
+    assert.deepEqual(places, {
+      kind: "places",
+      id: "places",
+      title: copy.settings.places,
+      links: [
+        { kind: "link", id: "directory", title: copy.nav.directory, href: "/directory" },
+        { kind: "link", id: "review", title: copy.nav.review, href: "/review" },
+        { kind: "link", id: "captains", title: copy.nav.captains, href: "/admin" },
+      ],
+    });
+  });
+
+  it("has no list of places for a member whose role opens none", () => {
+    assert.deepEqual(
+      settingsBlocks(alumnus).map((block) => block.kind),
+      ["profile", "appearance", "account"],
+    );
   });
 });

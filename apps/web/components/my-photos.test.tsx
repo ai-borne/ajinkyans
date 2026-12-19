@@ -74,7 +74,7 @@ describe("Me screen", () => {
     const user = userEvent.setup();
     me([]);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const add = screen.getByRole("button", { name: copy.nav.addPhotograph });
+    const add = screen.getByRole("button", { name: copy.profile.addPhotograph });
     await user.click(add);
     const dialog = await screen.findByRole("dialog", { name: copy.upload.title });
     expect(within(dialog).getByText(copy.upload.lede)).toBeInTheDocument();

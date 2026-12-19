@@ -60,3 +60,18 @@ for (const { name, path, heading } of pages) {
     }
   });
 }
+
+// The page runs edge to edge so the app shell can pad itself for the notch and the home indicator, zoom stays free,
+// and the phone's own bar takes the page colour of each theme (the values are checked against the tokens in
+// lib/metadata.test.ts).
+for (const { name, path } of pages) {
+  test(`${name} covers the whole screen and colours the phone's bar for each theme`, async ({ page }) => {
+    await page.goto(path);
+    const viewport = (await page.locator('meta[name="viewport"]').getAttribute("content")) ?? "";
+    expect(viewport).toContain("viewport-fit=cover");
+    expect(viewport).toContain("width=device-width");
+    expect(viewport).not.toMatch(/user-scalable=no|maximum-scale/);
+    const media = await page.locator('meta[name="theme-color"]').evaluateAll((tags) => tags.map((tag) => tag.getAttribute("media")));
+    expect(media).toEqual(["(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"]);
+  });
+}

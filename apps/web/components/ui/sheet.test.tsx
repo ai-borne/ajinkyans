@@ -15,9 +15,9 @@ function Harness() {
   return (
     <>
       <button type="button" onClick={sheet.show}>
-        {copy.nav.add}
+        {copy.profile.addPhotograph}
       </button>
-      <Sheet sheet={sheet} title={title}>
+      <Sheet open={sheet.open} onClose={sheet.close} dialogRef={sheet.dialogRef} title={title}>
         <p>{body}</p>
         <button type="button">{copy.profile.save}</button>
       </Sheet>
@@ -30,7 +30,7 @@ beforeEach(() => window.history.replaceState(null, ""));
 async function opened() {
   const user = userEvent.setup();
   render(<Harness />);
-  await user.click(screen.getByRole("button", { name: copy.nav.add }));
+  await user.click(screen.getByRole("button", { name: copy.profile.addPhotograph }));
   return { user, dialog: await screen.findByRole("dialog") };
 }
 
@@ -65,7 +65,7 @@ describe("Sheet screen", () => {
     }
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: copy.nav.add })).toHaveFocus();
+    expect(screen.getByRole("button", { name: copy.profile.addPhotograph })).toHaveFocus();
   });
 
   it("closes when the dimmed page behind it is tapped, and not when the sheet itself is", async () => {

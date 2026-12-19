@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHEET_HISTORY_KEY, isSheetState, useSheet } from "./use-sheet";
 
 let opener: HTMLButtonElement;
@@ -11,7 +11,8 @@ beforeEach(() => {
   dialog = document.createElement("div");
   dialog.tabIndex = -1;
   dialog.innerHTML = "<button>first</button><button>last</button>";
-  document.body.append(opener, dialog);
+  document.body.appendChild(opener);
+  document.body.appendChild(dialog);
   opener.focus();
 });
 
@@ -50,17 +51,17 @@ describe("useSheet", () => {
 
   it("adds one history entry that holds only a marker, and the back button closes the sheet once", async () => {
     const { result } = sheet();
-    const before = window.history.length;
+    const push = vi.spyOn(window.history, "pushState");
     act(() => result.current.show());
-    expect(window.history.length).toBe(before + 1);
+    expect(push).toHaveBeenCalledTimes(1);
     expect(window.history.state).toEqual({ [SHEET_HISTORY_KEY]: true });
     act(() => window.history.back());
     await waitFor(() => expect(result.current.open).toBe(false));
     expect(isSheetState(window.history.state)).toBe(false);
     // Closing again must not step back a second time, out of the page.
-    const length = window.history.length;
+    const back = vi.spyOn(window.history, "back");
     act(() => result.current.close());
-    expect(window.history.length).toBe(length);
+    expect(back).not.toHaveBeenCalled();
     expect(result.current.open).toBe(false);
   });
 

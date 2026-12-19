@@ -1,0 +1,51 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Plus } from "lucide-react";
+import type { MyPhotosOwner } from "@ajinkyans/core/client";
+import { copy } from "@/content/copy";
+import { photoAlt, photoCaptionLines } from "@/view-models/photograph-caption";
+import { useMe } from "@/view-models/use-me";
+import { PhotographGallery } from "./photograph-gallery";
+import { Button } from "./ui/button";
+import { Sheet } from "./ui/sheet";
+
+// The Me tab: a title with the Add button, the member's own photographs newest first (held ones marked), and the upload
+// form in a sheet. The form is handed in by the page, so this screen draws only what it is given.
+export function MyPhotos({ owner, startAdding, children }: { owner: MyPhotosOwner; startAdding: boolean; children: ReactNode }) {
+  const { photos, sheet } = useMe(owner, startAdding);
+  return (
+    <main className="grid gap-grid-3">
+      <div className="flex flex-wrap items-center justify-between gap-grid-2">
+        <h1 className="text-4xl text-heading">{copy.profile.meTitle}</h1>
+        <Button type="button" onClick={sheet.show}>
+          <Plus aria-hidden="true" className="size-5" />
+          {copy.profile.addPhotograph}
+        </Button>
+      </div>
+      <PhotographGallery
+        groups={photos.groups}
+        headings={false}
+        imagesFor={photos.imagesFor}
+        loading={photos.loading}
+        error={photos.error}
+        empty={copy.profile.meEmpty}
+        canLoadMore={photos.canLoadMore}
+        openPhoto={photos.openPhoto}
+        detailHref={photos.openPhoto ? `/photo/${photos.openPhoto.id}` : null}
+        hasPrevious={photos.hasPrevious}
+        hasNext={photos.hasNext}
+        linesFor={photoCaptionLines}
+        altFor={photoAlt}
+        onLoadMore={photos.loadMore}
+        onOpen={photos.openPhotograph}
+        onClose={photos.closePhotograph}
+        onPrevious={photos.previousPhotograph}
+        onNext={photos.nextPhotograph}
+      />
+      <Sheet open={sheet.open} onClose={sheet.close} dialogRef={sheet.dialogRef} title={copy.upload.title}>
+        {children}
+      </Sheet>
+    </main>
+  );
+}

@@ -39,6 +39,18 @@ export const textPairs: Pair[] = [
   // A failed photograph's message, drawn on the page and on its raised card.
   ["progress-failed", "surface"],
   ["progress-failed", "surface-raised"],
+  // The app shell: a sheet's words, the bell's count, the Add button's icon, and the avatar's letters on its tone.
+  ["text", "sheet"],
+  ["text-muted", "sheet"],
+  ["heading", "sheet"],
+  ["action", "sheet"],
+  ["on-badge", "badge"],
+  ["on-fab", "fab"],
+  ["text", "placeholder-1"],
+  ["text", "placeholder-2"],
+  ["text", "placeholder-3"],
+  ["text", "placeholder-4"],
+  ["text", "placeholder-5"],
 ];
 
 // Borders, focus rings and the edges of controls need 3 to 1 against what they sit on.
@@ -59,4 +71,8 @@ export const nonTextPairs: Pair[] = [
   ["progress-fill", "progress-track"],
   ["progress-fill", "surface"],
   ["progress-failed", "surface"],
+  // The Add button's edge against the page, and a sheet's border and focus ring.
+  ["fab", "surface"],
+  ["border", "sheet"],
+  ["focus", "sheet"],
 ];

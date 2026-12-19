@@ -7,6 +7,7 @@ import { ArchiveFilters } from "./archive-filters";
 import { ArchiveSkeleton } from "./archive-skeleton";
 import { FamilyLink } from "./family-link";
 import { PhotographGallery } from "./photograph-gallery";
+import { UploadFab } from "./upload-fab";
 
 export function ArchiveBrowser({
   presetBatch,
@@ -68,6 +69,7 @@ export function ArchiveBrowser({
         onPrevious={archive.previousPhotograph}
         onNext={archive.nextPhotograph}
       />
+      <UploadFab batchYear={archive.batchYear} />
     </div>
   );
 }

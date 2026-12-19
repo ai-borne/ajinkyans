@@ -25,6 +25,7 @@ export function PhotographGallery({
   hasNext,
   linesFor,
   captionsOnTile = false,
+  headings = true,
   altFor,
   onLoadMore,
   onOpen,
@@ -45,6 +46,8 @@ export function PhotographGallery({
   hasNext: boolean;
   linesFor: (photo: PhotoCard) => readonly string[];
   captionsOnTile?: boolean;
+  // Year headings over each group. Me lists in the order things were posted, so it has none.
+  headings?: boolean;
   altFor: (photo: PhotoCard) => string;
   onLoadMore: () => void;
   onOpen: (id: string) => void;
@@ -60,7 +63,7 @@ export function PhotographGallery({
       {loading && first ? <ArchiveSkeleton /> : null}
       {!loading && first ? <ArchiveEmpty sentence={empty} /> : null}
       {placed.map((group) => (
-        <ArchiveYearGroup key={group.year ?? "undated"} label={group.year == null ? copy.undated : String(group.year)}>
+        <ArchiveYearGroup key={group.year ?? "undated"} label={headings ? (group.year == null ? copy.undated : String(group.year)) : undefined}>
           {group.tiles.map(({ tile, box }) => (
             <ArchiveTile
               key={tile.id}

@@ -65,7 +65,7 @@ describe("the member header", () => {
     ];
     for (const file of files) {
       const source = read(file);
-      assert.doesNotMatch(source, /text-sm/, file);
+      assert.doesNotMatch(source, /\btext-sm\b/, file);
       assert.doesNotMatch(source, /\bh-10\b/, file);
       assert.doesNotMatch(source, /\bh-9\b/, file);
     }

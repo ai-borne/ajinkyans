@@ -4,7 +4,7 @@ import { copy } from "@/content/copy";
 import { onboardingPath } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata = { title: copy.profile.meTitle, robots: { index: false, follow: false } };
+export const metadata = { title: copy.profile.onboardingTitle, robots: { index: false, follow: false } };
 
 export default async function OnboardingPage() {
   const viewer = await getViewer();
