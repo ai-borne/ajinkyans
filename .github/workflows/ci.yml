@@ -47,5 +47,14 @@ jobs:
       - name: Build the web app (the landing bundle test measures this build, so it comes before the tests)
         run: pnpm --filter web build
 
+      - name: Check the speed budget (landing script, font and tile image sizes, from performance-budget.json)
+        run: pnpm --filter web test:budget
+
       - name: Test (unit, integration and screen tests)
         run: pnpm test
+
+      - name: Install Chromium for the browser tests
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Browser tests on the signed-out pages (local build, Turnstile test keys, no secrets, no database)
+        run: pnpm --filter web test:e2e

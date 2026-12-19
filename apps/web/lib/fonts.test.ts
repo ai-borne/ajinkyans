@@ -4,11 +4,12 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { parseTokens, resolveToken } from "./css-tokens.ts";
+import { loadBudget } from "./performance-budget.ts";
 
 const root = join(import.meta.dirname, "..");
 const fontsDir = join(root, "public/fonts");
 const css = readFileSync(join(root, "app/globals.css"), "utf8");
-const BUDGET_BYTES = 80 * 1000;
+const budget = loadBudget();
 
 const woff2 = existsSync(fontsDir) ? readdirSync(fontsDir).filter((name) => name.endsWith(".woff2")).sort() : [];
 
@@ -29,9 +30,9 @@ describe("self-hosted fonts", () => {
     }
   });
 
-  it("stays under 80 KB for both files together", () => {
+  it("stays within the font budget for both files together", () => {
     const total = woff2.reduce((sum, name) => sum + statSync(join(fontsDir, name)).size, 0);
-    assert.ok(total > 0 && total < BUDGET_BYTES, `fonts weigh ${total} bytes`);
+    assert.ok(total > 0 && total < budget.fontBytes, `fonts weigh ${total} bytes, the budget is ${budget.fontBytes}`);
   });
 
   it("ships the open font licence for each family", () => {
