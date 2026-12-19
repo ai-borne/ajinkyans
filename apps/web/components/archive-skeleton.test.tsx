@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
+import { GRID_COLUMNS, GRID_GAP } from "@/lib/square-grid";
 import { axe } from "@/screen-test/axe";
 import { ArchiveSkeleton } from "./archive-skeleton";
 
@@ -26,9 +27,16 @@ describe("ArchiveSkeleton screen", () => {
     const boxes = container.querySelectorAll("[data-skeleton-tile]");
     expect(boxes).toHaveLength(4);
     for (const box of boxes) {
-      expect(box).toHaveClass("bg-surface-sunken", "aspect-[4/3]");
+      expect(box).toHaveClass("bg-surface-sunken", "aspect-square");
       expect(box.closest("[aria-hidden='true']")).not.toBeNull();
     }
+  });
+
+  it("looks like the square grid it stands in for: the phone's columns and the grid's own thin gap, edge to edge", () => {
+    const { container } = render(<ArchiveSkeleton count={3} />);
+    const grid = container.querySelector("[data-skeleton-tile]")?.parentElement;
+    expect(grid).toHaveStyle({ gridTemplateColumns: `repeat(${GRID_COLUMNS[0]!.columns}, minmax(0, 1fr))`, gap: `${GRID_GAP}px` });
+    expect(grid).toHaveClass("bleed-x");
   });
 
   it("is styled with the design tokens, not the old palette names", () => {

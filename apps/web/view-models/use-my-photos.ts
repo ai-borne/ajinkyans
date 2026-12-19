@@ -14,9 +14,8 @@ import {
 import { cursorFromPhotograph, type PhotoCursor } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
-import { archiveTileModel, type TileGroup } from "./archive-tiles";
 import { memberImages } from "./photo-images";
-import { usePhotoLightbox } from "./use-photo-lightbox";
+import { usePhotoGrid } from "./use-photo-grid";
 
 const noPhotos: PhotoCard[] = [];
 
@@ -39,12 +38,7 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
   });
   const page = ready ? (query.data ?? noPhotos) : noPhotos;
   const photos = useMemo(() => (cursor ? [...earlier, ...page] : page), [cursor, earlier, page]);
-  // One group with no year: Me is in the order things were posted, not the year they were taken.
-  const groups = useMemo<TileGroup[]>(
-    () => (photos.length === 0 ? [] : [{ year: null, tiles: photos.map((photo) => archiveTileModel(photo, memberImages)) }]),
-    [photos],
-  );
-  const lightbox = usePhotoLightbox(photos, memberImages);
+  const grid = usePhotoGrid(photos, memberImages);
   const loading = ready && query.isLoading;
 
   const loadMore = useCallback(() => {
@@ -62,7 +56,6 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
   }, [owner, queries]);
 
   return {
-    groups,
     imagesFor: memberImages,
     loading,
     empty: ready && query.isSuccess && photos.length === 0,
@@ -70,12 +63,6 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
     canLoadMore: ready && page.length === PHOTO_PAGE_SIZE,
     loadMore,
     refresh,
-    openPhoto: lightbox.openPhoto,
-    openPhotograph: lightbox.openById,
-    closePhotograph: lightbox.close,
-    previousPhotograph: lightbox.previous,
-    nextPhotograph: lightbox.next,
-    hasPrevious: lightbox.hasPrevious,
-    hasNext: lightbox.hasNext,
+    ...grid,
   };
 }

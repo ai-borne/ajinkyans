@@ -10,7 +10,6 @@ import { ArchiveTile } from "./archive-tile";
 
 const id = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const alt = copy.archive.alt("1998");
-const box = { width: 320, height: 240 };
 
 function tile(props: Partial<React.ComponentProps<typeof ArchiveTile>> = {}) {
   return render(
@@ -18,7 +17,6 @@ function tile(props: Partial<React.ComponentProps<typeof ArchiveTile>> = {}) {
       <ArchiveTile
         url={photoImagePath(id, "thumb")}
         size={TILE_SIZE}
-        box={box}
         placeholder="placeholder-1"
         alt={alt}
         onOpen={vi.fn()}
@@ -62,10 +60,10 @@ describe("ArchiveTile screen", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the caption lines it is given", () => {
-    tile({ lines: ["1998", copy.archive.batchNamed(2001)] });
-    expect(screen.getByText("1998")).toBeInTheDocument();
-    expect(screen.getByText(copy.archive.batchNamed(2001))).toBeInTheDocument();
+  it("shows no caption under the picture: the details are in the viewer", () => {
+    tile();
+    expect(screen.getByRole("listitem")).toHaveTextContent(/^$/);
+    expect(screen.getByRole("listitem").querySelectorAll("span.grid, p")).toHaveLength(0);
   });
 });
 
@@ -84,25 +82,29 @@ describe("ArchiveTile keeps the page from jumping", () => {
     expect(image).toHaveAttribute("height", "480");
   });
 
-  it("reserves a box of the size the layout gave it, before any picture has loaded", () => {
-    tile({ box: { width: 301, height: 199 } });
-    const item = screen.getByRole("listitem");
-    expect(item).toHaveStyle({ width: "301px" });
-    expect(screen.getByRole("img", { name: alt }).parentElement).toHaveStyle({ height: "199px" });
+  it("is a square, so its box is known before any picture has loaded", () => {
+    tile();
+    expect(screen.getByRole("listitem")).toHaveClass("aspect-square");
+    expect(screen.getByRole("button")).toHaveClass("size-full");
   });
 
-  it("holds the same box, with the same words for a screen reader, when the photograph has no address yet", () => {
-    tile({ url: null, box: { width: 301, height: 199 } });
+  it("holds the same square, with the same words for a screen reader, when the photograph has no address yet", () => {
+    tile({ url: null });
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByRole("listitem")).toHaveStyle({ width: "301px" });
+    expect(screen.getByRole("listitem")).toHaveClass("aspect-square");
     expect(screen.getByRole("button", { name: alt })).toBeInTheDocument();
   });
 
-  it("draws the whole photograph inside its box, never cropped", () => {
+  it("fills the square with the picture, cropping its edges rather than leaving bars", () => {
     tile();
     const image = screen.getByRole("img", { name: alt });
-    expect(image).toHaveClass("object-contain");
-    expect(image).toHaveClass("h-full", "w-full");
+    expect(image).toHaveClass("object-cover", "h-full", "w-full");
+    expect(image).not.toHaveClass("object-contain");
+  });
+
+  it("has square corners and no gap of its own, so the grid's thin gap is the only space between tiles", () => {
+    tile();
+    expect(screen.getByRole("listitem").className).not.toMatch(/rounded|\bm[xy]?-|\bp[xy]?-/);
   });
 });
 
@@ -182,7 +184,7 @@ describe("ArchiveTile fade-in", () => {
 describe("ArchiveTile accessibility", () => {
   it("has no accessibility violations, with a picture or without one", async () => {
     reduceMotion(false);
-    const withPicture = tile({ lines: ["1998"] });
+    const withPicture = tile();
     expect(await axe(withPicture.container)).toHaveNoViolations();
     withPicture.unmount();
     const without = tile({ url: null });
@@ -191,15 +193,19 @@ describe("ArchiveTile accessibility", () => {
 });
 
 describe("ArchiveTile held for review", () => {
-  it("marks a held photograph with the words 'Waiting for review', in the content file's words", () => {
+  it("marks a held photograph with an icon, and says 'Waiting for review' in the tile's name for screen readers", () => {
     tile({ held: true });
-    expect(screen.getByText(copy.archive.waitingForReview)).toBeInTheDocument();
+    const badge = document.querySelector("[data-held-badge]");
+    expect(badge?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("button")).toHaveAccessibleName(`${alt}. ${copy.archive.waitingForReview}`);
+    expect(screen.getByRole("img", { name: alt })).toBeInTheDocument();
   });
 
   it("puts nothing on a photograph that is not held", () => {
     tile({});
     tile({ held: false });
-    expect(screen.queryByText(copy.archive.waitingForReview)).not.toBeInTheDocument();
+    for (const button of screen.getAllByRole("button")) expect(button).toHaveAccessibleName(alt);
+    expect(document.querySelector("[data-held-badge]")).toBeNull();
   });
 
   it("names the label to screen readers too, even before the picture has an address", () => {
@@ -207,12 +213,11 @@ describe("ArchiveTile held for review", () => {
     expect(screen.getByRole("button", { name: `${alt}. ${copy.archive.waitingForReview}` })).toBeInTheDocument();
   });
 
-  it("draws the label from the design tokens, large enough to read, and has no accessibility violations", async () => {
+  it("draws the badge from the design tokens and has no accessibility violations", async () => {
     const { container } = tile({ held: true });
-    const label = screen.getByText(copy.archive.waitingForReview);
-    expect(label).toHaveClass("text-small", "text-text", "bg-surface-raised", "border-border");
+    const badge = container.querySelector("[data-held-badge]");
+    expect(badge).toHaveClass("text-text", "bg-surface-raised", "border-border");
     expect(container.innerHTML).not.toMatch(/\b(?:cream|maroon|ink|gold)-\d|#[0-9a-f]{3,6}\b/i);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
-

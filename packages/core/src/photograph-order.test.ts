@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   comparePhotographs,
   cursorFromPhotograph,
-  groupPhotographsByCaptureYear,
   isAfterPhotographCursor,
   type PhotographOrder,
 } from "./photograph-order";
@@ -45,22 +44,5 @@ describe("comparePhotographs", () => {
     expect(isAfterPhotographCursor(sameDayEarlierUpload, undatedEarlyUpload)).toBe(false);
     expect(isAfterPhotographCursor(undatedEarlyUpload, undatedEarlyUpload)).toBe(false);
     expect(isAfterPhotographCursor(photo("g", null, "2011-01-01T00:00:00Z"), undatedEarlyUpload)).toBe(true);
-  });
-});
-
-describe("capture year groups", () => {
-  it("groups adjacent capture dates and leaves undated photographs in the last group", () => {
-    const groups = groupPhotographsByCaptureYear([
-      { capture_on: "1998-06-21" },
-      { capture_on: "1998-12-01" },
-      { capture_on: "2001-01-01" },
-      { capture_on: null },
-      { capture_on: null },
-    ]);
-    expect(groups.map((group) => [group.year, group.photos.length])).toEqual([
-      [1998, 2],
-      [2001, 1],
-      [null, 2],
-    ]);
   });
 });

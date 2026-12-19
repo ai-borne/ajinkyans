@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { sheetOnTop } from "./use-sheet";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -39,7 +40,8 @@ export function useViewerDialog(photoId: string) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const dialog = dialogRef.current;
-      if (event.key !== "Tab" || !dialog) return;
+      // A sheet over the viewer keeps Tab inside itself.
+      if (event.key !== "Tab" || !dialog || sheetOnTop()) return;
       const controls = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
       const first = controls[0];
       const last = controls[controls.length - 1];

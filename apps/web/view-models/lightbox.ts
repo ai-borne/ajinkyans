@@ -58,3 +58,9 @@ export function closeInHistory(history: HistoryLike): boolean {
   history.back();
   return true;
 }
+
+// Leaving the viewer from inside its details sheet, as after removing the photograph: one step back out of the sheet's
+// entry and one out of the viewer's, in a single move, so both close together and no entry of ours is left behind.
+export function leaveViewerAndSheet(history: { go(delta: number): void }): void {
+  history.go(-2);
+}

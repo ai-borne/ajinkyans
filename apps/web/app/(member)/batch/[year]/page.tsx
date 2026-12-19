@@ -34,23 +34,30 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
   const viewer = await getViewer();
   const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
   const gate = batchGateCopy(viewer.vouchingEnabled);
-  return (
-    <main className="grid gap-6">
-      <h1 className="text-4xl text-heading">{copy.batch.title(yearNumber)}</h1>
-      {open ? (
+  const title = copy.batch.title(yearNumber);
+  const admin = viewer.profile?.role === "admin";
+  if (open) {
+    return (
+      <main>
         <ArchiveBrowser
+          title={title}
           presetBatch={yearNumber}
           passoutYear={viewer.profile?.passout_year ?? null}
-          canRotate={viewer.profile?.role === "admin"}
+          canRotate={admin}
+          canRemove={admin}
         />
-      ) : (
-        <div className="max-w-xl rounded-lg border border-border-subtle bg-surface-raised p-6">
-          <p className="text-lg leading-7">{gate.mode === "open" ? gate.story : gate.sentence(yearNumber)}</p>
-          <Link className="mt-4 inline-flex min-h-11 items-center text-accent" href="/login">
-            {gate.signIn}
-          </Link>
-        </div>
-      )}
+      </main>
+    );
+  }
+  return (
+    <main className="grid gap-6">
+      <h1 className="text-4xl text-heading">{title}</h1>
+      <div className="max-w-xl rounded-lg border border-border-subtle bg-surface-raised p-6">
+        <p className="text-lg leading-7">{gate.mode === "open" ? gate.story : gate.sentence(yearNumber)}</p>
+        <Link className="mt-4 inline-flex min-h-11 items-center text-accent" href="/login">
+          {gate.signIn}
+        </Link>
+      </div>
     </main>
   );
 }

@@ -1,35 +1,29 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PHOTO_PAGE_SIZE, cursorFromPhotograph, groupPhotographsByCaptureYear, type PhotoCursor } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, cursorFromPhotograph, type PhotoCursor } from "@ajinkyans/core";
 import { usePhotos, type PhotoCard } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
-import { archiveBatchYear, archiveFiltersActive, archivePresentation } from "@/lib/archive-presentation";
-import { archiveTileGroups } from "./archive-tiles";
-import { photoAlt, photoCaption, photoCaptionLines } from "./photograph-caption";
+import { archiveFiltersActive, archivePresentation, sheetFilterCount } from "@/lib/archive-presentation";
 import { memberImages } from "./photo-images";
-import { usePhotoLightbox } from "./use-photo-lightbox";
-
-export { photoAlt, photoCaption, photoCaptionLines };
+import { usePhotoGrid } from "./use-photo-grid";
 
 const noPhotos: PhotoCard[] = [];
 
+// The Feed (every year) and a Batch page (that one year): the photographs, the Filter sheet's choices, and the viewer.
 export function useArchive(presetBatch: number | undefined, passoutYear: number | null) {
   const client = useOptionalSupabase();
   const [decade, setDecade] = useState("");
   const [house, setHouse] = useState("");
   const [occasion, setOccasion] = useState("");
   const [schoolNumber, setSchoolNumber] = useState("");
-  const [scope, setScopeState] = useState<"yours" | "all">("yours");
-  const [moreOpen, setMoreOpen] = useState(false);
   const [cursor, setCursor] = useState<PhotoCursor | null>(null);
   const [earlier, setEarlier] = useState<PhotoCard[]>([]);
   const decades = useMemo(() => decadeOptions(), []);
-  const initialBatch = archiveBatchYear(passoutYear);
-  const batch =
-    presetBatch != null ? String(presetBatch) : scope === "all" || initialBatch == null ? "" : String(initialBatch);
+  const batch = presetBatch != null ? String(presetBatch) : "";
+  const fields = { batch, decade, house, occasion, schoolNumber };
   const censusFilters = toPhotoFilters({
     batch: "",
     decade: "",
@@ -39,21 +33,17 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     cursor: null,
   });
   const census = usePhotos(client, censusFilters);
-  const query = usePhotos(client, toPhotoFilters({ batch, decade, house, occasion, schoolNumber, cursor }));
+  const query = usePhotos(client, toPhotoFilters({ ...fields, cursor }));
   const page = query.data ?? noPhotos;
   const photos = useMemo(() => (cursor ? [...earlier, ...page] : page), [cursor, earlier, page]);
   const archiveEmpty = census.isSuccess && (census.data?.length ?? 0) === 0;
-  const filtersActive = archiveEmpty ? false : archiveFiltersActive({ batch, decade, house, occasion, schoolNumber });
+  const filtersActive = archiveEmpty ? false : archiveFiltersActive(fields);
   const presentation = archivePresentation({
     photoCount: archiveEmpty || !census.isSuccess ? 0 : photos.length,
     passoutYear,
     filtersActive: census.isSuccess ? filtersActive : false,
-    moreOpen,
   });
-  // Each photograph's tile, with its own size and soft colour, in the archive's own order.
-  const groups = useMemo(() => archiveTileGroups(groupPhotographsByCaptureYear(photos), memberImages), [photos]);
-  const lightbox = usePhotoLightbox(photos, memberImages);
-  const openPhoto = lightbox.openPhoto;
+  const grid = usePhotoGrid(photos, memberImages);
   const blocked: "loading" | "error" | null = !census.isFetched
     ? "loading"
     : census.isError
@@ -65,7 +55,19 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   function clearPage() {
     setCursor(null);
     setEarlier([]);
-    lightbox.close();
+    grid.closePhotograph();
+  }
+
+  function choose(set: (value: string) => void) {
+    return (value: string) => {
+      set(value);
+      clearPage();
+    };
+  }
+
+  function clearFilters() {
+    for (const set of [setDecade, setHouse, setOccasion, setSchoolNumber]) set("");
+    clearPage();
   }
 
   function loadMore() {
@@ -79,48 +81,24 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     client,
     presentation,
     blocked,
-    lockedBatch: presetBatch != null,
-    // The batch the list is showing, if any, for the Feed's Add button to carry.
+    // The batch the list is showing, if any, for the Add button to carry.
     batchYear: batch === "" ? null : Number(batch),
-    scope: initialBatch == null || scope === "all" ? ("all" as const) : scope,
     decades,
     decade,
     house,
     occasion,
     schoolNumber,
-    groups,
+    activeFilters: sheetFilterCount(fields),
     imagesFor: memberImages,
     loading: query.isLoading,
     error: blocked === "error" ? copy.archive.loadFailed : null,
     canLoadMore: page.length === PHOTO_PAGE_SIZE,
-    setScope: (value: "yours" | "all") => {
-      setScopeState(value);
-      clearPage();
-    },
-    toggleMore: () => setMoreOpen((open) => !open),
-    setDecade: (value: string) => {
-      setDecade(value);
-      clearPage();
-    },
-    setHouse: (value: string) => {
-      setHouse(value);
-      clearPage();
-    },
-    setOccasion: (value: string) => {
-      setOccasion(value);
-      clearPage();
-    },
-    setSchoolNumber: (value: string) => {
-      setSchoolNumber(value);
-      clearPage();
-    },
+    setDecade: choose(setDecade),
+    setHouse: choose(setHouse),
+    setOccasion: choose(setOccasion),
+    setSchoolNumber: choose(setSchoolNumber),
+    clearFilters,
     loadMore,
-    openPhotograph: lightbox.openById,
-    closePhotograph: lightbox.close,
-    previousPhotograph: lightbox.previous,
-    nextPhotograph: lightbox.next,
-    hasPrevious: lightbox.hasPrevious,
-    hasNext: lightbox.hasNext,
-    openPhoto,
+    ...grid,
   };
 }

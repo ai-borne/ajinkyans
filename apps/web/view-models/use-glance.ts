@@ -2,12 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PHOTO_PAGE_SIZE, cursorFromPhotograph, groupPhotographsByCaptureYear, type PhotoCursor } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, cursorFromPhotograph, type PhotoCursor } from "@ajinkyans/core";
 import type { PhotoCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
-import { archiveTileGroups } from "./archive-tiles";
 import { glanceImages } from "./photo-images";
-import { usePhotoLightbox } from "./use-photo-lightbox";
+import { usePhotoGrid } from "./use-photo-grid";
 
 const noPhotos: PhotoCard[] = [];
 
@@ -37,8 +36,7 @@ export function useGlance() {
   });
   const page = query.data ?? noPhotos;
   const photos = useMemo(() => (cursor ? [...earlier, ...page] : page), [cursor, earlier, page]);
-  const lightbox = usePhotoLightbox(photos, glanceImages);
-  const openPhoto = lightbox.openPhoto;
+  const grid = usePhotoGrid(photos, glanceImages);
 
   function loadMore() {
     const last = page[page.length - 1];
@@ -48,18 +46,11 @@ export function useGlance() {
   }
 
   return {
-    groups: useMemo(() => archiveTileGroups(groupPhotographsByCaptureYear(photos), glanceImages), [photos]),
     imagesFor: glanceImages,
     loading: query.isLoading,
     error: query.error instanceof Error ? query.error.message : null,
     canLoadMore: page.length === PHOTO_PAGE_SIZE,
     loadMore,
-    openPhotograph: lightbox.openById,
-    closePhotograph: lightbox.close,
-    previousPhotograph: lightbox.previous,
-    nextPhotograph: lightbox.next,
-    hasPrevious: lightbox.hasPrevious,
-    hasNext: lightbox.hasNext,
-    openPhoto,
+    ...grid,
   };
 }

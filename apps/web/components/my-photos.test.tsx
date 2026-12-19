@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoreClient } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { screenWidth } from "@/screen-test/gallery-view";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
 
@@ -37,12 +38,14 @@ function clientWith(rows: unknown[]): CoreClient {
   return { from: () => builder } as unknown as CoreClient;
 }
 
-function me(rows: unknown[], startAdding = false) {
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+
+function me(rows: unknown[], startAdding = false, canRemove = false) {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queries}>
       <SupabaseContext.Provider value={clientWith(rows)}>
-        <MyPhotos owner={owner} startAdding={startAdding}>
+        <MyPhotos owner={owner} startAdding={startAdding} canRemove={canRemove}>
           <p>{copy.upload.lede}</p>
         </MyPhotos>
       </SupabaseContext.Provider>
@@ -50,7 +53,11 @@ function me(rows: unknown[], startAdding = false) {
   );
 }
 
-beforeEach(() => window.history.replaceState(null, ""));
+beforeEach(() => {
+  window.history.replaceState(null, "");
+  screenWidth(390);
+});
+afterEach(() => vi.restoreAllMocks());
 
 describe("Me screen", () => {
   it("is titled from the content file and lists the member's own photographs, with no year headings", async () => {
@@ -62,7 +69,7 @@ describe("Me screen", () => {
 
   it("marks a held photograph as waiting for review", async () => {
     me([row(1, "pending"), row(2, "clear")]);
-    await waitFor(() => expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: new RegExp(copy.archive.waitingForReview) })).toHaveLength(1));
   });
 
   it("says so, from the content file, when the member has posted nothing yet", async () => {
@@ -86,6 +93,22 @@ describe("Me screen", () => {
   it("opens the upload sheet straight away when the address asks for it", async () => {
     me([], true);
     expect(await screen.findByRole("dialog", { name: copy.upload.title })).toBeInTheDocument();
+  });
+
+  it("offers the tag form in the open photograph's details, and Remove only to someone who may remove it", async () => {
+    const user = userEvent.setup();
+    const view = me([row(1, "clear")]);
+    await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
+    await user.click(screen.getByRole("button", { name: copy.photo.details }));
+    const sheet = screen.getByRole("dialog", { name: copy.photo.details });
+    expect(within(sheet).getByRole("textbox", { name: copy.photo.tagLabel })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: copy.photo.remove })).not.toBeInTheDocument();
+    view.unmount();
+    window.history.replaceState(null, "");
+    me([row(1, "clear")], false, true);
+    await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
+    await user.click(screen.getByRole("button", { name: copy.photo.details }));
+    expect(within(screen.getByRole("dialog", { name: copy.photo.details })).getByRole("button", { name: copy.photo.remove })).toBeInTheDocument();
   });
 
   it("passes the accessibility check", async () => {

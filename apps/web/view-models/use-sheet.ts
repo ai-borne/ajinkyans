@@ -12,6 +12,11 @@ export function isSheetState(state: unknown): boolean {
   return (state as Record<string, unknown>)[SHEET_HISTORY_KEY] === true;
 }
 
+/** True while a sheet is open over whatever else is on screen, such as the photo viewer. The sheet owns the keys then. */
+export function sheetOnTop(): boolean {
+  return isSheetState(window.history.state);
+}
+
 function controlsIn(element: HTMLElement): HTMLElement[] {
   return [...element.querySelectorAll<HTMLElement>(FOCUSABLE)];
 }

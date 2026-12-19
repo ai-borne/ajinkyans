@@ -9,6 +9,7 @@ import {
   openInHistory,
   openedPhotoId,
   type HistoryLike,
+  leaveViewerAndSheet,
 } from "./lightbox.ts";
 
 describe("lightbox keys", () => {
@@ -127,5 +128,13 @@ describe("lightbox history", () => {
     const history = fakeHistory({ page: 1 });
     assert.equal(closeInHistory(history), false);
     assert.deepEqual(history.calls, []);
+  });
+});
+
+describe("leaving the viewer from its details sheet", () => {
+  it("goes back two steps at once, out of the sheet's entry and the viewer's", () => {
+    const moves: number[] = [];
+    leaveViewerAndSheet({ go: (delta) => moves.push(delta) });
+    assert.deepEqual(moves, [-2]);
   });
 });

@@ -6,24 +6,20 @@ import { buildPhotographCaption, type HeldPhoto } from "@ajinkyans/core";
 import { useHeldPhotos } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
+import { photoDate } from "@/lib/photo-dates";
 import { memberImages } from "./photo-images";
 
 const noPhotos: HeldPhoto[] = [];
 
 export function heldCaption(photo: HeldPhoto) {
   return buildPhotographCaption({
-    captureOn: photo.capture_on,
+    captureOn: photoDate({ captureOn: photo.capture_on, captureYear: photo.capture_year }),
     occasion: photo.occasion,
     house: photo.house,
     note: photo.occasion_note,
     tags: [],
-    undatedLabel: copy.undated,
+    undatedLabel: copy.dates.undated,
   });
-}
-
-export function heldAlt(photo: HeldPhoto) {
-  const when = photo.capture_on ?? (photo.capture_year == null ? copy.undated : String(photo.capture_year));
-  return copy.archive.alt(when);
 }
 
 export function useReview() {

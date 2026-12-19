@@ -2,15 +2,19 @@ import { reviewerWords } from "../reviewers.ts";
 
 export const photo = {
   back: "Back to the archive",
-  missingYear: "undated",
-  uploadedBy: (name: string, schoolNumber: string) => `Uploaded by ${name}, School No. ${schoolNumber}`,
   anonymous: "an alumnus",
-  capture: (year: string) => `Capture year: ${year}`,
-  batch: (year: string) => `Batch: ${year}`,
-  house: (house: string) => `House: ${house}`,
-  occasion: (occasion: string, note: string | null) => `Occasion: ${occasion}${note ? ` — ${note}` : ""}`,
-  tags: (list: string) => `Tagged school numbers: ${list}`,
-  noTags: "none",
+  // The details sheet in the viewer and the details on the photograph's own page. Names only, never school numbers.
+  details: "Details",
+  detailLabels: {
+    review: "Review",
+    taken: "Taken",
+    batch: "Batch",
+    house: "House",
+    occasion: "Occasion",
+    tagged: "Tagged",
+    uploadedBy: "Uploaded by",
+  },
+  occasionWithNote: (occasion: string, note: string) => `${occasion} — ${note}`,
   waiting: (captainReview: boolean) =>
     `Only the uploader, the captains and the admins can see this photograph until ${reviewerWords(captainReview)} approves it.`,
   remove: "Remove photograph",

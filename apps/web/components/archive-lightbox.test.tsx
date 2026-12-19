@@ -3,44 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
-import { useLightbox } from "@/view-models/use-lightbox";
-import { ArchiveLightbox } from "./archive-lightbox";
+import { ViewerPage, viewerUrl } from "@/screen-test/viewer-page";
 
-const ids = ["id-a", "id-b", "id-c"];
-const urlOf = (index: number) => `/api/v1/photos/${ids[index]}/image/display?v=1`;
-
-// A page with three tiles and the real viewer state, so the viewer is tested the way it is used.
-function Page({ available = true }: { available?: boolean }) {
-  const lightbox = useLightbox({ ids, urlAt: urlOf });
-  const index = lightbox.index;
-  return (
-    <>
-      <ul>
-        {ids.map((id, position) => (
-          <li key={id}>
-            <button type="button" data-photo-id={id} onClick={() => lightbox.open(position)}>
-              {`Tile ${position + 1}`}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {index != null ? (
-        <ArchiveLightbox
-          photoId={ids[index]!}
-          alt={`Photograph ${index + 1}`}
-          url={available ? urlOf(index) : null}
-          lines={[`Caption ${index + 1}`]}
-          detailHref={`/photo/${ids[index]}`}
-          hasPrevious={lightbox.hasPrevious}
-          hasNext={lightbox.hasNext}
-          onClose={lightbox.close}
-          onPrevious={lightbox.previous}
-          onNext={lightbox.next}
-        />
-      ) : null}
-    </>
-  );
-}
+const urlOf = viewerUrl;
+const Page = ViewerPage;
 
 beforeEach(() => {
   window.history.replaceState(null, "");
@@ -65,7 +31,24 @@ describe("ArchiveLightbox screen", () => {
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveClass("fixed", "inset-0", "bg-viewer", "text-on-viewer");
     expect(shown()).toHaveAttribute("src", urlOf(0));
-    expect(screen.getByText("Caption 1")).toBeInTheDocument();
+    expect(screen.queryByText("21 Jun 1997")).not.toBeInTheDocument();
+  });
+
+  it("has a Details button, named from the content file, that opens the photograph's details over the viewer", async () => {
+    const { user } = await openFirst();
+    await user.click(screen.getByRole("button", { name: copy.photo.details }));
+    const sheet = screen.getByRole("dialog", { name: copy.photo.details });
+    expect(sheet).toHaveTextContent("21 Jun 1997");
+    expect(screen.getByRole("dialog", { name: "Photograph 1" })).toBeInTheDocument();
+  });
+
+  it("shows no raw ISO date anywhere in the viewer, with the details open or closed", async () => {
+    const { user } = await openFirst();
+    const iso = /\d{4}-\d{2}-\d{2}/;
+    const everything = () => [document.body.innerHTML, ...[...document.querySelectorAll("[aria-label]")].map((node) => node.getAttribute("aria-label"))].join(" ");
+    expect(everything()).not.toMatch(iso);
+    await user.click(screen.getByRole("button", { name: copy.photo.details }));
+    expect(everything()).not.toMatch(iso);
   });
 
   it("closes on Escape and gives the focus back to the tile it opened from", async () => {
@@ -150,11 +133,13 @@ describe("ArchiveLightbox screen", () => {
     await waitFor(() => expect(document.body.style.overflow).toBe(""));
   });
 
-  it("makes every control at least 44px tall and links to the photograph's own page", async () => {
-    await openFirst();
+  it("makes every control at least 44px tall, and links to the photograph's own page from its details", async () => {
+    const { user } = await openFirst();
     for (const button of screen.getAllByRole("button").filter((item) => item.closest("[role=dialog]"))) {
       expect(button).toHaveClass("min-h-11");
     }
+    expect(screen.queryByRole("link", { name: copy.archive.open })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: copy.photo.details }));
     expect(screen.getByRole("link", { name: copy.archive.open })).toHaveAttribute("href", "/photo/id-a");
   });
 

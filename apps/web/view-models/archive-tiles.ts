@@ -1,5 +1,4 @@
 import type { PhotoCard } from "@ajinkyans/core";
-import { galleryRows } from "@/lib/gallery-layout";
 import { variantSize, type Size } from "@/lib/image-sizes";
 import { placeholderTone, type PlaceholderTone } from "@/lib/photo-placeholder";
 import { TILE_SIZE, type ImagePhoto, type PhotoImageUrls } from "./photo-images";
@@ -10,8 +9,8 @@ export type TileModel = {
   photo: PhotoCard;
   // The thumbnail's address. Never a larger copy.
   url: string | null;
-  // The thumbnail's size in pixels, or null while the photograph's size is not known. The screen reserves the tile's
-  // box from it, and falls back to four to three when it is null.
+  // The thumbnail's size in pixels, or null while the photograph's size is not known. The tile states it on its picture,
+  // and states the four to three box when it is null. The tile's own square does not depend on it.
   width: number | null;
   height: number | null;
   // The soft colour the tile shows while its picture loads.
@@ -19,8 +18,6 @@ export type TileModel = {
   // True only when the photograph is known to be held for review. An unknown status is never shown as held.
   held: boolean;
 };
-
-export type TileGroup = { year: number | null; tiles: TileModel[] };
 
 export function archiveTileModel(photo: PhotoCard, imagesFor: (photo: ImagePhoto) => PhotoImageUrls): TileModel {
   const size = variantSize({ width: photo.width ?? null, height: photo.height ?? null }, "thumb");
@@ -35,28 +32,12 @@ export function archiveTileModel(photo: PhotoCard, imagesFor: (photo: ImagePhoto
   };
 }
 
-// The archive's groups with a tile for each photograph, in exactly the order the groups came in.
-export function archiveTileGroups(
-  groups: readonly { year: number | null; photos: readonly PhotoCard[] }[],
-  imagesFor: (photo: ImagePhoto) => PhotoImageUrls,
-): TileGroup[] {
-  return groups.map((group) => ({ year: group.year, tiles: group.photos.map((photo) => archiveTileModel(photo, imagesFor)) }));
+// A tile for each photograph, in exactly the order the list came in.
+export function archiveTiles(photos: readonly PhotoCard[], imagesFor: (photo: ImagePhoto) => PhotoImageUrls): TileModel[] {
+  return photos.map((photo) => archiveTileModel(photo, imagesFor));
 }
 
 // The width and height a tile states for its picture: the thumbnail's own, or the four to three box when not known.
 export function tileImageSize(tile: TileModel): Size {
   return tile.width != null && tile.height != null ? { width: tile.width, height: tile.height } : TILE_SIZE;
-}
-
-export type LaidOutTile = { tile: TileModel; box: Size; row: number };
-
-// Each tile with the box the layout reserved for it on a screen of this width, in the order the tiles came in.
-export function laidOutTiles(tiles: readonly TileModel[], screenWidth: number): LaidOutTile[] {
-  return galleryRows(tiles, screenWidth).flatMap((row, rowIndex) =>
-    row.tiles.map((placed) => ({
-      tile: tiles[placed.index] as TileModel,
-      box: { width: placed.width, height: placed.height },
-      row: rowIndex,
-    })),
-  );
 }

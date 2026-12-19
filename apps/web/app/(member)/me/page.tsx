@@ -16,7 +16,11 @@ export default async function MePage({ searchParams }: { searchParams: Promise<Q
   const profile = viewer.profile!;
   const add = addRequest(await searchParams);
   return (
-    <MyPhotos owner={{ id: profile.id, username: profile.username, schoolNumber: profile.school_number }} startAdding={add.open}>
+    <MyPhotos
+      owner={{ id: profile.id, username: profile.username, schoolNumber: profile.school_number }}
+      startAdding={add.open}
+      canRemove={profile.role === "admin"}
+    >
       <p className="max-w-xl text-text-muted">{copy.upload.lede}</p>
       <UploadForm siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} batchYear={add.batchYear} captainReview={viewer.captainReview} />
     </MyPhotos>

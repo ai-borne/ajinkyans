@@ -13,10 +13,10 @@ export default async function ArchivePage() {
   const glance = (await cookies()).get(GLANCE_COOKIE)?.value ?? null;
   const next = archiveEntry(viewer, glance);
   if (next !== "/archive" || !viewer.profile) redirect(next === "/archive" ? "/onboarding" : next);
+  const admin = viewer.profile.role === "admin";
   return (
-    <main className="grid gap-6">
-      <h1 className="text-4xl text-heading">{copy.nav.feed}</h1>
-      <ArchiveBrowser passoutYear={viewer.profile.passout_year} canRotate={viewer.profile.role === "admin"} />
+    <main>
+      <ArchiveBrowser title={copy.nav.feed} passoutYear={viewer.profile.passout_year} canRotate={admin} canRemove={admin} />
     </main>
   );
 }
