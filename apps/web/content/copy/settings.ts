@@ -5,6 +5,6 @@ export const settings = {
   account: "Account",
   // Admins only: replacing the family link.
   admin: "Admin",
-  // The name of the list of links to the pages a member's role opens (directory, review, captains).
+  // The name of the list of links to the pages a member's role opens (directory, review).
   places: "More places",
 } as const;

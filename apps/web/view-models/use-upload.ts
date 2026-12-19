@@ -13,7 +13,7 @@ import { useUploadTransfer } from "./use-upload-transfer";
 
 // The upload form's view-model: the chosen photographs (use-upload-queue), the bytes sent for each (use-upload-transfer)
 // and sending them (use-upload-submit).
-export function useUpload(siteKey: string, captainReview: boolean) {
+export function useUpload(siteKey: string) {
   const busyRef = useRef(false);
   const transfer = useUploadTransfer();
   // A photograph can be taken out during a send until its own send begins. Then the send skips it.
@@ -22,7 +22,7 @@ export function useUpload(siteKey: string, captainReview: boolean) {
     removableWhileBusy: (id) => !transfer.isLocked(id),
     onRemoved: transfer.markRemoved,
   });
-  const submit = useUploadSubmit({ siteKey, queue, busyRef, transfer, captainReview });
+  const submit = useUploadSubmit({ siteKey, queue, busyRef, transfer });
   const { items, rows } = queue;
 
   // Chosen and dropped photographs take the same way in: only photographs are kept, and the member is told about the rest.

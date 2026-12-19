@@ -1,5 +1,3 @@
-import { reviewerWords } from "../reviewers.ts";
-
 const addedCount = (done: number, total: number) =>
   `${done} of ${total} ${total === 1 ? "photograph" : "photographs"} added`;
 
@@ -27,10 +25,9 @@ export const upload = {
   addedMany: (count: number) => `${count} photographs added`,
   addedArchive: "Photograph added. It is in the archive.",
   addedManyArchive: (count: number) => `${count} photographs added. They are in the archive.`,
-  addedHeld: (captainReview: boolean) =>
-    `Photograph added. You can see it now. Your batch can see it once ${reviewerWords(captainReview)} approves it.`,
-  addedManyHeld: (count: number, captainReview: boolean) =>
-    `${count} photographs added. You can see them now. Your batch can see them once ${reviewerWords(captainReview)} approves them.`,
+  addedHeld: "Photograph added. You can see it now. Your batch can see it once an admin approves it.",
+  addedManyHeld: (count: number) =>
+    `${count} photographs added. You can see them now. Your batch can see them once an admin approves them.`,
   heic: "This device could not read that HEIC photograph",
   rowFailed: "That photograph was not added",
   retry: (count: number) => (count === 1 ? "Retry 1 photograph" : `Retry ${count} photographs`),

@@ -121,24 +121,6 @@ export function usePendingProfiles(client: CoreClient, schoolNumber?: string | n
   return useQuery(pendingProfilesQueryOptions(client, schoolNumber));
 }
 
-export function captainsQueryOptions(client: CoreClient) {
-  return queryOptions({
-    queryKey: ["captains"] as const,
-    queryFn: async () => {
-      const { data, error } = await client
-        .from("batch_captains")
-        .select("*")
-        .order("passout_year", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-}
-
-export function useCaptains(client: CoreClient) {
-  return useQuery(captainsQueryOptions(client));
-}
-
 export function heldPhotosQueryOptions(client: CoreClient) {
   return queryOptions({
     queryKey: ["held-photos"] as const,

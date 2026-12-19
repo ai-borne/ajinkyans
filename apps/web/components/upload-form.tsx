@@ -12,14 +12,11 @@ import { Button } from "./ui/button";
 export function UploadForm({
   siteKey,
   batchYear,
-  captainReview,
 }: {
   siteKey: string;
   batchYear: number | null;
-  // Whether captains may release held photographs. It decides who the finished state says will approve them.
-  captainReview: boolean;
 }) {
-  const upload = useUpload(siteKey, captainReview);
+  const upload = useUpload(siteKey);
   return (
     <form className="grid max-w-xl gap-grid-2" onSubmit={upload.onSubmit} {...strayDrop}>
       <div role="status">{upload.finished ? <UploadFinished finished={upload.finished} onShare={upload.onShare} /> : null}</div>

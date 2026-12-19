@@ -10,7 +10,6 @@ import { profile } from "./profile.ts";
 import { share } from "./share.ts";
 import { upload } from "./upload.ts";
 import { directory } from "./directory.ts";
-import { admin } from "./admin.ts";
 import { review } from "./review.ts";
 import { notices } from "./notices.ts";
 import { waiting } from "./waiting.ts";
@@ -37,7 +36,6 @@ export const copy = {
   share,
   upload,
   directory,
-  admin,
   review,
   notices,
   waiting,

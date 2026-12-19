@@ -16,7 +16,7 @@ const heading = "text-2xl text-heading";
 export default async function SettingsPage() {
   const viewer = await requireVouched();
   const profile = viewer.profile!;
-  const blocks = settingsBlocks({ role: profile.role, vouchingEnabled: viewer.vouchingEnabled, captainReview: viewer.captainReview });
+  const blocks = settingsBlocks({ role: profile.role, vouchingEnabled: viewer.vouchingEnabled });
   return (
     <main className="grid max-w-2xl gap-grid-4">
       <h1 className="text-4xl text-heading">{copy.nav.settings}</h1>

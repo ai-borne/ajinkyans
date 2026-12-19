@@ -1,7 +1,9 @@
 import type { DatabaseFunctions } from "./database-functions";
 
 export type ProfileStatus = "pending" | "vouched";
-export type ProfileRole = "alumnus" | "captain" | "admin";
+// Mirrors the profile_role enum. A retired value stays listed because the enum keeps it; a check stops any profile using it.
+export const profileRoles = ["alumnus", "captain", "admin"] as const;
+export type ProfileRole = (typeof profileRoles)[number];
 export type JuniorHouse = "nehru" | "shivaji";
 export type SeniorHouse = "karve" | "rana_pratap" | "tilak" | "shastri";
 export type PhotoHouse = JuniorHouse | SeniorHouse | "savitribai_phule";
@@ -56,7 +58,7 @@ export type PhotoCard = {
   // The master's size in pixels, added with updated_at. Both are null when not known (older photographs, or a failed read).
   width?: number | null;
   height?: number | null;
-  // True while the photograph is held for review, so only its uploader, the captains and the admins can see it.
+  // True while the photograph is held for review, so only its uploader and the admins can see it.
   // Added with updated_at, and null when it could not be read.
   held?: boolean | null;
 };
@@ -216,24 +218,6 @@ export type Database = {
           ip_hash: string;
         };
         Update: Record<string, never>;
-        Relationships: [];
-      };
-      batch_captains: {
-        Row: {
-          passout_year: number;
-          profile_id: string;
-          appointed_by: string;
-          created_at: string;
-        };
-        Insert: {
-          passout_year: number;
-          profile_id: string;
-          appointed_by: string;
-        };
-        Update: {
-          profile_id?: string;
-          appointed_by?: string;
-        };
         Relationships: [];
       };
       archive_glance: {

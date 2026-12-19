@@ -9,5 +9,5 @@ alwaysApply: true
 - Keep photos out of Supabase Storage. Serve them only through the image routes, which check the viewer (a signed-in member, or the family link's cookie) before the server reads storage. Never hand out a storage address or a signed URL. Do not log object bodies, tokens, or raw IP addresses.
 - Do not commit secrets. `.env` and `.dev.vars` stay gitignored. Example files contain empty values only.
 - No `dangerouslySetInnerHTML`, no SVG uploads, no trust of client-reported file types. Keep the magic-byte check and the re-encode that strips EXIF.
-- Authorization stays in RLS and the route checks (`vouched`, captain, admin). Do not add a subscription or payment check to photo read or upload policies.
+- Authorization stays in RLS and the route checks (`vouched`, admin). Do not add a subscription or payment check to photo read or upload policies.
 - New code must not weaken Turnstile, the robots header on member routes, or the daily tag-email cap. There is no daily photograph cap.
