@@ -8,7 +8,7 @@
   <circle cx="930" cy="190" r="64" fill="var(--color-brass)" opacity="0.85"/>
   <path d="M0 330 C140 270 260 250 380 276 C470 296 520 300 600 296 L600 480 L0 480Z" fill="var(--color-surface-sunken)"/>
   <path d="M600 296 C720 290 840 260 980 268 C1090 274 1150 296 1200 320 L1200 480 L600 480Z" fill="var(--color-surface-sunken)"/>
-  <path d="M150 480 C220 420 270 370 330 330 C380 290 440 250 520 232 L880 232 C960 250 1030 296 1090 340 C1130 380 1165 430 1200 480Z" fill="var(--color-text-muted)"/>
+  <path d="M150 480 L330 330 C380 290 440 250 520 232 L880 232 C960 250 1030 296 1090 340 L1200 480Z" fill="var(--color-text-muted)"/>
   <path d="M0 480 C120 430 250 410 380 420 C520 432 640 440 780 424 C940 406 1070 416 1200 450 L1200 480Z" fill="var(--color-border-subtle)"/>
   <g fill="var(--color-text)">
     <!-- fort wall along the crest, with a crenelated top -->
