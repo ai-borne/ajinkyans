@@ -110,10 +110,12 @@ describe("the pre-check", () => {
 });
 
 describe("the post-check", () => {
-  it("only reads, and says ok to every check once the migration is applied", async () => {
+  // With Supabase's default grants (as live), this migration alone leaves the service role more than read on
+  // archive_glance, so row 6 says not ok until 20261220160000_glance_read_only is applied (glance-read-only tests).
+  it("only reads, and says ok to every check but the old link's rights (row 6) once the migration is applied", async () => {
     const rows = await run(after, expiryPost());
     expect(oks(rows).length).toBeGreaterThanOrEqual(7);
-    expect(failing(rows)).toEqual([]);
+    expect(failing(rows)).toEqual([6]);
     expect(expiryPost().replace(/--.*$/gm, "")).not.toMatch(writes);
   });
 

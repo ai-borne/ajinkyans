@@ -77,7 +77,7 @@ describe("like notices", () => {
         shots.clear,
         people.member,
       ]),
-    ).rejects.toThrow(/permission denied/);
+    ).rejects.toThrow(/permission denied|row-level security/);
   });
 
   it("is held to one per liker per photograph by a unique rule, whatever writes it", async () => {

@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { SUPABASE_API_ROLES, SUPABASE_DEFAULT_GRANTS } from "./supabase-defaults";
 
 // A database built the way Supabase builds it: the real migrations, in order, on top of the few things Supabase
 // provides itself (roles, the auth schema, pgcrypto). Nothing here copies a function body, so a test sees the real ones.
@@ -11,7 +12,7 @@ export const hardeningName = "20261218230000_harden_definer_search_path";
 export const readSupabase = (path: string) => readFileSync(join(supabaseDir, path), "utf8");
 
 const platform = `
-  create role authenticated; create role anon; create role service_role;
+  ${SUPABASE_API_ROLES}
   create schema auth;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$
@@ -19,6 +20,7 @@ const platform = `
   $$;
   grant usage on schema public, auth to authenticated, anon, service_role;
   grant execute on function auth.uid() to authenticated, anon, service_role;
+  ${SUPABASE_DEFAULT_GRANTS}
 `;
 
 export const migrationNames = () =>

@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
 import { PHOTO_PAGE_MAX, PHOTO_PAGE_SIZE } from "./constants";
 import { comparePhotographs, type PhotographOrder } from "./photograph-order";
+import { SUPABASE_PLATFORM_ROLES } from "./supabase-defaults";
 
 const migration = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "../../../supabase/migrations/20261208180000_capture_order.sql"),
@@ -32,8 +33,7 @@ describe("search_photos order", () => {
     expect(migration).toContain("order by p.capture_on asc nulls last, p.created_at asc, p.id asc");
     const db = new PGlite();
     await db.exec(`
-      create role authenticated;
-      create role anon;
+      ${SUPABASE_PLATFORM_ROLES}
       create type photo_house as enum (
         'nehru', 'shivaji', 'karve', 'rana_pratap', 'tilak', 'shastri', 'savitribai_phule'
       );

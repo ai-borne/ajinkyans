@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SUPABASE_PLATFORM_ROLES } from "./supabase-defaults";
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase");
 const migration = readFileSync(join(folder, "migrations/20261218180000_photo_versions.sql"), "utf8");
@@ -15,8 +16,7 @@ const DENIED = "42501";
 // authenticated role table-wide update (Supabase's default), which one test below adds, so the version is shown to be
 // safe either way: the trigger, not a grant, is what stops a member setting it.
 const schema = `
-  create role authenticated;
-  create role service_role;
+  ${SUPABASE_PLATFORM_ROLES}
   create table photos (
     id uuid primary key,
     display_key text not null,
@@ -26,6 +26,8 @@ const schema = `
     deleted_by uuid,
     created_at timestamptz not null default now()
   );
+  -- Column grants only, to start with: Supabase's table-wide default is taken away here, and added back by one test.
+  revoke all on photos from anon, authenticated;
   grant usage on schema public to authenticated, service_role;
   grant select (id, display_key, master_key, deleted_at, deleted_by, created_at) on photos to authenticated;
   grant update (deleted_at, deleted_by) on photos to authenticated;

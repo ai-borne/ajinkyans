@@ -74,7 +74,13 @@ describe("the rollback", () => {
   it("brings back the table, its rule, its grants and row security, and every seat exactly", async () => {
     expect(await seats(undone)).toEqual(await seats(before));
     expect(await rules(undone)).toEqual(await rules(before));
-    expect(await grants(undone)).toEqual(await grants(before));
+    // Members get back exactly what the schema granted them: reading the four columns. With Supabase's default grants the
+    // table had more for them before (table-wide rights it never needed); the rollback does not hand those back.
+    const restored = await grants(undone);
+    expect(restored.map((row) => `${row.privilege_type} ${row.column_name}`)).toEqual(
+      ["appointed_by", "created_at", "passout_year", "profile_id"].map((column) => `SELECT ${column}`),
+    );
+    expect(await grants(before)).toEqual(expect.arrayContaining(restored));
     expect(await security(undone)).toEqual(await security(before));
     expect((await undone.query(`select to_regclass('public.retired_batch_captains') as t`)).rows[0]).toEqual({ t: null });
   });

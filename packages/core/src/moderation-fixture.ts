@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { decideModeration, type NoulScores } from "./moderation";
+import { SUPABASE_PLATFORM_ROLES } from "./supabase-defaults";
 
 const migration = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "../../../supabase/migrations/20261209120000_moderation.sql"),
@@ -25,8 +26,7 @@ export const ids = {
 };
 
 const schema = `
-  create role authenticated;
-  create role anon;
+  ${SUPABASE_PLATFORM_ROLES}
   create schema if not exists auth;
   create function auth.uid() returns uuid
   language sql stable as $$
