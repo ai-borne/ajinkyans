@@ -15,7 +15,7 @@ vi.mock("@/lib/viewer", () => ({
 }));
 vi.mock("@/components/profile-form", () => ({ ProfileForm: () => <p>profile form</p> }));
 vi.mock("@/components/theme-picker", () => ({ ThemePicker: () => <p>theme picker</p> }));
-vi.mock("@/components/replace-family-link", () => ({ ReplaceFamilyLink: () => <p>replace family link</p> }));
+vi.mock("@/components/share-links-list", () => ({ ShareLinksList: () => <p>family links list</p> }));
 vi.mock("@/components/blocked-list", () => ({ BlockedList: () => <p>blocked list</p> }));
 
 beforeEach(() => {
@@ -28,11 +28,13 @@ async function open() {
 }
 
 describe("Settings page", () => {
-  it("is titled from the content file and holds the profile form, the theme picker, the blocked list, the rules and Sign out, in that order", async () => {
+  it("is titled from the content file and holds the profile form, the theme picker, the blocked list, the family links, the rules and Sign out, in that order", async () => {
     await open();
     expect(screen.getByRole("heading", { level: 1, name: copy.nav.settings })).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.block.listTitle, copy.settings.help, copy.settings.account]);
+    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.block.listTitle, copy.shared.linksTitle, copy.settings.help, copy.settings.account]);
+    const links = screen.getByRole("heading", { level: 2, name: copy.shared.linksTitle }).closest("section")!;
+    expect(within(links).getByText("family links list")).toBeInTheDocument();
     const blocked = screen.getByRole("heading", { level: 2, name: copy.block.listTitle }).closest("section")!;
     expect(within(blocked).getByText("blocked list")).toBeInTheDocument();
     expect(screen.getByText("profile form")).toBeInTheDocument();
@@ -53,24 +55,11 @@ describe("Settings page", () => {
     expect(admin.container.querySelector('a[href="/admin"]')).toBeNull();
   });
 
-  it("gives an admin the Admin section, where the family link is replaced, and a member no such section", async () => {
-    const view = await open();
-    expect(screen.queryByRole("heading", { level: 2, name: copy.settings.admin })).not.toBeInTheDocument();
-    expect(screen.queryByText("replace family link")).not.toBeInTheDocument();
-    view.unmount();
+  it("gives nobody an Admin section: the old family link can no longer be replaced", async () => {
     role = "admin";
     await open();
-    const section = screen.getByRole("heading", { level: 2, name: copy.settings.admin }).closest("section")!;
-    expect(within(section).getByText("replace family link")).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual([
-      copy.settings.profile,
-      copy.settings.appearance,
-      copy.block.listTitle,
-      copy.settings.admin,
-      copy.settings.help,
-      copy.settings.account,
-    ]);
+    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.block.listTitle, copy.shared.linksTitle, copy.settings.help, copy.settings.account]);
   });
 
   it("links to the Directory only while vouching is on", async () => {

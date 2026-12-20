@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { THUMB_MAX_EDGE, glanceImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
-import { glanceImages, memberImages, photoFrameModel, TILE_SIZE } from "./photo-images.ts";
+import { THUMB_MAX_EDGE, glanceImagePath, photoImagePath, photoVersion, sharedImagePath } from "@ajinkyans/core";
+import { glanceImages, memberImages, photoFrameModel, sharedImages, TILE_SIZE } from "./photo-images.ts";
 
 const id = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const updatedAt = "2026-12-18T10:00:00.123456+00:00";
@@ -44,6 +44,16 @@ describe("the pictures a member's archive loads", () => {
     const images = memberImages({ id, updated_at: updatedAt });
     assert.doesNotMatch(`${images.thumb}${images.display}`, /X-Amz|token|expires|signature/i);
     assert.match(images.thumb ?? "", /\?v=\d+$/);
+  });
+});
+
+describe("the pictures a batch family link loads (Phase 11)", () => {
+  it("loads a tile and the open photograph from the shared view's own versioned addresses", () => {
+    assert.deepEqual(sharedImages({ id, updated_at: updatedAt }), {
+      thumb: sharedImagePath(id, "thumb", version),
+      display: sharedImagePath(id, "display", version),
+    });
+    assert.doesNotMatch(`${sharedImages({ id }).display}`, /master|\/api\/v1\/photos\//);
   });
 });
 

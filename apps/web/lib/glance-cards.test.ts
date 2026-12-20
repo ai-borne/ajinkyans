@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { PhotoCard } from "@ajinkyans/core";
-import { familyCards } from "./glance-cards.ts";
+import { familyCards, sharedCards } from "./glance-cards.ts";
 
 function card(over: Partial<PhotoCard> = {}): PhotoCard {
   return {
@@ -45,5 +45,28 @@ describe("the family link's photograph cards", () => {
   it("are what the family link's list route sends", () => {
     const route = readFileSync(join(import.meta.dirname, "../app/api/v1/glance/photos/route.ts"), "utf8");
     assert.match(route, /familyCards\(await withPhotoVersions\(service, data \?\? \[\]\)\)/);
+  });
+});
+
+describe("a batch family link's photograph cards (Phase 11)", () => {
+  it("carry no member's details at all: no name, no tag, no school number and no member id leave the server", () => {
+    const [shared] = sharedCards([card()]);
+    assert.equal(shared?.uploader_username, "");
+    assert.deepEqual(shared?.tagged_usernames, []);
+    assert.equal(shared?.uploader_school_number, "");
+    assert.equal(shared?.uploader_id, "");
+    assert.doesNotMatch(JSON.stringify(shared), /Meera|Vikram|4321|11111111-1111/);
+  });
+
+  it("keep the photograph's own facts: when, which batch, house, occasion, its version and shape, and paging", () => {
+    const [shared] = sharedCards([card()]);
+    const { uploader_school_number: _n, uploader_id: _i, uploader_username: _u, tagged_usernames: _t, ...photo } = card();
+    const { uploader_school_number: _a, uploader_id: _b, uploader_username: _c, tagged_usernames: _d, ...kept } = shared!;
+    assert.deepEqual(kept, photo);
+  });
+
+  it("are what the shared list route sends", () => {
+    const route = readFileSync(join(import.meta.dirname, "../app/api/v1/shared/photos/route.ts"), "utf8");
+    assert.match(route, /sharedCards\(await withPhotoVersions\(service, /);
   });
 });

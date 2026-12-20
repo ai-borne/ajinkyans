@@ -33,9 +33,17 @@ describe("the Settings page", () => {
   });
 });
 
+describe("a batch family link (Phase 11)", () => {
+  it("is private where it opens and where it is shown, so neither is ever kept, indexed or cached", () => {
+    for (const path of ["/s/some-token", "/shared", "/api/v1/shared/photos"]) assert.equal(isPrivatePath(path), true, path);
+    assert.equal(isPrivatePath("/sharedx"), false);
+    assert.equal(isPrivatePath("/sx"), false);
+  });
+});
+
 describe("the one list of private paths", () => {
   it("covers every member folder, the API, the auth routes' members and the family link, so a new page cannot be forgotten", () => {
-    const expected = [...folders("app/(member)"), "api", "g", "glance"];
+    const expected = [...folders("app/(member)"), "api", "g", "glance", "s", "shared"];
     for (const folder of expected) assert.equal(isPrivatePath(`/${folder}`), true, `/${folder} is not in PRIVATE_PREFIXES`);
   });
 

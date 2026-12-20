@@ -13,6 +13,8 @@ export default defineConfig({
       { find: /^@\//, replacement: fileURLToPath(new URL("./", import.meta.url)) },
       { find: /^next\/link$/, replacement: "vinext/shims/link" },
       { find: /^next\/navigation$/, replacement: "vinext/shims/navigation" },
+      { find: /^next\/server$/, replacement: "vinext/shims/server" },
+      { find: /^next\/server$/, replacement: "vinext/shims/server" },
     ],
   },
   test: {

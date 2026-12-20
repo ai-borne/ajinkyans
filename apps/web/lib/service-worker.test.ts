@@ -89,7 +89,7 @@ describe("the service worker's list of public files", () => {
         assert.equal(file === prefix || file.startsWith(`${prefix}/`), false, `${file} is under ${prefix}`);
       }
     }
-    for (const forbidden of ["/", "/login", "/archive", "/api", "/photo", "/g"]) assert.equal(files().includes(forbidden), false, forbidden);
+    for (const forbidden of ["/", "/login", "/archive", "/api", "/photo", "/g", "/s", "/shared"]) assert.equal(files().includes(forbidden), false, forbidden);
   });
 
   it("holds no sharing image, which is for chat apps to fetch and not for the app to keep", () => {
@@ -141,6 +141,7 @@ describe("answering a request", () => {
     await worker.run("install");
     const paths = ["/", "/login", ...PRIVATE_PREFIXES.flatMap((prefix) => [prefix, `${prefix}/anything`])];
     paths.push("/photo/0b0e8b2c/image", "/api/v1/photos/0b0e8b2c/image/display", "/g/family-token", "/archive?year=1998");
+    paths.push("/s/family-token", "/shared", "/api/v1/shared/photos", "/api/v1/shared/photos/0b0e8b2c/image/display");
     for (const path of paths) assert.equal(await worker.fetched(path), "not handled", `${path} was answered by the service worker`);
     assert.deepEqual(worker.network, [], "nothing should have been fetched on the page's behalf");
   });

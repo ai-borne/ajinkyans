@@ -7,6 +7,7 @@ import {
   PHOTO_IMAGE_VARIANTS,
   THUMB_MAX_EDGE,
   glanceImagePath,
+  sharedImagePath,
   isGlanceImageVariant,
   isPhotoImageVariant,
   photoIdPattern,
@@ -133,5 +134,11 @@ describe("the copies the family link may show", () => {
 
   it("never point at the member's address, so a family browser never asks for a sign-in", () => {
     for (const variant of GLANCE_IMAGE_VARIANTS) expect(glanceImagePath(id, variant, "1")).not.toContain("/api/v1/photos/");
+    for (const variant of GLANCE_IMAGE_VARIANTS) expect(sharedImagePath(id, variant, "1")).not.toContain("/api/v1/photos/");
+  });
+
+  it("for a batch family link (Phase 11), load from the shared view's own address, checked by its own cookie", () => {
+    expect(sharedImagePath(id, "thumb", "17")).toBe(`/api/v1/shared/photos/${id}/image/thumb?v=17`);
+    expect(sharedImagePath(id, "display", null)).toBe(`/api/v1/shared/photos/${id}/image/display`);
   });
 });
