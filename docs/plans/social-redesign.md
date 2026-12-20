@@ -33,6 +33,8 @@ Every database phase ships four files and one test:
 4. `supabase/checks/<stamp>_<name>.post.sql`: read-only checks after applying, including the same KEEP rows.
 5. `packages/core/src/<name>.integration.test.ts`: on PGlite, applies every earlier migration, then this one, checks the new rules for each kind of member (signed out, pending, vouched member, uploader, admin, and from Phase 4 on a former batch captain, who must have exactly a vouched member's rights), then runs the rollback and checks the old behaviour is back.
 
+Supabase grants every new table, function and sequence in `public` to `anon`, `authenticated` and `service_role` by default, so a migration that wants fewer rights starts with `revoke all … from …` for each of those roles, then grants back exactly what it means. Every PGlite test database starts the same way (`packages/core/src/supabase-defaults.ts`, added after Phase 11 missed this on `archive_glance`), so a missing revoke fails in CI.
+
 New `security definer` functions use `set search_path = ''`, name every table with its schema, revoke from `public` and `anon` and grant only to the roles that need them. `packages/core/src/definer-search-path-guard.integration.test.ts` must cover each new one. Types go in `packages/core/src/database.ts` and `packages/core/src/database-functions.ts`.
 
 **Applying is Sunil's step, by hand, only on his yes:** run the pre-check in the Supabase SQL editor, apply the migration, run the post-check, compare the KEEP rows. The session never runs SQL against the live database and never reads `.dev.vars`. A phase whose app code needs the new database is merged only after Sunil has applied it. To undo: roll the app back first, then run the rollback file.
@@ -616,6 +618,7 @@ As built (20 December 2026):
 - The old link's make and replace routes, the Admin section in Settings and its button are gone. `/g/…` and `/glance` keep working until the old link ends, then say it is not current.
 - The family view hides every member's name, the uploader's and the tagged ones too (decision 2), not only school numbers.
 - Retiring the old whole-archive link's code and table once it has ended is a later decision for Sunil; nothing about it can be removed before then without cutting the link off early.
+- Fix after applying (20 December 2026): live, the service role kept remove, empty, reference, trigger and maintain on `archive_glance` (Supabase's default grants; the migration revoked only add and change), so the post-check's row 6 said not ok. `20261220160000_glance_read_only.sql` leaves it read only, with its own rollback and checks; Phase 11's post-check is run again after it.
 
 Ends with the Phase 11 summary.
 

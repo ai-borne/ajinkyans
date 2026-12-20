@@ -21,7 +21,7 @@ const rules = async (db: PGlite) =>
   (await db.query(`select tablename, policyname, cmd, roles::text, qual, with_check from pg_policies
       where schemaname = 'public' and tablename in ('photos', 'batch_captains') order by 1, 2`)).rows;
 const grants = async (db: PGlite) =>
-  (await db.query(`select grantee, privilege_type, column_name from information_schema.column_privileges
+  (await db.query<{ grantee: string; privilege_type: string; column_name: string }>(`select grantee, privilege_type, column_name from information_schema.column_privileges
       where table_schema = 'public' and table_name = 'batch_captains' and grantee in ('anon', 'authenticated') order by 1, 2, 3`)).rows;
 const seats = async (db: PGlite) => (await db.query(`select * from public.batch_captains order by passout_year`)).rows;
 const flags = async (db: PGlite) => (await db.query(`select key, enabled from public.app_flags order by key`)).rows;
