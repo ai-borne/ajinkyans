@@ -3,24 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { glanceRightsSql, openReadOnlyWorld, readOnlyDown, readOnlyPost, readOnlyPre, readOnlyUp } from "./glance-read-only-fixture";
 import { expiryPost } from "./share-link-expiry-fixture";
 import { asService, glanceHash } from "./share-links-fixture";
+import { failing, keep, oks, onlyReads, runChecks } from "./read-only-checks";
 
 // The whole-archive family link is read only for the server: it may read the row until the link ends, and nothing else.
 // Supabase gives every new table's rights to the service role by default, so the fix revokes all and grants read back.
-type Row = { n: number; check: string; ok: boolean | null; detail: string };
-const oks = (rows: Row[]) => rows.filter((row) => row.ok !== null);
-const failing = (rows: Row[]) => oks(rows).filter((row) => !row.ok).map((row) => row.n);
-const keep = (rows: Row[]) => rows.filter((row) => row.check.startsWith("KEEP")).map((row) => `${row.check}: ${row.detail}`);
-const writes = /\b(insert|update|delete|alter|drop|create|grant|revoke|truncate|comment|set)\b/i;
 const rights = async (db: PGlite) => (await db.query<{ rights: string }>(glanceRightsSql)).rows[0]?.rights;
-
-async function run(db: PGlite, sql: string) {
-  await db.exec("begin read only");
-  try {
-    return (await db.query<Row>(sql)).rows;
-  } finally {
-    await db.exec("rollback");
-  }
-}
 
 let before: PGlite;
 let after: PGlite;
@@ -44,7 +31,7 @@ describe("on the database as it is live (Phase 11 applied, Supabase's default gr
   });
 
   it("so Phase 11's post-check says not ok on row 6, and only there", async () => {
-    expect(failing(await run(before, expiryPost()))).toEqual([6]);
+    expect(failing(await runChecks(before, expiryPost()))).toEqual([6]);
   });
 });
 
@@ -54,7 +41,7 @@ describe("the migration", () => {
   });
 
   it("lets Phase 11's post-check say ok to every row", async () => {
-    expect(failing(await run(after, expiryPost()))).toEqual([]);
+    expect(failing(await runChecks(after, expiryPost()))).toEqual([]);
   });
 
   it("keeps the old link readable by the server until it ends", async () => {
@@ -73,32 +60,32 @@ describe("the migration", () => {
 
 describe("the pre-check", () => {
   it("only reads, and says ok to every check on the database as it is live", async () => {
-    const rows = await run(before, readOnlyPre());
+    const rows = await runChecks(before, readOnlyPre());
     expect(oks(rows).length).toBeGreaterThanOrEqual(3);
     expect(failing(rows)).toEqual([]);
-    expect(readOnlyPre().replace(/--.*$/gm, "")).not.toMatch(writes);
+    onlyReads(readOnlyPre());
   });
 
   it("warns once the fix is applied: there is nothing left to take away", async () => {
-    expect(failing(await run(after, readOnlyPre()))).toEqual([3]);
+    expect(failing(await runChecks(after, readOnlyPre()))).toEqual([3]);
   });
 });
 
 describe("the post-check", () => {
   it("only reads, and says ok to every check once the fix is applied", async () => {
-    const rows = await run(after, readOnlyPost());
+    const rows = await runChecks(after, readOnlyPost());
     expect(oks(rows).length).toBeGreaterThanOrEqual(2);
     expect(failing(rows)).toEqual([]);
-    expect(readOnlyPost().replace(/--.*$/gm, "")).not.toMatch(writes);
+    onlyReads(readOnlyPost());
   });
 
   it("says not ok before the fix", async () => {
-    expect(failing(await run(before, readOnlyPost()))).toEqual([1]);
+    expect(failing(await runChecks(before, readOnlyPost()))).toEqual([1]);
   });
 
   it("carries the same KEEP rows as the pre-check", async () => {
-    expect(keep(await run(after, readOnlyPost()))).toEqual(keep(await run(before, readOnlyPre())));
-    expect(keep(await run(before, readOnlyPre())).join("\n")).toMatch(/archive_glance=1/);
+    expect(keep(await runChecks(after, readOnlyPost()))).toEqual(keep(await runChecks(before, readOnlyPre())));
+    expect(keep(await runChecks(before, readOnlyPre())).join("\n")).toMatch(/archive_glance=1/);
   });
 });
 
@@ -108,6 +95,6 @@ describe("the rollback", () => {
   });
 
   it("leaves the database ready for the pre-check again", async () => {
-    expect(failing(await run(undone, readOnlyPre()))).toEqual([]);
+    expect(failing(await runChecks(undone, readOnlyPre()))).toEqual([]);
   });
 });
