@@ -1,4 +1,6 @@
 import {
+  SHARE_HASH_PATTERN,
+  SHARE_TOKEN_PATTERN,
   glanceHashesMatch,
   glanceTokenMatches,
   issueGlanceToken,
@@ -12,8 +14,6 @@ import { configured, workerEnv } from "./env";
 export type GlanceDb = SupabaseClient<Database>;
 
 type GlanceRow = { token_hash: string; created_by: string; rotated_at: string | null };
-
-const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 
 export function glanceService(): GlanceDb | null {
   const env = workerEnv();
@@ -81,14 +81,14 @@ export async function replaceGlanceToken(service: GlanceDb, secret: string): Pro
 }
 
 export async function matchingGlanceHash(service: GlanceDb, cookie: string | null): Promise<string | null> {
-  if (!cookie || !/^[0-9a-f]{64}$/.test(cookie)) return null;
+  if (!cookie || !SHARE_HASH_PATTERN.test(cookie)) return null;
   const row = await readRow(service);
   if (!row || !glanceHashesMatch(row.token_hash, cookie)) return null;
   return row.token_hash;
 }
 
 export async function presentedGlanceHash(service: GlanceDb, token: string): Promise<string | null> {
-  if (!tokenPattern.test(token)) return null;
+  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
   const row = await readRow(service);
   if (!row || !(await glanceTokenMatches(row.token_hash, token))) return null;
   return row.token_hash;

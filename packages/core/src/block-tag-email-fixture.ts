@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { readSupabase } from "./definer-chain-fixture";
 import { NOTICE_KINDS } from "./constants";
+import { asService } from "./former-captain-fixture";
 import { asMember, block, openReportsWorld, people, shots, unblock } from "./reports-blocks-fixture";
 
 // Between Phases 8 and 9: no tag email goes to a member who has blocked the tagger, and only the server picks and records
@@ -31,19 +32,6 @@ export const tag = (db: PGlite, who: string, photo: string, schoolNumber: string
     schoolNumber,
     who,
   ]);
-// The tag route's server-only client: the service role, naming the tagger it checked from the session.
-export async function asService<T extends Record<string, unknown>>(db: PGlite, sql: string, params: unknown[] = []) {
-  await db.exec("begin");
-  try {
-    await db.exec("set local role service_role");
-    const result = await db.query<T>(sql, params);
-    await db.exec("commit");
-    return result;
-  } catch (error) {
-    await db.exec("rollback");
-    throw error;
-  }
-}
 export const candidatesSql = `select to_email from public.tag_email_candidates($1, $2) order by to_email`;
 export const sentTodaySql = `select public.tag_emails_sent_today($1) as n`;
 export const completeSql = `select public.complete_tag_email($1, $2, $3)`;
@@ -64,4 +52,4 @@ export const resetTags = (db: PGlite) =>
     delete from public.notifications where kind = '${NOTICE_KINDS.tag}' and photo_id <> '${shots.pestShot}';
   `);
 
-export { asMember, block, people, shots, unblock };
+export { asMember, asService, block, people, shots, unblock };

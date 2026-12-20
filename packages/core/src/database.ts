@@ -1,5 +1,6 @@
 import type { DatabaseFunctions } from "./database-functions";
-import type { ReportReason, ReportResolution } from "./constants";
+import type { ReportReason, ReportResolution, ShareKind } from "./constants";
+import type { FamilyLinkTables } from "./database-family-links";
 
 export type ProfileStatus = "pending" | "vouched";
 // Mirrors the profile_role enum. A retired value stays listed because the enum keeps it; a check stops any profile using it.
@@ -94,6 +95,7 @@ export type NotificationRow = {
 
 export type Database = {
   public: {
+    // The family link tables (database-family-links.ts) are joined on at the end.
     Tables: {
       profiles: {
         Row: Profile;
@@ -258,19 +260,7 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
-      archive_glance: {
-        Row: { id: number; token_hash: string; created_by: string; rotated_at: string | null };
-        Insert: { id: number; token_hash: string; created_by: string; rotated_at?: string | null };
-        Update: { token_hash: string; rotated_at: string | null };
-        Relationships: [];
-      };
-      glance_guesses: {
-        Row: { id: number; client_hash: string; created_at: string };
-        Insert: { client_hash: string };
-        Update: Record<string, never>;
-        Relationships: [];
-      };
-    };
+    } & FamilyLinkTables;
     Views: Record<string, never>;
     Functions: DatabaseFunctions;
     Enums: {
@@ -282,6 +272,7 @@ export type Database = {
       occasion: Occasion;
       moderation_status: ModerationStatus;
       report_reason: ReportReason;
+      share_kind: ShareKind;
     };
     CompositeTypes: Record<string, never>;
   };

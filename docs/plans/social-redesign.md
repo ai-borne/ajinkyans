@@ -559,6 +559,14 @@ Database change
 
 **Extra exit checks:** none beyond the standard ones.
 
+As built (20 December 2026), beyond the letter of the list above, for Sunil to confirm:
+
+- Migration `20261220120000_share_links.sql`. A third, private function `share_link_live(text)` holds the "is this link live" rule (not revoked, and the sharer can still open the archive: vouched, or vouching off, as `is_vouched()`), so both service-role functions use one rule. Nobody may call it directly, not even the service role.
+- The service role may read and add links and change `revoked_at` only (a column grant): it cannot retarget or delete a link. A link goes with its sharer's account and with the photograph it shares (both references cascade).
+- A share token is the HMAC of `share|<link id>`, so Phase 11 makes the link's id first (`crypto.randomUUID()`), derives the token, and writes only the hash (`shareLinkRow`). The `share|` prefix means a share token can never equal a glance token; glance tokens are unchanged (pinned in `share-token.test.ts`).
+- Neither function returns any member's id or school number; `fetchShareHeader` refuses an answer with any column beyond the four.
+- `database.ts` was near 300 lines, so the family link tables moved to `database-family-links.ts`.
+
 Ends with the Phase 10 summary.
 
 ## Phase 11: Family view and family links in the share sheet
