@@ -5,12 +5,9 @@ import type { FeedCursor } from "./feed-query";
 import type { CoreClient } from "./queries";
 import { SHARE_HASH_PATTERN } from "./share-token";
 
-// What a member shares with family: one photograph, one batch, their own photographs, or the whole archive.
-export type ShareTarget =
-  | { kind: "photo"; photoId: string }
-  | { kind: "batch"; batchYear: number }
-  | { kind: "member" }
-  | { kind: "archive" };
+// What a member shares with family. Since Phase 11 only a batch (Sunil's decision 3 of 20 December 2026); the database
+// refuses any other kind too. A photograph is sent as itself, never as a link.
+export type ShareTarget = { kind: "batch"; batchYear: number };
 
 export type ShareHeader = { sharerName: string; sharerPassoutYear: number; kind: ShareKind; batchYear: number | null };
 // "not_found": no live link has this hash (never made, revoked, or the sharer is no longer a member).
@@ -29,8 +26,8 @@ export function shareLinkRow(input: { id: string; createdBy: string; tokenHash: 
     token_hash: input.tokenHash,
     created_by: input.createdBy,
     kind: target.kind,
-    photo_id: target.kind === "photo" ? target.photoId : null,
-    batch_year: target.kind === "batch" ? target.batchYear : null,
+    photo_id: null,
+    batch_year: target.batchYear,
   };
 }
 

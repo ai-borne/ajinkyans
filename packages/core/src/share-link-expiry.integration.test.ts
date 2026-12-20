@@ -66,12 +66,13 @@ describe("a new link", () => {
        values ($1, $2, 'batch', 1998, '1990-01-01', '2100-01-01', now())`,
       [hashFor(1), people.ravi],
     );
-    const { rows } = await db.query<{ made_now: boolean; span: string; revoked: boolean }>(
-      `select created_at between now() - interval '1 minute' and now() as made_now, (expires_at - created_at)::text as span, revoked_at is not null as revoked
+    const { rows } = await db.query<{ made_now: boolean; span: number; revoked: boolean }>(
+      `select created_at between now() - interval '1 minute' and now() as made_now,
+              (extract(epoch from expires_at - created_at) / 3600)::int as span, revoked_at is not null as revoked
        from public.share_links where token_hash = $1`,
       [hashFor(1)],
     );
-    expect(rows).toEqual([{ made_now: true, span: `${SHARE_LINK_HOURS}:00:00`, revoked: false }]);
+    expect(rows).toEqual([{ made_now: true, span: SHARE_LINK_HOURS, revoked: false }]);
     expect(await listed(db, hashFor(1))).toEqual(batch1998);
   });
 

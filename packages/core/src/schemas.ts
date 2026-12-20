@@ -130,7 +130,20 @@ export const uploadKeySchema = z.uuid();
 // A photograph's id, as it appears in its members-only page address (/photo/<id>).
 export const photoIdSchema = z.uuid();
 
-export const glanceLinkSchema = z.strictObject({});
+// What a member may ask the server to share with family (Phase 11): a batch, by its pass-out year, and nothing else.
+export const shareRequestSchema = z.strictObject({
+  kind: z.literal("batch"),
+  batchYear: z.number().int().min(YEAR_MIN).max(YEAR_MAX_ABSOLUTE),
+});
+export type ShareRequest = z.infer<typeof shareRequestSchema>;
+
+// A page cursor for a batch family link's list (Phase 11): newest posted first, so the posted time and id, both or neither.
+export const sharedCursorSchema = z
+  .strictObject({
+    createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), schemaMessages.cursor).nullable(),
+    id: z.uuid().nullable(),
+  })
+  .refine((cursor) => (cursor.createdAt == null) === (cursor.id == null), schemaMessages.cursor);
 
 export const glanceCursorSchema = z.strictObject({
   captureOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),

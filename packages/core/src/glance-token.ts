@@ -31,10 +31,3 @@ export async function issueGlanceToken(input: {
     },
   };
 }
-
-export function rotateGlanceToken(
-  record: GlanceRecord,
-  input: { secret: string; rotatedAt: string },
-): Promise<{ token: string; record: GlanceRecord }> {
-  return issueGlanceToken({ secret: input.secret, createdBy: record.createdBy, rotatedAt: input.rotatedAt });
-}

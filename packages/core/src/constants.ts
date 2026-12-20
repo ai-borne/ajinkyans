@@ -57,6 +57,12 @@ export type ReportResolution = (typeof REPORT_RESOLUTIONS)[number];
 // enum repeats these; share-links.test.ts keeps the two in step.
 export const SHARE_KINDS = ["photo", "batch", "member", "archive"] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
+// Phase 11 (Sunil's decisions of 20 December 2026): only a batch can be shared now, each link ends this many hours after
+// it is made, and one member may hold this many live links at once. The expiry migration repeats all three;
+// share-link-store.test.ts keeps them in step.
+export const SHAREABLE_KINDS = ["batch"] as const satisfies readonly ShareKind[];
+export const SHARE_LINK_HOURS = 72;
+export const SHARE_LINK_LIVE_LIMIT = 20;
 // Wrong family link guesses allowed per hashed address in the window. Share links reuse the whole-archive link's limits.
 export const GLANCE_GUESS_LIMIT = 8;
 export const GLANCE_GUESS_WINDOW_MS = 10 * 60 * 1000;

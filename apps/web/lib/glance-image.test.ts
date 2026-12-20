@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { GLANCE_IMAGE_VARIANTS, PHOTO_IMAGE_IMMUTABLE_SECONDS, glanceImagePath, photoVersion } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { findGlancePhoto, glanceImageViewer } from "./glance-image.ts";
-import type { GlanceDb } from "./glance-store.ts";
+import type { FamilyDb } from "./family-service.ts";
 import { servePhotoImage, type PhotoKeyRow } from "./photo-image.ts";
 import { photoObjectKeys, type StoredPhoto } from "./r2.ts";
 
@@ -68,7 +68,7 @@ function fakeService(rows: Record<string, StoredRow>, options: { fail?: boolean 
       return chain;
     },
   };
-  return { service: service as unknown as GlanceDb, asked };
+  return { service: service as unknown as FamilyDb, asked };
 }
 
 function stored(text: string): StoredPhoto {

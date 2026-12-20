@@ -8,7 +8,7 @@ import { PUBLIC_PATHS } from "./public-paths.ts";
 import { settingsBlocks, settingsSections, type SettingsSection } from "./settings-sections.ts";
 
 const alumnus = { role: "alumnus", vouchingEnabled: false };
-const ids = (input: Parameters<typeof settingsSections>[0]) => settingsSections(input).map((section) => section.id);
+const ids = (input: Parameters<typeof settingsSections>[0]): string[] => settingsSections(input).map((section) => section.id);
 // Every role but admin that the database type lists, a retired one included, and two it never holds.
 const nonAdmins = [...profileRoles.filter((value) => value !== "admin"), "founder", ""];
 

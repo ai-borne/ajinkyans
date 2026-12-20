@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GLANCE_COOKIE, glanceCookieOptions } from "@/lib/glance-cookie";
+import { GLANCE_COOKIE, GLANCE_COOKIE_SECONDS, familyCookieOptions } from "@/lib/family-cookie";
 import { acceptGlanceToken } from "@/lib/glance-entry";
 
 function privateRedirect(url: URL, notice?: "replaced" | "limited") {
@@ -20,7 +20,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     if (!accepted) return privateRedirect(url);
     if ("notice" in accepted) return privateRedirect(url, accepted.notice);
     const response = privateRedirect(url);
-    response.cookies.set(GLANCE_COOKIE, accepted.hash, glanceCookieOptions(url.protocol));
+    response.cookies.set(GLANCE_COOKIE, accepted.hash, familyCookieOptions(url.protocol, GLANCE_COOKIE_SECONDS));
     return response;
   } catch {
     return privateRedirect(url);

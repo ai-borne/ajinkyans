@@ -17,6 +17,8 @@ export const PRIVATE_PREFIXES = [
   "/api",
   "/g",
   "/glance",
+  "/s",
+  "/shared",
 ] as const;
 
 export function isPrivatePath(pathname: string): boolean {

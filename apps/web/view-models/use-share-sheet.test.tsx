@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { SHARE_LINK_HOURS } from "@ajinkyans/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import type { NativeShare, PhotoShareResult, ShareResult } from "@/lib/native-share";
@@ -128,7 +129,7 @@ describe("a batch's family link", () => {
     });
     expect(request).toHaveBeenCalledWith(1978);
     expect(native.share).toHaveBeenCalledWith({ title: copy.brand, url: family });
-    expect(hook.current.message).toBe(copy.share.familyCopied);
+    expect(hook.current.message).toBe(copy.share.familyCopied(SHARE_LINK_HOURS));
   });
 
   it("shows the link to copy by hand when copying is blocked, and the server's sentence when it refuses", async () => {

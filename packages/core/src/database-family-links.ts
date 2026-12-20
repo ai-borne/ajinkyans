@@ -12,6 +12,8 @@ export type ShareLinkRow = {
   photo_id: string | null;
   batch_year: number | null;
   created_at: string;
+  // Phase 11: 72 hours after the link is made, set by the database. Expired behaves like revoked.
+  expires_at: string;
   revoked_at: string | null;
 };
 
@@ -50,9 +52,10 @@ export type SharedPhotoCard = Pick<
 
 export type FamilyLinkTables = {
   archive_glance: {
-    Row: { id: number; token_hash: string; created_by: string; rotated_at: string | null };
-    Insert: { id: number; token_hash: string; created_by: string; rotated_at?: string | null };
-    Update: { token_hash: string; rotated_at: string | null };
+    // Read only since Phase 11: the link already sent lasts until expires_at, and no new one can be made.
+    Row: { id: number; token_hash: string; created_by: string; rotated_at: string | null; expires_at: string };
+    Insert: Record<string, never>;
+    Update: Record<string, never>;
     Relationships: [];
   };
   glance_guesses: {
@@ -61,7 +64,7 @@ export type FamilyLinkTables = {
     Update: Record<string, never>;
     Relationships: [];
   };
-  // Revoking is the only change: links never expire and are never deleted by the app.
+  // Revoking is the only change: a link ends 72 hours after it is made (Phase 11), or when revoked, and is never deleted.
   share_links: {
     Row: ShareLinkRow;
     Insert: ShareLinkInsert;

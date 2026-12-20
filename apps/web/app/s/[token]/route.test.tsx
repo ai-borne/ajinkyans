@@ -1,4 +1,4 @@
-import { GLANCE_GUESS_LIMIT, SHARE_LINK_HOURS, hashShareToken, issueShareToken } from "@ajinkyans/core";
+import { GLANCE_GUESS_LIMIT, SHARE_LINK_HOURS, hashIp, hashShareToken, issueShareToken } from "@ajinkyans/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SHARE_COOKIE } from "@/lib/family-cookie";
 import { fakeService, type FakeQuery, type FakeReply } from "@/screen-test/fake-service";
@@ -12,6 +12,7 @@ let live: boolean;
 let failures: number;
 let service: ReturnType<typeof fakeService>;
 let token: string;
+let visitor: string;
 
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({ IP_HASH_SALT: "salt" }) }));
 vi.mock("@/lib/http", () => ({ clientIp: () => "203.0.113.9" }));
@@ -22,7 +23,8 @@ function reply(query: FakeQuery): FakeReply {
     return { data: live ? [{ sharer_username: "Ravi", sharer_passout_year: 1998, kind: "batch", batch_year: 1998 }] : [] };
   }
   if (query.table === "glance_guesses" && query.steps[0]?.[0] === "select") {
-    return { data: Array.from({ length: failures }, () => ({ client_hash: "x", created_at: new Date().toISOString() })) };
+    // Each wrong guess a second ago: inside the window, and never later than the route's own "now".
+    return { data: Array.from({ length: failures }, () => ({ client_hash: visitor, created_at: new Date(Date.now() - 1000).toISOString() })) };
   }
   return { data: null };
 }
@@ -32,6 +34,7 @@ beforeEach(async () => {
   failures = 0;
   service = fakeService(reply);
   token = (await issueShareToken({ secret: "secret", linkId })).token;
+  visitor = await hashIp("203.0.113.9", "salt");
 });
 
 const open = (value = token) => GET(new Request(`${origin}/s/${value}`), { params: Promise.resolve({ token: value }) });
@@ -84,6 +87,7 @@ describe("opening a family link", () => {
     const response = await open();
     expect(new URL(response.headers.get("location") ?? "").searchParams.get("notice")).toBe("limited");
     expect(response.headers.get("set-cookie")).toBeNull();
+    expect(service.queries.some((query) => query.rpc === "share_link_header")).toBe(false);
   });
 
   it("sends the browser to /shared with no cookie when anything goes wrong", async () => {

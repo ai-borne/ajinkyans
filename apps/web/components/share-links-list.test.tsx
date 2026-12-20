@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { SHARE_LINK_HOURS } from "@ajinkyans/core";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -20,7 +21,7 @@ function showing(over: Partial<ReturnType<typeof useShareLinks>> = {}) {
 describe("ShareLinksList screen", () => {
   it("explains what a family link opens and for how long, from the content file", () => {
     showing();
-    expect(screen.getByText(copy.shared.linksLede)).toBeInTheDocument();
+    expect(screen.getByText(copy.shared.linksLede(SHARE_LINK_HOURS))).toBeInTheDocument();
     expect(screen.getByText(copy.shared.linksEmpty)).toBeInTheDocument();
   });
 

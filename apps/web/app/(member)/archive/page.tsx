@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ArchiveBrowser } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
-import { GLANCE_COOKIE } from "@/lib/glance-cookie";
+import { GLANCE_COOKIE } from "@/lib/family-cookie";
 import { canDeletePhoto } from "@/lib/photo-access";
 import { archiveEntry } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";

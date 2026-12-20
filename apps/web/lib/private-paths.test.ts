@@ -48,7 +48,8 @@ describe("the one list of private paths", () => {
   });
 
   it("lists nothing that does not exist, so a renamed page cannot leave a stale entry behind", () => {
-    const known = new Set([...folders("app/(member)"), "api", "g", "glance"]);
+    const known = new Set([...folders("app/(member)"), "api", "g", "glance", "s", "shared"]);
+    for (const family of ["s", "shared"]) assert.ok(folders("app").includes(family), `app/${family} is missing`);
     for (const prefix of PRIVATE_PREFIXES) assert.ok(known.has(prefix.slice(1)), `${prefix} has no page or route`);
   });
 

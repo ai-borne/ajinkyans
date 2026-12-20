@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { SHARE_LINK_HOURS } from "@ajinkyans/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
@@ -50,7 +51,7 @@ describe("Shared page", () => {
   it("says the link has ended (revoked, expired or unknown) and still offers to Join, with no photographs", async () => {
     header = [];
     await open();
-    expect(screen.getByText(copy.shared.ended)).toBeInTheDocument();
+    expect(screen.getByText(copy.shared.ended(SHARE_LINK_HOURS))).toBeInTheDocument();
     expect(screen.queryByText("shared photographs")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: copy.shared.join })).toHaveAttribute("href", "/");
   });

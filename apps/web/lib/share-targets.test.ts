@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { profileRoles } from "@ajinkyans/core";
+import { SHARE_LINK_HOURS, profileRoles } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { shareTargets, type ShareContext, type ShareOption } from "./share-targets.ts";
 
@@ -55,7 +55,7 @@ describe("share targets", () => {
       batch.map((option) => [option.label, option.note]),
       [
         [copy.share.membersLink, copy.share.membersNote],
-        [copy.share.familyLink, copy.share.familyNote],
+        [copy.share.familyLink, copy.share.familyNote(SHARE_LINK_HOURS)],
         [copy.share.whatsappBatch, copy.share.whatsappNote],
       ],
     );

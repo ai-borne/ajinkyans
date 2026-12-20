@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { SHARE_LINK_HOURS } from "@ajinkyans/core";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -37,7 +38,7 @@ describe("Share sheet", () => {
 
   it("names every option from the content file, explains who can open it, and makes it at least 44px tall", async () => {
     const { sheet } = await openSheet();
-    const notes = [copy.share.membersNote, copy.share.familyNote, copy.share.whatsappNote];
+    const notes = [copy.share.membersNote, copy.share.familyNote(SHARE_LINK_HOURS), copy.share.whatsappNote];
     [copy.share.membersLink, copy.share.familyLink, copy.share.whatsappBatch].forEach((label, index) => {
       const option = within(sheet).getByRole("button", { name: label });
       expect(option).toHaveClass("min-h-11");
@@ -56,7 +57,7 @@ describe("Share sheet", () => {
   it("asks the server for the batch's family link once, copies it and says so with the family link's words", async () => {
     const { user, sheet } = await openSheet();
     await user.click(within(sheet).getByRole("button", { name: copy.share.familyLink }));
-    await waitFor(() => expect(within(sheet).getByRole("status")).toHaveTextContent(copy.share.familyCopied));
+    await waitFor(() => expect(within(sheet).getByRole("status")).toHaveTextContent(copy.share.familyCopied(SHARE_LINK_HOURS)));
     await user.click(within(sheet).getByRole("button", { name: copy.share.familyLink }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(

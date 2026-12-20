@@ -10,7 +10,7 @@ export type SettingsSection =
   | { kind: "profile"; id: "profile"; title: string }
   | { kind: "appearance"; id: "appearance"; title: string }
   | { kind: "blocked"; id: "blocked"; title: string }
-  | { kind: "admin"; id: "admin"; title: string }
+  | { kind: "family-links"; id: "family-links"; title: string }
   | { kind: "link"; id: "directory" | "review"; title: string; href: string }
   | {
       kind: "help";
@@ -37,10 +37,10 @@ const help: SettingsSection = {
 };
 
 /**
- * What the Settings tab holds, in order: the member's profile, the theme, the members they have blocked, the pages
- * their role opens, for an admin the Admin section (replacing the family link), the rules, privacy and contact, and
- * last the account with Sign out. Presentation only: /directory and /review check the member again on the server, and
- * so do the family link's replace route and the block rules.
+ * What the Settings tab holds, in order: the member's profile, the theme, the members they have blocked, their own
+ * family links (Phase 11), the pages their role opens, the rules, privacy and contact, and last the account with Sign
+ * out. Presentation only: /directory and /review check the member again on the server, and so do the family-link
+ * routes and the block rules. There is no Admin section: the old whole-archive link can no longer be replaced.
  */
 export function settingsSections(input: { role: string; vouchingEnabled: boolean }): SettingsSection[] {
   const admin = isAdmin(input.role);
@@ -51,8 +51,8 @@ export function settingsSections(input: { role: string; vouchingEnabled: boolean
     { kind: "profile", id: "profile", title: copy.settings.profile },
     { kind: "appearance", id: "appearance", title: copy.settings.appearance },
     { kind: "blocked", id: "blocked", title: copy.block.listTitle },
+    { kind: "family-links", id: "family-links", title: copy.shared.linksTitle },
     ...places,
-    ...(admin ? [{ kind: "admin", id: "admin", title: copy.settings.admin } satisfies SettingsSection] : []),
     help,
     { kind: "account", id: "account", title: copy.settings.account, signOut: copy.signOut },
   ];
