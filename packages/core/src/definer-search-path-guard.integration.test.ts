@@ -70,6 +70,19 @@ describe("every security definer function in the migrations", () => {
     ]);
   });
 
+  it("covers the share link functions: both run as owner with an empty search_path, for the service role only", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[]; member: boolean; anon: boolean }>(
+      `select proname, prosecdef, proconfig, has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon
+       from pg_proc where pronamespace = 'public'::regnamespace
+         and proname in ('share_link_header', 'shared_photos') order by proname collate "C"`,
+    );
+    expect(rows).toEqual([
+      { proname: "share_link_header", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
+      { proname: "shared_photos", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
+    ]);
+  });
+
   it("keeps the read rule running as the caller with an empty search_path after the block clause joined it", async () => {
     const { rows } = await db.query<{ prosecdef: boolean; proconfig: string[] }>(
       `select prosecdef, proconfig from pg_proc where proname = 'can_read_photo'`,

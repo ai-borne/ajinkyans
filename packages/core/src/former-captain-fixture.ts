@@ -103,6 +103,20 @@ export async function asMember<T extends Record<string, unknown>>(db: PGlite, wh
   }
 }
 
+// One statement as the server's own client (the service role; the tag route and the family link routes use it).
+export async function asService<T extends Record<string, unknown>>(db: PGlite, sql: string, params: unknown[] = []) {
+  await db.exec("begin");
+  try {
+    await db.exec("set local role service_role");
+    const result = await db.query<T>(sql, params);
+    await db.exec("commit");
+    return result;
+  } catch (error) {
+    await db.exec("rollback");
+    throw error;
+  }
+}
+
 export const idsOf = async (db: PGlite, who: string, sql: string, params: unknown[] = []) =>
   (await asMember<{ id: string }>(db, who, sql, params)).rows.map((row) => row.id).sort();
 
