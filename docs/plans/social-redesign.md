@@ -622,6 +622,14 @@ As built (20 December 2026):
 
 Ends with the Phase 11 summary.
 
+## Between Phases 11 and 12: base table rights (least privilege)
+
+**Branch:** `feature/security-hardening-base-tables`.
+
+- Migration `20261220180000_base_table_rights.sql` (with rollback and read-only pre and post checks) leaves each role only the rights the app uses on `profiles`, `vouches`, `photos`, `photo_tags` and `notifications`, column by column, and nothing to anyone on `glance_guesses_id_seq` (an identity column needs none). No row, row rule, function or trigger changes; `rls_auto_enable` and the temporary-table right are not touched.
+- The audit is data: `packages/core/src/base-table-rights.ts` lists every right each role keeps and the flow that needs it. `base-table-flows.integration.test.ts` runs every app flow on these tables, as the role the API uses, before and after.
+- For later phases (Phase 14's account deletion included): a new table, function or sequence in `public` still gets Supabase's default rights for `anon`, `authenticated` and `service_role`, so each migration revokes them and grants only what it needs. A new column on `profiles`, `photos` or `notifications` needs `grant select (<column>)` to `authenticated`, because the app reads those tables with `select *`; add it to the audit too, and the flow tests will hold it. A new server-side read or write on these tables needs its columns granted to `service_role`.
+
 ## Phase 12: Public counts (database)
 
 **Goal:** Sunil's decision 7 of the first round: real counts of alumni and batches for the landing page, with no per-person data and no way to show anything but the real figures.

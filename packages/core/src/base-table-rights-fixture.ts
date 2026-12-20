@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { newcomerId, type Actor, type Flow, type Step } from "./base-table-flows";
+import { newcomerId, type Actor, type Flow, type Step } from "./base-table-flows-fixture";
 import { BASE_TABLES, GLANCE_SEQUENCE, type BaseTable } from "./base-table-rights";
 import { readSupabase } from "./definer-chain-fixture";
 import { openReadOnlyWorld } from "./glance-read-only-fixture";

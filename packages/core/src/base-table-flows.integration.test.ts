@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { MEMBER_FLOWS, REFUSED, SERVER_FLOWS } from "./base-table-flows";
+import { MEMBER_FLOWS, REFUSED, SERVER_FLOWS } from "./base-table-flows-fixture";
 import { baseRightsUp, expectedOutcome, openBaseRightsWorld, refusalOf, runFlow } from "./base-table-rights-fixture";
 
 // Nothing the app does today may break: every flow that reads or writes the five oldest tables works the same before
