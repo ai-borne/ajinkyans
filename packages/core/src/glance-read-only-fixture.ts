@@ -1,5 +1,6 @@
 import { readSupabase } from "./definer-chain-fixture";
 import { expiryUp, openExpiryWorld } from "./share-link-expiry-fixture";
+import { tableRightsSql } from "./table-rights";
 
 // The fix to Phase 11: on Supabase, archive_glance was created with every right for the service role (default
 // privileges), and Phase 11 revoked only insert and update. This migration leaves it read only. The world is the
@@ -17,13 +18,5 @@ export async function openReadOnlyWorld(options: { migrated: boolean }) {
   return db;
 }
 
-// Every right anyone but the owner holds on archive_glance, as Postgres writes it (r read, a add, w change, d remove,
-// D empty, x reference, t trigger, m maintain), table-wide and per column.
-export const glanceRightsSql = `
-  select coalesce((select string_agg(split_part(r::text, '/', 1), ' ' order by r::text)
-                   from pg_class c, unnest(coalesce(c.relacl, '{}')) r
-                   where c.oid = 'public.archive_glance'::regclass and split_part(r::text, '=', 1) <> pg_get_userbyid(c.relowner)), '')
-         || ' | ' ||
-         coalesce((select string_agg(a.attname || ' ' || split_part(r::text, '/', 1), ' ' order by a.attname)
-                   from pg_attribute a, unnest(coalesce(a.attacl, '{}')) r
-                   where a.attrelid = 'public.archive_glance'::regclass and a.attnum > 0 and not a.attisdropped), '') as rights`;
+// Every right anyone but the owner holds on archive_glance, table-wide and per column.
+export const glanceRightsSql = tableRightsSql("public.archive_glance");
