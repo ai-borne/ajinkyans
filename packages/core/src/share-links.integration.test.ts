@@ -12,6 +12,7 @@ import {
   people,
   resetShares,
   revoke,
+  setStatus,
   shots,
 } from "./share-links-fixture";
 
@@ -109,7 +110,7 @@ describe("how a link ends", () => {
 
   it("a sharer who is no longer vouched lists nothing, while vouching is on", async () => {
     await addLink(db, { hash: hashFor(1), by: people.leaver, kind: "archive" });
-    await db.query(`update public.profiles set status = 'pending' where id = $1`, [people.leaver]);
+    await setStatus(db, people.leaver, "pending");
     expect(await listed(db, hashFor(1))).toEqual([]);
     expect(await header(db, hashFor(1))).toEqual([]);
     await db.exec(`update public.app_flags set enabled = false where key = 'vouching'`);

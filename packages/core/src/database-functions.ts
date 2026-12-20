@@ -1,5 +1,6 @@
 import type { TagEmailStatus } from "./constants";
 import type { HeldPhoto, Occasion, PhotoCard, PhotoHouse } from "./database";
+import type { ShareHeaderRow, SharedPhotoCard } from "./database-family-links";
 
 export type DatabaseFunctions = {
   feed_photos: {
@@ -73,5 +74,19 @@ export type DatabaseFunctions = {
   photo_like_summary: {
     Args: { p_photo_ids: string[] };
     Returns: { photo_id: string; like_count: number; liked_by_me: boolean }[];
+  };
+  // Service role only (Phase 10). Both take a share link's token hash, never the token.
+  shared_photos: {
+    Args: {
+      p_token_hash: string;
+      p_cursor_created_at: string | null;
+      p_cursor_id: string | null;
+      p_limit: number;
+    };
+    Returns: SharedPhotoCard[];
+  };
+  share_link_header: {
+    Args: { p_token_hash: string };
+    Returns: ShareHeaderRow[];
   };
 };

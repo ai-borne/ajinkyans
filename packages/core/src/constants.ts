@@ -53,6 +53,11 @@ export const REPORT_REASONS = ["not_from_school", "offensive", "privacy", "other
 export type ReportReason = (typeof REPORT_REASONS)[number];
 export const REPORT_RESOLUTIONS = ["keep", "remove"] as const;
 export type ReportResolution = (typeof REPORT_RESOLUTIONS)[number];
+// Share links (Phase 10): one photograph, a batch, the sharer's own photographs, or the whole archive. The share_kind
+// enum repeats these; share-links.test.ts keeps the two in step.
+export const SHARE_KINDS = ["photo", "batch", "member", "archive"] as const;
+export type ShareKind = (typeof SHARE_KINDS)[number];
+// Wrong family link guesses allowed per hashed address in the window. Share links reuse the whole-archive link's limits.
 export const GLANCE_GUESS_LIMIT = 8;
 export const GLANCE_GUESS_WINDOW_MS = 10 * 60 * 1000;
 

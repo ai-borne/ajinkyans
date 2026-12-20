@@ -50,6 +50,14 @@ function assertReportsOnlyNarrow(sql: string, name: string) {
   assert.match(resolve.slice(0, release), /photo_report_holds/, name);
 }
 
+// Phase 10's share links are read by the server for family visitors, who have no session, so they never ask the members'
+// read rule. They list a photograph only while it is clear and not removed, and write no row rule and no status.
+function assertSharesOnlyClear(sql: string, name: string) {
+  assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy|set moderation_status/i, name);
+  assert.deepEqual(sql.match(/[\w.]*moderation_status[^\n]*/gi), ["p.moderation_status = 'clear'"], name);
+  assert.match(sql, /where p\.deleted_at is null\s+and p\.moderation_status = 'clear'/, name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -58,12 +66,13 @@ describe("held photographs boundary", () => {
     assert.match(sql, /and can_read_photo\(p\.uploader_id, p\.batch_year, uploader\.passout_year, p\.moderation_status, p\.deleted_at\)/);
   });
 
-  it("changes no visibility rule after the photo versions, except Phases 4 and 8, which only narrow it", () => {
+  it("changes no visibility rule after the photo versions, except Phases 4 and 8, which only narrow it, and Phase 10 lists clear only", () => {
     const later = readdirSync(join(root, "../../supabase/migrations")).filter((name) => name > "20261218180000_photo_versions.sql");
     // Phase 4's migration, named by its timestamp: the retired-role guard in lib keeps that role's name out of the app.
     const narrowing = later.find((name) => name.startsWith("20261219120000_")) ?? "";
     assert.notEqual(narrowing, "");
     assert.ok(later.some((name) => name.startsWith("20261219180000_")), "Phase 8's reports and blocks migration");
+    assert.ok(later.some((name) => name.startsWith("20261220120000_")), "Phase 10's share links migration");
     for (const name of later) {
       const sql = readFileSync(join(root, "../../supabase/migrations", name), "utf8").replace(/--.*$/gm, "");
       if (name === narrowing) continue;
@@ -73,6 +82,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261219140000_")) assertOnlyCallsReadRule(sql, name);
       else if (name.startsWith("20261219160000_")) assertLikesOnlyAskReadRule(sql, name);
       else if (name.startsWith("20261219180000_")) assertReportsOnlyNarrow(sql, name);
+      else if (name.startsWith("20261220120000_")) assertSharesOnlyClear(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

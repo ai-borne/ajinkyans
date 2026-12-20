@@ -11,6 +11,7 @@ import {
   openShareWorld,
   people,
   shareFunctions,
+  shareHelper,
   shots,
 } from "./share-links-fixture";
 
@@ -59,12 +60,19 @@ describe("the server's own client", () => {
     expect((await asService(db, headerSql, [hash])).rows).toHaveLength(1);
   });
 
-  it("may read, add and revoke links, but never delete one: revoking is how a link ends", async () => {
-    const { rows } = await db.query<{ privilege: string }>(
+  it("may read and add links and set when one was revoked, but never retarget or delete one: revoking is how a link ends", async () => {
+    const table = await db.query<{ privilege: string }>(
       `select privilege_type as privilege from information_schema.role_table_grants
        where table_schema = 'public' and table_name = 'share_links' and grantee = 'service_role' order by 1`,
     );
-    expect(rows.map((row) => row.privilege)).toEqual(["INSERT", "SELECT", "UPDATE"]);
+    expect(table.rows.map((row) => row.privilege)).toEqual(["INSERT", "SELECT"]);
+    const updatable = await db.query<{ column_name: string }>(
+      `select column_name from information_schema.column_privileges
+       where table_schema = 'public' and table_name = 'share_links' and grantee = 'service_role' and privilege_type = 'UPDATE'`,
+    );
+    expect(updatable.rows.map((row) => row.column_name)).toEqual(["revoked_at"]);
+    await expect(asService(db, `update public.share_links set kind = 'photo'`)).rejects.toMatchObject({ code: "42501" });
+    await expect(asService(db, `delete from public.share_links`)).rejects.toMatchObject({ code: "42501" });
   });
 });
 
@@ -97,6 +105,17 @@ describe("the grants, exactly as written", () => {
         proname, prosecdef: true, proconfig: ['search_path=""'], service: true, member: false, anon: false,
       })),
     );
+  });
+
+  it("let nobody call the private live-link rule directly, not even the service role", async () => {
+    const { rows } = await db.query(
+      `select has_function_privilege('service_role', oid, 'execute') as service,
+              has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon, prosecdef, proconfig
+       from pg_proc where oid = $1::regprocedure`,
+      [`public.${shareHelper}(text)`],
+    );
+    expect(rows).toEqual([{ service: false, member: false, anon: false, prosecdef: false, proconfig: ['search_path=""'] }]);
   });
 
   it("leave the whole-archive family link as it was: the server still lists it", async () => {

@@ -13,6 +13,8 @@ export const shareLinksPre = () => readSupabase(`checks/${shareLinksName}.pre.sq
 export const shareLinksPost = () => readSupabase(`checks/${shareLinksName}.post.sql`);
 // What the migration adds, so the rollback and the checks can look for each one.
 export const shareFunctions = ["share_link_header", "shared_photos"] as const;
+// The private rule both use: which link is live. Nobody may call it directly.
+export const shareHelper = "share_link_live";
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000010${String(n).padStart(2, "0")}`;
 export const people = { admin: id(1), ravi: id(2), mira: id(3), pending: id(4), leaver: id(5) };
@@ -126,14 +128,24 @@ export async function asAnon<T extends Record<string, unknown>>(db: PGlite, sql:
   }
 }
 
-// A fresh start for each test: no share links, and every member and photograph as seeded.
-export const resetShares = (db: PGlite) =>
+// A member's place changes only on the privileged path (as vouching does); the profiles lock refuses anything else.
+export const setStatus = (db: PGlite, who: string, status: "pending" | "vouched") =>
   db.exec(`
+    begin;
+    select set_config('ajinkyans.privileged', '1', true);
+    update public.profiles set status = '${status}' where id = '${who}';
+    commit;
+  `);
+
+// A fresh start for each test: no share links, and every member and photograph as seeded.
+export const resetShares = async (db: PGlite) => {
+  await setStatus(db, people.leaver, "vouched");
+  await db.exec(`
     delete from public.share_links;
     update public.app_flags set enabled = true where key = 'vouching';
-    update public.profiles set status = 'vouched' where id = '${people.leaver}';
     update public.photos set moderation_status = 'clear', deleted_at = null, deleted_by = null
       where id in ('${shots.raviOld}', '${shots.raviNew}', '${shots.miraIn1998}', '${shots.miraIn2004}', '${shots.noYear}');
   `);
+};
 
 export { asMember, asService };
