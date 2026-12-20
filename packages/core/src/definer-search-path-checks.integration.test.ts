@@ -42,7 +42,8 @@ describe("the read-only checks for the hardening migration", () => {
     const before = await run(pre);
     expect(answers(before)).toEqual([true, true, true]);
     expect(detail(before, 4)).toMatch(/^[0-9a-f]{32}$/);
-    expect(detail(before, 5)).toContain("is_admin -u-");
+    // Supabase grants every new function to the service role by default (see supabase-defaults.ts), as it is live.
+    expect(detail(before, 5)).toContain("is_admin -us");
     expect(detail(before, 5)).toContain("glance_photos --s");
     expect(detail(before, 6)).toContain("authenticated");
     expect(detail(before, 6)).toContain("granted to public: true");

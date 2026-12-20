@@ -1,5 +1,5 @@
 import { useId, type RefObject } from "react";
-import { Link2, MessageCircle, Users, type LucideIcon } from "lucide-react";
+import { Image as ImageIcon, Link2, MessageCircle, Users, type LucideIcon } from "lucide-react";
 import type { ShareOptionId } from "@/lib/share-targets";
 import { ShareStatus } from "./share-status";
 import { Button } from "./ui/button";
@@ -8,6 +8,7 @@ import { Sheet } from "./ui/sheet";
 export type ShareSheetOption = { id: ShareOptionId; label: string; note: string; disabled: boolean };
 
 const optionIcons: Record<ShareOptionId, LucideIcon> = {
+  "send-photo": ImageIcon,
   "members-link": Link2,
   "family-link": Users,
   "whatsapp-batch": MessageCircle,

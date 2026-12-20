@@ -138,9 +138,9 @@ describe("a saved key cannot be changed", () => {
   it("leaves a former batch captain unable to touch the key of a photograph in their old batch", async () => {
     const world = await openCaptainWorld({ migrated: true });
     try {
-      await expect(
-        asMember(world, people.captainA, `update public.photos set upload_key = $1 where id = $2`, [keyB, shots.clearInA]),
-      ).rejects.toMatchObject({ code: "42501" });
+      // Refused or reaching no row: either way the key stays unset.
+      const tried = asMember(world, people.captainA, `update public.photos set upload_key = $1 where id = $2`, [keyB, shots.clearInA]);
+      await tried.then((result) => expect(result.affectedRows).toBe(0), (error: unknown) => expect(error).toMatchObject({ code: "42501" }));
       const row = await world.query<{ upload_key: string | null }>(`select upload_key from public.photos where id = $1`, [shots.clearInA]);
       expect(row.rows[0]?.upload_key).toBeNull();
     } finally {

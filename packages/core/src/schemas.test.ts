@@ -7,7 +7,6 @@ import {
   createProfileInputSchema,
   createUploadFieldsSchema,
   displayNameFromGoogle,
-  glanceLinkSchema,
   schoolNumberSchema,
 } from "./schemas";
 
@@ -87,13 +86,6 @@ describe("photograph captions", () => {
     expect(migration).toContain(`char_length(occasion_note) <= ${OCCASION_NOTE_MAX}`);
     expect(migration).toContain(`uploads >= ${UPLOAD_BURST_LIMIT}`);
     expect(migration).toContain(`interval '${UPLOAD_BURST_WINDOW_MINUTES} minutes'`);
-  });
-});
-
-describe("family link body", () => {
-  it("accepts an empty body and rejects a token field", () => {
-    expect(glanceLinkSchema.parse({})).toEqual({});
-    expect(glanceLinkSchema.safeParse({ token: "secret" }).success).toBe(false);
   });
 });
 

@@ -1,4 +1,4 @@
-import { photoIdSchema } from "@ajinkyans/core";
+import { SHARE_LINK_HOURS, photoIdSchema } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { MEMBER_PATHS } from "./member-nav";
 import { batchSharePath } from "./whatsapp-share";
@@ -15,8 +15,9 @@ type Named = { label: string; note: string };
 
 /** One thing the Share sheet offers. Each note says who can open what is shared. */
 export type ShareOption =
+  | ({ id: "send-photo"; photoId: string } & Named)
   | ({ id: "members-link"; path: string } & Named)
-  | ({ id: "family-link" } & Named)
+  | ({ id: "family-link"; year: number } & Named)
   | ({ id: "whatsapp-batch"; year: number } & Named);
 
 export type ShareOptionId = ShareOption["id"];
@@ -25,11 +26,15 @@ function validYear(year: number): number | null {
   return Number.isInteger(year) ? uploadBatchPrefill(String(year)) : null;
 }
 
+function validPhoto(photoId: string): string | null {
+  return photoIdSchema.safeParse(photoId).success ? photoId : null;
+}
+
 /** The members-only page for a context, or null when the context names no real page. Every one checks sign-in. */
 function membersPath(context: ShareContext): string | null {
   switch (context.kind) {
     case "photo":
-      return photoIdSchema.safeParse(context.photoId).success ? `/photo/${context.photoId}` : null;
+      return validPhoto(context.photoId) ? `/photo/${context.photoId}` : null;
     case "batch": {
       const year = validYear(context.year);
       return year == null ? null : batchSharePath(String(year));
@@ -41,17 +46,21 @@ function membersPath(context: ShareContext): string | null {
 }
 
 /**
- * The Share sheet's options for a context, in order: the members-only page, the existing whole-archive family link,
- * and on a batch, telling that batch on WhatsApp. Every member who can see these screens may share them today, so the
- * role changes nothing yet; it is here so later phases (one photograph's or one album's family link) decide in one place.
- * Nothing that changes the family link for everyone is ever offered here: that is an admin's, in Settings.
+ * The Share sheet's options for a context, in order (Sunil's decisions of 20 December 2026). A photograph: send the
+ * photograph itself, then its members page; no link opens it to anyone else. A batch: its members page, its family link
+ * (72 hours, made by the server for that batch only) and telling the batch on WhatsApp. The Feed and Me: the members
+ * page only, as there is no whole-archive or own-photographs family link. Every role gets the same; the server decides.
  */
 export function shareTargets(context: ShareContext, _viewer: { role: string }): ShareOption[] {
   const options: ShareOption[] = [];
+  const photoId = context.kind === "photo" ? validPhoto(context.photoId) : null;
+  if (photoId) options.push({ id: "send-photo", photoId, label: copy.share.sendPhoto, note: copy.share.sendPhotoNote });
   const path = membersPath(context);
   if (path) options.push({ id: "members-link", path, label: copy.share.membersLink, note: copy.share.membersNote });
-  options.push({ id: "family-link", label: copy.share.familyLink, note: copy.share.familyNote });
   const year = context.kind === "batch" ? validYear(context.year) : null;
-  if (year != null) options.push({ id: "whatsapp-batch", year, label: copy.share.whatsappBatch, note: copy.share.whatsappNote });
+  if (year != null) {
+    options.push({ id: "family-link", year, label: copy.share.familyLink, note: copy.share.familyNote(SHARE_LINK_HOURS) });
+    options.push({ id: "whatsapp-batch", year, label: copy.share.whatsappBatch, note: copy.share.whatsappNote });
+  }
   return options;
 }

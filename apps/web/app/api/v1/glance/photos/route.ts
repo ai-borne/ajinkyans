@@ -1,8 +1,9 @@
 import { PHOTO_PAGE_SIZE, glanceCursorSchema, withPhotoVersions } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { familyCards } from "@/lib/glance-cards";
-import { GLANCE_COOKIE, readCookie } from "@/lib/glance-cookie";
-import { glanceService, matchingGlanceHash } from "@/lib/glance-store";
+import { GLANCE_COOKIE, readCookie } from "@/lib/family-cookie";
+import { familyService } from "@/lib/family-service";
+import { matchingGlanceHash } from "@/lib/glance-store";
 import { json } from "@/lib/http";
 
 export async function GET(request: Request) {
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
     id: url.searchParams.get("id"),
   });
   if (!parsed.success) return json({ error: apiErrors.glanceDenied }, 400);
-  const service = glanceService();
+  const service = familyService();
   if (!service) return json({ error: apiErrors.glanceUnavailable }, 503);
   const hash = await matchingGlanceHash(service, readCookie(request.headers.get("cookie"), GLANCE_COOKIE));
   if (!hash) return json({ error: apiErrors.glanceDenied }, 401);

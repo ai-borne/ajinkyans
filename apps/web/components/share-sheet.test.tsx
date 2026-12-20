@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { SHARE_LINK_HOURS } from "@ajinkyans/core";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -8,12 +9,17 @@ import { ShareButton } from "./share-button";
 // The Share button and its sheet as a member uses them: the real view-model and the browser's own clipboard. Only the
 // server's answer and the new window are stood in for. jsdom has no system share sheet, so it copies, like a desktop.
 const origin = window.location.origin;
-const family = `${origin}/g/token-made-by-the-server`;
+const family = `${origin}/s/token-made-by-the-server`;
+const photoId = "7f9c2a52-1d6e-4c1b-9a51-2f3b8c0d4e11";
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   window.history.replaceState(null, "");
-  fetchMock = vi.fn(async () => new Response(JSON.stringify({ url: family }), { status: 200 }));
+  fetchMock = vi.fn(async (path: string) =>
+    path.includes("/image/")
+      ? new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/webp" } })
+      : new Response(JSON.stringify({ url: family, expiresAt: "2026-12-23T10:00:00Z" }), { status: 200 }),
+  );
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -32,7 +38,7 @@ describe("Share sheet", () => {
 
   it("names every option from the content file, explains who can open it, and makes it at least 44px tall", async () => {
     const { sheet } = await openSheet();
-    const notes = [copy.share.membersNote, copy.share.familyNote, copy.share.whatsappNote];
+    const notes = [copy.share.membersNote, copy.share.familyNote(SHARE_LINK_HOURS), copy.share.whatsappNote];
     [copy.share.membersLink, copy.share.familyLink, copy.share.whatsappBatch].forEach((label, index) => {
       const option = within(sheet).getByRole("button", { name: label });
       expect(option).toHaveClass("min-h-11");
@@ -48,14 +54,32 @@ describe("Share sheet", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("asks the server for the family link once, copies it and says so with the family link's words", async () => {
+  it("asks the server for the batch's family link once, copies it and says so with the family link's words", async () => {
     const { user, sheet } = await openSheet();
     await user.click(within(sheet).getByRole("button", { name: copy.share.familyLink }));
-    await waitFor(() => expect(within(sheet).getByRole("status")).toHaveTextContent(copy.glance.copied));
+    await waitFor(() => expect(within(sheet).getByRole("status")).toHaveTextContent(copy.share.familyCopied(SHARE_LINK_HOURS)));
     await user.click(within(sheet).getByRole("button", { name: copy.share.familyLink }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/api/v1/glance", expect.objectContaining({ method: "POST", credentials: "include" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/shares",
+      expect.objectContaining({ method: "POST", credentials: "include", body: JSON.stringify({ kind: "batch", batchYear: 1978 }) }),
+    );
     expect(await navigator.clipboard.readText()).toBe(family);
+  });
+
+  it("sends a photograph itself, and saves it on a browser that cannot share files", async () => {
+    const created = vi.fn(() => "blob:picture");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const { user, sheet } = await openSheet(<ShareButton context={{ kind: "photo", photoId }} role="alumnus" />);
+    const send = within(sheet).getByRole("button", { name: copy.share.sendPhoto });
+    expect(send).toHaveAccessibleDescription(copy.share.sendPhotoNote);
+    expect(within(sheet).queryByRole("button", { name: copy.share.familyLink })).not.toBeInTheDocument();
+    await user.click(send);
+    await waitFor(() => expect(within(sheet).getByRole("status")).toHaveTextContent(copy.share.photoSaved));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`/api/v1/photos/${photoId}/image/display`);
+    expect(click).toHaveBeenCalledTimes(1);
   });
 
   it("shows the link to copy by hand when the browser blocks copying", async () => {
@@ -74,10 +98,11 @@ describe("Share sheet", () => {
     expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/\?text=/), "_blank", "noopener,noreferrer");
   });
 
-  it("never offers an admin the button that replaces the family link", async () => {
+  it("offers no family link for the whole archive, to anyone, an admin included", async () => {
     await openSheet(<ShareButton context={{ kind: "archive" }} role="admin" />);
-    expect(screen.queryByRole("button", { name: copy.glance.rotate })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.share.familyLink })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.share.whatsappBatch })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: copy.share.membersLink })).toBeInTheDocument();
   });
 
   it("closes with Escape and gives the focus back to the Share button", async () => {

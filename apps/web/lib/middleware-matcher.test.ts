@@ -19,7 +19,7 @@ describe("middleware matcher", () => {
   });
 
   it("still runs on the landing page, the sign-in page and every member page and route", () => {
-    for (const path of ["/", "/login", "/archive", "/photo/abc", "/api/v1/photos/0b0e8b2c-0000-4000-8000-000000000001/tags", "/glance", "/auth/callback"]) {
+    for (const path of ["/", "/login", "/archive", "/photo/abc", "/api/v1/photos/0b0e8b2c-0000-4000-8000-000000000001/tags", "/glance", "/auth/callback", "/s/token", "/shared", "/api/v1/shared/photos", "/api/v1/shares"]) {
       assert.equal(runsOn(path), true, `${path} skips the middleware`);
     }
   });
@@ -30,5 +30,14 @@ describe("middleware matcher", () => {
     assert.equal(runsOn(`/api/v1/photos/${id}/delete`), true);
     assert.equal(runsOn(`/api/v1/glance/photos/${id}/image/display`), false);
     assert.equal(runsOn(`/api/v1/glance/photos/${id}/image/master`), true);
+    assert.equal(runsOn(`/api/v1/shared/photos/${id}/image/thumb`), false);
+    assert.equal(runsOn(`/api/v1/shared/photos/${id}/image/display`), false);
+    assert.equal(runsOn(`/api/v1/shared/photos/${id}/image/master`), true);
+  });
+});
+
+describe("the family pages' referrer rule", () => {
+  it("sends no referrer from where a family link opens or is shown, so the token never leaks onward", () => {
+    for (const path of ["/g", "/glance", "/s", "/shared"]) assert.match(source, new RegExp(`"${path}"`), path);
   });
 });

@@ -21,7 +21,7 @@ const rules = async (db: PGlite) =>
   (await db.query(`select tablename, policyname, cmd, roles::text, qual, with_check from pg_policies
       where schemaname = 'public' and tablename in ('photos', 'batch_captains') order by 1, 2`)).rows;
 const grants = async (db: PGlite) =>
-  (await db.query(`select grantee, privilege_type, column_name from information_schema.column_privileges
+  (await db.query<{ grantee: string; privilege_type: string; column_name: string }>(`select grantee, privilege_type, column_name from information_schema.column_privileges
       where table_schema = 'public' and table_name = 'batch_captains' and grantee in ('anon', 'authenticated') order by 1, 2, 3`)).rows;
 const seats = async (db: PGlite) => (await db.query(`select * from public.batch_captains order by passout_year`)).rows;
 const flags = async (db: PGlite) => (await db.query(`select key, enabled from public.app_flags order by key`)).rows;
@@ -74,7 +74,13 @@ describe("the rollback", () => {
   it("brings back the table, its rule, its grants and row security, and every seat exactly", async () => {
     expect(await seats(undone)).toEqual(await seats(before));
     expect(await rules(undone)).toEqual(await rules(before));
-    expect(await grants(undone)).toEqual(await grants(before));
+    // Members get back exactly what the schema granted them: reading the four columns. With Supabase's default grants the
+    // table had more for them before (table-wide rights it never needed); the rollback does not hand those back.
+    const restored = await grants(undone);
+    expect(restored.map((row) => `${row.privilege_type} ${row.column_name}`)).toEqual(
+      ["appointed_by", "created_at", "passout_year", "profile_id"].map((column) => `SELECT ${column}`),
+    );
+    expect(await grants(before)).toEqual(expect.arrayContaining(restored));
     expect(await security(undone)).toEqual(await security(before));
     expect((await undone.query(`select to_regclass('public.retired_batch_captains') as t`)).rows[0]).toEqual({ t: null });
   });

@@ -8,12 +8,13 @@ import { PUBLIC_PATHS } from "./public-paths.ts";
 import { settingsBlocks, settingsSections, type SettingsSection } from "./settings-sections.ts";
 
 const alumnus = { role: "alumnus", vouchingEnabled: false };
-const ids = (input: Parameters<typeof settingsSections>[0]) => settingsSections(input).map((section) => section.id);
+const ids = (input: Parameters<typeof settingsSections>[0]): string[] => settingsSections(input).map((section) => section.id);
 // Every role but admin that the database type lists, a retired one included, and two it never holds.
 const nonAdmins = [...profileRoles.filter((value) => value !== "admin"), "founder", ""];
 
 describe("settings sections", () => {
   const blocked: SettingsSection = { kind: "blocked", id: "blocked", title: copy.block.listTitle };
+  const familyLinks: SettingsSection = { kind: "family-links", id: "family-links", title: copy.shared.linksTitle };
   const help: SettingsSection = {
     kind: "help",
     id: "help",
@@ -25,54 +26,52 @@ describe("settings sections", () => {
     contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
   };
 
-  it("gives every member Profile, Appearance, Blocked members, Rules and privacy, and Account, with words from the content files", () => {
+  it("gives every member Profile, Appearance, Blocked members, Family links, Rules and privacy, and Account, with words from the content files", () => {
     assert.deepEqual(settingsSections(alumnus), [
       { kind: "profile", id: "profile", title: copy.settings.profile },
       { kind: "appearance", id: "appearance", title: copy.settings.appearance },
       blocked,
+      familyLinks,
       help,
       { kind: "account", id: "account", title: copy.settings.account, signOut: copy.signOut },
     ] satisfies SettingsSection[]);
   });
 
-  it("gives every role, an admin included, the blocked list and the rules, privacy and contact section", () => {
+  it("gives every role, an admin included, the blocked list, their own family links and the rules, privacy and contact section", () => {
     for (const role of [...nonAdmins, "admin"]) {
       for (const vouchingEnabled of [false, true]) {
         const sections = settingsSections({ role, vouchingEnabled });
         assert.deepEqual(sections.find((section) => section.id === "blocked"), blocked);
+        assert.deepEqual(sections.find((section) => section.id === "family-links"), familyLinks);
         assert.deepEqual(sections.find((section) => section.id === "help"), help);
       }
     }
   });
 
   it("adds Directory only while vouching is on", () => {
-    assert.deepEqual(ids({ ...alumnus, vouchingEnabled: true }), ["profile", "appearance", "blocked", "directory", "help", "account"]);
+    assert.deepEqual(ids({ ...alumnus, vouchingEnabled: true }), ["profile", "appearance", "blocked", "family-links", "directory", "help", "account"]);
     const directory = settingsSections({ ...alumnus, vouchingEnabled: true }).find((section) => section.id === "directory");
     assert.deepEqual(directory, { kind: "link", id: "directory", title: copy.nav.directory, href: "/directory" });
     assert.equal(ids(alumnus).includes("directory"), false);
   });
 
-  it("gives an admin Review and the Admin section, and no other place", () => {
+  it("gives an admin Review, and no other place; there is no Admin section now the old family link cannot be replaced", () => {
     const sections = settingsSections({ ...alumnus, role: "admin" });
     assert.deepEqual(
       sections.map((section) => section.id),
-      ["profile", "appearance", "blocked", "review", "admin", "help", "account"],
+      ["profile", "appearance", "blocked", "family-links", "review", "help", "account"],
     );
     assert.deepEqual(sections.find((section) => section.id === "review"), { kind: "link", id: "review", title: copy.nav.review, href: MEMBER_PATHS.review });
   });
 
-  it("gives every other role neither Review nor the Admin section", () => {
+  it("gives every other role no Review, and nobody an Admin section", () => {
     for (const role of nonAdmins) {
       for (const vouchingEnabled of [false, true]) {
         const found = ids({ role, vouchingEnabled });
         assert.equal(found.includes("review") || found.includes("admin"), false, `${role} ${vouchingEnabled}`);
       }
     }
-  });
-
-  it("gives an admin, and only an admin, the Admin section that replaces the family link", () => {
-    const admin = settingsSections({ ...alumnus, role: "admin" }).find((section) => section.id === "admin");
-    assert.deepEqual(admin, { kind: "admin", id: "admin", title: copy.settings.admin });
+    assert.equal(ids({ role: "admin", vouchingEnabled: true }).includes("admin"), false);
   });
 
   it("always ends with Account, which holds Sign out, for every role and setting", () => {
@@ -104,7 +103,7 @@ describe("settings blocks, what the page draws", () => {
     const blocks = settingsBlocks({ role: "admin", vouchingEnabled: true });
     assert.deepEqual(
       blocks.map((block) => block.kind),
-      ["profile", "appearance", "blocked", "places", "admin", "help", "account"],
+      ["profile", "appearance", "blocked", "family-links", "places", "help", "account"],
     );
     const places = blocks.find((block) => block.kind === "places");
     assert.deepEqual(places, {
@@ -121,7 +120,7 @@ describe("settings blocks, what the page draws", () => {
   it("has no list of places for a member whose role opens none", () => {
     assert.deepEqual(
       settingsBlocks(alumnus).map((block) => block.kind),
-      ["profile", "appearance", "blocked", "help", "account"],
+      ["profile", "appearance", "blocked", "family-links", "help", "account"],
     );
   });
 });

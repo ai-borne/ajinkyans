@@ -21,6 +21,7 @@ import { notices } from "./notices.ts";
 import { waiting } from "./waiting.ts";
 import { turnstile } from "./turnstile.ts";
 import { glance } from "./glance.ts";
+import { shared } from "./shared.ts";
 import { errors } from "./errors.ts";
 import { theme } from "./theme.ts";
 import { settings } from "./settings.ts";
@@ -53,6 +54,7 @@ export const copy = {
   waiting,
   turnstile,
   glance,
+  shared,
   errors,
   theme,
   settings,

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PHOTO_PAGE_MAX, PHOTO_PAGE_SIZE } from "./constants";
+import { SUPABASE_PLATFORM_ROLES } from "./supabase-defaults";
 
 const migrations = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase/migrations");
 const glanceFile = readdirSync(migrations).find((name) => name.endsWith("_glance.sql"));
@@ -18,9 +19,7 @@ const hash = "ab".repeat(32);
 const rotated = "cd".repeat(32);
 
 const schema = `
-  create role anon;
-  create role authenticated;
-  create role service_role;
+  ${SUPABASE_PLATFORM_ROLES}
   grant usage on schema public to anon, authenticated, service_role;
   create type photo_house as enum (
     'nehru', 'shivaji', 'karve', 'rana_pratap', 'tilak', 'shastri', 'savitribai_phule'

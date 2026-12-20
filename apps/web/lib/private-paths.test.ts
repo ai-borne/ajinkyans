@@ -33,14 +33,23 @@ describe("the Settings page", () => {
   });
 });
 
+describe("a batch family link (Phase 11)", () => {
+  it("is private where it opens and where it is shown, so neither is ever kept, indexed or cached", () => {
+    for (const path of ["/s/some-token", "/shared", "/api/v1/shared/photos"]) assert.equal(isPrivatePath(path), true, path);
+    assert.equal(isPrivatePath("/sharedx"), false);
+    assert.equal(isPrivatePath("/sx"), false);
+  });
+});
+
 describe("the one list of private paths", () => {
   it("covers every member folder, the API, the auth routes' members and the family link, so a new page cannot be forgotten", () => {
-    const expected = [...folders("app/(member)"), "api", "g", "glance"];
+    const expected = [...folders("app/(member)"), "api", "g", "glance", "s", "shared"];
     for (const folder of expected) assert.equal(isPrivatePath(`/${folder}`), true, `/${folder} is not in PRIVATE_PREFIXES`);
   });
 
   it("lists nothing that does not exist, so a renamed page cannot leave a stale entry behind", () => {
-    const known = new Set([...folders("app/(member)"), "api", "g", "glance"]);
+    const known = new Set([...folders("app/(member)"), "api", "g", "glance", "s", "shared"]);
+    for (const family of ["s", "shared"]) assert.ok(folders("app").includes(family), `app/${family} is missing`);
     for (const prefix of PRIVATE_PREFIXES) assert.ok(known.has(prefix.slice(1)), `${prefix} has no page or route`);
   });
 

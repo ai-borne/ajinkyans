@@ -33,6 +33,8 @@ Every database phase ships four files and one test:
 4. `supabase/checks/<stamp>_<name>.post.sql`: read-only checks after applying, including the same KEEP rows.
 5. `packages/core/src/<name>.integration.test.ts`: on PGlite, applies every earlier migration, then this one, checks the new rules for each kind of member (signed out, pending, vouched member, uploader, admin, and from Phase 4 on a former batch captain, who must have exactly a vouched member's rights), then runs the rollback and checks the old behaviour is back.
 
+Supabase grants every new table, function and sequence in `public` to `anon`, `authenticated` and `service_role` by default, so a migration that wants fewer rights starts with `revoke all … from …` for each of those roles, then grants back exactly what it means. Every PGlite test database starts the same way (`packages/core/src/supabase-defaults.ts`, added after Phase 11 missed this on `archive_glance`), so a missing revoke fails in CI.
+
 New `security definer` functions use `set search_path = ''`, name every table with its schema, revoke from `public` and `anon` and grant only to the roles that need them. `packages/core/src/definer-search-path-guard.integration.test.ts` must cover each new one. Types go in `packages/core/src/database.ts` and `packages/core/src/database-functions.ts`.
 
 **Applying is Sunil's step, by hand, only on his yes:** run the pre-check in the Supabase SQL editor, apply the migration, run the post-check, compare the KEEP rows. The session never runs SQL against the live database and never reads `.dev.vars`. A phase whose app code needs the new database is merged only after Sunil has applied it. To undo: roll the app back first, then run the rollback file.
@@ -602,6 +604,22 @@ Security checks: the token never sits in a page address after the first redirect
 
 **Extra exit checks:** Sunil shares a test photo from the viewer, opens the link in a private window, sees the header and the Join line, revokes it, reloads, and the photos are gone.
 
+Revised by Sunil on 20 December 2026 (these replace the share-link parts above where they differ):
+
+1. Share a photo sends the photograph itself (the screen-size copy, never the original) through the device's share sheet, with one short line and the Join link. No share link is made; where files cannot be shared, the photograph is saved instead.
+2. Share a batch makes a family link for that batch, ending 72 hours after it is made. Visitors see only cleared photographs, "Shared by <name>, Batch of <year>" at the top and "Are you an alumnus? Join" at the end; they cannot like, report, upload or see any other member's details.
+3. No whole-archive link and no member's-photos link: the database refuses any kind but a batch.
+4. A new migration adds the expiry to share links, enforced in the one private "is this link live" rule (expired behaves like revoked). Existing links, the whole-archive family link included, get 72 hours from when it is applied. Nobody can extend a link; sharing again makes a fresh one.
+5. Settings lists the member's own links with when each ends, and Revoke.
+
+As built (20 December 2026):
+
+- Migration `20261220140000_share_link_expiry.sql` (with rollback and read-only pre and post checks). `share_links.expires_at` and `archive_glance.expires_at`, both never empty. A before-insert trigger allows only `batch`, sets the made and end times itself, and caps a member at 20 live links (`SHARE_LINK_LIVE_LIMIT`). A trigger on both tables refuses any later end. The one-live-link index is dropped, so sharing again makes a fresh link. `share_link_live` checks the end; `share_link_photos` (private) holds "what a live link shows" once, read by `shared_photos` and the new `share_link_shows` (service role only, for the image route). `glance_photos` checks the old link's end, and the service role may only read `archive_glance`, so the whole-archive link can be neither made nor replaced.
+- The old link's make and replace routes, the Admin section in Settings and its button are gone. `/g/…` and `/glance` keep working until the old link ends, then say it is not current.
+- The family view hides every member's name, the uploader's and the tagged ones too (decision 2), not only school numbers.
+- Retiring the old whole-archive link's code and table once it has ended is a later decision for Sunil; nothing about it can be removed before then without cutting the link off early.
+- Fix after applying (20 December 2026): live, the service role kept remove, empty, reference, trigger and maintain on `archive_glance` (Supabase's default grants; the migration revoked only add and change), so the post-check's row 6 said not ok. `20261220160000_glance_read_only.sql` leaves it read only, with its own rollback and checks; Phase 11's post-check is run again after it.
+
 Ends with the Phase 11 summary.
 
 ## Phase 12: Public counts (database)
@@ -830,7 +848,7 @@ Folded into the phases above; kept here as the record.
 3. **Feed order:** newest posted first, like Instagram (Phase 5).
 4. **Like notices in the bell:** yes (Phases 6 and 7).
 5. **Auto-hold** after 3 different members report a photo; every photo has three actions, Like (with count), Share and Report (Phases 7, 8 and 9).
-6. **Share links** never expire and can be revoked (Phases 10 and 11).
+6. **Share links** never expire and can be revoked (Phases 10 and 11). Revised on 20 December 2026: family links end 72 hours after they are made, only a batch can be shared, and a photograph is sent as itself (Phase 11).
 7. **Contact address** for the rules page and the stores: `founder@ai-borne.in` (Phase 9).
 8. **Deleted account:** their photographs go with them (Phases 14 and 15).
 9. **Apps:** iPhone and Android released on the same day; Sign in with Apple in its own phase before Capacitor, with a step-by-step guide (Phases 16 and 17).

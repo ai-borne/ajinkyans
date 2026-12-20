@@ -70,5 +70,10 @@ export function glanceImagePath(id: string, variant: GlanceImageVariant, version
   return versioned(`/api/v1/glance/photos/${id}/image/${variant}`, version);
 }
 
+// The same, for a batch family link (Phase 11), checked by that link's own cookie.
+export function sharedImagePath(id: string, variant: GlanceImageVariant, version?: string | null): string {
+  return versioned(`/api/v1/shared/photos/${id}/image/${variant}`, version);
+}
+
 // A photograph id is a UUID. Anything else is refused before it reaches the database or storage.
 export const photoIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

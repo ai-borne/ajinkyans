@@ -75,7 +75,7 @@ export type DatabaseFunctions = {
     Args: { p_photo_ids: string[] };
     Returns: { photo_id: string; like_count: number; liked_by_me: boolean }[];
   };
-  // Service role only (Phase 10). Both take a share link's token hash, never the token.
+  // Service role only (Phases 10 and 11). Each takes a share link's token hash, never the token.
   shared_photos: {
     Args: {
       p_token_hash: string;
@@ -88,5 +88,9 @@ export type DatabaseFunctions = {
   share_link_header: {
     Args: { p_token_hash: string };
     Returns: ShareHeaderRow[];
+  };
+  share_link_shows: {
+    Args: { p_token_hash: string; p_photo_id: string };
+    Returns: boolean;
   };
 };

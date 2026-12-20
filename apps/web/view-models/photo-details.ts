@@ -70,6 +70,14 @@ export function cardDetailRows(photo: PhotoCard): PhotoDetailRow[] {
   return photoDetailRows(cardDetails(photo));
 }
 
+// The rows that name a member. A batch family link (Phase 11) shows none: a visitor sees no other member's details.
+const memberRows: readonly PhotoDetailKey[] = ["tagged", "uploadedBy"];
+
+/** A batch family link's details: the photograph's own facts only (when, batch, house, occasion). */
+export function familyDetailRows(photo: PhotoCard): PhotoDetailRow[] {
+  return cardDetailRows(photo).filter((row) => !memberRows.includes(row.key));
+}
+
 type PhotoRow = {
   capture_on: string | null;
   capture_year: number | null;

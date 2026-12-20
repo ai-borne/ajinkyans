@@ -111,13 +111,13 @@ describe("Me screen", () => {
     expect(within(screen.getByRole("dialog", { name: copy.photo.details })).getByRole("button", { name: copy.photo.remove })).toBeInTheDocument();
   });
 
-  it("has a Share button in Me's header that offers the Feed to members and the family link, and one in the viewer", async () => {
+  it("has a Share button in Me's header that offers the Feed to members but no family link of one's own photographs, and one in the viewer", async () => {
     const user = userEvent.setup();
     me([row(1, "clear")]);
     await user.click(screen.getByRole("button", { name: copy.share.open }));
     const sheet = screen.getByRole("dialog", { name: copy.share.title });
     expect(within(sheet).getByRole("button", { name: copy.share.membersLink })).toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: copy.share.familyLink })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: copy.share.familyLink })).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: copy.share.whatsappBatch })).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

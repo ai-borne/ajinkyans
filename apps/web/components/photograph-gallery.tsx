@@ -5,7 +5,7 @@ import type { PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { GRID_GAP } from "@/lib/square-grid";
 import { tileImageSize, type TileModel } from "@/view-models/archive-tiles";
-import { cardDetailRows } from "@/view-models/photo-details";
+import { cardDetailRows, type PhotoDetailRow } from "@/view-models/photo-details";
 import type { ImagePhoto, PhotoImageUrls } from "@/view-models/photo-images";
 import { useSquareGrid } from "@/view-models/use-square-grid";
 import { ArchiveEmpty } from "./archive-empty";
@@ -27,6 +27,7 @@ export function PhotographGallery({
   hasPrevious,
   hasNext,
   altFor,
+  detailsFor = cardDetailRows,
   actionsFor,
   actionRowFor,
   onLike,
@@ -48,6 +49,8 @@ export function PhotographGallery({
   hasPrevious: boolean;
   hasNext: boolean;
   altFor: (photo: PhotoCard) => string;
+  // The open photograph's details. A batch family link gives only the photograph's own facts, never a member's name.
+  detailsFor?: (photo: PhotoCard) => PhotoDetailRow[];
   // What a member can do with the open photograph, shown under its details. The family link gives nothing here.
   actionsFor?: (photo: PhotoCard) => ReactNode;
   // The viewer's action row (Like and Share) for the open photograph, and what a double tap on it does. The family
@@ -105,7 +108,7 @@ export function PhotographGallery({
           photoId={openPhoto.id}
           alt={altFor(openPhoto)}
           url={imagesFor(openPhoto).display}
-          details={cardDetailRows(openPhoto)}
+          details={detailsFor(openPhoto)}
           actions={actionsFor?.(openPhoto)}
           actionRow={actionRowFor?.(openPhoto)}
           onLike={onLike ? () => onLike(openPhoto) : undefined}

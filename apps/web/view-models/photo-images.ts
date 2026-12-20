@@ -1,4 +1,4 @@
-import { THUMB_MAX_EDGE, glanceImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
+import { THUMB_MAX_EDGE, glanceImagePath, photoImagePath, photoVersion, sharedImagePath } from "@ajinkyans/core";
 import { variantSize, type Size } from "@/lib/image-sizes";
 
 // The two pictures a gallery needs for one photograph: a small one for its tile, a larger one for when it is opened.
@@ -24,6 +24,12 @@ export function memberImages(photo: ImagePhoto): PhotoImageUrls {
 export function glanceImages(photo: ImagePhoto): PhotoImageUrls {
   const version = photoVersion(photo.updated_at);
   return { thumb: glanceImagePath(photo.id, "thumb", version), display: glanceImagePath(photo.id, "display", version) };
+}
+
+// A batch family link (Phase 11): its own addresses, checked by its own cookie against the database's one rule.
+export function sharedImages(photo: ImagePhoto): PhotoImageUrls {
+  const version = photoVersion(photo.updated_at);
+  return { thumb: sharedImagePath(photo.id, "thumb", version), display: sharedImagePath(photo.id, "display", version) };
 }
 
 export function photoFrameModel(photo: { id: string; width: number | null; height: number | null; updated_at?: string | null }) {

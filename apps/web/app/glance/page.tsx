@@ -2,8 +2,9 @@ import { cookies } from "next/headers";
 import { GlanceGallery } from "@/components/glance-gallery";
 import { copy } from "@/content/copy";
 import { glanceClosedCopy } from "@/lib/glance-closed";
-import { GLANCE_COOKIE } from "@/lib/glance-cookie";
-import { glanceService, matchingGlanceHash } from "@/lib/glance-store";
+import { GLANCE_COOKIE } from "@/lib/family-cookie";
+import { familyService } from "@/lib/family-service";
+import { matchingGlanceHash } from "@/lib/glance-store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function GlancePage({
   searchParams: Promise<{ notice?: string }>;
 }) {
   const params = await searchParams;
-  const service = glanceService();
+  const service = familyService();
   const cookie = (await cookies()).get(GLANCE_COOKIE)?.value ?? null;
   const open = service ? await matchingGlanceHash(service, cookie) : null;
   if (!open) {

@@ -70,16 +70,30 @@ describe("every security definer function in the migrations", () => {
     ]);
   });
 
-  it("covers the share link functions: both run as owner with an empty search_path, for the service role only", async () => {
+  it("covers the share link functions: the three the server calls run as owner, for the service role only", async () => {
     const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[]; member: boolean; anon: boolean }>(
       `select proname, prosecdef, proconfig, has_function_privilege('authenticated', oid, 'execute') as member,
               has_function_privilege('anon', oid, 'execute') as anon
        from pg_proc where pronamespace = 'public'::regnamespace
-         and proname in ('share_link_header', 'shared_photos') order by proname collate "C"`,
+         and proname in ('share_link_header', 'share_link_shows', 'shared_photos') order by proname collate "C"`,
     );
     expect(rows).toEqual([
       { proname: "share_link_header", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
+      { proname: "share_link_shows", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
       { proname: "shared_photos", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
+    ]);
+  });
+
+  it("covers the expiry rules (Phase 11): each runs as the caller with an empty search_path, and nobody may call one", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[]; service: boolean }>(
+      `select proname, prosecdef, proconfig, has_function_privilege('service_role', oid, 'execute') as service
+       from pg_proc where pronamespace = 'public'::regnamespace
+         and proname in ('refuse_link_extension', 'share_link_new', 'share_link_photos') order by proname collate "C"`,
+    );
+    expect(rows).toEqual([
+      { proname: "refuse_link_extension", prosecdef: false, proconfig: ['search_path=""'], service: false },
+      { proname: "share_link_new", prosecdef: false, proconfig: ['search_path=""'], service: false },
+      { proname: "share_link_photos", prosecdef: false, proconfig: ['search_path=""'], service: false },
     ]);
   });
 

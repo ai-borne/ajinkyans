@@ -43,24 +43,19 @@ describe("the share links migration agrees with constants.ts", () => {
 describe("shareLinkRow", () => {
   const base = { id: linkId, createdBy: member, tokenHash: hash };
 
-  it("writes the photo for a photo link, and nothing else as its target", () => {
-    expect(shareLinkRow({ ...base, target: { kind: "photo", photoId: photo } })).toEqual({
-      id: linkId, token_hash: hash, created_by: member, kind: "photo", photo_id: photo, batch_year: null,
-    });
-  });
-
-  it("writes the year for a batch link", () => {
+  it("writes the year for a batch link, and nothing else as its target", () => {
     expect(shareLinkRow({ ...base, target: { kind: "batch", batchYear: 1998 } })).toEqual({
       id: linkId, token_hash: hash, created_by: member, kind: "batch", photo_id: null, batch_year: 1998,
     });
   });
 
-  it("writes no target for the member's own photographs or the whole archive", () => {
-    for (const kind of ["member", "archive"] as const) {
-      expect(shareLinkRow({ ...base, target: { kind } })).toEqual({
-        id: linkId, token_hash: hash, created_by: member, kind, photo_id: null, batch_year: null,
-      });
-    }
+  it("can only be asked for a batch link (Sunil's decision 3 of 20 December 2026; the database refuses any other too)", () => {
+    // @ts-expect-error a photograph is sent as itself, never as a link
+    shareLinkRow({ ...base, target: { kind: "photo", photoId: photo } });
+    // @ts-expect-error no link to a member's own photographs
+    shareLinkRow({ ...base, target: { kind: "member" } });
+    // @ts-expect-error no link to the whole archive
+    shareLinkRow({ ...base, target: { kind: "archive" } });
   });
 });
 

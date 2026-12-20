@@ -31,4 +31,6 @@ export const apiErrors = {
   glanceDenied: "That link is not current.",
   glanceLimited: "Too many attempts. Wait and try the link again.",
   glanceUnavailable: "The family link is not available.",
+  shareInvalid: "Choose a batch to share",
+  shareUnavailable: "Family links are not available right now.",
 } as const;

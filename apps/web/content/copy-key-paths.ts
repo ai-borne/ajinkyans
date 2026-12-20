@@ -1,7 +1,8 @@
 // Every sentence key that content/copy.ts held before it was split by screen (Phase 2).
 // Keys ending in () are functions that build a sentence. The split must never lose one;
 // later phases may add keys, so content/copy.test.ts checks this list is a subset. Phase 4 removed the admin.* keys
-// and one nav key with the retired batch role, and made review.lede and upload.addedHeld plain sentences.
+// and one nav key with the retired batch role, and made review.lede and upload.addedHeld plain sentences. Phase 11
+// removed the glance keys for making, copying and replacing the whole-archive family link, which can no longer be made.
 export const COPY_KEY_PATHS: readonly string[] = [
   "DISCLAIMER",
   "any",
@@ -36,15 +37,10 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "directory.vouch()",
   "errors.signInRequired",
   "errors.supabaseMissing",
-  "glance.copied",
-  "glance.copying",
   "glance.empty",
   "glance.failed",
   "glance.keep",
   "glance.missing",
-  "glance.ready",
-  "glance.replaced",
-  "glance.rotate",
   "glance.title",
   "glance.useLink",
   "home.eyebrow",

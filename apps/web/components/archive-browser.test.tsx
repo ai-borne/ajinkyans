@@ -104,14 +104,10 @@ describe("ArchiveBrowser sharing", () => {
     return { user, sheet: screen.getByRole("dialog", { name: copy.share.title }) };
   }
 
-  it("has one Share button in the Feed's header, offering the Feed to members and the family link", async () => {
+  it("has one Share button in the Feed's header, offering the Feed to members and no whole-archive family link", async () => {
     const { user, sheet } = await shareSheet(<ArchiveBrowser title={copy.nav.feed} role="admin" memberId="member-1" />);
     const options = within(sheet).getAllByRole("button").filter((button) => button.textContent !== "");
-    expect(options.map((button) => button.textContent)).toEqual([
-      copy.share.membersLink,
-      copy.share.familyLink,
-    ]);
-    expect(screen.queryByRole("button", { name: copy.glance.rotate })).not.toBeInTheDocument();
+    expect(options.map((button) => button.textContent)).toEqual([copy.share.membersLink]);
     await user.click(within(sheet).getByRole("button", { name: copy.share.membersLink }));
     expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/archive`);
   });
