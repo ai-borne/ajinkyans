@@ -2,11 +2,16 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import type { CloudflareEnv } from "./env.ts";
 import {
+  deletePhotoObjects,
   getPhotoObject,
   imageContentType,
   legacyDisplayKey,
   orientationFixKey,
+  photoFileKeys,
   photoObjectKeys,
+  R2_DELETE_BATCH,
+  R2_DELETES_AT_ONCE,
+  R2_DELETE_ATTEMPTS,
   storedDisplayKey,
   putPhotoObject,
   remoteR2Configured,
@@ -181,5 +186,88 @@ describe("saving a stored picture", () => {
     await assert.rejects(() => putPhotoObject(bound, "elsewhere/orientation-fix.json", new Uint8Array([1])), /storage/);
     await assert.rejects(() => putPhotoObject(bound, "photos/../orientation-fix.json", new Uint8Array([1])), /storage/);
     await assert.rejects(() => putPhotoObject(bound, "photos/a/b/orientation-fix.json", new Uint8Array([1])), /storage/);
+  });
+});
+
+describe("every file a photograph may have", () => {
+  it("is its three pictures, the old WebP display copy and the repair marker, each built from the id alone", () => {
+    assert.deepEqual(photoFileKeys("abc"), [
+      "photos/abc/thumb.jpg",
+      "photos/abc/display.jpg",
+      "photos/abc/display.webp",
+      "photos/abc/master.webp",
+      "photos/abc/orientation-fix.json",
+    ]);
+    for (const key of [...Object.values(photoObjectKeys("abc")), legacyDisplayKey("abc"), orientationFixKey("abc")]) {
+      assert.ok(photoFileKeys("abc").includes(key), key);
+    }
+  });
+});
+
+describe("deleting stored files", () => {
+  const original = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = original;
+  });
+
+  const keys = (count: number) => Array.from({ length: count }, (_, index) => `photos/p${index}/thumb.jpg`);
+
+  it("asks the bound bucket in groups no larger than the bucket accepts, and every key once", async () => {
+    const asked: string[][] = [];
+    const bucket = { delete: async (group: string[]) => void asked.push(group) };
+    const all = keys(R2_DELETE_BATCH * 2 + 3);
+    await deletePhotoObjects(env({ PHOTOS_BUCKET: bucket as unknown as Bucket }), all);
+    assert.deepEqual(asked.map((group) => group.length), [R2_DELETE_BATCH, R2_DELETE_BATCH, 3]);
+    assert.deepEqual(asked.flat(), all);
+  });
+
+  it("asks nothing when there is nothing to delete", async () => {
+    let asked = 0;
+    const bucket = { delete: async () => void (asked += 1) };
+    await deletePhotoObjects(env({ PHOTOS_BUCKET: bucket as unknown as Bucket }), []);
+    assert.equal(asked, 0);
+  });
+
+  it("fails when the bound bucket fails, so a caller can stop", async () => {
+    const bucket = { delete: async () => Promise.reject(new Error("down")) };
+    await assert.rejects(() => deletePhotoObjects(env({ PHOTOS_BUCKET: bucket as unknown as Bucket }), keys(1)));
+  });
+
+  it("sends one signed DELETE per key to the remote bucket, a few at a time, and a missing file counts as gone", async () => {
+    const seen: { url: string; method: string; authorization: string | null }[] = [];
+    let open = 0;
+    let most = 0;
+    globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      seen.push({ url: request.url, method: request.method, authorization: request.headers.get("authorization") });
+      open += 1;
+      most = Math.max(most, open);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      open -= 1;
+      return new Response(null, { status: seen.length % 2 === 0 ? 404 : 204 });
+    }) as typeof fetch;
+    const all = keys(R2_DELETES_AT_ONCE * 3 + 1);
+    await deletePhotoObjects(remote, all);
+    assert.equal(seen.length, all.length);
+    assert.ok(seen.every((call) => call.method === "DELETE" && /^AWS4-HMAC-SHA256/.test(call.authorization ?? "")));
+    assert.deepEqual(seen.map((call) => call.url).sort(), all.map((key) => `https://account.r2.cloudflarestorage.com/ajinkyans-photos/${key}`).sort());
+    assert.ok(most <= R2_DELETES_AT_ONCE, `at most ${R2_DELETES_AT_ONCE} at once, saw ${most}`);
+  });
+
+  it("fails when the remote bucket refuses a delete, or cannot be reached, instead of saying it is done", async () => {
+    globalThis.fetch = (async () => new Response("", { status: 403 })) as typeof fetch;
+    await assert.rejects(() => deletePhotoObjects(remote, keys(2)), /storage/);
+    globalThis.fetch = (async () => Promise.reject(new TypeError("offline"))) as typeof fetch;
+    await assert.rejects(() => deletePhotoObjects(remote, keys(2)));
+  });
+
+  it("tries a failing delete at most R2_DELETE_ATTEMPTS times, so account deletion can count its subrequests", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return new Response("", { status: 503 });
+    }) as typeof fetch;
+    await assert.rejects(() => deletePhotoObjects(remote, keys(1)), /storage/);
+    assert.equal(calls, R2_DELETE_ATTEMPTS);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { copy } from "@/content/copy";
+import type { DELETE_ACCOUNT_ACTION } from "@/lib/account-delete-request";
 import type { TurnstileWidget } from "@/view-models/upload-token";
 
 type TurnstileApi = {
@@ -37,7 +38,7 @@ export function TurnstileField({
   appearance,
 }: {
   siteKey: string;
-  action: "login" | "vouch" | "upload";
+  action: "login" | "vouch" | "upload" | typeof DELETE_ACCOUNT_ACTION;
   onToken: (token: string) => void;
   onReady?: (widget: TurnstileWidget) => void;
   execution?: "render" | "execute";

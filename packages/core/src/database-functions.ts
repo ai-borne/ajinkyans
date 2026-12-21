@@ -36,6 +36,12 @@ export type DatabaseFunctions = {
     Args: Record<string, never>;
     Returns: { photographs: number; likes: number; links: number; last_admin: boolean }[];
   };
+  // Phase 15b: the id of every photograph the signed-in member posted, removed and held ones too (it takes nothing).
+  // Members only: not visitors, not the server. Account deletion builds the member's file keys from it.
+  own_photo_ids: {
+    Args: Record<string, never>;
+    Returns: { id: string }[];
+  };
   vouching_enabled: {
     Args: Record<string, never>;
     Returns: boolean;

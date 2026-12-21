@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { BlockedList } from "@/components/blocked-list";
 import { ContactLine } from "@/components/contact-line";
+import { DeleteAccount } from "@/components/delete-account";
 import { ProfileForm } from "@/components/profile-form";
 import { ShareLinksList } from "@/components/share-links-list";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemePicker } from "@/components/theme-picker";
 import { copy } from "@/content/copy";
+import { workerEnv } from "@/lib/env";
 import { settingsBlocks } from "@/lib/settings-sections";
 import { requireVouched } from "@/lib/viewer";
 
@@ -14,7 +16,7 @@ export const metadata = { title: copy.nav.settings, robots: { index: false, foll
 const heading = "text-2xl text-heading";
 
 // The Settings tab: the profile form, the theme, the members they have blocked, their own family links, the pages the
-// member's role opens, the rules, privacy and contact, and Sign out last. Which sections
+// member's role opens, the rules, privacy and contact, and last the account: Sign out, then Delete my account. Which sections
 // show is decided in lib/settings-sections.ts; the pages it links to check the member again on the server.
 export default async function SettingsPage() {
   const viewer = await requireVouched();
@@ -89,6 +91,7 @@ export default async function SettingsPage() {
               <section key={section.id} className="grid gap-grid-2">
                 <h2 className={heading}>{section.title}</h2>
                 <SignOutButton label={section.signOut} />
+                <DeleteAccount schoolNumber={profile.school_number} siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} />
               </section>
             );
         }
