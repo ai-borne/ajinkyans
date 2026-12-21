@@ -26,6 +26,11 @@ export type DatabaseFunctions = {
     };
     Returns: PhotoCard[];
   };
+  // Phase 12: anyone may call it, signed in or not. Two whole numbers, nothing about any one member.
+  public_counts: {
+    Args: Record<string, never>;
+    Returns: { alumni: number; batches: number }[];
+  };
   vouching_enabled: {
     Args: Record<string, never>;
     Returns: boolean;

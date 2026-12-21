@@ -15,23 +15,10 @@ import {
   people,
 } from "./share-link-expiry-fixture";
 import { asService, listed } from "./share-links-fixture";
+import { failing, keep, oks, onlyReads, runChecks } from "./read-only-checks";
 
 // The read-only queries Sunil runs before and after this phase's migration, tested like code, and the rollback that
 // undoes it. The counts of photographs and share links must be the same before and after.
-type Row = { n: number; check: string; ok: boolean | null; detail: string };
-const oks = (rows: Row[]) => rows.filter((row) => row.ok !== null);
-const failing = (rows: Row[]) => oks(rows).filter((row) => !row.ok).map((row) => row.n);
-const keep = (rows: Row[]) => rows.filter((row) => row.check.startsWith("KEEP")).map((row) => `${row.check}: ${row.detail}`);
-const writes = /\b(insert|update|delete|alter|drop|create|grant|revoke|truncate|comment|set)\b/i;
-
-async function run(db: PGlite, sql: string) {
-  await db.exec("begin read only");
-  try {
-    return (await db.query<Row>(sql)).rows;
-  } finally {
-    await db.exec("rollback");
-  }
-}
 
 // Everything in the public schema a rollback must put back as it was: tables, indexes, columns, types, triggers and
 // each function's body and grants, and each table's grants.
@@ -86,26 +73,26 @@ describe("the migration", () => {
 
 describe("the pre-check", () => {
   it("only reads, and says ok to every check on the database as it is today (Phase 10 applied)", async () => {
-    const rows = await run(before, expiryPre());
+    const rows = await runChecks(before, expiryPre());
     expect(oks(rows).length).toBeGreaterThanOrEqual(3);
     expect(failing(rows)).toEqual([]);
-    expect(expiryPre().replace(/--.*$/gm, "")).not.toMatch(writes);
+    onlyReads(expiryPre());
   });
 
   it("keeps the photograph count, the share link counts and the whole-archive family link", async () => {
-    const kept = keep(await run(before, expiryPre())).join("\n");
+    const kept = keep(await runChecks(before, expiryPre())).join("\n");
     expect(kept).toMatch(/photos=8 not_removed=7 clear=5/);
     expect(kept).toMatch(/share_links=3 revoked=1/);
     expect(kept).toMatch(/archive_glance=1/);
   });
 
   it("warns once this migration is applied: what it adds is already there", async () => {
-    expect(failing(await run(after, expiryPre()))).toEqual([2]);
+    expect(failing(await runChecks(after, expiryPre()))).toEqual([2]);
   });
 
   it("warns when Phase 10 is not applied", async () => {
     await odd.exec(`drop function public.share_link_header(text); drop function public.shared_photos(text, timestamptz, uuid, integer)`);
-    expect(failing(await run(odd, expiryPre()))).toEqual(expect.arrayContaining([1]));
+    expect(failing(await runChecks(odd, expiryPre()))).toEqual(expect.arrayContaining([1]));
   });
 });
 
@@ -113,22 +100,22 @@ describe("the post-check", () => {
   // With Supabase's default grants (as live), this migration alone leaves the service role more than read on
   // archive_glance, so row 6 says not ok until 20261220160000_glance_read_only is applied (glance-read-only tests).
   it("only reads, and says ok to every check but the old link's rights (row 6) once the migration is applied", async () => {
-    const rows = await run(after, expiryPost());
+    const rows = await runChecks(after, expiryPost());
     expect(oks(rows).length).toBeGreaterThanOrEqual(7);
     expect(failing(rows)).toEqual([6]);
-    expect(expiryPost().replace(/--.*$/gm, "")).not.toMatch(writes);
+    onlyReads(expiryPost());
   });
 
   it("says not ok before the migration, for each thing it adds", async () => {
-    expect(failing(await run(before, expiryPost()))).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(failing(await runChecks(before, expiryPost()))).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it("carries the same KEEP rows as the pre-check", async () => {
-    expect(keep(await run(after, expiryPost()))).toEqual(keep(await run(before, expiryPre())));
+    expect(keep(await runChecks(after, expiryPost()))).toEqual(keep(await runChecks(before, expiryPre())));
   });
 
   it("counts live, expired and revoked links for information, without any token or hash", async () => {
-    const info = (await run(after, expiryPost())).find((row) => row.check.startsWith("INFO"));
+    const info = (await runChecks(after, expiryPost())).find((row) => row.check.startsWith("INFO"));
     expect(info?.detail).toBe("live=2 expired=0 revoked=1 live_not_batch=1");
   });
 });
@@ -139,7 +126,7 @@ describe("the rollback", () => {
   });
 
   it("leaves the database ready for the pre-check again", async () => {
-    expect(failing(await run(undone, expiryPre()))).toEqual([]);
+    expect(failing(await runChecks(undone, expiryPre()))).toEqual([]);
   });
 
   it("never brings an ended link back: an expired one is revoked, and only the newest live link per target is kept", async () => {
