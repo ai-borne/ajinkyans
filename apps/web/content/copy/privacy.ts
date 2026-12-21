@@ -1,3 +1,5 @@
+import { settings } from "./settings";
+
 // The privacy page (public, static). A draft for Sunil to approve; every app store asks for one. It names only what
 // the app really does, and the services it really uses. The contact address itself comes from content/contact.ts.
 export const privacy = {
@@ -31,7 +33,7 @@ export const privacy = {
     },
     {
       title: "Your choices",
-      body: "You can change your profile in Settings at any time. To have a photograph you appear in taken down, report it or write to us. To have your account and everything it holds deleted, write to us from the email address you sign in with.",
+      body: `You can change your profile in Settings at any time. To have a photograph you appear in taken down, report it or write to us. To have your account and everything it holds deleted, open Settings, then Account, then "${settings.deleteAccount.open}". If you cannot sign in, write to us from the email address you sign in with.`,
     },
   ],
   contact: "Questions about your privacy? Write to",

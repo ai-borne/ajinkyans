@@ -21,6 +21,13 @@ describe("privacy page", () => {
     expect(metadata.description).toBe(words.metaDescription);
   });
 
+  it("tells members they can delete their own account in Settings, using the button's real label", () => {
+    render(<Page />);
+    const choices = words.sections.find((section) => section.title === "Your choices");
+    expect(choices?.body).toContain(copy.settings.deleteAccount.open);
+    expect(choices?.body).not.toMatch(/deleted, write to us/i);
+  });
+
   it("offers the one contact address from content/contact.ts as a mailto: link", () => {
     render(<Page />);
     expect(screen.getByText(words.contact, { exact: false })).toBeInTheDocument();
