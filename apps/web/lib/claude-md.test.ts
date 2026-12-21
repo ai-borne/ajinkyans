@@ -28,3 +28,22 @@ describe("CLAUDE.md on how tests are laid out", () => {
     assert.doesNotMatch(claude, /only screen tests|screen tests only|\.test\.tsx[^\n]*\bonly\b[^\n]*screen/i);
   });
 });
+
+// Sunil's guideline (21 December 2026), in his own words, in CLAUDE.md and in the Cursor rules alike.
+describe("CLAUDE.md on mobile portability and scale", () => {
+  const words = "So any development, code logic etc is required to be done, keeping in mind portability to mobile apps & scalable nature for increased users, in mind.";
+  const cursor = readFileSync(join(root, "../../.cursor/rules/portability.mdc"), "utf8");
+
+  it("keeps Sunil's words in both places", () => {
+    for (const text of [claude, cursor]) {
+      assert.ok(text.includes("this web app will eventually get converted in android/ iOS app."));
+      assert.ok(text.includes(words));
+    }
+  });
+
+  it("says what it means here: logic in core, a fallback for browser-only APIs, touch, paging, and no work that grows with all users", () => {
+    for (const text of [claude, cursor]) {
+      for (const point of [/packages\/core/, /fallback/i, /touch/i, /paginat/i, /index/i, /grows with the total number of/i]) assert.match(text, point);
+    }
+  });
+});

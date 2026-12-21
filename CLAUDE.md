@@ -9,6 +9,13 @@
 7. Cybersecurity: The codebase must remain 100% secure. Actively prevent and check for security vulnerabilities in every addition or update.
 8. Summary containing: what tech debt was incurred during the phase; the exact steps you took to immediately and fully resolve it (no skipping or delaying tech debt); confirmation that the build succeeds and all tests pass. Only after resolving all debt and verifying tests will we move to the next phase.
 9. Each new sprint starts in a fresh agent session to prevent context drift. Never reuse one session across sprints.
+10. Mobile portability and scale. In Sunil's words: "this web app will eventually get converted in android/ iOS app. So any development, code logic etc is required to be done, keeping in mind portability to mobile apps & scalable nature for increased users, in mind." In this codebase that means:
+    - Business rules, schemas and queries live in `packages/core`; screens stay presentational and view-models talk to `/api/v1`, so a mobile app can reuse both.
+    - Browser-only APIs (share, clipboard, file pickers, service worker, `window`) sit behind one small interface in `lib` with a web version and a fallback, as `lib/native-share.ts` does, never called straight from a screen.
+    - Touch first: large touch targets, no hover-only actions, safe areas, and every screen works at phone width.
+    - Sign-in and links go through `/auth/callback` and real URLs, with no popups or third-party cookies, so deep links can open them in an app.
+    - Every list query is paginated (a cursor and a capped limit), and each filter or sort it uses has an index in the same migration.
+    - No request does work that grows with the total number of members or photographs: no whole-table scans or counts per request; cache, precompute or work in bounded rounds within the Workers limits.
 
 MVVM in this React app means logic lives in hooks or view-model modules, and components stay presentational.
 
