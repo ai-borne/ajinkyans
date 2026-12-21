@@ -55,10 +55,9 @@ export function memberRouteAllows(input: { userId: string | null; glanceCookie: 
   return input.userId != null;
 }
 
-/** Public home. A profile continues at `/enter`, which applies `enterPath`. */
-export function homePath(viewer: MemberViewer): "/" | "/enter" | "/onboarding" | "/waiting" | "/archive" | "/login" {
+/** Public home. A signed-in visitor goes straight to their own page, with no stop at `/enter` on the way. */
+export function homePath(viewer: MemberViewer): "/" | "/onboarding" | "/waiting" | "/archive" | "/login" {
   if (!viewer.userId) return "/";
-  if (viewer.profile) return "/enter";
   return enterPath(viewer);
 }
 

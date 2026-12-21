@@ -17,6 +17,7 @@ type CloudflareEnv = {
   R2_BUCKET_NAME: string;
   SITE_URL: string;
   GLANCE_TOKEN_SECRET: string;
+  SERVER_TIMING?: string;
   AI?: {
     run: (model: "@cf/cloudflare/clef-flash", input: Record<string, unknown>) => Promise<unknown>;
   };

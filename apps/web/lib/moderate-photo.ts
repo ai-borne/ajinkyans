@@ -1,5 +1,6 @@
 import { decideModeration, detectImageKind, type ImageKind, type ModerationDecision, type NoulScores } from "@ajinkyans/core";
 import { reportModerationFailure, type ModerationReport } from "./moderation-log";
+import { timed } from "./server-timing";
 
 export type PhotoScorer = (bytes: Uint8Array) => Promise<NoulScores | null>;
 
@@ -70,12 +71,14 @@ export function clefScorer(ai: ClefAi | undefined, report: ModerationReport = re
     }
     let result: unknown;
     try {
-      result = await ai.run("@cf/cloudflare/clef-flash", {
-        model: "clef-flash",
-        state: "A photograph submitted to a private alumni archive.",
-        questions,
-        images: [{ content_type: IMAGE_TYPES[kind], base64: toBase64(bytes) }],
-      });
+      result = await timed("ai", "", () =>
+        ai.run("@cf/cloudflare/clef-flash", {
+          model: "clef-flash",
+          state: "A photograph submitted to a private alumni archive.",
+          questions,
+          images: [{ content_type: IMAGE_TYPES[kind], base64: toBase64(bytes) }],
+        }),
+      );
     } catch (error) {
       report("ai_call", error);
       throw error;

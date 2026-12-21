@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "cloudflare:workers";
 import { isPrivatePath } from "./lib/private-paths";
+import { timedSupabaseFetch } from "./lib/server-timing";
+import { readSessionIdentity } from "./lib/session-claims";
 
 // Where a family link opens and where it is shown: the whole-archive link's and a batch link's (Phase 11).
 const FAMILY_PREFIXES = ["/g", "/glance", "/s", "/shared"];
@@ -19,6 +21,7 @@ export async function middleware(request: NextRequest) {
   if (isFamily(request.nextUrl.pathname)) response.headers.set("Referrer-Policy", "no-referrer");
   if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY) {
     const supabase = createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+      global: { fetch: timedSupabaseFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -30,7 +33,8 @@ export async function middleware(request: NextRequest) {
         },
       },
     });
-    await supabase.auth.getUser();
+    // Checks the session on this server and, as before, refreshes the cookie when the token is near expiry.
+    await readSessionIdentity(supabase.auth);
   }
   return response;
 }

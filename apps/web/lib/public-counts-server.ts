@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { fetchPublicCounts, PUBLIC_COUNTS_CACHE_MS, type Database } from "@ajinkyans/core";
 import { configured, workerEnv } from "./env";
+import { timedSupabaseFetch } from "./server-timing";
 import { cachedFor } from "./timed-cache";
 
 // The landing page's counts, read on the server. It uses the public anonymous key with no visitor's session, since
@@ -11,6 +12,7 @@ async function askDatabase() {
   if (!configured(env)) return null;
   try {
     const client = createClient<Database>(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+      global: { fetch: timedSupabaseFetch },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     return await fetchPublicCounts(client);
