@@ -25,7 +25,13 @@ export const settings = {
     confirmLabel: "Type your school number to confirm",
     confirm: "Delete my account for good",
     deleting: "Deleting…",
+    // While the server deletes the photographs' files a few at a time (Phase 15b), before it deletes the account.
+    deletingLeft: (count: number) =>
+      count === 1
+        ? "Deleting… 1 photograph left. Keep this page open."
+        : `Deleting… ${count} photographs left. Keep this page open.`,
     cancel: "Keep my account",
     failed: "Your account was not deleted. Please try again.",
+    stopped: "Deleting stopped part-way: some of your photographs were deleted, but your account was kept. Please try again.",
   },
 } as const;

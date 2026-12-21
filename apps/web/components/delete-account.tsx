@@ -29,6 +29,7 @@ export function DeleteAccount({ schoolNumber, siteKey }: { schoolNumber: string;
         turnstile={<TurnstileField siteKey={siteKey} action={DELETE_ACCOUNT_ACTION} onToken={account.onToken} onReady={account.onReady} />}
         canDelete={account.canDelete}
         busy={account.busy}
+        progress={account.progress}
         message={account.message}
         onDelete={() => void account.remove()}
       />

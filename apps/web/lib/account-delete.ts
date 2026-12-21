@@ -1,20 +1,32 @@
 import { fetchDeletionPreview, isLastAdminRefusal } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { ownPhotoIds, ownSchoolNumber, type MemberClient } from "./account-member";
-import { photoFileKeys } from "./r2";
+import { doneDigest, readProgress, signProgress, type Progress } from "./account-delete-progress";
+import { R2_DELETE_ATTEMPTS, photoFileKeys } from "./r2";
 import { json } from "./responses";
 
 // The pieces the delete route joins: the member's own session, Turnstile, storage, the sign-in service's admin delete
-// (null when the server has no service role) and the end of the session. The route hands in the real ones.
+// (null when the server has no service role), the end of the session, the server-only secret progress tokens are
+// signed with, and the clock. The route hands in the real ones.
 export type AccountDeletionWorld = {
   session: () => Promise<{ client: MemberClient; userId: string } | { error: Response }>;
   human: (token: unknown) => Promise<boolean>;
   removeFiles: (keys: string[]) => Promise<void>;
   deleteUser: ((userId: string) => Promise<{ error: unknown }>) | null;
   endSession: () => Promise<void>;
+  secret: string;
+  now: () => number;
 };
 
-type Body = { schoolNumber?: unknown; turnstileToken?: unknown } | null;
+// One request may make about 50 subrequests on the Workers Free plan (10,000 on Paid). Storage deletes take most: each
+// photograph has photoFileKeys' files, and each remote delete may be tried R2_DELETE_ATTEMPTS times. The rest is kept
+// for the other calls: the session, Turnstile, the profile, the preview, the pages of ids, the admin delete, the sign-out.
+export const FREE_PLAN_SUBREQUESTS = 50;
+export const OTHER_SUBREQUESTS = 10;
+const FILES_PER_PHOTO = photoFileKeys("0").length;
+export const PHOTOS_PER_ROUND = Math.floor((FREE_PLAN_SUBREQUESTS - OTHER_SUBREQUESTS) / (FILES_PER_PHOTO * R2_DELETE_ATTEMPTS));
+
+type Body = { schoolNumber?: unknown; turnstileToken?: unknown; progress?: unknown } | null;
 
 async function readBody(request: Request): Promise<Body> {
   const body: unknown = await request.json().catch(() => null);
@@ -36,38 +48,62 @@ function deleted(): Response {
   return response;
 }
 
+// Where this round starts: after the last round's cursor, unless a photograph has appeared behind it since (the ids up
+// to the cursor no longer match the digest the last round signed), when it starts again from the first. Deleting a
+// file that is already gone is harmless, so starting again is always safe.
+async function startOf(ids: string[], progress: Progress | null): Promise<number> {
+  if (!progress) return 0;
+  const start = ids.findIndex((id) => id > progress.after);
+  const end = start === -1 ? ids.length : start;
+  return (await doneDigest(ids.slice(0, end))) === progress.done ? end : 0;
+}
+
 /**
- * Deletes the signed-in member's own account, in an order that never leaves a half-deleted member behind:
- * the session, the server's service role, Turnstile and the typed school number are checked first; the database's
- * preview must say this is not the last admin; then every file of every photograph they posted goes from storage, with
- * keys built from the ids their own session lists; only then is the sign-in user deleted, which the database cascades;
- * and last the session ends. If storage fails, nothing else happens and the member is told. Nothing in the request
- * except the typed number and the Turnstile token is read, so no one can name another member or another file.
+ * Deletes the signed-in member's own account, in rounds that each fit one Workers Free plan request, in an order that
+ * never deletes the member while a file of theirs is left. Every round checks the session, the server's settings, the typed
+ * school number and the database's preview (not the last admin). The first round must pass Turnstile; a later one must
+ * carry the token the previous round signed for this member instead. Each round deletes every file of up to
+ * PHOTOS_PER_ROUND photographs, with keys built from own_photo_ids(), and, while any are left, answers 202 with the next
+ * token and how many are left. The round that finds none left deletes the sign-in user, which the database cascades,
+ * and ends the session. If storage fails, nothing else happens and the member is told the account was kept. Nothing in
+ * the request but the typed number and a token is read, so no one can name another member or another file.
  */
 export async function deleteAccount(request: Request, world: AccountDeletionWorld): Promise<Response> {
   const session = await world.session();
   if ("error" in session) return session.error;
-  if (!world.deleteUser) return json({ error: apiErrors.serviceRole }, 503);
+  if (!world.deleteUser || !world.secret) return json({ error: apiErrors.serviceRole }, 503);
   const body = await readBody(request);
-  if (!(await world.human(body?.turnstileToken))) return json({ error: apiErrors.accountCheckFailed }, 403);
   const { client, userId } = session;
+  const later = body?.progress !== undefined;
+  const progress = later ? await readProgress(world.secret, userId, body?.progress, world.now()) : null;
+  const passed = later ? progress !== null : await world.human(body?.turnstileToken);
+  if (!passed) return json({ error: apiErrors.accountCheckFailed }, 403);
+  const unchanged = () => json({ error: later ? apiErrors.deletionStopped : apiErrors.accountUnchanged }, 503);
+
   const matches = await matchesOwnNumber(client, userId, body?.schoolNumber);
-  if (matches === "unread") return json({ error: apiErrors.accountUnchanged }, 503);
+  if (matches === "unread") return unchanged();
   if (!matches) return json({ error: apiErrors.wrongSchoolNumber }, 400);
 
   const preview = await fetchDeletionPreview(client);
-  if (!preview) return json({ error: apiErrors.accountUnchanged }, 503);
+  if (!preview) return unchanged();
   if (preview.lastAdmin) return json({ error: apiErrors.lastAdmin }, 409);
 
-  const ids = await ownPhotoIds(client, userId).catch(() => null);
-  if (!ids) return json({ error: apiErrors.accountUnchanged }, 503);
-  const keys = ids.flatMap(photoFileKeys);
-  if (keys.length > 0) {
-    const stored = await world.removeFiles(keys).then(
+  // Sorted here too, so the cursor compares the way the list is ordered whatever order the pages came in.
+  const ids = await ownPhotoIds(client).then((list) => list.sort(), () => null);
+  if (!ids) return unchanged();
+  const start = await startOf(ids, progress);
+  const round = ids.slice(start, start + PHOTOS_PER_ROUND);
+  if (round.length > 0) {
+    const stored = await world.removeFiles(round.flatMap(photoFileKeys)).then(
       () => true,
       () => false,
     );
     if (!stored) return json({ error: apiErrors.storageKept }, 502);
+  }
+  const doneTo = start + round.length;
+  if (doneTo < ids.length) {
+    const next = { after: ids[doneTo - 1]!, done: await doneDigest(ids.slice(0, doneTo)) };
+    return json({ progress: await signProgress(world.secret, userId, next, world.now()), remaining: ids.length - doneTo }, 202);
   }
 
   const { error } = await world.deleteUser(userId).catch((thrown: unknown) => ({ error: thrown ?? true }));

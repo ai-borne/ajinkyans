@@ -61,7 +61,10 @@ describe("DeleteAccount in Settings", () => {
     await user.type(field, "1204");
     expect(confirm).toBeEnabled();
     await user.click(confirm);
-    expect(requestAccountDeletion).toHaveBeenCalledWith({ schoolNumber: "1204", turnstileToken: "human-token" });
+    expect(requestAccountDeletion).toHaveBeenCalledWith(
+      { schoolNumber: "1204", turnstileToken: "human-token" },
+      { onProgress: expect.any(Function) },
+    );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(words.failed);
   });
 

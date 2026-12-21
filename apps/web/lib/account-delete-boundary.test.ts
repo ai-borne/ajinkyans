@@ -21,6 +21,14 @@ describe("account deletion boundary", () => {
     assert.doesNotMatch(route, /request\.json|searchParams|params/, "the route reads nothing from the request itself");
   });
 
+  it("signs progress tokens with a key from the server-only service role key, and lists ids with own_photo_ids()", () => {
+    assert.match(read(ROUTE), /secret: env\.SUPABASE_SERVICE_ROLE_KEY \?\? ""/);
+    const member = read("lib/account-member.ts");
+    assert.match(member, /rpc\("own_photo_ids"\)/);
+    assert.doesNotMatch(member, /from\("photos"\)/);
+    assert.doesNotMatch(read("lib/account-delete-progress.ts"), /NEXT_PUBLIC|console\./);
+  });
+
   it("builds storage keys in one place, from photograph ids the database listed", () => {
     const steps = read("lib/account-delete.ts");
     assert.match(steps, /flatMap\(photoFileKeys\)/);
@@ -33,7 +41,7 @@ describe("account deletion boundary", () => {
     );
     for (const path of browser) {
       const source = readFileSync(path, "utf8");
-      assert.doesNotMatch(source, /SERVICE_ROLE|createServiceClient|auth\.admin|@\/lib\/(http|r2|account-delete)"/, path);
+      assert.doesNotMatch(source, /SERVICE_ROLE|createServiceClient|auth\.admin|@\/lib\/(http|r2|account-delete|account-delete-progress)"/, path);
     }
   });
 });

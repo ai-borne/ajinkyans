@@ -11,6 +11,7 @@ import {
   photoObjectKeys,
   R2_DELETE_BATCH,
   R2_DELETES_AT_ONCE,
+  R2_DELETE_ATTEMPTS,
   storedDisplayKey,
   putPhotoObject,
   remoteR2Configured,
@@ -258,5 +259,15 @@ describe("deleting stored files", () => {
     await assert.rejects(() => deletePhotoObjects(remote, keys(2)), /storage/);
     globalThis.fetch = (async () => Promise.reject(new TypeError("offline"))) as typeof fetch;
     await assert.rejects(() => deletePhotoObjects(remote, keys(2)));
+  });
+
+  it("tries a failing delete at most R2_DELETE_ATTEMPTS times, so account deletion can count its subrequests", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return new Response("", { status: 503 });
+    }) as typeof fetch;
+    await assert.rejects(() => deletePhotoObjects(remote, keys(1)), /storage/);
+    assert.equal(calls, R2_DELETE_ATTEMPTS);
   });
 });

@@ -91,7 +91,10 @@ describe("useDeleteAccount", () => {
     await openWithToken(result);
     act(() => result.current.setTyped(" 1204 "));
     await act(() => result.current.remove());
-    expect(requestAccountDeletion).toHaveBeenCalledWith({ schoolNumber: "1204", turnstileToken: "human-token" });
+    expect(requestAccountDeletion).toHaveBeenCalledWith(
+      { schoolNumber: "1204", turnstileToken: "human-token" },
+      { onProgress: expect.any(Function) },
+    );
     expect(leave).toHaveBeenCalledTimes(1);
   });
 
@@ -125,6 +128,29 @@ describe("useDeleteAccount", () => {
       await first;
     });
     expect(requestAccountDeletion).toHaveBeenCalledTimes(1);
+  });
+
+  it("says how many photographs are left while the server deletes them round by round, and nothing before or after", async () => {
+    const pending = held<{ error: string }>();
+    vi.mocked(requestAccountDeletion).mockImplementation(async (_input, options) => {
+      options?.onProgress?.(7);
+      return pending.promise;
+    });
+    const { result } = ready();
+    await openWithToken(result);
+    act(() => result.current.setTyped("1204"));
+    expect(result.current.progress).toBeNull();
+    let sent: Promise<void> = Promise.resolve();
+    act(() => {
+      sent = result.current.remove();
+    });
+    await waitFor(() => expect(result.current.progress).toBe(words.deletingLeft(7)));
+    await act(async () => {
+      pending.release({ error: words.stopped });
+      await sent;
+    });
+    expect(result.current.progress).toBeNull();
+    expect(result.current.message).toBe(words.stopped);
   });
 
   it("starts afresh each time the sheet opens", async () => {

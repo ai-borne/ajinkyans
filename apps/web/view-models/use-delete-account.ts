@@ -21,7 +21,8 @@ function leaveForHome() {
  * Settings' "Delete my account": each opening of the sheet reads the database's preview afresh (what will go, and
  * whether this is the last admin), and starts with nothing typed. Delete is possible only when the typed number is the
  * member's own, Turnstile has passed and the preview allows it. The server checks every one of those again and does the
- * deleting; this only asks, then leaves for the home page, or shows the server's sentence and asks Turnstile again.
+ * deleting, a few photographs' files a round; this only asks, says how many are left as the rounds go, then leaves for
+ * the home page, or shows the server's sentence and asks Turnstile again.
  */
 export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoolNumber: string; leave?: () => void }) {
   const client = useOptionalSupabase();
@@ -31,6 +32,7 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
   const widget = useRef<TurnstileWidget | null>(null);
   const sending = useRef(false);
 
@@ -68,11 +70,16 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
     sending.current = true;
     setBusy(true);
     setMessage(null);
-    const answer = await requestAccountDeletion({ schoolNumber: typed.trim(), turnstileToken: token });
+    setLeft(null);
+    const answer = await requestAccountDeletion(
+      { schoolNumber: typed.trim(), turnstileToken: token },
+      { onProgress: setLeft },
+    );
     if ("ok" in answer) {
       leave();
       return;
     }
+    setLeft(null);
     setMessage(answer.error);
     setToken("");
     widget.current?.reset();
@@ -95,6 +102,8 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
     onReady,
     canDelete,
     busy,
+    // While the server deletes the photographs' files round by round: how many are left. Null otherwise.
+    progress: busy && left !== null ? words.deletingLeft(left) : null,
     message,
     remove,
   };

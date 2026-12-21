@@ -16,16 +16,16 @@ export async function ownSchoolNumber(client: MemberClient, userId: string): Pro
 }
 
 /**
- * The id of every photograph the member posted that their session can see, every page of them. Throws when a page
- * cannot be read or an id is not a photograph id, so a caller never deletes from a partial or a strange list.
+ * The id of every photograph the member posted, removed and held ones included, every page of them, in id order. It
+ * comes from own_photo_ids(), which takes nothing and lists only the signed-in member's own (their session cannot read
+ * a photograph an admin removed, whose files must go too). Throws when a page cannot be read or an id is not a
+ * photograph id, so a caller never deletes from a partial or a strange list.
  */
-export async function ownPhotoIds(client: MemberClient, userId: string): Promise<string[]> {
+export async function ownPhotoIds(client: MemberClient): Promise<string[]> {
   const ids: string[] = [];
   for (let start = 0; ; start += OWN_PHOTO_PAGE) {
     const { data, error } = await client
-      .from("photos")
-      .select("id")
-      .eq("uploader_id", userId)
+      .rpc("own_photo_ids")
       .order("id")
       .range(start, start + OWN_PHOTO_PAGE - 1);
     if (error || !data) throw new Error("photos");

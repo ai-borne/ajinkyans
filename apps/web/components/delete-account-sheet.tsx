@@ -9,8 +9,8 @@ import { Sheet } from "./ui/sheet";
 const words = copy.settings.deleteAccount;
 
 // The "Delete my account" sheet: a warning, what will go (photographs first), the school number to type, Turnstile,
-// and the one button, which stays off until the view-model allows it. The last admin is told why they cannot. What any
-// of it does is in view-models/use-delete-account.ts; this only draws it.
+// the one button, which stays off until the view-model allows it, and how many photographs are left while it deletes.
+// The last admin is told why they cannot. What any of it does is in view-models/use-delete-account.ts; this only draws it.
 export function DeleteAccountSheet({
   open,
   onClose,
@@ -24,6 +24,7 @@ export function DeleteAccountSheet({
   turnstile,
   canDelete,
   busy,
+  progress,
   message,
   onDelete,
 }: {
@@ -39,6 +40,7 @@ export function DeleteAccountSheet({
   turnstile: ReactNode;
   canDelete: boolean;
   busy: boolean;
+  progress: string | null;
   message: string | null;
   onDelete: () => void;
 }) {
@@ -66,6 +68,11 @@ export function DeleteAccountSheet({
           <Input value={typed} inputMode="numeric" autoComplete="off" onChange={(event) => onTyped(event.target.value)} />
         </label>
         {turnstile}
+        {progress ? (
+          <p role="status" className="text-base text-text">
+            {progress}
+          </p>
+        ) : null}
         {message ? (
           <p role="alert" className="text-base text-error">
             {message}

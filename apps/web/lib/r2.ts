@@ -52,6 +52,10 @@ export function remoteR2Configured(env: CloudflareEnv): boolean {
 // A person is waiting on a read or a delete, so it gives up after a couple of quick retries instead of the library's ten.
 const READ_RETRIES = 2;
 
+// A remote delete is tried at most this many times (one retry). Each try is a Worker subrequest, which account deletion
+// counts against the Workers Free plan's limit (lib/account-delete.ts).
+export const R2_DELETE_ATTEMPTS = 2;
+
 // The bound bucket deletes at most this many keys in one call.
 export const R2_DELETE_BATCH = 1000;
 
@@ -121,7 +125,7 @@ export async function deletePhotoObjects(env: CloudflareEnv, keys: string[]): Pr
     for (const group of groups(keys, R2_DELETE_BATCH)) await env.PHOTOS_BUCKET.delete(group);
     return;
   }
-  const client = r2Client(env, READ_RETRIES);
+  const client = r2Client(env, R2_DELETE_ATTEMPTS - 1);
   for (const group of groups(keys, R2_DELETES_AT_ONCE)) {
     const answers = await Promise.all(group.map((key) => client.fetch(objectUrl(env, key), { method: "DELETE" })));
     if (answers.some((answer) => !answer.ok && answer.status !== 404)) throw new Error("storage");

@@ -38,5 +38,9 @@ export async function POST(request: Request) {
     removeFiles: (keys) => deletePhotoObjects(env, keys),
     deleteUser: env.SUPABASE_SERVICE_ROLE_KEY ? (userId) => createServiceClient(env).auth.admin.deleteUser(userId) : null,
     endSession,
+    // Progress tokens are signed with a key derived from the service role key (lib/account-delete-progress.ts), which
+    // never leaves the server; without it there is no deleting at all.
+    secret: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+    now: Date.now,
   });
 }

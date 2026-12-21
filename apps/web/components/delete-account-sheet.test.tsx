@@ -23,6 +23,7 @@ function sheet(over: Partial<ComponentProps<typeof DeleteAccountSheet>> = {}) {
     turnstile: <p>turnstile check</p>,
     canDelete: false,
     busy: false,
+    progress: null,
     message: null,
     onDelete: vi.fn(),
     ...over,
@@ -66,6 +67,19 @@ describe("DeleteAccountSheet screen", () => {
     sheet({ busy: true, message: words.failed });
     expect(screen.getByRole("button", { name: words.deleting })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent(words.failed);
+  });
+
+  it("says how many photographs are left while the rounds run, as a polite status, and passes the accessibility check", async () => {
+    const { container } = sheet({ busy: true, progress: words.deletingLeft(7) });
+    expect(screen.getByRole("status")).toHaveTextContent(words.deletingLeft(7));
+    expect(screen.getByRole("button", { name: words.deleting })).toBeDisabled();
+    expect(screen.getByRole("button", { name: words.cancel })).toBeDisabled();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("shows no status when no rounds are running", () => {
+    sheet();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("tells the last admin why they cannot delete, with no way to try", () => {

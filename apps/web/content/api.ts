@@ -41,4 +41,6 @@ export const apiErrors = {
   accountUnchanged: "Your account could not be deleted just now. Nothing was removed. Please try again.",
   storageKept: "Your photographs could not all be deleted from storage, so your account was kept. Please try again.",
   accountNotDeleted: "Your photographs were deleted, but your account was not. Please try again.",
+  // A later round of deleting stopped before storage was asked: earlier rounds already deleted some photographs' files.
+  deletionStopped: settings.deleteAccount.stopped,
 } as const;

@@ -26,12 +26,21 @@ export type Scenario = {
   listFails?: boolean;
   storageFails?: boolean;
   userError?: unknown;
+  // For later rounds: how many calls of each kind succeed before the rest fail.
+  storageFailsAfter?: number;
+  previewFailsAfter?: number;
 };
+
+export const secret = "server-only-test-secret";
+export const startedAt = 1_800_000_000_000;
 
 export function setup(scenario: Scenario = {}) {
   const log: string[] = [];
   const reads: string[] = [];
-  const ids = scenario.ids ?? photoIds(2);
+  const ids = [...(scenario.ids ?? photoIds(2))];
+  const clock = { now: startedAt };
+  let previews = 0;
+  let stores = 0;
   const preview = scenario.preview ?? [{ photographs: ids.length, likes: 4, links: 1, last_admin: false }];
 
   function from(table: string) {
@@ -55,26 +64,39 @@ export function setup(scenario: Scenario = {}) {
         const mine = filters.includes(`id=${memberId}`);
         return { data: mine && number != null ? { school_number: number } : null, error: null };
       },
-      async range(start: number, end: number) {
-        reads.push(`${table} rows ${start}-${end}`);
-        if (scenario.listFails) return { data: null, error: { message: "down" } };
-        const mine = filters.includes(`uploader_id=${memberId}`);
-        return { data: mine ? ids.slice(start, end + 1).map((id) => ({ id })) : [], error: null };
-      },
     };
     return builder;
   }
 
-  async function rpc(name: string) {
+  // own_photo_ids() lists the signed-in member's own ids, removed and held ones too, a page at a time, in id order.
+  const ownIds = {
+    order(column: string) {
+      reads.push(`rpc own_photo_ids order ${column}`);
+      return ownIds;
+    },
+    async range(start: number, end: number) {
+      reads.push(`rpc own_photo_ids rows ${start}-${end}`);
+      if (scenario.listFails) return { data: null, error: { message: "down" } };
+      return { data: [...ids].sort().slice(start, end + 1).map((id) => ({ id })), error: null };
+    },
+  };
+
+  function rpc(name: string) {
     reads.push(`rpc ${name}`);
-    if (name !== "account_deletion_preview" || scenario.previewFails) return { data: null, error: { message: "down" } };
-    return { data: preview, error: null };
+    if (name === "own_photo_ids") return ownIds;
+    previews += 1;
+    const fails = scenario.previewFails || (scenario.previewFailsAfter !== undefined && previews > scenario.previewFailsAfter);
+    if (name !== "account_deletion_preview" || fails) return Promise.resolve({ data: null, error: { message: "down" } });
+    return Promise.resolve({ data: preview, error: null });
   }
 
   const removed: string[] = [];
   const bucket = {
     delete: async (keys: string[]) => {
-      if (scenario.storageFails) throw new Error("storage down");
+      stores += 1;
+      if (scenario.storageFails || (scenario.storageFailsAfter !== undefined && stores > scenario.storageFailsAfter)) {
+        throw new Error("storage down");
+      }
       removed.push(...keys);
       log.push(`files ${keys.length}`);
     },
@@ -101,8 +123,10 @@ export function setup(scenario: Scenario = {}) {
     endSession: async () => {
       log.push("end session");
     },
+    secret,
+    now: () => clock.now,
   };
-  return { world, log, reads, removed };
+  return { world, log, reads, removed, ids, clock };
 }
 
 export function ask(body: unknown): Request {

@@ -112,14 +112,14 @@ describe("deleting an account: files, then the member, then the session", () => 
     assert.equal(response.headers.get("cache-control"), "private, no-store");
   });
 
-  it("reads every page of the member's own photographs, filtered to them by their id", async () => {
+  it("lists the member's photographs with own_photo_ids(), every page, never by reading photos as the member", async () => {
     const ids = photoIds(OWN_PHOTO_PAGE + 2);
-    const { world, reads, removed } = setup({ ids });
-    assert.equal((await deleteAccount(ask(confirmed), world)).status, 200);
-    assert.ok(reads.includes(`photos where uploader_id=${memberId}`));
-    assert.ok(reads.includes(`photos rows 0-${OWN_PHOTO_PAGE - 1}`));
-    assert.ok(reads.includes(`photos rows ${OWN_PHOTO_PAGE}-${OWN_PHOTO_PAGE * 2 - 1}`));
-    assert.equal(new Set(removed).size, ids.length * photoFileKeys(ids[0]!).length);
+    const { world, reads } = setup({ ids });
+    assert.equal((await deleteAccount(ask(confirmed), world)).status, 202);
+    assert.ok(reads.includes("rpc own_photo_ids order id"));
+    assert.ok(reads.includes(`rpc own_photo_ids rows 0-${OWN_PHOTO_PAGE - 1}`));
+    assert.ok(reads.includes(`rpc own_photo_ids rows ${OWN_PHOTO_PAGE}-${OWN_PHOTO_PAGE * 2 - 1}`));
+    assert.ok(!reads.some((read) => read.startsWith("photos")));
   });
 
   it("builds every key from the database's photograph ids and the session's member, never from the request", async () => {
