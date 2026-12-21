@@ -61,9 +61,8 @@ describe("the post-check", () => {
     onlyReads(countsPost());
   });
 
-  it("says not ok, without stopping, before the migration", async () => {
-    const rows = await runChecks(before, countsPost());
-    expect(failing(rows)).toEqual(oks(rows).map((row) => row.n));
+  it("says not ok on rows 1 to 4, without stopping, before the migration", async () => {
+    expect(failing(await runChecks(before, countsPost()))).toEqual([1, 2, 3, 4]);
   });
 
   it("carries the same KEEP rows as the pre-check: no profile and no table right changed", async () => {

@@ -654,6 +654,8 @@ Database change: rollback drops the function. Pre-check: `public_counts` absent;
 
 **Extra exit checks:** none beyond the standard ones.
 
+Drafted (21 December 2026): `20261221120000_public_counts.sql`, with its rollback and read-only checks; not applied. The post-check also compares the two numbers with the same figures counted straight from `profiles`, and fingerprints the function's body, so a change that adds to the figures says not ok. A pending member's batch is counted only while vouching is off.
+
 Ends with the Phase 12 summary.
 
 ## Phase 13: Landing page (photographs, real counts, Google sign-in)
