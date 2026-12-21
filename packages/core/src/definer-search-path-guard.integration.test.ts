@@ -107,6 +107,21 @@ describe("every security definer function in the migrations", () => {
     expect(rows).toEqual([{ prosecdef: true, proconfig: ['search_path=""'], anon: true, member: true, service: false }]);
   });
 
+  it("covers account deletion (Phase 14): the preview and the guard run as owner, the helper as caller, all with an empty search_path; members may call only the preview", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[]; anon: boolean; member: boolean; service: boolean }>(
+      `select proname, prosecdef, proconfig, has_function_privilege('anon', oid, 'execute') as anon,
+              has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('service_role', oid, 'execute') as service
+       from pg_proc where pronamespace = 'public'::regnamespace
+         and proname in ('account_deletion_preview', 'guard_account_deletion', 'other_admin') order by proname`,
+    );
+    expect(rows).toEqual([
+      { proname: "account_deletion_preview", prosecdef: true, proconfig: ['search_path=""'], anon: false, member: true, service: false },
+      { proname: "guard_account_deletion", prosecdef: true, proconfig: ['search_path=""'], anon: false, member: false, service: false },
+      { proname: "other_admin", prosecdef: false, proconfig: ['search_path=""'], anon: false, member: false, service: false },
+    ]);
+  });
+
   it("keeps the read rule running as the caller with an empty search_path after the block clause joined it", async () => {
     const { rows } = await db.query<{ prosecdef: boolean; proconfig: string[] }>(
       `select prosecdef, proconfig from pg_proc where proname = 'can_read_photo'`,

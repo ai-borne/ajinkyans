@@ -9,6 +9,8 @@
 // - Row rules and triggers on these tables do not need the caller to hold rights on the columns they read from the same
 //   row; a rule's sub-select on another table does (photo_tags, photo_likes and photo_reports read photos), and is listed.
 // - Foreign keys are checked as the referenced table's owner.
+//   Their on-delete actions (Phase 14: cascade or empty the pointer when an account goes) run as the owner too, so
+//   account deletion needs no right here; only Supabase's sign-in service deletes an auth user.
 // - glance_guesses.id is an identity column: Postgres takes its next number without checking rights on the sequence.
 
 export const BASE_TABLES = ["profiles", "vouches", "photos", "photo_tags", "notifications"] as const;

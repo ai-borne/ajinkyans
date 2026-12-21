@@ -31,6 +31,11 @@ export type DatabaseFunctions = {
     Args: Record<string, never>;
     Returns: { alumni: number; batches: number }[];
   };
+  // Phase 14: the signed-in member's own account only (it takes nothing). Members only: not visitors, not the server.
+  account_deletion_preview: {
+    Args: Record<string, never>;
+    Returns: { photographs: number; likes: number; links: number; last_admin: boolean }[];
+  };
   vouching_enabled: {
     Args: Record<string, never>;
     Returns: boolean;
