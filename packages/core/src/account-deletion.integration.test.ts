@@ -78,6 +78,7 @@ describe("deleting an uploader's account", () => {
   });
 
   it("takes other members' likes, tags and reports on those photographs with them, and nothing else of theirs", async () => {
+    const miraLinks = await one(after, `select 1 from public.share_links where created_by = $1`, [people.mira]);
     const { seen } = await afterDeleting(after, people.ravi, async () => ({
       miraLikes: await one(after, `select photo_id from public.photo_likes where profile_id = $1`, [people.mira]),
       miraTags: await one(after, `select photo_id from public.photo_tags where created_by = $1`, [people.mira]),
@@ -88,7 +89,7 @@ describe("deleting an uploader's account", () => {
       miraLikes: [],
       miraTags: [{ photo_id: shots.miraIn2004 }],
       miraReports: [],
-      miraLinks: [{ "?column?": 1 }],
+      miraLinks,
     });
   });
 
@@ -118,6 +119,7 @@ describe("deleting an uploader's account", () => {
 
 describe("deleting a member who tagged, liked and reported another member's photograph", () => {
   it("removes their like, report and links, and keeps their tag on the other photograph without a maker", async () => {
+    const raviLinks = await one(after, `select 1 from public.share_links where created_by = $1`, [people.ravi]);
     const { outcome, seen } = await afterDeleting(after, people.mira, async () => ({
       pointers: await pointersAt(after, people.mira),
       tagOnRavis: await one(after, `select school_number, created_by from public.photo_tags where photo_id = $1`, [shots.raviOld]),
@@ -127,7 +129,7 @@ describe("deleting a member who tagged, liked and reported another member's phot
     expect(outcome).toBe("ran");
     expect(seen?.pointers).toEqual({});
     expect(seen?.tagOnRavis).toEqual([{ school_number: "5005", created_by: null }]);
-    expect(seen?.raviLinks).toHaveLength(2);
+    expect(seen?.raviLinks).toEqual(raviLinks);
     expect(seen?.raviPhotos).toHaveLength(4);
   });
 });

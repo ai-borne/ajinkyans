@@ -9,6 +9,7 @@ import {
   deletionPost,
   deletionPre,
   deletionUp,
+  extra,
   openDeletionWorld,
   people,
   references,
@@ -103,7 +104,7 @@ describe("the pre-check", () => {
 
   it("prints who was captain, to save before the record is dropped", async () => {
     const saved = (await runChecks(before, deletionPre())).filter((row) => row.check.startsWith("SAVE"));
-    expect(saved.map((row) => row.detail).join("\n")).toContain(`1998:`);
+    expect(saved.map((row) => row.detail)).toEqual([`1998:${extra.formerCaptain} by ${people.admin}`]);
   });
 
   it("keeps the row counts, the rows that name a member, and a fingerprint of every table right", async () => {

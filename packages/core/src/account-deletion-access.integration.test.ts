@@ -23,8 +23,8 @@ describe("the deletion preview", () => {
     const expected: Record<Exclude<Caller, "visitor">, Preview> = {
       newcomer: zeros,
       pending: zeros,
-      member: { photographs: 3, likes: 1, links: 1, last_admin: false },
-      uploader: { photographs: 3, likes: 1, links: 1, last_admin: false },
+      member: { photographs: 3, likes: 1, links: 2, last_admin: false },
+      uploader: { photographs: 3, likes: 1, links: 2, last_admin: false },
       admin: { photographs: 1, likes: 0, links: 0, last_admin: true },
       formerCaptain: zeros,
     };

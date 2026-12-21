@@ -724,6 +724,8 @@ Database change: rollback as above (it cannot bring back `retired_batch_captains
 
 **Extra exit checks:** none beyond the standard ones.
 
+Drafted (21 December 2026): `20261221140000_account_deletion.sql`, with its rollback and read-only checks; not applied. Two changes from the list above, both because of what is live: `notifications.actor_id` already cascades (Phase 6), so a notice naming a member who left goes with them and the bell needs no anonymous wording; and `account_deletion_preview()` runs as its owner (empty search_path, takes nothing, reads only `auth.uid()`'s rows, members only), because members hold no right on `share_links` and an invoker would need a new table right. The guard is `guard_account_deletion()` (a trigger before a profile is deleted, error `P4030` = `DB_ERROR_CODES.lastAdmin`), with the private helper `other_admin(uuid)`. The whole-archive family link moves to another admin and ends at once, or goes if no admin is left. The pre-check's SAVE row prints who was captain before `retired_batch_captains` is dropped. No table right changes, so `base-table-rights.ts` lists nothing new.
+
 Ends with the Phase 14 summary.
 
 ## Phase 15: Account deletion in Settings

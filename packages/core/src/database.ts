@@ -179,7 +179,8 @@ export type Database = {
           id: string;
           photo_id: string;
           school_number: string;
-          created_by: string;
+          // Empty once the member who made the tag has deleted their account (Phase 14).
+          created_by: string | null;
           created_at: string;
         };
         Insert: {
@@ -246,7 +247,8 @@ export type Database = {
         Row: {
           id: string;
           subject_id: string;
-          vouched_by: string;
+          // Empty once the member who vouched has deleted their account (Phase 14).
+          vouched_by: string | null;
           school_number: string;
           ip_hash: string;
           created_at: string;
