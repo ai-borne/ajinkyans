@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ids, photo, world, NEW_DISPLAY_BYTES, OLD_DISPLAY_BYTES, THUMB_BYTES } from "./backfill-fixtures.ts";
-import { photoObjectKeys } from "./r2.ts";
+import { legacyMasterKey, photoObjectKeys } from "./r2.ts";
 import { backfillThumbnails, formatBackfillReport, safeReason } from "./thumbnail-backfill.ts";
 
 // A photograph whose display file was already made as a JPEG, so only its thumbnail is missing.
@@ -124,6 +124,25 @@ describe("running the thumbnail backfill for real", () => {
     const outcome = await backfillThumbnails(w.deps, { apply: true });
     assert.equal(outcome.results[0]?.status, "failed");
     assert.deepEqual(w.log, []);
+  });
+
+  it("backfills a photograph whose master is the lossless WebP kept from before, and one whose master is the JPEG", async () => {
+    const old = photo(ids[0]!, { master_key: legacyMasterKey(ids[0]!) });
+    const fresh = photo(ids[1]!, { master_key: photoObjectKeys(ids[1]!).master });
+    const w = world([old, fresh]);
+    const outcome = await backfillThumbnails(w.deps, { apply: true });
+    assert.equal(outcome.summary.created, 2);
+    assert.ok(w.log.includes(`read ${legacyMasterKey(ids[0]!)}`));
+    assert.ok(w.log.includes(`read ${photoObjectKeys(ids[1]!).master}`));
+  });
+
+  it("refuses a master key that is neither of the two built from the photograph's id", async () => {
+    for (const bad of ["photos/other/master.jpg", `photos/${ids[0]}/master.png`, `photos/${ids[0]}/../master.jpg`]) {
+      const w = world([photo(ids[0]!, { master_key: bad })]);
+      const outcome = await backfillThumbnails(w.deps, { apply: true });
+      assert.equal(outcome.results[0]?.status, "failed", bad);
+      assert.deepEqual(w.log, [], bad);
+    }
   });
 
   it("reports a failure when saving the row fails, and a second run completes it", async () => {

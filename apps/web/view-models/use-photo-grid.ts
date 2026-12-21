@@ -30,6 +30,8 @@ export function usePhotoGrid(photos: readonly PhotoCard[], imagesFor: (photo: Im
   );
 
   return {
+    // The photographs the tiles are drawn from, with whatever each card carries (its likes, for the Like button).
+    photos: shown,
     tiles,
     openPhoto: lightbox.openPhoto,
     hasPrevious: lightbox.hasPrevious,

@@ -11,7 +11,7 @@ const WIDE = { width: 64, height: 32 };
 
 // The real encoder behind the real backfill, over a stand-in database and bucket.
 function setup() {
-  const sideways = quarterFile(WIDE.width, WIDE.height, "webp");
+  const sideways = quarterFile(WIDE.width, WIDE.height, "jpeg");
   const finished = (id: string) => {
     const keys = photoObjectKeys(id);
     return photo(id, { display_key: keys.display, thumb_key: keys.thumb, ...WIDE });
@@ -20,7 +20,7 @@ function setup() {
     encodeCopies: encodeDerivedCopies,
     reorient: reorientPhoto,
   });
-  for (const id of ids) w.objects.set(photoObjectKeys(id).master, id === uprightId ? quarterFile(64, 32, "webp") : sideways);
+  for (const id of ids) w.objects.set(photoObjectKeys(id).master, id === uprightId ? quarterFile(64, 32, "jpeg") : sideways);
   return { w, sideways };
 }
 
@@ -98,7 +98,7 @@ describe("fixing a photograph that was stored sideways, end to end", () => {
 
 describe("a phone photograph at its real size", () => {
   it("is turned to 3024x4032, with a 1200x1600 display file and a 360x480 thumbnail", () => {
-    const made = reorientPhoto(quarterFile(4032, 3024, "webp"), 6);
+    const made = reorientPhoto(quarterFile(4032, 3024, "jpeg"), 6, "jpeg");
     const sizes = [made.master, made.display, made.thumb].map((copy) => {
       const { width, height, quarters } = readQuarters(copy);
       assert.deepEqual(quarters, upright[6].quarters);

@@ -12,7 +12,7 @@ const user = "11111111-1111-4111-8111-111111111111";
 const liker = "22222222-2222-4222-8222-222222222222";
 const kept = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const removed = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e02";
-const notice = (id: string, kind: string, photo_id = kept) => ({
+const notice = (id: string, kind: string, photo_id: string | null = kept, over: Record<string, unknown> = {}) => ({
   id,
   kind,
   user_id: user,
@@ -20,26 +20,38 @@ const notice = (id: string, kind: string, photo_id = kept) => ({
   actor_id: kind === NOTICE_KINDS.like ? liker : null,
   school_number: kind === NOTICE_KINDS.tag ? "1204" : null,
   read_at: null,
+  actor_username: kind === NOTICE_KINDS.like ? "Meera" : null,
+  photo_openable: photo_id === removed ? false : photo_id ? true : null,
+  ...over,
 });
 
-// Answers each table's reads with the rows it was given, and keeps every call made, with its table.
-function fakeClient(rows: unknown[], others: { profiles?: unknown[]; photos?: unknown[] } = {}) {
+// Answers the bell's one call with the notices it was given, and keeps every call made. A marked-read write goes through
+// the table. Reading a table is a test failure: the notices, names and links come from one call.
+function fakeClient(rows: unknown[]) {
   const asked: unknown[][] = [];
-  const reads: Record<string, number> = {};
-  const answers: Record<string, unknown[]> = { notifications: rows, profiles: others.profiles ?? [], photos: others.photos ?? [] };
-  function from(table: string) {
-    const builder: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "in", "order", "limit", "update"]) {
-      builder[method] = (...args: unknown[]) => {
-        asked.push([method, ...args]);
-        if (method === "select") reads[table] = (reads[table] ?? 0) + 1;
-        return builder;
+  const reads = { notices: 0 };
+  const client = {
+    rpc: (name: string, args: unknown) => {
+      asked.push(["rpc", name, args]);
+      if (name === "notices_page") reads.notices += 1;
+      return Promise.resolve({ data: rows, error: null });
+    },
+    from: () => {
+      const builder: Record<string, unknown> = {};
+      for (const method of ["update", "eq"]) {
+        builder[method] = (...args: unknown[]) => {
+          asked.push([method, ...args]);
+          return builder;
+        };
+      }
+      builder.select = () => {
+        throw new Error("the bell reads no table");
       };
-    }
-    builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: answers[table] ?? [], error: null });
-    return builder;
-  }
-  return { client: { from } as unknown as CoreClient, asked, reads };
+      builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: null, error: null });
+      return builder;
+    },
+  };
+  return { client: client as unknown as CoreClient, asked, reads };
 }
 
 function wrapper(client: CoreClient) {
@@ -54,11 +66,11 @@ function wrapper(client: CoreClient) {
 }
 
 describe("useNotices", () => {
-  it("asks the database only for the notice kinds the app can word", async () => {
+  it("asks the database, in one call, only for the notice kinds the app can word", async () => {
     const database = fakeClient([notice("n1", NOTICE_KINDS.tag)]);
     const { result } = renderHook(() => useNotices(user), { wrapper: wrapper(database.client) });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(database.asked).toContainEqual(["in", "kind", SHOWN_NOTICE_KINDS]);
+    expect(database.asked).toEqual([["rpc", "notices_page", { p_kinds: SHOWN_NOTICE_KINDS, p_limit: 50 }]]);
     expect(result.current.rows.map((row) => row.id)).toEqual(["n1"]);
   });
 
@@ -69,26 +81,23 @@ describe("useNotices", () => {
     expect(result.current.rows.map((row) => row.id)).toEqual(["n1", "n2"]);
   });
 
-  it("names the liker on a like notice, and links only the photographs the member can still open", async () => {
-    const database = fakeClient([notice("n1", NOTICE_KINDS.like), notice("n2", NOTICE_KINDS.like, removed)], {
-      profiles: [{ id: liker, username: "Meera" }],
-      photos: [{ id: kept }],
-    });
+  it("names the liker on a like notice, and links only the photographs the member can still open, with no second call", async () => {
+    const database = fakeClient([notice("n1", NOTICE_KINDS.like), notice("n2", NOTICE_KINDS.like, removed)]);
     const { result } = renderHook(() => useNotices(user), { wrapper: wrapper(database.client) });
-    await waitFor(() => expect(result.current.rows[0]?.actorName).toBe("Meera"));
-    await waitFor(() => expect(result.current.rows.map((row) => row.href)).toEqual([`/photo/${kept}`, null]));
-    expect(database.asked).toContainEqual(["in", "id", [liker]]);
-    expect(database.asked).toContainEqual(["in", "id", [kept, removed]]);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.rows[0]?.actorName).toBe("Meera");
+    expect(result.current.rows.map((row) => row.href)).toEqual([`/photo/${kept}`, null]);
+    expect(database.asked).toHaveLength(1);
   });
 
   it("marks one notice read by its id, then reads the list again", async () => {
     const database = fakeClient([notice("n2", NOTICE_KINDS.tag)]);
     const { result } = renderHook(() => useNotices(user), { wrapper: wrapper(database.client) });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    const before = database.reads.notifications ?? 0;
+    const before = database.reads.notices;
     await act(() => result.current.markRead("n2"));
     expect(database.asked).toContainEqual(["update", { read_at: expect.any(String) }]);
     expect(database.asked).toContainEqual(["eq", "id", "n2"]);
-    expect(database.reads.notifications).toBe(before + 1);
+    expect(database.reads.notices).toBe(before + 1);
   });
 });

@@ -6,7 +6,7 @@ import { PHOTO_PAGE_SIZE, type CoreClient } from "@ajinkyans/core/client";
 import { SupabaseContext } from "@/components/providers-context";
 import { useMyPhotos } from "./use-my-photos";
 
-const owner = { id: "11111111-1111-4111-8111-111111111111", username: "Ravi Patil", schoolNumber: "1204" };
+const owner = { id: "11111111-1111-4111-8111-111111111111" };
 
 function row(index: number, status = "clear") {
   const second = String(59 - (index % 60)).padStart(2, "0");
@@ -14,6 +14,11 @@ function row(index: number, status = "clear") {
   return {
     id: `7d3f5a52-0c2e-4f6e-9a55-${String(index).padStart(12, "0")}`,
     uploader_id: owner.id,
+    uploader_username: "Ravi Patil",
+    uploader_school_number: "1204",
+    tagged_usernames: [],
+    like_count: 0,
+    liked_by_me: false,
     capture_year: null,
     capture_on: null,
     decade: null,
@@ -22,25 +27,29 @@ function row(index: number, status = "clear") {
     occasion: null,
     occasion_note: null,
     created_at: `2026-12-18T10:${minute}:${second}+00:00`,
-    updated_at: null,
+    updated_at: "2026-12-18T11:00:00+00:00",
     width: null,
     height: null,
     moderation_status: status,
   };
 }
 
-// Answers each read with the next page it was given, and keeps the filters each read asked for.
+// Answers each call to feed_photos with the next page it was given, and keeps the arguments each call was sent. Reading a
+// table, or calling any other function, fails the test: Me is one call.
 function fakeClient(pages: unknown[][]) {
-  const asked: string[] = [];
+  const asked: Record<string, unknown>[] = [];
   let read = 0;
-  const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "is", "order", "limit"]) builder[method] = () => builder;
-  builder.or = (filter: string) => {
-    asked.push(filter);
-    return builder;
-  };
-  builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: pages[read++] ?? [], error: null });
-  return { client: { from: () => builder } as unknown as CoreClient, asked, reads: () => read };
+  const client = {
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      if (fn !== "feed_photos") return Promise.reject(new Error(`Me must not call ${fn}`));
+      asked.push(args);
+      return Promise.resolve({ data: pages[read++] ?? [], error: null });
+    },
+    from: () => {
+      throw new Error("Me reads no table");
+    },
+  } as unknown as CoreClient;
+  return { client, asked, reads: () => read };
 }
 
 function wrapper(client: CoreClient | null) {
@@ -67,6 +76,16 @@ describe("useMyPhotos", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("shows each photograph's likes and tags from the same call, and asks for nothing else", async () => {
+    const liked = { ...row(0), like_count: 4, liked_by_me: true, tagged_usernames: ["Asha"] };
+    const database = fakeClient([[liked, row(1)]]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.likes.viewOf(liked.id)).toEqual({ liked: true, count: 4 });
+    expect(result.current.tiles[0]?.photo.tagged_usernames).toEqual(["Asha"]);
+    expect(database.reads()).toBe(1);
+  });
+
   it("marks held photographs, and only those", async () => {
     const database = fakeClient([[row(0, "pending"), row(1), row(2, "quarantined")]]);
     const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
@@ -82,7 +101,10 @@ describe("useMyPhotos", () => {
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 1));
     const last = first.at(-1)!;
-    expect(database.asked).toEqual([`created_at.lt."${last.created_at}",and(created_at.eq."${last.created_at}",id.lt.${last.id})`]);
+    expect(database.asked.map((args) => [args.p_uploader, args.p_cursor_created_at, args.p_cursor_id])).toEqual([
+      [owner.id, null, null],
+      [owner.id, last.created_at, last.id],
+    ]);
     expect(result.current.canLoadMore).toBe(false);
   });
 

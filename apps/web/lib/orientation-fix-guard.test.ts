@@ -120,7 +120,7 @@ describe("a fix that stops part way can be finished, never repeated", () => {
     const w = world([finished(first)]);
     const put = w.deps.putObject;
     w.deps.putObject = async (key, bytes) => {
-      if (key.endsWith("master.webp")) throw new Error("storage");
+      if (key === photoObjectKeys(first).master) throw new Error("storage");
       await put(key, bytes);
     };
     assert.equal((await backfillThumbnails(w.deps, fix(first))).results[0]?.status, "failed");
@@ -134,7 +134,7 @@ describe("a fix that stops part way can be finished, never repeated", () => {
     const w = world([finished(first)]);
     const put = w.deps.putObject;
     w.deps.putObject = async (key, bytes) => {
-      if (key.endsWith("master.webp")) throw new Error("storage");
+      if (key === photoObjectKeys(first).master) throw new Error("storage");
       await put(key, bytes);
     };
     await backfillThumbnails(w.deps, fix(first, 6));

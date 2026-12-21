@@ -50,7 +50,15 @@ describe("feedArgs", () => {
       p_cursor_created_at: last.created_at,
       p_cursor_id: last.id,
       p_limit: PHOTO_PAGE_SIZE,
+      p_uploader: null,
+      p_photo_id: null,
     });
+  });
+
+  it("asks for one member's photographs, or for one photograph with a page of one", () => {
+    const member = "11111111-1111-4111-8111-111111111111";
+    expect(feedArgs({ uploaderId: member })).toMatchObject({ p_uploader: member, p_photo_id: null, p_limit: PHOTO_PAGE_SIZE });
+    expect(feedArgs({ photoId: last.id })).toMatchObject({ p_photo_id: last.id, p_uploader: null, p_limit: 1 });
   });
 
   it("sends nulls for the first page with no filters", () => {
@@ -63,16 +71,31 @@ describe("feedArgs", () => {
       p_cursor_created_at: null,
       p_cursor_id: null,
       p_limit: PHOTO_PAGE_SIZE,
+      p_uploader: null,
+      p_photo_id: null,
     });
   });
 });
 
 describe("fetchPhotos", () => {
-  it("reads the Feed through feed_photos with exactly those arguments", async () => {
+  it("reads the Feed through feed_photos with exactly those arguments, and in that one call only", async () => {
     const { client, calls } = fake({ data: [] });
     const filters = { batchYear: 2004, cursor: feedCursorFrom(last) };
     expect(await fetchPhotos(client, filters)).toEqual([]);
     expect(calls).toEqual([{ fn: "feed_photos", args: feedArgs(filters) }]);
+  });
+
+  it("turns each row into a card with its files' time, size, held flag and likes, without asking again", async () => {
+    const row = {
+      id: last.id, uploader_id: "u", uploader_username: "Ravi", uploader_school_number: "1", capture_year: null, capture_on: null,
+      decade: null, batch_year: null, house: null, occasion: null, occasion_note: null, created_at: last.created_at,
+      tagged_usernames: [], updated_at: "2026-12-18T10:05:00+00:00", width: 10, height: 20, moderation_status: "pending",
+      like_count: 2, liked_by_me: false,
+    };
+    const { client, calls } = fake({ data: [row] });
+    const [card] = await fetchPhotos(client, {});
+    expect(card).toMatchObject({ id: last.id, updated_at: row.updated_at, width: 10, height: 20, held: true, like_count: 2, liked_by_me: false });
+    expect(calls).toHaveLength(1);
   });
 
   it("throws the database's error", async () => {
@@ -84,7 +107,8 @@ describe("fetchPhotos", () => {
 describe("photoFiltersKey", () => {
   it("names each page by its filters and its posted-order cursor only", () => {
     expect(photoFiltersKey({ batchYear: 1998, cursor: feedCursorFrom(last) })).toEqual([
-      "photos", 1998, null, null, null, null, last.created_at, last.id,
+      "photos", 1998, null, null, null, null, last.created_at, last.id, null, null,
     ]);
+    expect(photoFiltersKey({ uploaderId: "11111111-1111-4111-8111-111111111111" }).at(-2)).toBe("11111111-1111-4111-8111-111111111111");
   });
 });

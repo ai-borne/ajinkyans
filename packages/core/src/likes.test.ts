@@ -1,38 +1,54 @@
 import { describe, expect, it } from "vitest";
-import { PHOTO_PAGE_MAX } from "./constants";
 import { fakeCoreClient as fake, plainFailures as failures } from "./fake-core-client";
-import { fetchLikeSummary, likePhoto, unlikePhoto } from "./likes";
+import { CARD_LIST_ROOTS, likePhoto, likeViewOf, unlikePhoto, withLikeView } from "./likes";
+import { myPhotosOwnerKey } from "./my-photos";
+import { photoFiltersKey } from "./queries";
 
 const a = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const b = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e02";
 
-describe("fetchLikeSummary", () => {
-  it("asks photo_like_summary once with exactly the page's ids, and names each answer for the screen", async () => {
-    const database = fake({ data: [{ photo_id: a, like_count: 3, liked_by_me: true }] });
-    expect(await fetchLikeSummary(database.client, [a, b])).toEqual({
-      ok: true,
-      summaries: [{ photoId: a, likeCount: 3, likedByMe: true }],
-    });
-    expect(database.asked).toEqual([["rpc", "photo_like_summary", { p_photo_ids: [a, b] }]]);
+describe("likeViewOf", () => {
+  it("is what the card came with: the count and whether the member liked it", () => {
+    expect(likeViewOf({ like_count: 3, liked_by_me: true })).toEqual({ liked: true, count: 3 });
+    expect(likeViewOf({ like_count: 0, liked_by_me: false })).toEqual({ liked: false, count: 0 });
   });
 
-  it("asks nothing for no ids", async () => {
-    const database = fake({ data: [] });
-    expect(await fetchLikeSummary(database.client, [])).toEqual({ ok: true, summaries: [] });
-    expect(database.asked).toEqual([]);
-  });
-
-  it(`refuses more than ${PHOTO_PAGE_MAX} ids before asking, as the database would`, async () => {
-    const database = fake({ data: [] });
-    const many = Array.from({ length: PHOTO_PAGE_MAX + 1 }, () => a);
-    expect(await fetchLikeSummary(database.client, many)).toEqual({ ok: false, reason: "too_many" });
-    expect(database.asked).toEqual([]);
-  });
-
-  it("has failed when the database reports an error, answers with something odd, or the call throws", async () => {
-    for (const answer of [...failures, { data: null }, { data: "odd" }]) {
-      expect(await fetchLikeSummary(fake(answer).client, [a])).toEqual({ ok: false, reason: "failed" });
+  it("knows no count for a card that carries none, and never says liked without being told", () => {
+    for (const card of [{}, { like_count: null, liked_by_me: null }, { like_count: undefined }]) {
+      expect(likeViewOf(card)).toEqual({ liked: false, count: null });
     }
+    expect(likeViewOf({ like_count: 2 })).toEqual({ liked: false, count: 2 });
+  });
+});
+
+describe("withLikeView", () => {
+  const cards = [
+    { id: a, like_count: 1, liked_by_me: false, other: "kept" },
+    { id: b, like_count: 4, liked_by_me: true },
+  ];
+
+  it("puts the view on that one card and leaves every other card, and the list it was given, as they were", () => {
+    const changed = withLikeView(cards, a, { liked: true, count: 2 });
+    expect(changed).toEqual([{ id: a, like_count: 2, liked_by_me: true, other: "kept" }, cards[1]]);
+    expect(changed[1]).toBe(cards[1]);
+    expect(cards[0]).toEqual({ id: a, like_count: 1, liked_by_me: false, other: "kept" });
+  });
+
+  it("gives the same list back when the photograph is not on it", () => {
+    expect(withLikeView(cards, "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9eff", { liked: true, count: 1 })).toBe(cards);
+  });
+
+  it("leaves a card that carries no count alone, because there is nothing to correct it from", () => {
+    const bare = [{ id: a }];
+    expect(withLikeView(bare, a, { liked: true, count: null })).toBe(bare);
+  });
+});
+
+describe("CARD_LIST_ROOTS", () => {
+  it("are the first part of the keys of the Feed's pages and Me's pages, so a like can reach every page held", () => {
+    expect(CARD_LIST_ROOTS).toContain(photoFiltersKey({})[0]);
+    expect(CARD_LIST_ROOTS).toContain(myPhotosOwnerKey("someone")[0]);
+    expect(CARD_LIST_ROOTS).toHaveLength(2);
   });
 });
 

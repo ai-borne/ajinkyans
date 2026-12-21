@@ -85,6 +85,18 @@ function assertTidyOnlyNarrows(sql: string, name: string) {
   }
 }
 
+// Speed fix 2 reads more with the same rules, in fewer calls. feed_photos asks the one read rule once, with the row's own
+// columns, and never redefines it or touches a row rule; the review list still shows only photographs that are not clear,
+// to admins only. The other functions write no rule and name the status only as a column they hand back.
+function assertOneCallOnlyAsksReadRule(sql: string, name: string) {
+  assert.doesNotMatch(sql, /function public\.can_read_photo|photos_select|create policy|alter policy|drop policy|set moderation_status/i, name);
+  assert.equal(sql.split(readRuleCall).length - 1, 1, name);
+  assert.doesNotMatch(sql.replace(readRuleCall, ""), /can_read_photo/i, name);
+  assert.deepEqual(sql.match(/[\w.]*moderation_status\s*<>[^\n]*/gi), ["p.moderation_status <> 'clear'"], name);
+  const held = sql.slice(sql.indexOf("create function public.held_photos()"), sql.indexOf("revoke all on function public.held_photos()"));
+  assert.match(held, /and p\.moderation_status <> 'clear'\s+and \(select public\.is_vouched\(\)\)\s+and \(select public\.is_admin\(\)\)/, name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -103,6 +115,7 @@ describe("held photographs boundary", () => {
     assert.ok(later.some((name) => name.startsWith("20261220140000_")), "Phase 11's link expiry migration");
     assert.ok(later.some((name) => name.startsWith("20261220180000_")), "the base table rights migration");
     assert.ok(later.some((name) => name.startsWith("20261221180000_")), "the cleanup phase's tidy-up");
+    assert.ok(later.some((name) => name.startsWith("20261222120000_")), "speed fix 2's one call per screen");
     for (const name of later) {
       const sql = readFileSync(join(root, "../../supabase/migrations", name), "utf8").replace(/--.*$/gm, "");
       if (name === narrowing) continue;
@@ -116,6 +129,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261220140000_")) assertExpiryOnlyClear(sql, name);
       else if (name.startsWith("20261220180000_")) assertOnlyRights(sql, name);
       else if (name.startsWith("20261221180000_")) assertTidyOnlyNarrows(sql, name);
+      else if (name.startsWith("20261222120000_")) assertOneCallOnlyAsksReadRule(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.
@@ -129,11 +143,13 @@ describe("held photographs boundary", () => {
 
   it("marks held photographs on the photo page from the one shared rule", () => {
     const page = read("app/(member)/photo/[id]/page.tsx");
-    // Worked out once from the shared rule, then used by the review note and the action row (which hides itself).
-    assert.match(page, /const held = isHeldStatus\(photo\.moderation_status\) === true;/);
+    // Worked out once from the card, whose held flag is made by the shared rule (isHeldStatus, in photo-versions.ts), then
+    // used by the review note and the action row (which hides itself).
+    assert.match(page, /const held = photo\.held === true;/);
     assert.match(page, /<PhotoReviewNote\s+held=\{held\}/);
     assert.match(page, /<PhotoPageActions[^>]*\sheld=\{held\}/);
-    assert.match(page, /from "@ajinkyans\/core"/);
+    assert.match(read("../../packages/core/src/photo-versions.ts"), /held: isHeldStatus\(row\.moderation_status\)/);
+    assert.match(read("../../packages/core/src/feed-card.ts"), /factsFromRow\(\{ updated_at, width, height, moderation_status \}\)/);
   });
 
   it("never marks a photograph held from a guess: the badge needs held to be exactly true", () => {

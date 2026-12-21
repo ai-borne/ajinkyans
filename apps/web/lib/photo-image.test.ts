@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { etagMatches, resolveImageKey } from "./photo-image.ts";
-import { legacyDisplayKey, photoObjectKeys } from "./r2.ts";
+import { legacyDisplayKey, legacyMasterKey, photoObjectKeys } from "./r2.ts";
 
 const id = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const other = "11111111-2222-4333-8444-555555555555";
@@ -19,6 +19,13 @@ describe("choosing the stored file for a copy of a photograph", () => {
   it("still serves the lossless display file of a photograph saved before the JPEG copies", () => {
     assert.deepEqual(resolveImageKey(id, "display", oldRow), { key: legacyDisplayKey(id), standIn: false });
     assert.deepEqual(resolveImageKey(id, "master", oldRow), { key: keys.master, standIn: false });
+  });
+
+  it("still serves the lossless WebP master of a photograph saved before the JPEG master, and only that one or the JPEG one", () => {
+    const legacy = { ...newRow, master_key: legacyMasterKey(id) };
+    assert.deepEqual(resolveImageKey(id, "master", legacy), { key: legacyMasterKey(id), standIn: false });
+    assert.equal(resolveImageKey(id, "master", { ...newRow, master_key: `photos/${id}/master.png` }), null);
+    assert.equal(resolveImageKey(id, "master", { ...newRow, master_key: legacyMasterKey(other) }), null);
   });
 
   it("shows the display file in a thumbnail's place until the thumbnail exists, and says so", () => {

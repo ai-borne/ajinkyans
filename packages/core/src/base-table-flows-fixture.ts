@@ -1,5 +1,4 @@
 import { BASE_TABLES } from "./base-table-rights";
-import { MY_PHOTO_COLUMNS } from "./my-photos";
 import { glanceHash, hashFor, people, shots } from "./share-links-fixture";
 
 // Every read and write the app makes on the five oldest tables (and what touches them on the way), written as the
@@ -16,7 +15,6 @@ const uploadKey = "00000000-0000-4000-8000-000000001097";
 const ipHash = "c".repeat(64);
 const guess = "d".repeat(64);
 const link = hashFor(77);
-const all = (ids: string[]) => [ids];
 
 export const MEMBER_FLOWS: Flow[] = [
   { name: "the viewer reads their own profile (select *)", steps: [{ as: "ravi", sql: `select * from public.profiles where id = $1`, params: [people.ravi], rows: 1 }] },
@@ -45,14 +43,6 @@ export const MEMBER_FLOWS: Flow[] = [
       changed: 1,
     }],
   },
-  { name: "names of members by id", steps: [{ as: "ravi", sql: `select id, username from public.profiles where id = any($1)`, params: all([people.mira, people.admin]), rows: 2 }] },
-  {
-    name: "tagged names of a photograph",
-    steps: [
-      { as: "ravi", sql: `select photo_id, school_number from public.photo_tags where photo_id = any($1)`, params: all([shots.raviNew]), rows: 1 },
-      { as: "ravi", sql: `select school_number, username from public.profiles where school_number = any($1)`, params: all(["5003"]), rows: 1 },
-    ],
-  },
   {
     name: "an upload: status, burst count, the photograph, a retry found by its key, its tags",
     steps: [
@@ -70,30 +60,8 @@ export const MEMBER_FLOWS: Flow[] = [
       { as: "ravi", sql: `insert into public.photo_tags (photo_id, school_number, created_by) values ($1, '5003', $2)`, params: [uploadId, people.ravi], changed: 1 },
     ],
   },
-  {
-    name: "a photograph's own page (select *) and its uploader's name",
-    steps: [
-      { as: "ravi", sql: `select * from public.photos where id = $1`, params: [shots.miraIn1998], rows: 1 },
-      { as: "ravi", sql: `select username from public.profiles where id = $1`, params: [people.mira], rows: 1 },
-    ],
-  },
   { name: "the image route finds a photograph's files", steps: [{ as: "ravi", sql: `select display_key, thumb_key, master_key, updated_at from public.photos where id = $1`, params: [shots.raviOld], rows: 1 }] },
-  {
-    name: "photograph versions and sizes for the grid",
-    steps: [{ as: "ravi", sql: `select id, updated_at, width, height, moderation_status from public.photos where id = any($1)`, params: all([shots.raviOld, shots.miraIn2004]), rows: 2 }],
-  },
-  { name: "notice links check a photograph can be opened", steps: [{ as: "mira", sql: `select id from public.photos where id = any($1)`, params: all([shots.raviNew]), rows: 1 }] },
-  {
-    name: "Me lists the member's own photographs",
-    steps: [{
-      as: "ravi",
-      sql: `select ${MY_PHOTO_COLUMNS} from public.photos where uploader_id = $1 and deleted_at is null order by created_at desc, id desc limit 24`,
-      params: [people.ravi],
-      rows: 3,
-    }],
-  },
   { name: "the feed", steps: [{ as: "ravi", sql: `select id from public.feed_photos()`, rows: "some" }] },
-  { name: "like counts", steps: [{ as: "ravi", sql: `select * from public.photo_like_summary($1)`, params: all([shots.miraIn1998]), rows: 1 }] },
   {
     name: "like, report and block (their rules read photographs)",
     steps: [
@@ -103,10 +71,8 @@ export const MEMBER_FLOWS: Flow[] = [
     ],
   },
   {
-    name: "the bell: notices (select *), the unread count, and marking one read",
+    name: "the bell: marking one notice read (its list and the unread count come from functions that read it as the member)",
     steps: [
-      { as: "mira", sql: `select * from public.notifications where user_id = $1 and kind = any($2) order by created_at desc limit 50`, params: [people.mira, ["photo_tag"]], rows: 1 },
-      { as: "mira", sql: `select count(*) from (select id from public.notifications where user_id = $1 and kind = any($2) and read_at is null) n`, params: [people.mira, ["photo_tag"]], rows: 1 },
       { as: "mira", sql: `update public.notifications set read_at = now() where id = (select id from public.notifications where user_id = $1 limit 1)`, params: [people.mira], changed: 1 },
     ],
   },
@@ -115,7 +81,6 @@ export const MEMBER_FLOWS: Flow[] = [
     name: "an admin reviews and releases a held photograph",
     steps: [
       { as: "admin", sql: `select id from public.held_photos()`, rows: "some" },
-      { as: "admin", sql: `select id, capture_on, capture_year, updated_at, moderation_status from public.photos where id = any($1)`, params: all([shots.raviHeld]), rows: 1 },
       { as: "admin", sql: `select role from public.profiles where id = $1`, params: [people.admin], rows: 1 },
       { as: "admin", sql: `update public.photos set moderation_status = 'clear' where id = $1 returning id`, params: [shots.raviHeld], rows: 1 },
     ],

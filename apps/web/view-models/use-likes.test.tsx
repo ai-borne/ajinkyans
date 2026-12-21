@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PHOTO_PAGE_SIZE, type CoreClient } from "@ajinkyans/core/client";
+import type { CoreClient } from "@ajinkyans/core/client";
 import { SupabaseContext } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 import { useLikes } from "./use-likes";
@@ -11,20 +11,20 @@ import { useLikes } from "./use-likes";
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const idOf = (n: number) => `7d3f5a52-0c2e-4f6e-9a55-${String(n).padStart(12, "0")}`;
-const photos = (count: number) => Array.from({ length: count }, (_, n) => ({ id: idOf(n + 1) }));
+// Every card arrives with its likes, from the same call that listed it: 5 likes, none by the member.
+const photos = (count: number) => Array.from({ length: count }, (_, n) => ({ id: idOf(n + 1), like_count: 5, liked_by_me: false }));
 const first = idOf(1);
 
 type Write = { error: unknown } | "throws";
 
-// A stand-in for supabase-js: the summary call answers 5 likes (none by the member) for every id it is asked about,
-// and each like or unlike waits until the test settles it, so the screen can be checked in between.
+// A stand-in for supabase-js where each like or unlike waits until the test settles it, so the screen can be checked in
+// between. Any function call fails the test: the likes arrive with the cards, so nothing is asked.
 function fakeClient() {
   const writes: unknown[][] = [];
   const pending: Array<(answer: Write) => void> = [];
-  const rpc = vi.fn(async (_name: string, args: { p_photo_ids: string[] }) => ({
-    data: args.p_photo_ids.map((id) => ({ photo_id: id, like_count: 5, liked_by_me: false })),
-    error: null,
-  }));
+  const rpc = vi.fn(async () => {
+    throw new Error("likes ask the database for no summary");
+  });
   function from(table: string) {
     const builder: Record<string, unknown> = {};
     for (const method of ["upsert", "delete", "eq"]) {
@@ -51,8 +51,8 @@ function fakeClient() {
   return { client: { rpc, from } as unknown as CoreClient, rpc, writes, settle };
 }
 
+const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 function wrapper(client: CoreClient | null) {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queries}>
@@ -65,29 +65,40 @@ function wrapper(client: CoreClient | null) {
 async function ready(count = 3) {
   const database = fakeClient();
   const list = photos(count);
+  queries.clear();
   const hook = renderHook(({ shown }) => useLikes(shown), { wrapper: wrapper(database.client), initialProps: { shown: list } });
-  await waitFor(() => expect(hook.result.current.viewOf(first).count).toBe(5));
+  expect(hook.result.current.viewOf(first).count).toBe(5);
   return { database, list, ...hook };
 }
 
 beforeEach(() => vi.mocked(toast.error).mockClear());
 
 describe("useLikes", () => {
-  it("reads the counts with one summary call per page of photographs, and not again for the same page", async () => {
-    const { database, list, rerender } = await ready(PHOTO_PAGE_SIZE + 6);
-    await waitFor(() => expect(database.rpc).toHaveBeenCalledTimes(2));
-    const asked = database.rpc.mock.calls.map(([name, args]) => [name, args.p_photo_ids]);
-    expect(asked).toEqual([
-      ["photo_like_summary", list.slice(0, PHOTO_PAGE_SIZE).map((photo) => photo.id)],
-      ["photo_like_summary", list.slice(PHOTO_PAGE_SIZE).map((photo) => photo.id)],
-    ]);
-    rerender({ shown: [...list] });
-    expect(database.rpc).toHaveBeenCalledTimes(2);
+  it("shows the likes each card came with, and asks the database for nothing", async () => {
+    const { database, list, result } = await ready(30 + 6);
+    for (const photo of list) expect(result.current.viewOf(photo.id)).toEqual({ liked: false, count: 5 });
+    expect(database.rpc).not.toHaveBeenCalled();
+    expect(database.writes).toEqual([]);
   });
 
-  it("knows nothing, and asks nothing, without a session", () => {
-    const { result } = renderHook(() => useLikes(photos(2)), { wrapper: wrapper(null) });
+  it("shows a card's own yes: liked by the member, with its count", async () => {
+    const database = fakeClient();
+    const { result } = renderHook(() => useLikes([{ id: first, like_count: 2, liked_by_me: true }]), { wrapper: wrapper(database.client) });
+    expect(result.current.viewOf(first)).toEqual({ liked: true, count: 2 });
+  });
+
+  it("knows no count for a card that carries no like facts, and for one it was never given", async () => {
+    const { result } = renderHook(() => useLikes([{ id: first }, { id: idOf(2), like_count: null, liked_by_me: null }]), { wrapper: wrapper(null) });
     expect(result.current.viewOf(first)).toEqual({ liked: false, count: null });
+    expect(result.current.viewOf(idOf(2))).toEqual({ liked: false, count: null });
+    expect(result.current.viewOf(idOf(9))).toEqual({ liked: false, count: null });
+  });
+
+  it("sends nothing without a session, though it still shows what the card came with", () => {
+    const { result } = renderHook(() => useLikes(photos(2)), { wrapper: wrapper(null) });
+    expect(result.current.viewOf(first)).toEqual({ liked: false, count: 5 });
+    act(() => void result.current.toggle(first));
+    expect(result.current.viewOf(first)).toEqual({ liked: false, count: 5 });
   });
 
   it("likes at once on screen, sending only the photograph's id, and keeps it when the server agrees", async () => {
@@ -140,6 +151,39 @@ describe("useLikes", () => {
     act(() => void result.current.toggle(first));
     expect(sent()).toEqual(["upsert", "delete"]);
     expect(result.current.viewOf(first)).toEqual({ liked: false, count: 5 });
+  });
+
+  it("writes the like the server agreed to into the pages already held, so coming back to the Feed or Me shows it", async () => {
+    const { database, list, result } = await ready();
+    queries.setQueryData(["photos", null, null, null, null, null, null, null, null, null], list);
+    queries.setQueryData(["my-photos", "owner", null, null], list);
+    queries.setQueryData(["profile", "someone"], { id: "kept as it is" });
+    act(() => void result.current.toggle(first));
+    await database.settle({ error: null });
+    for (const key of [["photos", null, null, null, null, null, null, null, null, null], ["my-photos", "owner", null, null]]) {
+      const cards = queries.getQueryData<typeof list>(key);
+      expect(cards?.[0]).toEqual({ id: first, like_count: 6, liked_by_me: true });
+      expect(cards?.[1]).toEqual(list[1]);
+    }
+    expect(queries.getQueryData(["profile", "someone"])).toEqual({ id: "kept as it is" });
+  });
+
+  it("does not write a refused like into the pages", async () => {
+    const { database, list, result } = await ready();
+    queries.setQueryData(["photos", null], list);
+    act(() => void result.current.toggle(first));
+    await database.settle({ error: { message: "denied" } });
+    expect(queries.getQueryData<typeof list>(["photos", null])?.[0]).toEqual(list[0]);
+  });
+
+  it("shows a newer count from a fresh list over the one it remembered, and the remembered one while the list is the same", async () => {
+    const { database, list, result, rerender } = await ready();
+    act(() => void result.current.toggle(first));
+    await database.settle({ error: null });
+    rerender({ shown: list.map((photo) => ({ ...photo })) });
+    expect(result.current.viewOf(first)).toEqual({ liked: true, count: 6 });
+    rerender({ shown: list.map((photo, n) => (n === 0 ? { ...photo, like_count: 9, liked_by_me: true } : photo)) });
+    expect(result.current.viewOf(first)).toEqual({ liked: true, count: 9 });
   });
 
   it("likes on a double tap but never unlikes, and does nothing on a held photograph", async () => {

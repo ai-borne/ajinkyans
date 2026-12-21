@@ -30,7 +30,7 @@ pnpm dev
 
 ## Photograph copies and thumbnails
 
-Every photograph is stored three times under `photos/{id}/`: `thumb.jpg` (about 480 px, for archive tiles), `display.jpg` (1600 px, for the open photograph and the photograph page) and `master.webp` (4096 px, lossless, the print original). Photon's WebP encoder is lossless and about ten times the size of a JPEG, so the two small copies are JPEG at quality 80 (`DERIVED_JPEG_QUALITY`). Photographs saved before this have a lossless `display.webp` until the backfill (step 2) regenerates it as `display.jpg`.
+Every photograph is stored three times under `photos/{id}/`: `thumb.jpg` (about 480 px, for archive tiles), `display.jpg` (1600 px, for the open photograph and the photograph page) and `master.jpg` (4096 px, JPEG at quality 92, `MASTER_JPEG_QUALITY`, the print original). Photon's WebP encoder is lossless and about ten times the size of a JPEG, so the copies are JPEG: the two small ones at quality 80 (`DERIVED_JPEG_QUALITY`) and the master at 92, which looks the same as the lossless copy it replaced and is a fraction of its size. Photographs saved before keep their lossless `master.webp` (the database stores each photograph's own `master_key`; the image route and the repair command accept either name, built from the id). Photographs saved before this have a lossless `display.webp` until the backfill (step 2) regenerates it as `display.jpg`.
 
 Screens load a copy from a versioned address, `/api/v1/photos/{id}/image/{thumb|display|master}?v={version}`. The version is the photograph's `updated_at` as digits. The database moves it on every change to the row, so a photograph whose files are rewritten (the orientation repair, a backfill) loads from a new address, and a browser never shows the old copy. The route checks the member's sign-in and the database's visibility rules, reads the file on the server, and answers with `X-Content-Type-Options: nosniff`, an `ETag` and a private cache. The cache is `private, max-age=31536000, immutable` only when `?v=` is the photograph's current version. An address with no version, an old one or an invented one gets `private, no-cache`, so the browser checks again every time.
 
@@ -89,7 +89,7 @@ The browser tests serve the build with `vite.e2e.config.ts`, which reads no env 
 
 Phase 1 is operational: invite 8–10 alumni from the 1970s through the 2010s, load 200–300 photographs, and share `/batch/YYYY` with anniversary batches. Move on after about 500–1,000 verified alumni and 3,000 tagged photographs.
 
-Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.webp`. Photograph read and upload policies stay free of any subscription check.
+Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.jpg` (`master.webp` for photographs saved before). Photograph read and upload policies stay free of any subscription check.
 
 Phase 3 adds an opt-in directory listing table. City and profession on the profile stay free. No ads and no donation prompts.
 

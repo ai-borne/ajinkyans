@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ids, photo, world, NEW_DISPLAY_BYTES, THUMB_BYTES } from "./backfill-fixtures.ts";
-import { orientationFixKey, photoObjectKeys } from "./r2.ts";
+import { legacyMasterKey, orientationFixKey, photoObjectKeys } from "./r2.ts";
 import { backfillThumbnails, formatBackfillReport } from "./thumbnail-backfill.ts";
 
 const [first, second, third] = ids as [string, string, string];
@@ -33,6 +33,23 @@ describe("a dry run that fixes the orientation of one photograph", () => {
     const outcome = await backfillThumbnails(w.deps, { apply: false, fixOrientation: { [first]: 6 } });
     assert.equal(outcome.results.find((item) => item.id === second)?.status, "skipped");
     assert.equal(outcome.summary.wouldCreate, 1);
+  });
+});
+
+describe("a fix of the orientation writes the master back in the format and under the key it already has", () => {
+  it("makes a JPEG master for a JPEG one and puts it back at its own key", async () => {
+    const w = world([finished(first)]);
+    await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 6 } });
+    assert.deepEqual(w.formats, ["jpeg"]);
+    assert.ok(puts(w.log).includes(`put ${photoObjectKeys(first).master}`));
+  });
+
+  it("keeps a lossless WebP master lossless and puts it back at its own key, never as a JPEG under a WebP name", async () => {
+    const w = world([finished(first, { master_key: legacyMasterKey(first) })]);
+    await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 6 } });
+    assert.deepEqual(w.formats, ["webp"]);
+    assert.ok(puts(w.log).includes(`put ${legacyMasterKey(first)}`));
+    assert.ok(!puts(w.log).includes(`put ${photoObjectKeys(first).master}`));
   });
 });
 
@@ -172,7 +189,7 @@ describe("a fix that goes wrong part way", () => {
     const w = world([finished(first)]);
     const original = w.deps.putObject;
     w.deps.putObject = async (key, bytes) => {
-      if (key.endsWith("master.webp")) throw new Error("storage");
+      if (key === photoObjectKeys(first).master) throw new Error("storage");
       await original(key, bytes);
     };
     const failed = await backfillThumbnails(w.deps, { apply: true, fixOrientation: { [first]: 6 } });

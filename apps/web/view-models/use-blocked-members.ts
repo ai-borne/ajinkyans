@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { fetchBlockedMembers, fetchMemberNames, unblockMember } from "@ajinkyans/core";
+import { fetchBlockedMembers, unblockMember } from "@ajinkyans/core";
 import type { CoreClient } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
@@ -15,8 +15,7 @@ const noMembers: BlockedMemberRow[] = [];
 async function readBlocked(client: CoreClient): Promise<BlockedMemberRow[]> {
   const answer = await fetchBlockedMembers(client);
   if (!answer.ok) throw new Error(answer.reason);
-  const names = await fetchMemberNames(client, answer.blocked.map((row) => row.memberId));
-  return answer.blocked.map((row) => ({ id: row.memberId, name: names.get(row.memberId) ?? copy.block.unnamed }));
+  return answer.blocked.map((row) => ({ id: row.memberId, name: row.name ?? copy.block.unnamed }));
 }
 
 /**

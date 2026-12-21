@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { detectImageKind } from "@ajinkyans/core";
 import { encodePhoto, type EncodedPhoto } from "./image-encode.ts";
-import { samplePng } from "./image-fixtures.ts";
+import { samplePhotonImage, samplePng } from "./image-fixtures.ts";
 import { clefScorer, moderateStoredPhoto, type ClefAi } from "./moderate-photo.ts";
 import type { ModerationStep } from "./moderation-log.ts";
 
@@ -66,9 +66,14 @@ describe("the photo check declares the type the picture really is", () => {
 
   it("declares the matching type for every kind of picture the server stores or accepts", async () => {
     const png = samplePng({ width: 64, height: 48, seed: 5 });
+    // A lossless WebP, the format the masters of photographs saved before the JPEG master are still in.
+    const picture = samplePhotonImage({ width: 64, height: 48, seed: 5 });
+    const lossless = picture.get_bytes_webp();
+    picture.free();
     for (const [label, bytes, type] of [
       ["jpeg", encoded.display, "image/jpeg"],
-      ["webp", encoded.master, "image/webp"],
+      ["jpeg master", encoded.master, "image/jpeg"],
+      ["webp", lossless, "image/webp"],
       ["png", png, "image/png"],
     ] as const) {
       const { ai, declared } = strictAi();

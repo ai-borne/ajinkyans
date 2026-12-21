@@ -23,29 +23,43 @@ vi.mock("@/components/photo-manage", () => ({
   PhotoManage: ({ canRemove }: { canRemove: boolean }) => <p>{canRemove ? "tag and remove" : "tag only"}</p>,
 }));
 vi.mock("@/components/photo-page-actions", () => ({
-  PhotoPageActions: ({ photoId: id, role, held }: { photoId: string; role: string; held: boolean }) => (
-    <p>{`action row: ${id} ${role} ${held ? "held" : "clear"}`}</p>
-  ),
+  PhotoPageActions: ({
+    photoId: id,
+    role,
+    held,
+    likes,
+    uploader,
+  }: {
+    photoId: string;
+    role: string;
+    held: boolean;
+    likes: { count: number | null; liked: boolean };
+    uploader: { id: string; name: string | null };
+  }) => <p>{`action row: ${id} ${role} ${held ? "held" : "clear"} likes ${likes.count}/${likes.liked} by ${uploader.name}`}</p>,
 }));
 
+// The page's one read gives the card with the uploader's name, the tagged names and the likes already on it.
 function photoDetail(over: Record<string, unknown> = {}) {
   return {
     photo: {
       id: photoId,
+      uploader_id: "u1",
+      uploader_username: "Meera",
+      tagged_usernames: ["Vikram", "Asha"],
       capture_on: "1998-06-21",
       capture_year: 1998,
       batch_year: 2001,
       house: "karve",
       occasion: "sports",
       occasion_note: null,
-      moderation_status: "clear",
+      held: false,
       width: 4000,
       height: 3000,
       updated_at: null,
+      like_count: 3,
+      liked_by_me: true,
       ...over,
     },
-    uploaderName: "Meera",
-    taggedNames: ["Vikram", "Asha"],
     canDelete: false,
   };
 }
@@ -88,20 +102,25 @@ describe("Photograph page", () => {
   it("puts the Like and Share row under the picture, for this photograph and the member's role", async () => {
     await open();
     const frame = screen.getByText(/^frame: /);
-    const row = screen.getByText(`action row: ${photoId} alumnus clear`);
+    const row = screen.getByText(`action row: ${photoId} alumnus clear likes 3/true by Meera`);
     expect(frame.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("tells the row a held photograph is held, so it shows none", async () => {
-    detail = photoDetail({ moderation_status: "pending" });
+    detail = photoDetail({ held: true });
     await open();
-    expect(screen.getByText(`action row: ${photoId} alumnus held`)).toBeInTheDocument();
+    expect(screen.getByText(`action row: ${photoId} alumnus held likes 3/true by Meera`)).toBeInTheDocument();
   });
 
   it("says once, in its fuller note, that a held photograph is waiting for review", async () => {
-    detail = photoDetail({ moderation_status: "pending" });
+    detail = photoDetail({ held: true });
     await open();
     expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1);
+  });
+
+  it("gives the action row the likes and the uploader that came with the photograph, and reads nothing more", async () => {
+    await open();
+    expect(screen.getByText(`action row: ${photoId} alumnus clear likes 3/true by Meera`)).toBeInTheDocument();
   });
 
   it("is not found when the photograph cannot be read", async () => {

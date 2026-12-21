@@ -1,7 +1,7 @@
 import type { EncodedPhoto } from "./image-encode";
 import type { Orientation } from "./image-orientation";
 import { checkFix, encodeMarker, sha256Hex } from "./orientation-fix-marker";
-import { orientationFixKey, photoObjectKeys, storedDisplayKey } from "./r2";
+import { masterFormatOf, orientationFixKey, photoObjectKeys, storedDisplayKey, storedMasterKey, type MasterFormat } from "./r2";
 
 export type BackfillPhoto = {
   id: string;
@@ -27,8 +27,9 @@ export type BackfillDeps = {
   objectSize: (key: string) => Promise<number | null>;
   // The display JPEG and the thumbnail, made from the stored master with the sizes and quality an upload uses.
   encodeCopies: (master: Uint8Array) => { display: Uint8Array; thumb: Uint8Array; width: number; height: number };
-  // All three copies, turned the way an orientation says. The stored master carries no orientation of its own.
-  reorient: (master: Uint8Array, orientation: Orientation) => EncodedPhoto;
+  // All three copies, turned the way an orientation says. The stored master carries no orientation of its own. The master
+  // is made in the format the stored one has, because it is written back under the same key.
+  reorient: (master: Uint8Array, orientation: Orientation, masterFormat: MasterFormat) => EncodedPhoto;
   putObject: (key: string, bytes: Uint8Array) => Promise<void>;
   saveRow: (id: string, values: BackfillSave) => Promise<void>;
 };
@@ -98,7 +99,9 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
   const copies = orientation ? ALL_COPIES : plannedCopies(photo, keys);
   if (copies.length === 0) return { id: photo.id, status: "skipped" };
   // Only keys built from the photograph's own id are read or written.
-  if (photo.master_key !== keys.master) return { id: photo.id, status: "failed", reason: "master key does not match the id" };
+  const masterKey = storedMasterKey(photo.id, photo.master_key);
+  const masterFormat = masterKey ? masterFormatOf(masterKey) : null;
+  if (!masterKey || !masterFormat) return { id: photo.id, status: "failed", reason: "master key does not match the id" };
   if (storedDisplayKey(photo.id, photo.display_key) === null) {
     return { id: photo.id, status: "failed", reason: "display key does not match the id" };
   }
@@ -111,7 +114,7 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
       if (check.state === "done") return { id: photo.id, status: "skipped", reason: ALREADY_TURNED };
       if (check.state === "refused") return { id: photo.id, status: "failed", reason: check.reason };
     }
-    const turned = orientation ? deps.reorient(master, orientation) : null;
+    const turned = orientation ? deps.reorient(master, orientation, masterFormat) : null;
     const made = turned ?? deps.encodeCopies(master);
     const detail = {
       copies,
@@ -141,7 +144,7 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
     if (turned && orientation) {
       const before = await sha256Hex(master);
       await deps.putObject(orientationFixKey(photo.id), encodeMarker({ orientation, before, after: await sha256Hex(turned.master) }));
-      await deps.putObject(keys.master, turned.master);
+      await deps.putObject(masterKey, turned.master);
       // The master was overwritten after the row was saved, and the row's version moves whenever it is saved. Saving the
       // same values again moves it past the new master, so no browser keeps the old master under the new version.
       // If only this save fails the photograph is already turned. Its marker stops a second run from turning it back.

@@ -33,7 +33,9 @@ describe("upload batch boundary", () => {
     assert.match(entry, /uploadBatchPrefill\(/);
     // The query gives at most a batch year: the school number on Me's cards is the signed-in member's own.
     assert.doesNotMatch(entry, /school/i);
-    assert.match(page, /schoolNumber: profile\.school_number/);
+    // Me's cards come from the database with their own uploader's name, so the page hands over only the member's id.
+    assert.match(page, /owner=\{\{ id: profile\.id \}\}/);
+    assert.doesNotMatch(page, /school_number|schoolNumber/);
     assert.doesNotMatch(page, /YEAR_MIN/);
 
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");

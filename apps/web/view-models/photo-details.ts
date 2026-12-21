@@ -1,4 +1,4 @@
-import { isHeldStatus, labelFor, OCCASIONS, PHOTO_HOUSES, type Occasion, type PhotoCard, type PhotoHouse } from "@ajinkyans/core";
+import { labelFor, OCCASIONS, PHOTO_HOUSES, type Occasion, type PhotoCard, type PhotoHouse } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { photoDate } from "@/lib/photo-dates";
 
@@ -78,30 +78,10 @@ export function familyDetailRows(photo: PhotoCard): PhotoDetailRow[] {
   return cardDetailRows(photo).filter((row) => !memberRows.includes(row.key));
 }
 
-type PhotoRow = {
-  capture_on: string | null;
-  capture_year: number | null;
-  batch_year: number | null;
-  house: PhotoHouse | null;
-  occasion: Occasion | null;
-  occasion_note: string | null;
-  moderation_status: unknown;
-};
-
 /**
  * The photograph's own page. It says a photograph is held in its own fuller note (who can see it meanwhile), so the
  * short held row is left out here rather than said twice.
  */
-export function photoPageRows(photo: PhotoRow, uploaderName: string | null, taggedNames: readonly string[]): PhotoDetailRow[] {
-  return photoDetailRows({
-    captureOn: photo.capture_on,
-    captureYear: photo.capture_year,
-    batchYear: photo.batch_year,
-    house: photo.house,
-    occasion: photo.occasion,
-    note: photo.occasion_note,
-    taggedNames,
-    uploaderName,
-    held: isHeldStatus(photo.moderation_status),
-  }).filter((row) => row.key !== "held");
+export function photoPageRows(photo: PhotoCard): PhotoDetailRow[] {
+  return cardDetailRows(photo).filter((row) => row.key !== "held");
 }

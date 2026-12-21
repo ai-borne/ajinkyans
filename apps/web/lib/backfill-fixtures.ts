@@ -37,6 +37,7 @@ export function world(initial: BackfillPhoto[], overrides: Partial<BackfillDeps>
   }
   const log: string[] = [];
   const saved: { id: string; values: BackfillSave }[] = [];
+  const formats: string[] = [];
   const deps: BackfillDeps = {
     listPhotos: async () => [...rows.values()].map((row) => ({ ...row })),
     readObject: async (key) => {
@@ -50,14 +51,17 @@ export function world(initial: BackfillPhoto[], overrides: Partial<BackfillDeps>
       width: 4096,
       height: 3072,
     }),
-    // A photograph stored at 4096x3072 and turned a quarter has 3072x4096 sides.
-    reorient: () => ({
+    // A photograph stored at 4096x3072 and turned a quarter has 3072x4096 sides. The format each master was asked for is kept.
+    reorient: (_master, _orientation, format) => {
+      formats.push(format);
+      return {
       master: new Uint8Array(TURNED_MASTER_BYTES),
       display: new Uint8Array(NEW_DISPLAY_BYTES),
       thumb: new Uint8Array(THUMB_BYTES),
       width: 3072,
       height: 4096,
-    }),
+      };
+    },
     putObject: async (key, bytes) => {
       log.push(`put ${key}`);
       objects.set(key, bytes);
@@ -70,5 +74,5 @@ export function world(initial: BackfillPhoto[], overrides: Partial<BackfillDeps>
     },
     ...overrides,
   };
-  return { deps, rows, objects, log, saved };
+  return { deps, rows, objects, log, saved, formats };
 }

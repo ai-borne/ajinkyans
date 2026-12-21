@@ -21,6 +21,9 @@ export function feedArgs(filters: PhotoFilters): Required<DatabaseFunctions["fee
     p_school_number: filters.schoolNumber ?? null,
     p_cursor_created_at: filters.cursor?.createdAt ?? null,
     p_cursor_id: filters.cursor?.id ?? null,
-    p_limit: PHOTO_PAGE_SIZE,
+    // One photograph's own page asks for a page of one.
+    p_limit: filters.photoId ? 1 : PHOTO_PAGE_SIZE,
+    p_uploader: filters.uploaderId ?? null,
+    p_photo_id: filters.photoId ?? null,
   };
 }
