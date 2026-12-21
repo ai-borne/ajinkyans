@@ -6,7 +6,7 @@ export function photoObjectKeys(id: string) {
   return {
     thumb: `photos/${id}/thumb.jpg`,
     display: `photos/${id}/display.jpg`,
-    master: `photos/${id}/master.webp`,
+    master: `photos/${id}/master.jpg`,
   };
 }
 
@@ -21,16 +21,33 @@ export function legacyDisplayKey(id: string): string {
   return `photos/${id}/display.webp`;
 }
 
+// Photographs saved before the master became a high-quality JPEG keep their lossless WebP master.
+export function legacyMasterKey(id: string): string {
+  return `photos/${id}/master.webp`;
+}
+
+// How a master is encoded, from its key alone: a file never chooses its own type.
+export type MasterFormat = "jpeg" | "webp";
+export function masterFormatOf(key: string): MasterFormat | null {
+  const ending = /\.(jpg|webp)$/.exec(key)?.[1];
+  return ending === "jpg" ? "jpeg" : ending === "webp" ? "webp" : null;
+}
+
+// The stored master key if it is one built from this id, otherwise nothing.
+export function storedMasterKey(id: string, stored: string): string | null {
+  return [photoObjectKeys(id).master, legacyMasterKey(id)].find((key) => key === stored) ?? null;
+}
+
 // The stored display key if it is one built from this id, otherwise nothing.
 export function storedDisplayKey(id: string, stored: string): string | null {
   return [photoObjectKeys(id).display, legacyDisplayKey(id)].find((key) => key === stored) ?? null;
 }
 
-// Every file a photograph may have in storage: its three pictures, the WebP display copy older photographs still have,
-// and the repair marker. Built from the id alone, so whatever deletes a photograph's files can never be pointed elsewhere.
+// Every file a photograph may have in storage: its three pictures, the WebP display and master copies older photographs
+// still have, and the repair marker. Built from the id alone, so whatever deletes a photograph's files can never be pointed elsewhere.
 export function photoFileKeys(id: string): string[] {
   const { thumb, display, master } = photoObjectKeys(id);
-  return [thumb, display, legacyDisplayKey(id), master, orientationFixKey(id)];
+  return [thumb, display, legacyDisplayKey(id), master, legacyMasterKey(id), orientationFixKey(id)];
 }
 
 const IMAGE_TYPES = { jpg: "image/jpeg", webp: "image/webp" } as const;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon/node";
+import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY } from "@ajinkyans/core";
 import { sampleSpecs, samplePhotonImage, samplePng } from "./image-fixtures.ts";
 import { encodeDerivedCopies, encodePhoto } from "./image-encode.ts";
 import { outputSizes } from "./image-sizes.ts";
@@ -19,8 +20,28 @@ function sizeOf(bytes: Uint8Array) {
 }
 
 const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-const isWebp = (bytes: Uint8Array) =>
-  new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" && new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP";
+
+// The average distance, in levels of 255, between the same pixel of two pictures of the same size.
+function meanError(a: Uint8Array, b: Uint8Array) {
+  const first = PhotonImage.new_from_byteslice(a);
+  const second = PhotonImage.new_from_byteslice(b);
+  try {
+    const left = first.get_raw_pixels();
+    const right = second.get_raw_pixels();
+    let total = 0;
+    let count = 0;
+    for (let at = 0; at < left.length; at += 4) {
+      for (let channel = 0; channel < 3; channel += 1) {
+        total += Math.abs(left[at + channel]! - right[at + channel]!);
+        count += 1;
+      }
+    }
+    return total / count;
+  } finally {
+    first.free();
+    second.free();
+  }
+}
 
 // Every sample is encoded once, up front, so the suites below can stay plain.
 const encodedSamples = new Map(
@@ -38,10 +59,12 @@ describe("making the three copies of an uploaded photograph", () => {
         assert.ok(encoded.display.byteLength < DISPLAY_LIMIT, `display ${encoded.display.byteLength}`);
       });
 
-      it("makes the thumbnail and display as JPEG and the master as WebP", () => {
+      it("makes all three copies as JPEG, the master at a higher quality than the two small copies", () => {
         assert.ok(isJpeg(encoded.thumb));
         assert.ok(isJpeg(encoded.display));
-        assert.ok(isWebp(encoded.master));
+        assert.ok(isJpeg(encoded.master));
+        assert.ok(MASTER_JPEG_QUALITY > DERIVED_JPEG_QUALITY);
+        assert.ok(MASTER_JPEG_QUALITY >= 90, "a master is kept at high quality");
       });
 
       it("fits each copy inside its longest side and reports the master's size", () => {
@@ -51,11 +74,25 @@ describe("making the three copies of an uploaded photograph", () => {
         assert.deepEqual({ width: encoded.width, height: encoded.height }, expected.master);
       });
 
-      it("leaves the master exactly as the old single-WebP path made it", () => {
+      it("makes the master from the resized picture at the master quality, in one lossy step", () => {
         const source = samplePhotonImage(spec);
         const sized = resize(source, expected.master.width, expected.master.height, SamplingFilter.Lanczos3);
         try {
-          assert.deepEqual(encoded.master, sized.get_bytes_webp());
+          assert.deepEqual(encoded.master, sized.get_bytes_jpeg(MASTER_JPEG_QUALITY));
+        } finally {
+          sized.free();
+          source.free();
+        }
+      });
+
+      it("keeps the master close to the picture it was made from, and well under the lossless copy it replaces", () => {
+        const source = samplePhotonImage(spec);
+        const sized = resize(source, expected.master.width, expected.master.height, SamplingFilter.Lanczos3);
+        try {
+          const lossless = sized.get_bytes_webp();
+          // Grain is the hardest thing for a JPEG to keep, and these pictures are grainy on purpose.
+          assert.ok(meanError(encoded.master, lossless) < 4, `mean error ${meanError(encoded.master, lossless)} levels of 255`);
+          assert.ok(encoded.master.byteLength < lossless.byteLength, `master ${encoded.master.byteLength} against lossless ${lossless.byteLength}`);
         } finally {
           sized.free();
           source.free();

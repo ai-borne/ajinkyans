@@ -20,8 +20,12 @@ export const DISPLAY_MAX_EDGE = 1600;
 // The longest side of the small copy shown on archive tiles.
 export const THUMB_MAX_EDGE = 480;
 // Photon's WebP encoder is lossless and has no quality setting (measured in image-encoders.test.ts),
-// so the display and thumbnail copies are JPEG at this quality. The master stays lossless WebP.
+// so the display and thumbnail copies are JPEG at this quality.
 export const DERIVED_JPEG_QUALITY = 80;
+// The master (the stored original, at most MASTER_MAX_EDGE on its longest side) is a JPEG at this much higher quality,
+// which is visually the same as the lossless copy it replaced and about a third of its size. Photographs saved before keep
+// their lossless WebP master.
+export const MASTER_JPEG_QUALITY = 92;
 // Sizes (longest side) and WebP/JPEG qualities the phone tries, best first, when a photograph is over the limit.
 export const SHRINK_EDGES = [MASTER_MAX_EDGE, 3200, 2400, DISPLAY_MAX_EDGE] as const;
 export const SHRINK_QUALITIES = [0.92, 0.82, 0.72] as const;

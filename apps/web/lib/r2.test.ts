@@ -6,6 +6,8 @@ import {
   getPhotoObject,
   imageContentType,
   legacyDisplayKey,
+  legacyMasterKey,
+  masterFormatOf,
   orientationFixKey,
   photoFileKeys,
   photoObjectKeys,
@@ -13,6 +15,7 @@ import {
   R2_DELETES_AT_ONCE,
   R2_DELETE_ATTEMPTS,
   storedDisplayKey,
+  storedMasterKey,
   putPhotoObject,
   remoteR2Configured,
 } from "./r2.ts";
@@ -36,8 +39,31 @@ describe("photo storage", () => {
     assert.deepEqual(photoObjectKeys("abc"), {
       thumb: "photos/abc/thumb.jpg",
       display: "photos/abc/display.jpg",
-      master: "photos/abc/master.webp",
+      master: "photos/abc/master.jpg",
     });
+  });
+
+  it("knows the master name from while the master was a lossless WebP, which older photographs keep", () => {
+    assert.equal(legacyMasterKey("abc"), "photos/abc/master.webp");
+  });
+  it("accepts a stored master key only if it is one of the two built from the id", () => {
+    assert.equal(storedMasterKey("abc", "photos/abc/master.jpg"), "photos/abc/master.jpg");
+    assert.equal(storedMasterKey("abc", "photos/abc/master.webp"), "photos/abc/master.webp");
+    for (const bad of ["photos/abc/thumb.jpg", "photos/xyz/master.jpg", "photos/xyz/master.webp", "photos/abc/master.png", "photos/../master.jpg", ""]) {
+      assert.equal(storedMasterKey("abc", bad), null, bad);
+    }
+  });
+
+  it("says how a master is encoded from its key alone, and nothing for any other key", () => {
+    assert.equal(masterFormatOf("photos/abc/master.jpg"), "jpeg");
+    assert.equal(masterFormatOf("photos/abc/master.webp"), "webp");
+    assert.equal(masterFormatOf("photos/abc/master.png"), null);
+    assert.equal(masterFormatOf(""), null);
+  });
+
+  it("serves a master as the type its key says, so a JPEG master and a WebP master each go out as what they are", () => {
+    assert.equal(imageContentType(photoObjectKeys("abc").master), "image/jpeg");
+    assert.equal(imageContentType(legacyMasterKey("abc")), "image/webp");
   });
 
   it("knows the display name used before the display copy became a JPEG", () => {
@@ -190,15 +216,16 @@ describe("saving a stored picture", () => {
 });
 
 describe("every file a photograph may have", () => {
-  it("is its three pictures, the old WebP display copy and the repair marker, each built from the id alone", () => {
+  it("is its three pictures, the old WebP display and master copies and the repair marker, each built from the id alone", () => {
     assert.deepEqual(photoFileKeys("abc"), [
       "photos/abc/thumb.jpg",
       "photos/abc/display.jpg",
       "photos/abc/display.webp",
+      "photos/abc/master.jpg",
       "photos/abc/master.webp",
       "photos/abc/orientation-fix.json",
     ]);
-    for (const key of [...Object.values(photoObjectKeys("abc")), legacyDisplayKey("abc"), orientationFixKey("abc")]) {
+    for (const key of [...Object.values(photoObjectKeys("abc")), legacyDisplayKey("abc"), legacyMasterKey("abc"), orientationFixKey("abc")]) {
       assert.ok(photoFileKeys("abc").includes(key), key);
     }
   });

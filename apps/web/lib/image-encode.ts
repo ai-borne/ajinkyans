@@ -1,9 +1,11 @@
-import { DERIVED_JPEG_QUALITY } from "@ajinkyans/core";
+import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY } from "@ajinkyans/core";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon";
 import { orientPixels, readOrientation, type Orientation } from "./image-orientation";
 import { dimensionsAllowed, outputSizes, type Size } from "./image-sizes";
+import type { MasterFormat } from "./r2";
 
 export type EncodedPhoto = {
+  // A high-quality JPEG for a new upload. A repair of a photograph saved with a lossless WebP master keeps that format.
   master: Uint8Array;
   display: Uint8Array;
   thumb: Uint8Array;
@@ -52,8 +54,14 @@ function oriented(source: PhotonImage, orientation: Orientation): PhotonImage {
   }
 }
 
+// The master in the format its key says. Both are written without EXIF, so the master is already upright.
+const encodeMaster: Record<MasterFormat, (image: PhotonImage) => Uint8Array> = {
+  jpeg: (image) => image.get_bytes_jpeg(MASTER_JPEG_QUALITY),
+  webp: (image) => image.get_bytes_webp(),
+};
+
 // Photon writes no EXIF, so no copy carries an orientation tag for a browser to apply a second time.
-function encodeAll(decoded: PhotonImage, orientation: Orientation): EncodedPhoto {
+function encodeAll(decoded: PhotonImage, orientation: Orientation, masterFormat: MasterFormat): EncodedPhoto {
   // Turning swaps the sides but not the pixel count, so the limits are checked first and a refused picture is never turned.
   if (!dimensionsAllowed(decoded.get_width(), decoded.get_height())) {
     decoded.free();
@@ -62,18 +70,18 @@ function encodeAll(decoded: PhotonImage, orientation: Orientation): EncodedPhoto
   const source = oriented(decoded, orientation);
   try {
     const sizes = sizesOf(source);
-    const master = encodeWith(source, sizes.master, (image) => image.get_bytes_webp());
+    const master = encodeWith(source, sizes.master, encodeMaster[masterFormat]);
     return { master, ...derivedCopies(source, sizes), width: sizes.master.width, height: sizes.master.height };
   } finally {
     source.free();
   }
 }
 
-// Makes the lossless WebP master and the two small JPEG copies from one upload, turned the way its EXIF orientation says.
-// Each resized picture is freed as soon as it is encoded, because every pixel costs four bytes of memory.
+// Makes the high-quality JPEG master and the two small JPEG copies from one upload, turned the way its EXIF orientation
+// says. Each resized picture is freed as soon as it is encoded, because every pixel costs four bytes of memory.
 export async function encodePhoto(bytes: Uint8Array): Promise<EncodedPhoto> {
   const orientation = await readOrientation(bytes);
-  return encodeAll(PhotonImage.new_from_byteslice(bytes), orientation);
+  return encodeAll(PhotonImage.new_from_byteslice(bytes), orientation, "jpeg");
 }
 
 function encodeWith(source: PhotonImage, size: Size, encode: (image: PhotonImage) => Uint8Array): Uint8Array {
@@ -99,7 +107,9 @@ export function encodeDerivedCopies(master: Uint8Array): DerivedCopies & { width
 
 // Makes all three copies again from a stored master that was saved sideways, turning each the way an EXIF orientation
 // says. The stored master has no EXIF block (the encoder never wrote one), so the orientation has to be given. The new
-// master is the old one with its pixels moved and none changed, so turning it back by the opposite orientation is exact.
-export function reorientPhoto(master: Uint8Array, orientation: Orientation): EncodedPhoto {
-  return encodeAll(PhotonImage.new_from_byteslice(master), orientation);
+// master is written in the format it is stored in, because it goes back under the same key: a lossless WebP master is
+// the old one with its pixels moved and none changed, so turning it back by the opposite orientation is exact, while a
+// JPEG master is encoded once more.
+export function reorientPhoto(master: Uint8Array, orientation: Orientation, masterFormat: MasterFormat): EncodedPhoto {
+  return encodeAll(PhotonImage.new_from_byteslice(master), orientation, masterFormat);
 }

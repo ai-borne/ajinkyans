@@ -7,7 +7,7 @@ import {
   type PhotoImageVariant,
 } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
-import { imageContentType, photoObjectKeys, storedDisplayKey, type StoredPhoto } from "./r2";
+import { imageContentType, photoObjectKeys, storedDisplayKey, storedMasterKey, type StoredPhoto } from "./r2";
 import { json } from "./responses";
 
 export type PhotoKeys = { display_key: string; thumb_key: string | null; master_key: string };
@@ -26,7 +26,10 @@ export function resolveImageKey(
   row: PhotoKeys,
 ): { key: string; standIn: boolean } | null {
   const keys = photoObjectKeys(id);
-  if (variant === "master") return row.master_key === keys.master ? { key: keys.master, standIn: false } : null;
+  if (variant === "master") {
+    const masterKey = storedMasterKey(id, row.master_key);
+    return masterKey ? { key: masterKey, standIn: false } : null;
+  }
   const displayKey = storedDisplayKey(id, row.display_key);
   if (variant === "display") return displayKey ? { key: displayKey, standIn: false } : null;
   if (row.thumb_key == null) return displayKey ? { key: displayKey, standIn: true } : null;

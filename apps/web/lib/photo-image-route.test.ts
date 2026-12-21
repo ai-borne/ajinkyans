@@ -8,7 +8,7 @@ import { copy } from "@/content/copy";
 import { IMMUTABLE, get, id, keys, row, serve, setup, stored, updatedAt, version } from "./photo-image-fixtures.ts";
 import type { PhotoKeyRow } from "./photo-image.ts";
 import { json } from "./responses.ts";
-import { legacyDisplayKey, type StoredPhoto } from "./r2.ts";
+import { legacyDisplayKey, legacyMasterKey, type StoredPhoto } from "./r2.ts";
 
 describe("the photograph image address: who may ask", () => {
   it("answers 401 to someone who is not signed in, and touches neither the database nor storage", async () => {
@@ -101,9 +101,12 @@ describe("a good request for a photograph image", () => {
     assert.doesNotMatch(response.headers.get("cache-control") ?? "", /public|s-maxage/);
   });
 
-  it("labels the master and a lossless display file as WebP, and a JPEG display file as JPEG", async () => {
+  it("labels a JPEG master and a JPEG display file as JPEG, and a lossless WebP master and display file as WebP", async () => {
     const master = setup({ rows: { [id]: row }, objects: { [keys.master]: stored("m") } });
-    assert.equal((await serve(get("/x"), id, "master", master)).headers.get("content-type"), "image/webp");
+    assert.equal((await serve(get("/x"), id, "master", master)).headers.get("content-type"), "image/jpeg");
+    const oldMaster: PhotoKeyRow = { ...row, master_key: legacyMasterKey(id) };
+    const legacyMaster = setup({ rows: { [id]: oldMaster }, objects: { [legacyMasterKey(id)]: stored("m") } });
+    assert.equal((await serve(get("/x"), id, "master", legacyMaster)).headers.get("content-type"), "image/webp");
     const old: PhotoKeyRow = { display_key: legacyDisplayKey(id), thumb_key: null, master_key: keys.master, updated_at: updatedAt };
     const legacy = setup({ rows: { [id]: old }, objects: { [legacyDisplayKey(id)]: stored("d") } });
     assert.equal((await serve(get("/x"), id, "display", legacy)).headers.get("content-type"), "image/webp");
