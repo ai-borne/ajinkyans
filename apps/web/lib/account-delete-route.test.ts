@@ -46,6 +46,12 @@ describe("deleting an account: who may", () => {
     assert.ok(!log.some((line) => line.startsWith("delete user")));
   });
 
+  it("says nothing was removed, not that the number is wrong, when the profile cannot be read", async () => {
+    const { world, log } = setup({ profileFails: true });
+    assert.deepEqual(await answer(await deleteAccount(ask(confirmed), world)), { status: 503, body: { error: apiErrors.accountUnchanged } });
+    assert.ok(!log.some((line) => line.startsWith("files") || line.startsWith("delete user")));
+  });
+
   it("accepts the member's own number with spaces around it, read from their own profile row", async () => {
     const { world, reads } = setup();
     const response = await deleteAccount(ask({ ...confirmed, schoolNumber: ` ${schoolNumber} ` }), world);

@@ -753,6 +753,8 @@ Security checks: only the signed-in member's own account and files; storage keys
 
 **Extra exit checks:** a throwaway Google account on localhost uploads one photo, deletes itself, and the photo's files are gone from R2 (Sunil checks the bucket).
 
+Built (21 December 2026), no database change. The steps live in `lib/account-delete.ts` (the route only hands it the real session, Turnstile, storage and admin delete), the member's own reads in `lib/account-member.ts`, and the test is `lib/account-delete-route.test.ts` on `node:test` with fakes for the session, the bucket and the sign-in service. Order: session, service role set, Turnstile (action `delete_account`), the typed school number, then the preview (`last_admin` refused with the sheet's own sentence before any file goes, because Supabase's sign-in service does not pass the database's `P4030` code back; the route still maps it if it ever does), then every file of every listed photograph (`photoFileKeys`: thumb, display, the old WebP display, master, repair marker), then the auth user, then the session cookies and `Clear-Site-Data`. `deletePhotoObjects` now fails when storage refuses (it used to ignore the answer), sends at most six remote deletes at once and at most 1000 keys per bound-bucket call. The list is what the member's own session can see, so it covers every photograph the preview counts; photographs an admin had already removed are not visible to that session (see the Phase 15 report).
+
 Ends with the Phase 15 summary.
 
 ## Phase 16: Sign in with Apple

@@ -1,0 +1,101 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchDeletionPreview } from "@ajinkyans/core";
+import { useOptionalSupabase } from "@/components/providers-context";
+import { copy } from "@/content/copy";
+import { AFTER_ACCOUNT_DELETE_PATH, requestAccountDeletion } from "@/lib/account-delete-request";
+import { deletionLines } from "./account-deletion-lines";
+import type { TurnstileWidget } from "./upload-token";
+import { useSheet } from "./use-sheet";
+
+const words = copy.settings.deleteAccount;
+
+// Once the account is gone, a full load of the home page, so nothing of the member's stays in this tab's memory.
+function leaveForHome() {
+  window.location.replace(AFTER_ACCOUNT_DELETE_PATH);
+}
+
+/**
+ * Settings' "Delete my account": each opening of the sheet reads the database's preview afresh (what will go, and
+ * whether this is the last admin), and starts with nothing typed. Delete is possible only when the typed number is the
+ * member's own, Turnstile has passed and the preview allows it. The server checks every one of those again and does the
+ * deleting; this only asks, then leaves for the home page, or shows the server's sentence and asks Turnstile again.
+ */
+export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoolNumber: string; leave?: () => void }) {
+  const client = useOptionalSupabase();
+  const sheet = useSheet();
+  const [opening, setOpening] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const widget = useRef<TurnstileWidget | null>(null);
+  const sending = useRef(false);
+
+  const query = useQuery({
+    queryKey: ["account-deletion-preview", opening],
+    queryFn: async () => {
+      const preview = client ? await fetchDeletionPreview(client) : null;
+      if (!preview) throw new Error(words.loadFailed);
+      return preview;
+    },
+    enabled: sheet.open,
+    gcTime: 0,
+  });
+  const preview = sheet.open ? (query.data ?? null) : null;
+
+  const { show: showSheet } = sheet;
+  const show = useCallback(() => {
+    setOpening((count) => count + 1);
+    setTyped("");
+    setToken("");
+    setMessage(null);
+    showSheet();
+  }, [showSheet]);
+
+  const onToken = useCallback((value: string) => setToken(value), []);
+  const onReady = useCallback((ready: TurnstileWidget) => {
+    widget.current = ready;
+  }, []);
+
+  const matches = typed.trim() === schoolNumber;
+  const canDelete = matches && token !== "" && preview != null && !preview.lastAdmin && !busy;
+
+  const remove = useCallback(async () => {
+    if (sending.current || !canDelete) return;
+    sending.current = true;
+    setBusy(true);
+    setMessage(null);
+    const answer = await requestAccountDeletion({ schoolNumber: typed.trim(), turnstileToken: token });
+    if ("ok" in answer) {
+      leave();
+      return;
+    }
+    setMessage(answer.error);
+    setToken("");
+    widget.current?.reset();
+    sending.current = false;
+    setBusy(false);
+  }, [canDelete, leave, token, typed]);
+
+  return {
+    sheet: { ...sheet, show },
+    preview: {
+      loading: sheet.open && query.isLoading,
+      failed: sheet.open && query.isError,
+      lines: preview ? deletionLines(preview) : [],
+      lastAdmin: preview?.lastAdmin ?? false,
+    },
+    typed,
+    setTyped,
+    matches,
+    onToken,
+    onReady,
+    canDelete,
+    busy,
+    message,
+    remove,
+  };
+}

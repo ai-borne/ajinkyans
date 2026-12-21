@@ -1,5 +1,6 @@
 import { MAX_UPLOAD_BYTES, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
 import { megabytes } from "@/lib/megabytes";
+import { settings } from "./copy/settings.ts";
 
 const uploadLimit = megabytes(MAX_UPLOAD_BYTES);
 
@@ -33,4 +34,11 @@ export const apiErrors = {
   glanceUnavailable: "The family link is not available.",
   shareInvalid: "Choose a batch to share",
   shareUnavailable: "Family links are not available right now.",
+  // Deleting an account (Phase 15). Each says what happened to the member's files and account, and never more.
+  accountCheckFailed: "The check did not pass. Please try again.",
+  wrongSchoolNumber: "That is not your school number.",
+  lastAdmin: settings.deleteAccount.lastAdmin,
+  accountUnchanged: "Your account could not be deleted just now. Nothing was removed. Please try again.",
+  storageKept: "Your photographs could not all be deleted from storage, so your account was kept. Please try again.",
+  accountNotDeleted: "Your photographs were deleted, but your account was not. Please try again.",
 } as const;

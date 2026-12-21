@@ -22,6 +22,7 @@ export type Scenario = {
   ids?: string[];
   preview?: unknown;
   previewFails?: boolean;
+  profileFails?: boolean;
   listFails?: boolean;
   storageFails?: boolean;
   userError?: unknown;
@@ -49,6 +50,7 @@ export function setup(scenario: Scenario = {}) {
         return builder;
       },
       async maybeSingle() {
+        if (scenario.profileFails) return { data: null, error: { message: "down" } };
         const number = scenario.profileNumber === undefined ? schoolNumber : scenario.profileNumber;
         const mine = filters.includes(`id=${memberId}`);
         return { data: mine && number != null ? { school_number: number } : null, error: null };

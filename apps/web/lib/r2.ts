@@ -25,6 +25,13 @@ export function storedDisplayKey(id: string, stored: string): string | null {
   return [photoObjectKeys(id).display, legacyDisplayKey(id)].find((key) => key === stored) ?? null;
 }
 
+// Every file a photograph may have in storage: its three pictures, the WebP display copy older photographs still have,
+// and the repair marker. Built from the id alone, so whatever deletes a photograph's files can never be pointed elsewhere.
+export function photoFileKeys(id: string): string[] {
+  const { thumb, display, master } = photoObjectKeys(id);
+  return [thumb, display, legacyDisplayKey(id), master, orientationFixKey(id)];
+}
+
 const IMAGE_TYPES = { jpg: "image/jpeg", webp: "image/webp" } as const;
 
 // The type a stored picture is served as. It comes from the key and only the key, so a file can never choose its own.
@@ -42,8 +49,14 @@ export function remoteR2Configured(env: CloudflareEnv): boolean {
   return Boolean(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET_NAME);
 }
 
-// A person is waiting on a read, so it gives up after a couple of quick retries instead of the library's ten.
+// A person is waiting on a read or a delete, so it gives up after a couple of quick retries instead of the library's ten.
 const READ_RETRIES = 2;
+
+// The bound bucket deletes at most this many keys in one call.
+export const R2_DELETE_BATCH = 1000;
+
+// The remote bucket deletes one key per request; a Worker keeps only six connections open at once, so no more go at once.
+export const R2_DELETES_AT_ONCE = 6;
 
 function r2Client(env: CloudflareEnv, retries?: number) {
   return new AwsClient({
@@ -98,10 +111,19 @@ export async function getPhotoObject(env: CloudflareEnv, key: string): Promise<S
   };
 }
 
+function groups<T>(items: readonly T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
+}
+
+// Deletes every key, or fails. A key that is already gone counts as deleted, so a second try after a failure is safe.
 export async function deletePhotoObjects(env: CloudflareEnv, keys: string[]): Promise<void> {
   if (!remoteR2Configured(env)) {
-    await env.PHOTOS_BUCKET.delete(keys);
+    for (const group of groups(keys, R2_DELETE_BATCH)) await env.PHOTOS_BUCKET.delete(group);
     return;
   }
-  await Promise.all(keys.map((key) => r2Client(env).fetch(objectUrl(env, key), { method: "DELETE" })));
+  const client = r2Client(env, READ_RETRIES);
+  for (const group of groups(keys, R2_DELETES_AT_ONCE)) {
+    const answers = await Promise.all(group.map((key) => client.fetch(objectUrl(env, key), { method: "DELETE" })));
+    if (answers.some((answer) => !answer.ok && answer.status !== 404)) throw new Error("storage");
+  }
 }

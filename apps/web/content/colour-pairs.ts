@@ -44,6 +44,8 @@ export const textPairs: Pair[] = [
   ["text-muted", "sheet"],
   ["heading", "sheet"],
   ["action", "sheet"],
+  // The delete-account sheet's warning and what went wrong.
+  ["error", "sheet"],
   // The link from a photograph's details sheet to its own page.
   ["accent", "sheet"],
   ["on-badge", "badge"],
