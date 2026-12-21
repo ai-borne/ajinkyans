@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copy } from "@/content/copy";
+import { copy, DISCLAIMER } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import PublicLayout from "./layout";
 import HomePage from "./page";
 
 // The real landing page and the real sign-in form, with only the outside world made up: who is looking (the viewer),
@@ -24,6 +25,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/browser-client", () => ({ browserClient: () => ({ auth: { signInWithOAuth } }) }));
+// The counts have their own page test (home-counts.test.tsx), on the real server reader; here there is no answer.
+vi.mock("@/lib/public-counts-server", () => ({ readPublicCounts: async () => null }));
 
 beforeEach(() => {
   viewer = signedOut;
@@ -71,6 +74,21 @@ describe("landing page", () => {
   it("sends a signed-in member on to the entry page, which picks their own, before drawing anything", async () => {
     viewer = { ...signedOut, userId: "member-1", profile: { status: "vouched" } };
     await expect(HomePage()).rejects.toThrow("redirect:/enter");
+  });
+
+  it("opens on the fort illustration, named and described by the copy file", async () => {
+    await open();
+    expect(screen.getByRole("img", { name: copy.home.art.title })).toHaveAccessibleDescription(copy.home.art.description);
+  });
+
+  it("shows no counts line when the database gave no answer", async () => {
+    const { container } = await open();
+    expect(container.querySelector("[data-landing-counts]")).toBeNull();
+  });
+
+  it("still says, on the landing page itself, that the archive is not affiliated with the school", async () => {
+    render(<PublicLayout>{await HomePage()}</PublicLayout>);
+    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 
   it("passes the accessibility check", async () => {
