@@ -9,7 +9,7 @@ import { filesUnder } from "./source-files.ts";
 const OPEN_LINES = [
   "Ajinkyans is a private photograph archive built by alumni of Sainik School Satara.",
   "It is free. The school does not run it.",
-  "There are no photographs yet. The ones on your phone are how it starts.",
+  "The photographs on your phone are how it grows.",
   "You will need your school number and the year you passed out.",
 ] as const;
 
@@ -45,6 +45,17 @@ describe("home screen", () => {
     assert.equal(screen.lede, copy.home.lede);
     assert.deepEqual(screen.points, copy.home.points);
     assert.equal(screen.button, copy.login.continue);
+  });
+});
+
+// The landing page cannot know how many photographs there are (public_counts() gives alumni and batches only),
+// so none of its words may claim a number of photographs, "none" included.
+const PHOTO_COUNT_CLAIM = /\bno (?:photo|photograph|picture)s?\b|\b(?:photo|photograph|picture)s? yet\b|\bempty\b/i;
+
+describe("landing words about photographs", () => {
+  it("make no claim about how many photographs there are, whichever mode is shown", () => {
+    const words = [...copy.home.lines, copy.home.lede, ...copy.home.points.flatMap((p) => [p.title, p.body])];
+    for (const line of words) assert.equal(PHOTO_COUNT_CLAIM.test(line), false, line);
   });
 });
 
