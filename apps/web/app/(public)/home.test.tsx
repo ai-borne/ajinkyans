@@ -71,6 +71,15 @@ describe("landing page", () => {
     expect(screen.queryByText(copy.home.lede)).not.toBeInTheDocument();
   });
 
+  it("never tells a visitor the archive has no photographs, whichever words are shown", async () => {
+    for (const vouchingEnabled of [true, false]) {
+      viewer = { ...signedOut, vouchingEnabled };
+      const { container, unmount } = await open();
+      expect(container.textContent).not.toMatch(/no photographs|photographs yet/i);
+      unmount();
+    }
+  });
+
   it("sends a signed-in member on to the entry page, which picks their own, before drawing anything", async () => {
     viewer = { ...signedOut, userId: "member-1", profile: { status: "vouched" } };
     await expect(HomePage()).rejects.toThrow("redirect:/enter");

@@ -14,7 +14,7 @@ export const home = {
   lines: [
     "Ajinkyans is a private photograph archive built by alumni of Sainik School Satara.",
     "It is free. The school does not run it.",
-    "There are no photographs yet. The ones on your phone are how it starts.",
+    "The photographs on your phone are how it grows.",
     "You will need your school number and the year you passed out.",
   ],
   finish: "Add your school number",

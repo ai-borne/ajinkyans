@@ -99,10 +99,12 @@ Files already close to 300 lines that phases below will touch, and so must split
 | 13 | Landing page: photographs, real counts, Google sign-in | none | 0 chosen, 12 applied |
 | 14 | Account deletion: database | **yes** | 4, 6, 8, 10 |
 | 15 | Account deletion in Settings | none | 14 applied |
-| 16 | Sign in with Apple | none (unless its token must be stored) | 13, 15 |
-| 17 | Capacitor readiness (iPhone and Android, released together) | none | 1 to 16 |
+| 16 | Sign in with Apple (**deferred** until the web app stabilises, 21 December 2026) | none (unless its token must be stored) | 13, 15 |
+| 17 | Capacitor readiness (iPhone and Android, released together) (**deferred** until the web app stabilises, 21 December 2026) | none | 1 to 16 |
 
 UI phases come first where they need no database (1 to 3), so the app feels new early. The captain role goes next (Phase 4), so every later phase is written for admins only. Each database phase sits right before the screen phase that uses it. Reports, blocks, account deletion and Sign in with Apple all land before Capacitor, because the App Store requires them.
+
+**Deferred (21 December 2026).** Phases 16 and 17 wait until the whole web app has stabilised; see "Sunil's answers (21 December 2026)" below. Their plans stay as written so they can be picked up unchanged, after a fresh check of Apple's, Google's and Supabase's current documents. Until then the website is the only app, Google is the only sign-in, and no Capacitor dependency is added.
 
 ## Phase 0: Landing photo options (research, no app code)
 
@@ -766,7 +768,17 @@ Built (21 December 2026), no database change. The steps live in `lib/account-del
 
 Ends with the Phase 15 summary.
 
+## After Phase 15: cleanup phase
+
+**Branch:** `feature/cleanup-landing-copy-db-tidy`.
+
+- Landing copy: the open-mode line no longer says there are no photographs; every landing line is now true whatever the count, and a unit test and a screen test refuse any landing words that state a number of photographs (the landing page has no photograph count to show).
+- Migration `20261221180000_privilege_tidy.sql` (with rollback and read-only pre and post checks): the server keeps nothing on `app_flags` (only `vouching_enabled()` reads it, as the owner) and only read `client_hash, created_at`, add `client_hash` and remove on `glance_guesses` (`apps/web/lib/family-entry.ts`); `glance_guesses_id_seq` is revoked again from everyone (already done live by `20261220180000`); `photos_moderate` loses its soft-delete branch, which a removed row could never pass because of the read rule. `retired_batch_captains` needs nothing: Phase 14 dropped it. The audit in `packages/core/src/base-table-rights.ts` now covers both tables.
+- Not touched: the old whole-archive link's read code and `archive_glance`, until the link has ended (around 23 December 2026).
+
 ## Phase 16: Sign in with Apple
+
+> **Deferred (21 December 2026).** Sunil: "Skip apple sign in for now. We'll add it once entire project stabilises." Nothing in this phase starts, and none of the Apple steps below are needed, until he says the project has stabilised.
 
 **Goal:** Sunil's answer 8: "Continue with Apple" beside "Continue with Google", on the website and later in both apps, so the iPhone app meets App Store guideline 4.8 and both apps can be released together. Same Supabase sign-in, same Turnstile, same profile form and vouching.
 
@@ -816,6 +828,8 @@ Menu names are as of December 2026. If a screen looks different, stop and tell t
 Ends with the Phase 16 summary.
 
 ## Phase 17: Capacitor readiness (iPhone and Android)
+
+> **Deferred (21 December 2026).** Sunil: "we'll convert the current web app into apple/ android app, once current web app stabilises." It still follows Phase 16, so both wait for the same go-ahead.
 
 **Goal:** Sunil's decision 10 of the first round: the same app on iPhone and Android, wrapped with Capacitor, and his answer 8: both are released on the same day. This phase makes the wrapper and the small web changes it needs; store submission is a separate step on Sunil's yes. He already has the Apple Developer and Google Play Console accounts (answer 9).
 
@@ -878,6 +892,11 @@ Folded into the phases above; kept here as the record.
 8. **Deleted account:** their photographs go with them (Phases 14 and 15).
 9. **Apps:** iPhone and Android released on the same day; Sign in with Apple in its own phase before Capacitor, with a step-by-step guide (Phases 16 and 17).
 10. **Developer accounts:** Sunil already has them.
+
+## Sunil's answers (21 December 2026)
+
+1. **Sign in with Apple is deferred:** "Skip apple sign in for now. We'll add it once entire project stabilises." (Phase 16.)
+2. **The iPhone and Android apps are deferred:** "we'll convert the current web app into apple/ android app, once current web app stabilises." (Phase 17.)
 
 ## Decisions waiting on Sunil
 
