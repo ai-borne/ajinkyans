@@ -30,9 +30,9 @@ describe("the landing page's counts line", () => {
   });
 
   it("is nothing for a lookalike the parse did not make, so no other figure can reach the page", () => {
-    const lookalike = Object.freeze({ alumni: 900, batches: 40 }) as unknown as RealCounts;
-    assert.equal(countsLine(lookalike), null);
-    assert.equal(countsLine({ ...real(3, 2) } as RealCounts), null);
+    // Forgeries, typed as never because nothing may claim to be RealCounts (packages/core/src/public-counts.test.ts).
+    assert.equal(countsLine(Object.freeze({ alumni: 900, batches: 40 }) as never), null);
+    assert.equal(countsLine({ ...real(3, 2) } as never), null);
   });
 });
 

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { appSourceFiles } from "./source-files.ts";
 
 // Sunil's decision: the landing page shows the real figures from public_counts() and nothing else. These files carry
 // the figures from the database to the screen. They may hold no number but 0 and 1 (no floor, no head start, no
-// multiplier) and do no arithmetic on a count, so whatever the screen says is what the database returned.
+// multiplier) and do no arithmetic on a count, so whatever the screen says is what the database returned. That nothing
+// but the parse makes a RealCounts is held for the whole repository by packages/core/src/public-counts.test.ts.
 const root = join(import.meta.dirname, "..");
 const COUNT_FILES = ["lib/public-counts-server.ts", "lib/landing-counts.ts", "components/landing-counts.tsx", "app/(public)/page.tsx"];
 
@@ -20,7 +20,9 @@ const codeOnly = (source: string) =>
     .replace(/`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, '""');
 
 const NUMBER = /(?<![\w.$])(?:0[xob][\da-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?n?)(?![\w$])/gi;
-const COUNT = String.raw`(?:counts|alumni|batches)\b`;
+// A count as code names it; "data-landing-counts" is an attribute name, not a count (the code is formatted, so a minus
+// sign always has a space after it).
+const COUNT = String.raw`(?<![\w$-])(?:counts|alumni|batches)(?![\w$-])`;
 const ARITHMETIC = new RegExp(String.raw`${COUNT}(?:\.\w+)?\s*(?:[-+*/%]|\*\*)|(?:[-+*/%]|\*\*)\s*\(?\s*${COUNT}|\bMath\.|\+\+|--(?!>)`);
 
 describe("the files that carry the counts to the landing page", () => {
@@ -54,11 +56,6 @@ describe("where the counts come from", () => {
     for (const name of ["SERVICE_ROLE", "createServiceClient", "createSupabaseServer", "cookies", "headers", '"use client"']) {
       assert.equal(server.includes(name), false, `lib/public-counts-server.ts has ${name}`);
     }
-  });
-
-  it("are made into RealCounts by the parse alone: nothing in the app casts or builds one", () => {
-    const offenders = appSourceFiles(root).filter((path) => /as\s+RealCounts\b|<RealCounts>/.test(read(relative(root, path))));
-    assert.deepEqual(offenders.map((path) => relative(root, path)), []);
   });
 
   it("reach the screen as they are: the page hands the server's answer straight to the counts line", () => {

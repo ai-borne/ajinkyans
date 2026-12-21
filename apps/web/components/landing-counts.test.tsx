@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { parsePublicCounts, type RealCounts } from "@ajinkyans/core";
+import { parsePublicCounts } from "@ajinkyans/core";
 import { describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
@@ -29,7 +29,8 @@ describe("LandingCounts screen", () => {
   });
 
   it("draws nothing for figures that did not come from the database", () => {
-    const lookalike = Object.freeze({ alumni: 900, batches: 40 }) as unknown as RealCounts;
+    // A forgery, typed as never because nothing may claim to be RealCounts (packages/core/src/public-counts.test.ts).
+    const lookalike = Object.freeze({ alumni: 900, batches: 40 }) as never;
     const { container } = render(<LandingCounts counts={lookalike} />);
     expect(container).toBeEmptyDOMElement();
   });
