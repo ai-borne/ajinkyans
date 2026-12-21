@@ -17,6 +17,10 @@ vi.mock("@/components/profile-form", () => ({ ProfileForm: () => <p>profile form
 vi.mock("@/components/theme-picker", () => ({ ThemePicker: () => <p>theme picker</p> }));
 vi.mock("@/components/share-links-list", () => ({ ShareLinksList: () => <p>family links list</p> }));
 vi.mock("@/components/blocked-list", () => ({ BlockedList: () => <p>blocked list</p> }));
+vi.mock("@/components/delete-account", () => ({
+  DeleteAccount: ({ schoolNumber, siteKey }: { schoolNumber: string; siteKey: string }) => <p>{`delete account ${schoolNumber} ${siteKey}`}</p>,
+}));
+vi.mock("@/lib/env", () => ({ workerEnv: () => ({ TURNSTILE_SITE_KEY: "site-key" }) }));
 
 beforeEach(() => {
   role = "alumnus";
@@ -43,6 +47,14 @@ describe("Settings page", () => {
     const signOut = screen.getByRole("button", { name: copy.signOut });
     expect(signOut.closest("form")).toHaveAttribute("action", "/auth/sign-out");
     expect(signOut.closest("form")).toHaveAttribute("method", "post");
+  });
+
+  it("offers Delete my account in the Account section, after Sign out, with the member's own number and the Turnstile key", async () => {
+    await open();
+    const account = screen.getByRole("heading", { level: 2, name: copy.settings.account }).closest("section")!;
+    const signOut = within(account).getByRole("button", { name: copy.signOut });
+    const deletion = within(account).getByText("delete account 1204 site-key");
+    expect(signOut.compareDocumentPosition(deletion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("links an admin to Review, and a member to no page their role opens, with no link to /admin for anyone", async () => {
