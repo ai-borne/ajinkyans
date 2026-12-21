@@ -103,12 +103,15 @@ export async function putPhotoObject(env: CloudflareEnv, key: string, body: Uint
   if (!response.ok) throw new Error("storage");
 }
 
+// What is read from the bound bucket, named here so it type-checks the same with or without the generated Cloudflare types.
+type BoundObject = { body: ReadableStream<Uint8Array>; httpEtag: string; size: number };
+
 export type StoredPhoto = { body: ReadableStream<Uint8Array>; etag: string; size: number | null };
 
 // Reads one stored picture on the server. Null means there is no such object. Any other failure is thrown.
 export async function getPhotoObject(env: CloudflareEnv, key: string): Promise<StoredPhoto | null> {
   if (!remoteR2Configured(env)) {
-    const object = await timed("r2-read", PATH_BINDING, () => env.PHOTOS_BUCKET.get(key));
+    const object = await timed<BoundObject | null>("r2-read", PATH_BINDING, () => env.PHOTOS_BUCKET.get(key));
     if (!object) return null;
     return { body: object.body, etag: object.httpEtag, size: object.size };
   }

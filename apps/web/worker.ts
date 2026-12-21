@@ -5,14 +5,16 @@ import { withServerTiming } from "./lib/server-timing";
 export * from "vinext/server/fetch-handler";
 
 type WorkerEnv = { SERVER_TIMING?: string };
-type FetchHandler = { fetch: (request: Request, env: WorkerEnv, context: ExecutionContext) => Promise<Response> };
+// Passed through untouched, so it is typed by the one method the framework uses, with no need for the generated Cloudflare types.
+type WorkerContext = { waitUntil: (promise: Promise<unknown>) => void };
+type FetchHandler = { fetch: (request: Request, env: WorkerEnv, context: WorkerContext) => Promise<Response> };
 
 const inner = vinextHandler as FetchHandler;
 
 // Every request goes through the wrapper, so each response carries a Server-Timing header (names and durations only).
 // Setting the SERVER_TIMING secret to "off" switches it off without a deploy of new code.
 export default {
-  fetch(request: Request, env: WorkerEnv, context: ExecutionContext): Promise<Response> {
+  fetch(request: Request, env: WorkerEnv, context: WorkerContext): Promise<Response> {
     const handle = withServerTiming((timedRequest) => inner.fetch(timedRequest, env, context), {
       off: env.SERVER_TIMING === "off",
     });
