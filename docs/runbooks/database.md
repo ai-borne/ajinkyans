@@ -11,7 +11,7 @@ Where the database lives, and how to rebuild it. `apps/web/lib/database-home.tes
 - Plan: Free (no automatic backups, pauses after 7 days of no traffic; see the README)
 - Session pooler host (IPv4, port 5432, used by the backup job and by `psql`): `aws-0-ap-south-1.pooler.supabase.com`, user `postgres.<project ref>`
 
-The project was moved from Sydney (`ap-southeast-2`) on 2026-12-21, because every Supabase call from India paid about 270 ms of travel. The old Sydney project, `Ajinkyans-Supabase`, is kept switched on as a rollback until Sunil decides to delete it. It holds the old test photographs' rows; their files are gone from storage.
+The project was moved from Sydney (`ap-southeast-2`) on 2026-12-21, because every Supabase call from India paid about 270 ms of travel. The old Sydney project, `Ajinkyans-Supabase`, was deleted on 2026-12-21 after the weekly backup ran successfully against Mumbai. There is no rollback to Sydney; to go back in time, restore a backup from the private `ajinkyans-backups` bucket into a new project (see the README).
 
 ## Choosing the region
 
@@ -38,7 +38,7 @@ Compare a new project with an old one by running the same read-only query on bot
 
 - Authentication, Sign In / Providers: Google on, with the same Client ID, "Skip nonce checks" off, "Allow users without an email" off. Email on. "Allow new users to sign up" on, "Confirm email" on, manual linking and anonymous sign-ins off.
 - Authentication, URL Configuration: Site URL `http://localhost:5173`; redirect URLs `http://localhost:5173/auth/callback` and `https://ajinkyans.com/auth/callback`.
-- Google Cloud, the "Ajinkyans Supabase" OAuth client: the project's `https://<project ref>.supabase.co/auth/v1/callback` is listed under Authorized redirect URIs. Google never shows an existing client secret, so a new project needs a new secret added there.
+- Google Cloud, the "Ajinkyans Supabase" OAuth client: only the project's `https://<project ref>.supabase.co/auth/v1/callback` is listed under Authorized redirect URIs (remove the old project's when a project is deleted). Google never shows an existing client secret, so a new project needs a new secret added there; delete the secret the old project used once nothing needs it.
 - Settings, Integrations, GitHub: "Deploy to production" stays **off**. The migrations are applied by hand, and the integration has no record of the ones already applied.
 
 ## Secrets (names only, never values)
