@@ -161,7 +161,7 @@ describe("how the route file is wired", () => {
   const route = readFileSync(join(import.meta.dirname, "../app/api/v1/photos/[id]/image/[variant]/route.ts"), "utf8");
 
   it("checks the sign-in and the glance cookie rule before anything else, with the member's own client", () => {
-    assert.match(route, /authedClient\(request\)/);
+    assert.match(route, /authedClient\(request, \{ check: "local" \}\)/);
     assert.match(route, /memberRequestAllows\(request, auth\.userId\)/);
     assert.match(route, /auth\.client\s*\.from\("photos"\)/);
     assert.doesNotMatch(route, /createServiceClient|SERVICE_ROLE|signedGetUrl/);

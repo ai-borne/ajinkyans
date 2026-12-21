@@ -80,9 +80,9 @@ describe("landing page", () => {
     }
   });
 
-  it("sends a signed-in member on to the entry page, which picks their own, before drawing anything", async () => {
+  it("sends a signed-in member straight to their own page, in one hop, before drawing anything", async () => {
     viewer = { ...signedOut, userId: "member-1", profile: { status: "vouched" } };
-    await expect(HomePage()).rejects.toThrow("redirect:/enter");
+    await expect(HomePage()).rejects.toThrow("redirect:/archive");
   });
 
   it("opens on the fort illustration, named and described by the copy file", async () => {

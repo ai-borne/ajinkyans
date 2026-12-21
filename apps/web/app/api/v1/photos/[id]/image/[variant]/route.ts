@@ -7,7 +7,8 @@ import { getPhotoObject } from "@/lib/r2";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string; variant: string }> }) {
   const { id, variant } = await context.params;
-  const auth = await authedClient(request);
+  // A read of one picture, so it checks the session on this server instead of asking the sign-in service each time.
+  const auth = await authedClient(request, { check: "local" });
   let viewer: ImageViewer | Response;
   if ("error" in auth) {
     viewer = auth.error;

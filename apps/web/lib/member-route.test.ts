@@ -49,11 +49,20 @@ describe("member routes", () => {
     }
   });
 
-  it("sends a signed-in viewer with a profile from home to enter and leaves a signed-out viewer on the home page", () => {
-    assert.equal(homePath({ userId: "u", profile: { status: "vouched" } }), "/enter");
-    assert.equal(homePath({ userId: "u", profile: { status: "pending" } }), "/enter");
+  it("sends a signed-in viewer from home straight to their own page, with no stop at enter on the way", () => {
+    assert.equal(homePath({ userId: "u", profile: { status: "vouched" }, vouchingEnabled: true }), "/archive");
+    assert.equal(homePath({ userId: "u", profile: { status: "pending" }, vouchingEnabled: true }), "/waiting");
+    assert.equal(homePath({ userId: "u", profile: { status: "pending" }, vouchingEnabled: false }), "/archive");
+    assert.equal(homePath({ userId: "u", profile: null }), "/onboarding");
     assert.equal(homePath({ userId: null, profile: null }), "/");
-    assert.equal(homePath({ userId: "u", profile: null }), enterPath({ userId: "u", profile: null }));
+  });
+
+  it("never sends anyone from home to enter, so one request is one hop", () => {
+    for (const status of ["vouched", "pending"] as const) {
+      for (const vouchingEnabled of [true, false]) {
+        assert.notEqual(homePath({ userId: "u", profile: { status }, vouchingEnabled }), "/enter");
+      }
+    }
   });
 
   it("maps a turnstile failure and an unknown code to the same sign-in sentence", () => {

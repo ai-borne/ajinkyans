@@ -1,5 +1,6 @@
 import { AwsClient } from "aws4fetch";
 import type { CloudflareEnv } from "./env";
+import { timed } from "./server-timing";
 
 export function photoObjectKeys(id: string) {
   return {
@@ -45,6 +46,11 @@ function storedContentType(key: string): string | null {
   return imageContentType(key) ?? (/^photos\/[\w-]+\/orientation-fix\.json$/.test(key) ? "application/json" : null);
 }
 
+// Which way storage is reached, named in Server-Timing so the two can be compared: the signed web API ("s3") or the
+// bucket bound to the worker ("binding").
+const PATH_S3 = "s3";
+const PATH_BINDING = "binding";
+
 export function remoteR2Configured(env: CloudflareEnv): boolean {
   return Boolean(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET_NAME);
 }
@@ -82,16 +88,18 @@ export async function putPhotoObject(env: CloudflareEnv, key: string, body: Uint
   const contentType = storedContentType(key);
   if (!contentType) throw new Error("storage");
   if (!remoteR2Configured(env)) {
-    await env.PHOTOS_BUCKET.put(key, body, { httpMetadata: { contentType } });
+    await timed("r2-write", PATH_BINDING, () => env.PHOTOS_BUCKET.put(key, body, { httpMetadata: { contentType } }));
     return;
   }
   const payload = new ArrayBuffer(body.byteLength);
   new Uint8Array(payload).set(body);
-  const response = await r2Client(env).fetch(objectUrl(env, key), {
-    method: "PUT",
-    body: payload,
-    headers: { "content-type": contentType },
-  });
+  const response = await timed("r2-write", PATH_S3, () =>
+    r2Client(env).fetch(objectUrl(env, key), {
+      method: "PUT",
+      body: payload,
+      headers: { "content-type": contentType },
+    }),
+  );
   if (!response.ok) throw new Error("storage");
 }
 
@@ -100,11 +108,13 @@ export type StoredPhoto = { body: ReadableStream<Uint8Array>; etag: string; size
 // Reads one stored picture on the server. Null means there is no such object. Any other failure is thrown.
 export async function getPhotoObject(env: CloudflareEnv, key: string): Promise<StoredPhoto | null> {
   if (!remoteR2Configured(env)) {
-    const object = await env.PHOTOS_BUCKET.get(key);
+    const object = await timed("r2-read", PATH_BINDING, () => env.PHOTOS_BUCKET.get(key));
     if (!object) return null;
     return { body: object.body, etag: object.httpEtag, size: object.size };
   }
-  const response = await r2Client(env, READ_RETRIES).fetch(objectUrl(env, key), { method: "GET" });
+  const response = await timed("r2-read", PATH_S3, () =>
+    r2Client(env, READ_RETRIES).fetch(objectUrl(env, key), { method: "GET" }),
+  );
   if (response.status === 404) return null;
   if (!response.ok || !response.body) throw new Error("storage");
   const length = Number(response.headers.get("content-length"));
@@ -122,12 +132,16 @@ function groups<T>(items: readonly T[], size: number): T[][] {
 // Deletes every key, or fails. A key that is already gone counts as deleted, so a second try after a failure is safe.
 export async function deletePhotoObjects(env: CloudflareEnv, keys: string[]): Promise<void> {
   if (!remoteR2Configured(env)) {
-    for (const group of groups(keys, R2_DELETE_BATCH)) await env.PHOTOS_BUCKET.delete(group);
+    for (const group of groups(keys, R2_DELETE_BATCH)) {
+      await timed("r2-delete", PATH_BINDING, () => env.PHOTOS_BUCKET.delete(group));
+    }
     return;
   }
   const client = r2Client(env, R2_DELETE_ATTEMPTS - 1);
   for (const group of groups(keys, R2_DELETES_AT_ONCE)) {
-    const answers = await Promise.all(group.map((key) => client.fetch(objectUrl(env, key), { method: "DELETE" })));
+    const answers = await Promise.all(
+      group.map((key) => timed("r2-delete", PATH_S3, () => client.fetch(objectUrl(env, key), { method: "DELETE" }))),
+    );
     if (answers.some((answer) => !answer.ok && answer.status !== 404)) throw new Error("storage");
   }
 }

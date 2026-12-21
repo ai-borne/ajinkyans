@@ -3,7 +3,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "ajinkyans",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./worker.ts",
     compatibilityDate: "2026-12-06",
     compatibilityFlags: ["nodejs_compat"],
     assets: {
@@ -31,6 +31,7 @@ export default defineConfig({
       R2_BUCKET_NAME: bindings.secret(),
       SITE_URL: bindings.secret(),
       GLANCE_TOKEN_SECRET: bindings.secret(),
+      SERVER_TIMING: bindings.secret(),
     },
   }),
 });

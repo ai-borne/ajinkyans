@@ -5,6 +5,8 @@ import type { Database } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { configured, workerEnv, type CloudflareEnv } from "./env";
 import { json } from "./responses";
+import { readSessionIdentity, verifySessionIdentity, type SessionCheck } from "./session-claims";
+import { timedSupabaseFetch } from "./server-timing";
 
 export { json };
 
@@ -21,6 +23,7 @@ export async function createSupabaseServer() {
   if (!configured(env)) return null;
   const cookieStore = await cookies();
   return createServerClient<Database>(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+    global: { fetch: timedSupabaseFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -40,31 +43,40 @@ export async function createSupabaseServer() {
 
 export function createServiceClient(env: CloudflareEnv) {
   return createClient<Database>(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+    global: { fetch: timedSupabaseFetch },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 
-export async function authedClient(request: Request): Promise<
-  | { client: SupabaseClient<Database>; userId: string; email: string | null }
-  | { error: Response }
-> {
+type Auth = Parameters<typeof readSessionIdentity>[0] & Parameters<typeof verifySessionIdentity>[0];
+
+// Who is signed in. The default asks the sign-in service, so a signed-out or revoked session stops at once. A route that
+// only reads asks for the fast check by name; it checks the signature here and a revoked session passes until it expires.
+function identityFor(auth: Auth, check: SessionCheck = "network", token?: string) {
+  return check === "local" ? readSessionIdentity(auth, token) : verifySessionIdentity(auth, token);
+}
+
+export async function authedClient(
+  request: Request,
+  options: { check?: SessionCheck } = {},
+): Promise<{ client: SupabaseClient<Database>; userId: string; email: string | null } | { error: Response }> {
   const env = workerEnv();
   if (!configured(env)) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
   const header = request.headers.get("authorization");
   if (header?.toLowerCase().startsWith("bearer ")) {
     const token = header.slice(7).trim();
     const client = createClient<Database>(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
+      global: { headers: { Authorization: `Bearer ${token}` }, fetch: timedSupabaseFetch },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data, error } = await client.auth.getUser(token);
-    if (error || !data.user) return { error: json({ error: copy.errors.signInRequired }, 401) };
-    return { client, userId: data.user.id, email: data.user.email ?? null };
+    const identity = await identityFor(client.auth, options.check, token);
+    if (!identity) return { error: json({ error: copy.errors.signInRequired }, 401) };
+    return { client, userId: identity.userId, email: identity.email };
   }
 
   const client = await createSupabaseServer();
   if (!client) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) return { error: json({ error: copy.errors.signInRequired }, 401) };
-  return { client, userId: data.user.id, email: data.user.email ?? null };
+  const identity = await identityFor(client.auth, options.check);
+  if (!identity) return { error: json({ error: copy.errors.signInRequired }, 401) };
+  return { client, userId: identity.userId, email: identity.email };
 }
