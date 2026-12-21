@@ -97,6 +97,16 @@ describe("every security definer function in the migrations", () => {
     ]);
   });
 
+  it("covers the public counts (Phase 12): runs as owner with an empty search_path, for visitors and members, not the server", async () => {
+    const { rows } = await db.query<{ prosecdef: boolean; proconfig: string[]; anon: boolean; member: boolean; service: boolean }>(
+      `select prosecdef, proconfig, has_function_privilege('anon', oid, 'execute') as anon,
+              has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('service_role', oid, 'execute') as service
+       from pg_proc where oid = to_regprocedure('public.public_counts()')`,
+    );
+    expect(rows).toEqual([{ prosecdef: true, proconfig: ['search_path=""'], anon: true, member: true, service: false }]);
+  });
+
   it("keeps the read rule running as the caller with an empty search_path after the block clause joined it", async () => {
     const { rows } = await db.query<{ prosecdef: boolean; proconfig: string[] }>(
       `select prosecdef, proconfig from pg_proc where proname = 'can_read_photo'`,
