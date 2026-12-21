@@ -11,6 +11,18 @@
 -- THE SETTING ROW comes back switched off, which is how the migration found it unless the pre-check's KEEP row said
 -- "captain_review enabled=true". Only in that case, after this file, run:
 --   update public.app_flags set enabled = true where key = 'captain_review';
+--
+-- FROM PHASE 14 ON (20261221140000_account_deletion.sql) THIS CANNOT RUN: that migration dropped retired_batch_captains,
+-- so who held each seat is no longer in the database. It stops at once, changing nothing. The record is the SAVE row of
+-- the Phase 14 pre-check and the KEEP rows of this phase's pre-check.
+
+do $$
+begin
+  if to_regclass('public.retired_batch_captains') is null and to_regclass('public.batch_captains') is null then
+    raise exception 'remove_batch_captains rollback: retired_batch_captains was dropped by 20261221140000_account_deletion.sql, so this cannot run; nothing was changed';
+  end if;
+end;
+$$;
 
 alter table public.profiles drop constraint if exists profiles_role_not_captain;
 

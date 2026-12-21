@@ -16,6 +16,7 @@ import {
   retiredThere,
   rowCounts,
 } from "./account-deletion-fixture";
+import { removeCaptainsDown } from "./former-captain-fixture";
 import { failing, keep, oks, onlyReads, runChecks } from "./read-only-checks";
 
 // The migration's shape, the read-only queries Sunil runs in the SQL editor before and after applying Phase 14, and the
@@ -176,5 +177,18 @@ describe("the rollback", () => {
       await after.exec("rollback");
     }
     expect(await references(after)).toEqual(REFERENCES_AFTER);
+  });
+});
+
+describe("the Phase 4 rollback, once this is applied", () => {
+  it("refuses at once, changing nothing, because the captains' record it needs is gone", async () => {
+    const guard = `select count(*)::int as n from pg_constraint where conname = 'profiles_role_not_captain'`;
+    const kept = (await after.query(guard)).rows;
+    const outcome = await after.exec(removeCaptainsDown()).then(
+      () => "ran",
+      (error: { message?: string }) => String(error.message),
+    );
+    expect(outcome).toMatch(/cannot run; nothing was changed/);
+    expect((await after.query(guard)).rows).toEqual(kept);
   });
 });
