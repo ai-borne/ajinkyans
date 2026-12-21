@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isHeldStatus } from "@ajinkyans/core";
 import { PhotoManage } from "@/components/photo-manage";
 import { PhotoDetailsList } from "@/components/photo-details-list";
 import { PhotoFrame } from "@/components/photo-frame";
@@ -24,8 +23,8 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
   const viewer = await requireVouched();
   const detail = await loadPhoto(id, viewer.profile!.role);
   if (!detail) notFound();
-  const { photo, uploaderName, taggedNames, canDelete } = detail;
-  const held = isHeldStatus(photo.moderation_status) === true;
+  const { photo, canDelete } = detail;
+  const held = photo.held === true;
   return (
     <main className="grid gap-6">
       <Link href="/archive" className="text-base text-accent">
@@ -38,13 +37,14 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
         role={viewer.profile!.role}
         held={held}
         memberId={viewer.profile!.id}
-        uploader={{ id: photo.uploader_id, name: uploaderName }}
+        uploader={{ id: photo.uploader_id, name: photo.uploader_username }}
+        likes={{ count: photo.like_count ?? null, liked: photo.liked_by_me === true }}
       />
       <section aria-labelledby={DETAILS_HEADING} className="grid gap-grid-2">
         <h2 id={DETAILS_HEADING} className="text-2xl text-heading">
           {copy.photo.details}
         </h2>
-        <PhotoDetailsList rows={photoPageRows(photo, uploaderName, taggedNames)} />
+        <PhotoDetailsList rows={photoPageRows(photo)} />
       </section>
       <div className="grid gap-grid-2">
         <PhotoManage photoId={photo.id} canRemove={canDelete} />

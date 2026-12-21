@@ -12,7 +12,9 @@ const screens = ["components/like-button.tsx", "components/photo-actions.tsx", "
 describe("likes boundary", () => {
   it("writes and reads likes only through the core functions, which send a photograph's id and nothing else", () => {
     const hook = code(read("view-models/use-likes.ts"));
-    for (const name of ["fetchLikeSummary", "likePhoto", "unlikePhoto"]) assert.match(hook, new RegExp(`\\b${name}\\(`), name);
+    for (const name of ["likePhoto", "unlikePhoto", "likeViewOf", "withLikeView"]) assert.match(hook, new RegExp(`\\b${name}\\(`), name);
+    // Counts come with each card (feed_photos, through photo_like_summary, the one rule), so the hook asks for none.
+    assert.doesNotMatch(hook, /fetchLikeSummary|photo_like_summary/);
     // No table or function is named here at all (a Map's own .delete is not a database call, so .from and .rpc are the test).
     assert.doesNotMatch(hook, /\.from\(|\.rpc\(|\.upsert\(|\.insert\(|photo_likes/);
     assert.doesNotMatch(hook, /profile_id|user_id|actor_id|auth\.|getSession/);
@@ -31,7 +33,13 @@ describe("likes boundary", () => {
     const list = code(read("components/notification-list.tsx"));
     assert.match(list, /copy\.likes\.notice\(/);
     const notices = code(read("../../packages/core/src/notices.ts"));
-    assert.match(notices, /\.eq\("user_id", userId\)/);
+    assert.match(notices, /rpc\("notices_page"/);
+    // The function runs as the member and lists only their own rows; no argument can ask for anyone else's.
+    const sql = readFileSync(join(root, "../../supabase/migrations/20261222120000_one_call_per_screen.sql"), "utf8");
+    const fn = sql.slice(sql.indexOf("function public.notices_page("), sql.indexOf("revoke all on function public.notices_page"));
+    assert.match(fn, /security invoker/);
+    assert.match(fn, /where n\.user_id = \(select auth\.uid\(\)\)/);
+    assert.doesNotMatch(fn, /p_user|p_member/);
   });
 
   it("never lets the family view like or count", () => {

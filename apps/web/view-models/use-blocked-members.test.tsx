@@ -9,13 +9,16 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const meera = "22222222-2222-4222-8222-222222222222";
 const vikram = "33333333-3333-4333-8333-333333333333";
-const blocks = { data: [{ blocked_id: meera, created_at: "2026-12-19T10:00:00Z" }, { blocked_id: vikram, created_at: "2026-12-18T10:00:00Z" }] };
+// Settings' list is one call: each block comes with the blocked member's name (null when it cannot be read).
+const blocks = {
+  data: [
+    { member_id: meera, blocked_at: "2026-12-19T10:00:00Z", username: "Meera" },
+    { member_id: vikram, blocked_at: "2026-12-18T10:00:00Z", username: null },
+  ],
+};
 
-function ready(answers: { blocks?: FakeAnswer | (() => FakeAnswer); names?: FakeAnswer } = {}) {
-  const database = fakeSupabase({
-    member_blocks: answers.blocks ?? blocks,
-    profiles: answers.names ?? { data: [{ id: meera, username: "Meera" }] },
-  });
+function ready(answers: { blocks?: FakeAnswer | (() => FakeAnswer); writes?: FakeAnswer } = {}) {
+  const database = fakeSupabase({ member_blocks: answers.writes ?? {} }, { blocked_members: answers.blocks ?? blocks });
   const { Providers, queries } = withProviders(database.client);
   const invalidate = vi.spyOn(queries, "invalidateQueries");
   const hook = renderHook(() => useBlockedMembers(), { wrapper: Providers });
@@ -36,7 +39,10 @@ describe("useBlockedMembers", () => {
       { id: meera, name: "Meera" },
       { id: vikram, name: copy.block.unnamed },
     ]);
-    expect(database.asked).toContainEqual(["profiles", "in", "id", [meera, vikram]]);
+    expect(database.asked.filter((call) => call[0] === "rpc")).toEqual([
+      ["rpc", "blocked_members", { p_before_created_at: null, p_before_id: null, p_limit: 100 }],
+    ]);
+    expect(database.asked.some((call) => call[0] === "profiles")).toBe(false);
     expect(JSON.stringify(database.asked)).not.toMatch(/school_number/);
   });
 
@@ -47,10 +53,8 @@ describe("useBlockedMembers", () => {
   });
 
   it("unblocks by id only, says so by name, and reads the list and the photographs again", async () => {
-    let answer: FakeAnswer = blocks;
-    const { database, invalidate, result } = ready({ blocks: () => answer });
+    const { database, invalidate, result } = ready();
     await waitFor(() => expect(result.current.members).toHaveLength(2));
-    answer = {};
     await act(() => result.current.unblock(meera));
     expect(database.asked).toContainEqual(["member_blocks", "delete"]);
     expect(database.asked).toContainEqual(["member_blocks", "eq", "blocked_id", meera]);
@@ -60,10 +64,8 @@ describe("useBlockedMembers", () => {
   });
 
   it("says, from the content file, that a refused unblock did not happen", async () => {
-    let answer: FakeAnswer = blocks;
-    const { result } = ready({ blocks: () => answer });
+    const { result } = ready({ writes: { error: { message: "denied" } } });
     await waitFor(() => expect(result.current.members).toHaveLength(2));
-    answer = { error: { message: "denied" } };
     await act(() => result.current.unblock(vikram));
     expect(toast.error).toHaveBeenCalledWith(copy.block.unblockFailed);
     expect(toast.success).not.toHaveBeenCalled();

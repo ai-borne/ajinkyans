@@ -9,12 +9,17 @@ import { screenWidth } from "@/screen-test/gallery-view";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
 
-const owner = { id: "11111111-1111-4111-8111-111111111111", username: "Ravi Patil", schoolNumber: "1204" };
+const owner = { id: "11111111-1111-4111-8111-111111111111" };
 
 function row(index: number, status: string) {
   return {
     id: `7d3f5a52-0c2e-4f6e-9a55-${String(index).padStart(12, "0")}`,
     uploader_id: owner.id,
+    uploader_username: "Ravi Patil",
+    uploader_school_number: "1204",
+    tagged_usernames: [],
+    like_count: 0,
+    liked_by_me: false,
     capture_year: 1998,
     capture_on: "1998-06-21",
     decade: 1990,
@@ -23,19 +28,16 @@ function row(index: number, status: string) {
     occasion: null,
     occasion_note: null,
     created_at: `2026-12-18T10:00:0${index}+00:00`,
-    updated_at: null,
+    updated_at: "2026-12-18T11:00:00+00:00",
     width: 400,
     height: 300,
     moderation_status: status,
   };
 }
 
-// Answers every read with the rows it was given: the screen draws only what it is handed.
+// Answers feed_photos with the rows it was given: the screen draws only what it is handed.
 function clientWith(rows: unknown[]): CoreClient {
-  const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "is", "or", "order", "limit"]) builder[method] = () => builder;
-  builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: rows, error: null });
-  return { from: () => builder } as unknown as CoreClient;
+  return { rpc: async () => ({ data: rows, error: null }) } as unknown as CoreClient;
 }
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));

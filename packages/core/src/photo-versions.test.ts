@@ -161,20 +161,24 @@ describe("marking the cards that are held", () => {
   });
 });
 
-describe("where the versions are added", () => {
-  it("to every page of the archive", async () => {
-    const { client } = fakeClient({ cards: [{ id: a }, { id: b }], rows: [{ id: a, updated_at: stamp }] });
+describe("where the versions come from", () => {
+  const feedRow = (id: string, updated: string) => ({ id, updated_at: updated, width: 10, height: 20, moderation_status: "clear", like_count: 0, liked_by_me: false });
+
+  it("the archive's own call, so a page of the archive reads no table after it", async () => {
+    const { client, asked } = fakeClient({ cards: [feedRow(a, stamp), feedRow(b, later)] as never });
     const photos = await fetchPhotos(client, {});
     expect(photos.map((photo) => [photo.id, photo.updated_at])).toEqual([
       [a, stamp],
-      [b, null],
+      [b, later],
     ]);
+    expect(asked).toEqual([]);
   });
 
-  it("to the photographs held for review", async () => {
-    const { client } = fakeClient({ cards: [{ id: c }], rows: [{ id: c, updated_at: later }] });
+  it("the review list's own call too", async () => {
+    const { client, asked } = fakeClient({ cards: [{ id: c, updated_at: later, width: 5, height: 6, moderation_status: "quarantined" }] as never });
     const options = heldPhotosQueryOptions(client);
-    const held = await (options.queryFn as unknown as () => Promise<{ id: string; updated_at: string | null }[]>)();
-    expect(held).toEqual([{ id: c, updated_at: later, width: null, height: null, held: null }]);
+    const held = await (options.queryFn as unknown as () => Promise<{ id: string }[]>)();
+    expect(held).toEqual([{ id: c, updated_at: later, width: 5, height: 6, moderation_status: "quarantined", held: true }]);
+    expect(asked).toEqual([]);
   });
 });

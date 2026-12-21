@@ -1,31 +1,33 @@
-import { PHOTO_PAGE_MAX } from "./constants";
 import type { CoreClient } from "./queries";
 import { settleWrite, type WriteResult } from "./write-result";
 
-export type LikeSummary = { photoId: string; likeCount: number; likedByMe: boolean };
+// What the Like button shows for one photograph. The count is null until it is known; it never says who liked.
+export type LikeView = { liked: boolean; count: number | null };
+// The like facts a card carries from the call that listed it (feed_photos). Both are absent on a card that cannot be liked.
+export type LikeFacts = { id: string; like_count?: number | null; liked_by_me?: boolean | null };
 
-// "too_many": more ids than one page, refused before asking (the database refuses them too).
-// "failed": the database refused, answered with something odd, or the call itself went wrong.
-export type LikeSummaryResult = { ok: true; summaries: LikeSummary[] } | { ok: false; reason: "too_many" | "failed" };
 export type LikeResult = WriteResult;
 
-type LikeClient = Pick<CoreClient, "rpc" | "from">;
+type LikeClient = Pick<CoreClient, "from">;
 
-// Counts for the photographs on one page, in one call. The database answers only for photographs the caller can read,
-// and never says who liked.
-export async function fetchLikeSummary(client: LikeClient, photoIds: readonly string[]): Promise<LikeSummaryResult> {
-  if (photoIds.length === 0) return { ok: true, summaries: [] };
-  if (photoIds.length > PHOTO_PAGE_MAX) return { ok: false, reason: "too_many" };
-  try {
-    const { data, error } = await client.rpc("photo_like_summary", { p_photo_ids: [...photoIds] });
-    if (error || !Array.isArray(data)) return { ok: false, reason: "failed" };
-    return {
-      ok: true,
-      summaries: data.map((row) => ({ photoId: row.photo_id, likeCount: row.like_count, likedByMe: row.liked_by_me })),
-    };
-  } catch {
-    return { ok: false, reason: "failed" };
-  }
+// The first part of the key of every list of cards a screen holds (the Feed's and Batch pages, and Me's), so a like the
+// server agreed to can be written into each page already in memory. The keys in queries.ts and my-photos.ts begin with them.
+export const CARD_LIST_ROOTS = ["photos", "my-photos"] as const;
+
+/** What a card shows for its likes: its own count and yes, or nothing known for a card that carries none. */
+export function likeViewOf(card: Pick<LikeFacts, "like_count" | "liked_by_me">): LikeView {
+  return { liked: card.liked_by_me === true, count: typeof card.like_count === "number" ? card.like_count : null };
+}
+
+/**
+ * A list of cards with one card's likes set to a view. Every other card, and the list itself when it does not hold the
+ * photograph (or the card carries no count to correct), is returned as it was.
+ */
+export function withLikeView<T extends LikeFacts>(cards: readonly T[], photoId: string, view: LikeView): readonly T[] {
+  const index = cards.findIndex((card) => card.id === photoId);
+  const card = cards[index];
+  if (!card || view.count == null || card.like_count == null) return cards;
+  return cards.map((each, at) => (at === index ? { ...each, like_count: view.count, liked_by_me: view.liked } : each));
 }
 
 // Only the photograph's id is sent: the database fills in the liker from the session and its rules decide whether the

@@ -25,32 +25,28 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const decades = useMemo(() => decadeOptions(), []);
   const batch = presetBatch != null ? String(presetBatch) : "";
   const fields = { batch, decade, house, occasion, schoolNumber };
-  const censusFilters = toPhotoFilters({
-    batch: "",
-    decade: "",
-    house: "",
-    occasion: "",
-    schoolNumber: "",
-    cursor: null,
-  });
-  const census = usePhotos(client, censusFilters);
   const query = usePhotos(client, toPhotoFilters({ ...fields, cursor }));
   const page = query.data ?? noPhotos;
   const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
-  const archiveEmpty = census.isSuccess && (census.data?.length ?? 0) === 0;
-  const filtersActive = archiveEmpty ? false : archiveFiltersActive(fields);
+  // An empty page means one of two things: the archive has nothing, or the filters match nothing. Only a filtered first page
+  // that came back empty needs telling apart, so only then is the unfiltered Feed asked for (the same page the Feed holds).
+  const filtered = archiveFiltersActive(fields);
+  const needCensus = filtered && cursor == null && query.isSuccess && page.length === 0;
+  const census = usePhotos(needCensus ? client : null, toPhotoFilters({ batch: "", decade: "", house: "", occasion: "", schoolNumber: "", cursor: null }));
+  const known = query.isSuccess && (!needCensus || census.isSuccess);
+  const archiveEmpty = known && (needCensus ? (census.data?.length ?? 0) === 0 : !filtered && photos.length === 0);
+  const filtersActive = archiveEmpty ? false : filtered;
   const presentation = archivePresentation({
-    photoCount: archiveEmpty || !census.isSuccess ? 0 : photos.length,
+    photoCount: known ? photos.length : 0,
     passoutYear,
-    filtersActive: census.isSuccess ? filtersActive : false,
+    filtersActive: known ? filtersActive : false,
   });
-  const grid = usePhotoGrid(photos, memberImages);
-  const likes = useLikes(grid.tiles);
-  const blocked: "loading" | "error" | null = !census.isFetched
-    ? "loading"
-    : census.isError
-      ? "error"
-      : !archiveEmpty && query.isError && photos.length === 0
+  const { photos: shown, ...grid } = usePhotoGrid(photos, memberImages);
+  const likes = useLikes(shown);
+  const blocked: "loading" | "error" | null =
+    !query.isFetched || (needCensus && !census.isFetched)
+      ? "loading"
+      : (query.isError && photos.length === 0) || (needCensus && census.isError)
         ? "error"
         : null;
 

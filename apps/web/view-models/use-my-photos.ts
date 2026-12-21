@@ -35,13 +35,13 @@ export function useMyPhotos(owner: MyPhotosOwner | null) {
   // Without a session the query is switched off, so its reader is never called.
   const query = useQuery({
     queryKey: myPhotosKey(owner?.id ?? "", cursor),
-    queryFn: () => fetchMyPhotos(client as CoreClient, owner as MyPhotosOwner, cursor),
+    queryFn: () => fetchMyPhotos(client as CoreClient, (owner as MyPhotosOwner).id, cursor),
     enabled: ready,
   });
   const page = ready ? (query.data ?? noPhotos) : noPhotos;
   const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
-  const grid = usePhotoGrid(photos, memberImages);
-  const likes = useLikes(grid.tiles);
+  const { photos: shown, ...grid } = usePhotoGrid(photos, memberImages);
+  const likes = useLikes(shown);
   const loading = ready && query.isLoading;
 
   const loadMore = useCallback(() => {

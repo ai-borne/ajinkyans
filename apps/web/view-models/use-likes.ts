@@ -1,64 +1,46 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { fetchLikeSummary, likePhoto, unlikePhoto, PHOTO_PAGE_SIZE, type LikeSummary } from "@ajinkyans/core";
-import type { CoreClient } from "@ajinkyans/core/client";
+import { CARD_LIST_ROOTS, likePhoto, likeViewOf, unlikePhoto, withLikeView, type LikeFacts, type LikeView } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 
-// What the Like button shows for one photograph. The count is null until it is known; it never says who liked.
-export type LikeView = { liked: boolean; count: number | null };
+export type { LikeView };
 // The part of this view-model the action row needs.
 export type LikesModel = { viewOf: (photoId: string) => LikeView; toggle: (photoId: string) => unknown };
 
 const unknown: LikeView = { liked: false, count: null };
-const likesKey = (ids: readonly string[]) => ["photo-likes", ...ids] as const;
 
-function pagesOf(ids: readonly string[]): string[][] {
-  const pages: string[][] = [];
-  for (let start = 0; start < ids.length; start += PHOTO_PAGE_SIZE) pages.push(ids.slice(start, start + PHOTO_PAGE_SIZE));
-  return pages;
-}
-
-async function readPage(client: CoreClient, ids: readonly string[]): Promise<LikeSummary[]> {
-  const answer = await fetchLikeSummary(client, ids);
-  if (!answer.ok) throw new Error(answer.reason);
-  return answer.summaries;
-}
+// A like the server agreed to, and what the card said before it, so a fresh list from the server wins over it.
+type Agreed = { before: LikeView; now: LikeView };
+const same = (a: LikeView, b: LikeView) => a.liked === b.liked && a.count === b.count;
 
 /**
- * Likes for the photographs on screen: one summary call per page of photographs, and a like or unlike that shows at
- * once and is undone, with the content file's message, if the server refuses. Only the photograph's id is sent; the
- * database decides who liked and whether it is allowed. While one like or unlike is on its way for a photograph, more
- * taps on it send nothing, so requests never cross.
+ * Likes for the photographs on screen. Each card arrives with its own count and yes (the same call that listed it), so
+ * nothing is asked for. A like or unlike shows at once and is undone, with the content file's message, if the server
+ * refuses; one the server agreed to is also written into the pages already in memory, so coming back to a list shows it.
+ * Only the photograph's id is sent; the database decides who liked and whether it is allowed. While one like or unlike is
+ * on its way for a photograph, more taps on it send nothing, so requests never cross.
  */
-export function useLikes(photos: readonly { id: string }[]) {
+export function useLikes(photos: readonly LikeFacts[]) {
   const client = useOptionalSupabase();
   const queries = useQueryClient();
-  const ids = useMemo(() => photos.map((photo) => photo.id), [photos]);
-  const pages = useMemo(() => pagesOf(ids), [ids]);
-  const results = useQueries({
-    queries: pages.map((page) => ({
-      queryKey: likesKey(page),
-      queryFn: () => readPage(client as CoreClient, page),
-      enabled: client != null,
-    })),
-  });
-  // What the member just did, shown until the server answers.
+  const cards = useMemo(() => new Map(photos.map((photo) => [photo.id, likeViewOf(photo)] as const)), [photos]);
+  // What the member just did, shown until the server answers; and what the server agreed to, for pages no longer in the cache.
   const [pending, setPending] = useState<ReadonlyMap<string, LikeView>>(() => new Map());
+  const [agreed, setAgreed] = useState<ReadonlyMap<string, Agreed>>(() => new Map());
   const sending = useRef(new Set<string>());
 
-  const known = useMemo(() => {
-    const map = new Map<string, LikeView>();
-    for (const result of results) {
-      for (const summary of result.data ?? []) map.set(summary.photoId, { liked: summary.likedByMe, count: summary.likeCount });
-    }
-    return map;
-  }, [results]);
-
-  const viewOf = useCallback((photoId: string) => pending.get(photoId) ?? known.get(photoId) ?? unknown, [pending, known]);
+  const viewOf = useCallback(
+    (photoId: string) => {
+      const card = cards.get(photoId);
+      const kept = agreed.get(photoId);
+      return pending.get(photoId) ?? (kept && card && same(kept.before, card) ? kept.now : card) ?? unknown;
+    },
+    [pending, agreed, cards],
+  );
 
   const settle = useCallback((photoId: string) => {
     sending.current.delete(photoId);
@@ -69,36 +51,32 @@ export function useLikes(photos: readonly { id: string }[]) {
     });
   }, []);
 
-  // Keeps what the server agreed to in the page's own summary, so it stays after the pending view is dropped.
   const remember = useCallback(
-    (photoId: string, view: LikeView) => {
-      const page = pages.find((candidate) => candidate.includes(photoId));
-      if (!page || view.count == null) return;
-      const summary: LikeSummary = { photoId, likeCount: view.count, likedByMe: view.liked };
-      queries.setQueryData<LikeSummary[]>(likesKey(page), (before = []) => [
-        ...before.filter((row) => row.photoId !== photoId),
-        summary,
-      ]);
+    (photoId: string, before: LikeView, now: LikeView) => {
+      setAgreed((kept) => new Map(kept).set(photoId, { before, now }));
+      for (const root of CARD_LIST_ROOTS) {
+        queries.setQueriesData<readonly LikeFacts[]>({ queryKey: [root] }, (held) => (Array.isArray(held) ? withLikeView(held, photoId, now) : held));
+      }
     },
-    [pages, queries],
+    [queries],
   );
 
   const toggle = useCallback(
     async (photoId: string) => {
       if (!client || sending.current.has(photoId)) return;
-      const now = viewOf(photoId);
+      const before = viewOf(photoId);
       const next: LikeView = {
-        liked: !now.liked,
-        count: now.count == null ? null : Math.max(0, now.count + (now.liked ? -1 : 1)),
+        liked: !before.liked,
+        count: before.count == null ? null : Math.max(0, before.count + (before.liked ? -1 : 1)),
       };
       sending.current.add(photoId);
-      setPending((before) => new Map(before).set(photoId, next));
+      setPending((held) => new Map(held).set(photoId, next));
       const answer = next.liked ? await likePhoto(client, photoId) : await unlikePhoto(client, photoId);
-      if (answer.ok) remember(photoId, next);
+      if (answer.ok) remember(photoId, cards.get(photoId) ?? unknown, next);
       else toast.error(copy.likes.failed);
       settle(photoId);
     },
-    [client, viewOf, remember, settle],
+    [client, viewOf, remember, settle, cards],
   );
 
   // A double tap likes; it never unlikes. A held photograph has no Like, so a double tap on it does nothing.

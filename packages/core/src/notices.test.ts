@@ -1,30 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { NOTICE_KINDS } from "./constants";
-import { countUnreadNotices, fetchNotices, NOTICE_PAGE_SIZE } from "./notices";
+import { fetchNotices, NOTICE_PAGE_SIZE } from "./notices";
 import type { CoreClient } from "./queries";
 
-const user = "11111111-1111-4111-8111-111111111111";
-const kinds = [NOTICE_KINDS.tag];
+const kinds = [NOTICE_KINDS.tag, NOTICE_KINDS.like];
 
-// A stand-in for supabase-js that records the chain of calls on one read, and answers with what it is given.
-function fake(answer: { data?: unknown; count?: number | null; error?: unknown }) {
-  const asked: unknown[][] = [];
-  const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "is", "order", "limit"]) {
-    builder[method] = (...args: unknown[]) => {
-      asked.push([method, ...args]);
-      return builder;
-    };
-  }
-  builder.then = (resolve: (value: unknown) => unknown) =>
-    resolve({ data: answer.data ?? null, count: answer.count ?? null, error: answer.error ?? null });
+// A stand-in for supabase-js that records every function call. Nothing else may be called: the bell is one call.
+function fake(answer: { data?: unknown; error?: unknown }) {
+  const calls: { fn: string; args: unknown }[] = [];
   const client = {
-    from: (table: string) => {
-      asked.push(["from", table]);
-      return builder;
+    rpc: (fn: string, args: unknown) => {
+      calls.push({ fn, args });
+      return Promise.resolve({ data: answer.data ?? null, error: answer.error ?? null });
     },
-  };
-  return { client: client as unknown as CoreClient, asked };
+    from: () => {
+      throw new Error("the bell reads no table: its notices, names and links come from one call");
+    },
+  } as unknown as CoreClient;
+  return { client, calls };
 }
 
 describe("NOTICE_KINDS", () => {
@@ -39,40 +32,24 @@ describe("NOTICE_KINDS", () => {
 });
 
 describe("fetchNotices", () => {
-  it("reads only the member's own notices of the kinds asked for, newest first, one page", async () => {
-    const database = fake({ data: [{ id: "n1" }] });
-    expect(await fetchNotices(database.client, user, kinds)).toEqual([{ id: "n1" }]);
-    expect(database.asked).toEqual([
-      ["from", "notifications"],
-      ["select", "*"],
-      ["eq", "user_id", user],
-      ["in", "kind", kinds],
-      ["order", "created_at", { ascending: false }],
-      ["limit", NOTICE_PAGE_SIZE],
-    ]);
+  it("asks notices_page for only the kinds given, one page, and makes no other call", async () => {
+    const { client, calls } = fake({ data: [{ id: "n1" }] });
+    expect(await fetchNotices(client, kinds)).toEqual([{ id: "n1" }]);
+    expect(calls).toEqual([{ fn: "notices_page", args: { p_kinds: kinds, p_limit: NOTICE_PAGE_SIZE } }]);
+  });
+
+  it("sends a copy of the kinds, so the caller's list can never be changed by the call", async () => {
+    const { client, calls } = fake({ data: [] });
+    await fetchNotices(client, kinds);
+    expect((calls[0]?.args as { p_kinds: unknown }).p_kinds).not.toBe(kinds);
+  });
+
+  it("gives an empty list for no answer", async () => {
+    expect(await fetchNotices(fake({ data: null }).client, kinds)).toEqual([]);
   });
 
   it("throws the database's error, so the query shows it failed", async () => {
     const error = { message: "denied" };
-    await expect(fetchNotices(fake({ error }).client, user, kinds)).rejects.toBe(error);
-  });
-});
-
-describe("countUnreadNotices", () => {
-  it("counts only the member's unread notices of the kinds asked for, without reading them", async () => {
-    const database = fake({ count: 3 });
-    expect(await countUnreadNotices(database.client, user, kinds)).toBe(3);
-    expect(database.asked).toEqual([
-      ["from", "notifications"],
-      ["select", "id", { count: "exact", head: true }],
-      ["eq", "user_id", user],
-      ["in", "kind", kinds],
-      ["is", "read_at", null],
-    ]);
-  });
-
-  it("counts nothing when the database gives no count or an error", async () => {
-    expect(await countUnreadNotices(fake({}).client, user, kinds)).toBe(0);
-    expect(await countUnreadNotices(fake({ count: 4, error: { message: "denied" } }).client, user, kinds)).toBe(0);
+    await expect(fetchNotices(fake({ error }).client, kinds)).rejects.toBe(error);
   });
 });

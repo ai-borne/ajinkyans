@@ -1,9 +1,9 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Occasion, PhotoHouse } from "./database";
+import { cardFromFeedRow, cardsFromHeldRows } from "./feed-card";
 import { feedArgs, type FeedCursor } from "./feed-query";
 import { fetchNotices } from "./notices";
-import { withPhotoVersions } from "./photo-versions";
 
 export type CoreClient = SupabaseClient<Database>;
 
@@ -14,6 +14,9 @@ export type PhotoFilters = {
   occasion?: Occasion | null;
   schoolNumber?: string | null;
   cursor?: FeedCursor | null;
+  // Only that member's photographs (Me), or only that photograph (its own page). The database still decides who may see it.
+  uploaderId?: string | null;
+  photoId?: string | null;
 };
 
 export function photoFiltersKey(filters: PhotoFilters) {
@@ -26,14 +29,17 @@ export function photoFiltersKey(filters: PhotoFilters) {
     filters.schoolNumber ?? null,
     filters.cursor?.createdAt ?? null,
     filters.cursor?.id ?? null,
+    filters.uploaderId ?? null,
+    filters.photoId ?? null,
   ] as const;
 }
 
-// One page of the Feed (or of a Batch page, which is the Feed filtered to one year), newest posted first.
+// One page of the Feed (or of a Batch page, which is the Feed filtered to one year, or Me, which is it filtered to one
+// member), newest posted first. One call: each row already carries its files' time, its size and its likes.
 export async function fetchPhotos(client: CoreClient, filters: PhotoFilters) {
   const { data, error } = await client.rpc("feed_photos", feedArgs(filters));
   if (error) throw error;
-  return withPhotoVersions(client, data ?? []);
+  return (data ?? []).map(cardFromFeedRow);
 }
 
 export function photosQueryOptions(client: CoreClient, filters: PhotoFilters) {
@@ -71,7 +77,7 @@ export function notificationsQueryOptions(client: CoreClient, userId: string | n
   return queryOptions({
     queryKey: ["notifications", userId, kinds] as const,
     enabled: Boolean(userId),
-    queryFn: () => (userId ? fetchNotices(client, userId, kinds) : Promise.resolve([])),
+    queryFn: () => (userId ? fetchNotices(client, kinds) : Promise.resolve([])),
   });
 }
 
@@ -107,7 +113,7 @@ export function heldPhotosQueryOptions(client: CoreClient) {
     queryFn: async () => {
       const { data, error } = await client.rpc("held_photos");
       if (error) throw error;
-      return withPhotoVersions(client, data ?? []);
+      return cardsFromHeldRows(data ?? []);
     },
   });
 }

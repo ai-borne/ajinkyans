@@ -18,7 +18,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<Q
   const add = addRequest(await searchParams);
   return (
     <MyPhotos
-      owner={{ id: profile.id, username: profile.username, schoolNumber: profile.school_number }}
+      owner={{ id: profile.id }}
       role={profile.role}
       startAdding={add.open}
       canRemove={canDeletePhoto(profile.role)}

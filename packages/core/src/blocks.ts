@@ -1,7 +1,8 @@
+import type { BlockedRow } from "./database-screens";
 import type { CoreClient } from "./queries";
 import { settleWrite, type WriteResult } from "./write-result";
 
-export type BlockedMember = { memberId: string; blockedAt: string };
+export type BlockedMember = { memberId: string; blockedAt: string; name: string | null };
 export type BlockedMembersResult = { ok: true; blocked: BlockedMember[] } | { ok: false; reason: "failed" };
 
 type BlockClient = Pick<CoreClient, "from">;
@@ -19,12 +20,31 @@ export async function unblockMember(client: BlockClient, memberId: string): Prom
   return settleWrite(() => client.from("member_blocks").delete().eq("blocked_id", memberId));
 }
 
-// The member's own blocks, newest first. The rules never show anyone who blocked them.
-export async function fetchBlockedMembers(client: BlockClient): Promise<BlockedMembersResult> {
+// A page of the member's blocks, and how many pages are read at most. A member with more blocks than the two multiply to
+// (500) is not shown the oldest ones; the limit keeps one screen's work bounded.
+export const BLOCKED_PAGE_SIZE = 100;
+export const BLOCKED_MAX_PAGES = 5;
+
+// The member's own blocks, newest first, each with the blocked member's name when it can be read (never a school number),
+// in one call for a member with up to a page of blocks. The database never shows anyone who blocked them.
+export async function fetchBlockedMembers(client: Pick<CoreClient, "rpc">): Promise<BlockedMembersResult> {
+  const blocked: BlockedMember[] = [];
+  let before: BlockedRow | null = null;
   try {
-    const { data, error } = await client.from("member_blocks").select("blocked_id, created_at").order("created_at", { ascending: false });
-    if (error || !Array.isArray(data)) return { ok: false, reason: "failed" };
-    return { ok: true, blocked: data.map((row) => ({ memberId: row.blocked_id, blockedAt: row.created_at })) };
+    for (let round = 0; round < BLOCKED_MAX_PAGES; round += 1) {
+      const answer = await client.rpc("blocked_members", {
+        p_before_created_at: before?.blocked_at ?? null,
+        p_before_id: before?.member_id ?? null,
+        p_limit: BLOCKED_PAGE_SIZE,
+      });
+      if (answer.error || !Array.isArray(answer.data)) return { ok: false, reason: "failed" };
+      const rows: BlockedRow[] = answer.data;
+      blocked.push(...rows.map((row) => ({ memberId: row.member_id, blockedAt: row.blocked_at, name: row.username })));
+      const last = rows[rows.length - 1];
+      if (rows.length < BLOCKED_PAGE_SIZE || !last) break;
+      before = last;
+    }
+    return { ok: true, blocked };
   } catch {
     return { ok: false, reason: "failed" };
   }

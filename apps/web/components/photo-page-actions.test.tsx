@@ -15,7 +15,9 @@ let writes: unknown[][];
 
 function client() {
   writes = [];
-  rpc = vi.fn(async () => ({ data: [{ photo_id: photoId, like_count: 1, liked_by_me: false }], error: null }));
+  rpc = vi.fn(async () => {
+    throw new Error("the photograph's page asks for no likes: they come with the page");
+  });
   const builder: Record<string, unknown> = {};
   for (const method of ["upsert", "delete", "eq"]) {
     builder[method] = (...args: unknown[]) => {
@@ -32,7 +34,14 @@ function page(held = false) {
   return render(
     <QueryClientProvider client={queries}>
       <SupabaseContext.Provider value={client()}>
-        <PhotoPageActions photoId={photoId} role="alumnus" held={held} memberId="member-1" uploader={{ id: "uploader-1", name: "Meera" }} />
+        <PhotoPageActions
+          photoId={photoId}
+          role="alumnus"
+          held={held}
+          memberId="member-1"
+          uploader={{ id: "uploader-1", name: "Meera" }}
+          likes={{ count: 1, liked: false }}
+        />
       </SupabaseContext.Provider>
     </QueryClientProvider>,
   );
@@ -41,11 +50,10 @@ function page(held = false) {
 beforeEach(() => window.history.replaceState(null, ""));
 
 describe("PhotoPageActions screen", () => {
-  it("reads this photograph's count once, and a tap on Like counts it at once", async () => {
+  it("shows the count the page came with, asking for nothing, and a tap on Like counts it at once", async () => {
     page();
-    await waitFor(() => expect(screen.getByText(copy.likes.count(1))).toBeInTheDocument());
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("photo_like_summary", { p_photo_ids: [photoId] });
+    expect(screen.getByText(copy.likes.count(1))).toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalled();
     await userEvent.setup().click(screen.getByRole("button", { name: copy.likes.like }));
     expect(screen.getByRole("button", { name: copy.likes.like })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(copy.likes.count(2))).toBeInTheDocument();

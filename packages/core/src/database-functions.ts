@@ -1,6 +1,7 @@
 import type { TagEmailStatus } from "./constants";
 import type { HeldPhoto, Occasion, PhotoCard, PhotoHouse } from "./database";
 import type { ShareHeaderRow, SharedPhotoCard } from "./database-family-links";
+import type { BlockedRow, FeedRow, NoticeRow, ViewerContextRow } from "./database-screens";
 
 export type DatabaseFunctions = {
   feed_photos: {
@@ -13,8 +14,26 @@ export type DatabaseFunctions = {
       p_cursor_created_at?: string | null;
       p_cursor_id?: string | null;
       p_limit?: number;
+      // Only that member's photographs (Me asks for the member's own), and only that photograph (its own page).
+      p_uploader?: string | null;
+      p_photo_id?: string | null;
     };
-    Returns: PhotoCard[];
+    Returns: FeedRow[];
+  };
+  // Speed fix 2: the signed-in member's own profile, the vouching flag and the unread notices of these kinds, in one call.
+  viewer_context: {
+    Args: { p_kinds: string[] };
+    Returns: ViewerContextRow[];
+  };
+  // The bell: the member's own notices of these kinds, newest first, each with its actor's name and whether its photograph opens.
+  notices_page: {
+    Args: { p_kinds: string[]; p_limit?: number };
+    Returns: NoticeRow[];
+  };
+  // Settings' blocked list: the signed-in member's own blocks, newest first, paged by the last row's time and id.
+  blocked_members: {
+    Args: { p_before_created_at?: string | null; p_before_id?: string | null; p_limit?: number };
+    Returns: BlockedRow[];
   };
   glance_photos: {
     Args: {

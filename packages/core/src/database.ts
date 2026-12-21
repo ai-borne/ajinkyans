@@ -63,6 +63,10 @@ export type PhotoCard = {
   // True while the photograph is held for review, so only its uploader and the admins can see it.
   // Added with updated_at, and null when it could not be read.
   held?: boolean | null;
+  // The photograph's likes, from the same call that listed it (feed_photos). Absent on cards that cannot be liked, such as
+  // the family views'. A screen shows a count only when it is a number.
+  like_count?: number | null;
+  liked_by_me?: boolean | null;
 };
 
 export type HeldPhoto = {
@@ -77,8 +81,10 @@ export type HeldPhoto = {
   occasion_note: string | null;
   moderation_status: ModerationStatus;
   created_at: string;
-  // Added after the list is fetched, as on PhotoCard.
+  // When the files last changed and the master's size, as on PhotoCard. The review list asks for them in the same call.
   updated_at?: string | null;
+  width?: number | null;
+  height?: number | null;
 };
 
 export type NotificationRow = {

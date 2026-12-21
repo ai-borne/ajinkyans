@@ -1,4 +1,3 @@
-import type { NoticeLinks } from "@ajinkyans/core";
 import { MEMBER_PATHS } from "@/lib/member-nav";
 import { isReportNotice } from "@/lib/notice-kinds";
 
@@ -24,23 +23,25 @@ type NoticeRow = {
   actor_id: string | null;
   school_number: string | null;
   read_at: string | null;
+  // From the same call as the notice: the actor's name, and whether the photograph can still be opened (null: not known).
+  actor_username: string | null;
+  photo_openable: boolean | null;
 };
 
-// Rows must already be of the kinds the bell shows (lib/notice-kinds.ts). Until it is known which photographs open
-// (links is null, or its openable is), every photograph keeps its link, so a slow or failed read never hides them.
-function hrefOf(row: NoticeRow, openable: Set<string> | null): string | null {
+// Rows must already be of the kinds the bell shows (lib/notice-kinds.ts). A photograph keeps its link unless the database
+// said it cannot be opened, so a notice whose photograph was not checked never loses its link.
+function hrefOf(row: NoticeRow): string | null {
   if (isReportNotice(row.kind)) return MEMBER_PATHS.review;
-  return row.photo_id && (openable == null || openable.has(row.photo_id)) ? `/photo/${row.photo_id}` : null;
+  return row.photo_id && row.photo_openable !== false ? `/photo/${row.photo_id}` : null;
 }
 
-export function noticeLines(rows: readonly NoticeRow[], links: NoticeLinks | null): NoticeLine[] {
-  const openable = links?.openable ?? null;
+export function noticeLines(rows: readonly NoticeRow[]): NoticeLine[] {
   return rows.map((row) => ({
     id: row.id,
     kind: row.kind,
-    actorName: row.actor_id ? (links?.names.get(row.actor_id) ?? null) : null,
+    actorName: row.actor_id ? row.actor_username : null,
     schoolNumber: row.school_number,
-    href: hrefOf(row, openable),
+    href: hrefOf(row),
     unread: row.read_at == null,
   }));
 }

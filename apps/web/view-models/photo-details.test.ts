@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { labelFor, OCCASIONS, PHOTO_HOUSES, type PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { cardDetails, photoDetailRows, type PhotoDetailsInput } from "./photo-details.ts";
+import { cardDetails, photoDetailRows, photoPageRows, type PhotoDetailsInput } from "./photo-details.ts";
 
 const labels = copy.photo.detailLabels;
 
@@ -129,5 +129,32 @@ describe("cardDetails", () => {
   it("copes with a card that has no tag list", () => {
     const details = cardDetails({ ...card(), tagged_usernames: undefined as unknown as string[] });
     assert.deepEqual(details.taggedNames, []);
+  });
+});
+
+describe("photoPageRows", () => {
+  const card = {
+    id: "7d3f5a52-0c2e-4f6e-9a55-000000000001",
+    uploader_id: "u1",
+    uploader_username: "Meera",
+    uploader_school_number: "4321",
+    capture_year: 1998,
+    capture_on: "1998-06-21",
+    decade: 1990,
+    batch_year: 2001,
+    house: "karve" as const,
+    occasion: "sports" as const,
+    occasion_note: null,
+    created_at: "2026-12-18T10:00:00+00:00",
+    tagged_usernames: ["Vikram", "Asha"],
+    held: true,
+  };
+
+  it("lists the card's own details, with the uploader and the tagged names that came on it, and no short held row", () => {
+    const rows = photoPageRows(card);
+    assert.deepEqual(rows.map((row) => row.key), ["taken", "batch", "house", "occasion", "tagged", "uploadedBy"]);
+    assert.equal(rows.find((row) => row.key === "tagged")?.value, "Asha, Vikram");
+    assert.equal(rows.find((row) => row.key === "uploadedBy")?.value, "Meera");
+    assert.doesNotMatch(JSON.stringify(rows), /4321/);
   });
 });

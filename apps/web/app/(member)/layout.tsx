@@ -6,7 +6,6 @@ import { SiteHeader } from "@/components/site-header";
 import { hasArchiveAccess } from "@ajinkyans/core";
 import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
-import { unreadCount } from "@/lib/notices";
 import { getViewer } from "@/lib/viewer";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function MemberLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const viewer = await getViewer();
   const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
-  const unread = open && viewer.userId ? await unreadCount(viewer.userId) : 0;
+  const unread = open && viewer.userId ? viewer.unread : 0;
   const profile = viewer.profile;
   const passoutYear = profile?.passout_year ?? null;
   return (

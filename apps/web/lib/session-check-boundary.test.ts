@@ -47,8 +47,10 @@ describe("session check boundary", () => {
   it("checks the session once in the middleware and once for the page, both without a network call", () => {
     assert.doesNotMatch(code("middleware.ts"), /getUser\(/);
     assert.match(code("middleware.ts"), /readSessionIdentity\(/);
-    assert.doesNotMatch(code("lib/viewer.ts"), /getUser\(/);
-    assert.match(code("lib/viewer.ts"), /readSessionIdentity\(/);
+    // The page's check lives in lib/viewer-load.ts, which lib/viewer.ts and the sign-in callback both use.
+    assert.doesNotMatch(code("lib/viewer-load.ts"), /getUser\(/);
+    assert.match(code("lib/viewer-load.ts"), /readSessionIdentity\(/);
+    assert.match(code("lib/viewer.ts"), /loadViewer\(/);
   });
 
   it("calls getUser or getClaims on the server only inside the one session module", () => {
