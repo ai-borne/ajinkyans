@@ -13,10 +13,10 @@ describe("the performance budget file", () => {
     assert.deepEqual(loadBudget(), parseBudget(text));
   });
 
-  it("holds the limits for landing script size, tile image size and font size, and nothing else", () => {
+  it("holds the limits for landing script size, landing image size, tile image size and font size, and nothing else", () => {
     const keys = Object.keys(JSON.parse(source("performance-budget.json")) as object).sort();
     assert.deepEqual(keys, [...BUDGET_KEYS].sort());
-    for (const key of ["landingScriptBytes", "tileImageBytes", "fontBytes", "minAccessibilityScore"]) {
+    for (const key of ["landingScriptBytes", "landingImageBytes", "tileImageBytes", "fontBytes", "minAccessibilityScore"]) {
       assert.ok(BUDGET_KEYS.includes(key as (typeof BUDGET_KEYS)[number]), key);
     }
   });
@@ -34,7 +34,7 @@ describe("the performance budget file", () => {
 });
 
 describe("reading a budget", () => {
-  const good = { landingScriptBytes: 600000, tileImageBytes: 61440, fontBytes: 80000, minAccessibilityScore: 95 };
+  const good = { landingScriptBytes: 600000, landingImageBytes: 16384, tileImageBytes: 61440, fontBytes: 80000, minAccessibilityScore: 95 };
   const text = (change: Record<string, unknown>) => JSON.stringify({ ...good, ...change });
 
   it("accepts a complete budget", () => {
@@ -74,6 +74,7 @@ describe("one source for the limits", () => {
     ["e2e/landing.spec.ts", "landingScriptBytes", /600_?000/],
     ["e2e/landing.spec.ts", "fontBytes", /80 \* 1000/],
     ["e2e/landing.spec.ts", "minAccessibilityScore", /\b95\b/],
+    ["e2e/landing.spec.ts", "landingImageBytes", /16_?384|16 \* 1024/],
   ];
 
   for (const [path, key, literal] of readers) {

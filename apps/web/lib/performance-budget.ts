@@ -5,10 +5,11 @@ import { join } from "node:path";
 // (the landing bundle, font and thumbnail tests, and the browser tests), so raising a limit is one visible edit to one file.
 //
 //   landingScriptBytes    script the signed-out landing page may load, uncompressed
+//   landingImageBytes     the landing page's pictures: the inline fort illustration plus any file from public/landing/
 //   tileImageBytes        one archive tile image (the thumbnail copy)
 //   fontBytes             all self-hosted font files together
 //   minAccessibilityScore lowest Lighthouse accessibility score, 0 to 100
-export const BUDGET_KEYS = ["landingScriptBytes", "tileImageBytes", "fontBytes", "minAccessibilityScore"] as const;
+export const BUDGET_KEYS = ["landingScriptBytes", "landingImageBytes", "tileImageBytes", "fontBytes", "minAccessibilityScore"] as const;
 
 export type Budget = Record<(typeof BUDGET_KEYS)[number], number>;
 

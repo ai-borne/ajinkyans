@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
+import { LANDING_FOLDER } from "../lib/landing-photos.ts";
 import { loadBudget } from "../lib/performance-budget.ts";
 import { accessibilityScore } from "./lighthouse.ts";
 import { SCHEMES } from "./schemes.ts";
@@ -15,7 +16,7 @@ const pages = [
   { name: "login page", path: "/login", heading: copy.login.title },
 ] as const;
 
-type Fetched = { scriptBytes: number; fontBytes: number };
+type Fetched = { scriptBytes: number; fontBytes: number; landingImageBytes: number };
 
 // The bytes a visitor's browser fetched from this site (decoded, so a smaller download does not hide a bigger bundle).
 async function fetchedFromSite(page: Page, baseURL: string | undefined, path: string): Promise<Fetched> {
@@ -26,11 +27,12 @@ async function fetchedFromSite(page: Page, baseURL: string | undefined, path: st
   });
   await page.goto(path, { waitUntil: "networkidle" });
   await page.evaluate("document.fonts.ready");
-  const total: Fetched = { scriptBytes: 0, fontBytes: 0 };
+  const total: Fetched = { scriptBytes: 0, fontBytes: 0, landingImageBytes: 0 };
   for (const response of responses) {
     const { pathname } = new URL(response.url());
     if (pathname.endsWith(".js")) total.scriptBytes += (await response.body()).length;
     else if (pathname.endsWith(".woff2")) total.fontBytes += (await response.body()).length;
+    else if (pathname.startsWith(`/${LANDING_FOLDER}/`)) total.landingImageBytes += (await response.body()).length;
   }
   return total;
 }
@@ -60,6 +62,28 @@ for (const { name, path, heading } of pages) {
     }
   });
 }
+
+// The landing page's own pictures: Phase 0's fort drawing, inlined so it takes the theme's colours, and any photograph
+// from public/landing/. With no database in these tests there is no answer from public_counts(), so no counts line.
+test.describe("landing page pictures and counts", () => {
+  test("shows the fort illustration in both looks and no counts line without a database", async ({ page }) => {
+    for (const scheme of SCHEMES) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/");
+      await expect(page.getByRole("img", { name: copy.home.art.title })).toBeVisible();
+      await expect(page.locator("[data-landing-counts]")).toHaveCount(0);
+    }
+  });
+
+  test("keeps its pictures within the landing image budget", async ({ page, baseURL }) => {
+    const fetched = await fetchedFromSite(page, baseURL, "/");
+    const inline = await page
+      .getByRole("img", { name: copy.home.art.title })
+      .evaluate((art) => new TextEncoder().encode(art.outerHTML).length);
+    expect(inline, "inline illustration bytes").toBeGreaterThan(0);
+    expect(inline + fetched.landingImageBytes).toBeLessThanOrEqual(budget.landingImageBytes);
+  });
+});
 
 // The page runs edge to edge so the app shell can pad itself for the notch and the home indicator, zoom stays free,
 // and the phone's own bar takes the page colour of each theme (the values are checked against the tokens in
