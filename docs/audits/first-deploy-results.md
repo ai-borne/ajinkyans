@@ -28,6 +28,8 @@ The app cannot change where a visitor enters. The provider and Cloudflare's plan
 
 It saved about 95 ms on each database call and added about 210 ms to every request. That pays only for three or more calls one after another, and [Fix 2](speed-fix-2-results.md) had already brought every member page down to one on the server. So it is removed.
 
+**After it was removed** (`3cea6c8`, same laptop, two rounds): `/` 329 and 310 ms, `/login` 311 and 293 ms, `/archive` 297 and 296 ms, `/privacy` 167 and 165 ms. All back to where they were.
+
 **Not proven:** the signed-in screens and photographs were measured only with the Worker in Mumbai, so their gain from undoing it is expected, not measured. A thumbnail makes two calls in a row (database, then storage), so it may change little. An upload makes many, and may get slower.
 
 ## Signed in, on the phone, with the Worker in Mumbai
@@ -59,6 +61,19 @@ One upload took 6.9 s from sending to answer (without the time the phone took to
 - **HEIC on Android.** Chrome on the phone cannot open a HEIC file, so the photograph was not sent. The form gives the reason beside the photograph, but the message next to the button only offers a Retry that cannot work.
 - **Old addresses.** The home router still answered with Hostinger's parking page after the nameserver change, with almost 23 hours left on its timer.
 
-## Still to read
+## CPU time: over the Free plan's 10 ms
 
-The Worker's CPU time and errors, from the Cloudflare dashboard. The Free plan allows 10 ms a request. No request in these tests failed on that limit.
+Read from Cloudflare's own records for all three versions on the first day: 1,514 requests, most of them these tests and the scanners that visit every new site.
+
+| | Requests | Median | 90th percentile | 99th percentile |
+|---|---|---|---|---|
+| All | 1,514 | 10.7 ms | 48 ms | 192 ms |
+| Answered 200, Worker already running | 857 | 12.7 ms | 31 ms | 113 ms |
+| Worker just starting | 242 | 12.1 ms | 158 ms | 257 ms |
+| Redirects from the other names | 280 | 0.5 ms | 0.9 ms | 3 ms |
+
+- 794 of the 1,514 went over 10 ms. The one real upload took about 53 ms (matched by its time and length).
+- **None failed.** Every request ended in success, except 4 whose visitor left early. Cloudflare says a Worker may go over for a while on time it saved earlier, but it promises nothing: a request that is stopped shows the visitor "Error 1102".
+- The records do not say which page a request was for.
+
+So [Fix 3](speed-fix-3-results.md) did what it set out to do (an upload no longer needs hundreds of milliseconds), but drawing a page on the server alone is often over the limit. The two ways out were Workers Paid (from $5 a month for the account, 30 seconds of CPU a request) or a sprint that makes the pages cheaper to draw. Sunil took Workers Paid the same day. The limit is fixed at deploy, so it applies from the first deploy after that.

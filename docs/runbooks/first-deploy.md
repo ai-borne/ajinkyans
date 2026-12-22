@@ -12,7 +12,7 @@ How `ajinkyans.com` goes live, in order, and how to undo each step. `apps/web/li
 ## What goes where
 
 - Both domains are registered at Hostinger and stay there. Only their nameservers move, to Cloudflare. Nothing is hosted at Hostinger.
-- The app is one Cloudflare Worker, `ajinkyans`, on the Workers Free plan.
+- The app is one Cloudflare Worker, `ajinkyans`, on Workers Paid (since 22 December 2026). Each request may use 30 seconds of CPU, the plan's default. The most it allows is 5 minutes, but the slowest request so far took 0.36 seconds, so a higher limit would only let a runaway or abusive request cost more.
 - `https://ajinkyans.com` is the only address. `www.ajinkyans.com`, `ajinkyans.in` and `www.ajinkyans.in` answer with a permanent redirect to the same page there, and so does plain http (`apps/web/lib/site-origin.ts`).
 - The deploy makes the DNS records and certificates for all four names. Do not add A or CNAME records by hand: a CNAME that already exists makes the deploy fail.
 - The Worker has no `workers.dev` address.
@@ -134,7 +134,35 @@ Against [Fix 1](../audits/speed-fix-1-results.md), [Fix 2](../audits/speed-fix-2
 - first byte and database steps of each member screen;
 - `r2-read;desc="binding"` on a thumbnail, against 212 ms;
 - `r2-save` and `r2-write;desc="binding x3"` on the upload from step 10;
-- the Worker's **CPU time** (Cloudflare dashboard, Workers & Pages, `ajinkyans`, Metrics). The Free plan allows 10 ms a request. Look at the 99th percentile and at any "exceeded CPU" errors, because until now it has only been measured on a computer.
+- the Worker's **CPU time**, which the plan limits to 30 seconds a request ([what the first day showed](../audits/first-deploy-results.md)).
+
+The dashboard's Metrics page was empty on the first day: Cloudflare had recorded the requests under the name `__unknown__`, and the page looks for `ajinkyans`. The records can be read by version instead, from `apps/web`:
+
+```sh
+pnpm exec cf workers versions list --worker ajinkyans    # the ids of the versions
+pnpm exec cf sql query "SELECT status, cpuTimeUs, startupCpuTimeUs, httpResponseStatus FROM events.workersInvocations WHERE scriptVersion = '<version id>' ORDER BY timestamp LIMIT 5000" \
+  --scope-account <account id> --time-since 2026-12-22T00:00:00Z --time-until 2026-12-23T00:00:00Z
+```
+
+Any `status` other than `success` or `clientDisconnected` needs a look. `exceededCpu` means that visitors saw an error.
+
+## Protection set in Cloudflare
+
+These live only in Cloudflare, not in the code. The two domains are on Cloudflare's Free plan for domains, which Workers Paid does not change.
+
+| Setting | `ajinkyans.com` | `ajinkyans.in` |
+|---|---|---|
+| Cloudflare's own free firewall rules and DDoS protection | on (default) | on (default) |
+| Block scanners asking for software this site does not run (`.php`, `/wp-`, `/.env`, `/.git` and the like) | on | on |
+| Rate limit: 50 requests in 10 seconds from one address to sign-in, family links, uploads, vouches, shares and account deletion. Then blocked for 10 seconds. The Free plan allows one such rule | on | not needed, it only redirects |
+| Minimum TLS 1.2, SSL mode "Full (strict)" | on | on |
+| SPF `-all` and DMARC `p=reject`, so nobody can send mail in the domain's name | on | on |
+| DNSSEC | signed, waiting for Hostinger | signed, waiting for Hostinger |
+
+- **Finish DNSSEC, not before 23 December 2026, 15:00 in India.** Some networks remember the old nameservers for a day, and would stop finding the site if it were switched on earlier. In `apps/web`, `pnpm exec cf dns dnssec get -z ajinkyans.com` shows the DS record. Enter it at Hostinger (the domain, DNS / Nameservers, DNSSEC), then the same for `ajinkyans.in`. Before ever moving the nameservers again, remove it there first and wait a day.
+- **Email later:** Resend signs mail and sends from its own subdomain, so the DMARC rule lets it through once the domain is verified there.
+- **A new address that changes something or takes a secret link** belongs in the rate limit rule.
+- **Left off on purpose:** Bot Fight Mode. Cloudflare says it may challenge API and mobile app traffic, and it cannot be given exceptions.
 
 ## If something is wrong after a deploy
 
