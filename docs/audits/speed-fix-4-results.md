@@ -14,6 +14,8 @@ The bucket name was right, but the Mac was signed in to a different Cloudflare a
 
 After #58 was merged in, the same check was run again from the dev server: `getPhotoObject` read all six files of the two photographs now in the bucket, each whole and of the type its name says (the largest, a 1.92 MB original, in 616 ms once warm). A missing file again read as nothing. Without a sign-in, the image and upload routes still answer 401.
 
+Two real 12 MP photographs, one portrait and one landscape, were then added on localhost by a signed-in member. All six files were written through the binding on the first try and read back whole, with the right sizes and no extra metadata. Both rows were saved with their tag, the photo check cleared both, and the archive loaded both thumbnails. The whole requests took 6.8 s and 6.0 s. As with reads, the writes went through the localhost proxy, so these times say nothing about production.
+
 **Do this in every checkout, including the main folder, before running this code there**, or the server will not start. The account id is not in this repository, and `lib/cloudflare-account.test.ts` fails if one is added.
 
 ## What changed
@@ -48,7 +50,7 @@ Nothing else signs a request, and nothing hands a signed address to a browser. `
 | of which the database | 63 ms | Fix 1 |
 | Upload's three writes, before | never measured | needs a real upload |
 | A real read through the binding, from localhost | about 400 ms (388 to 415 ms; the first two, on a cold start, 547 and 559 ms) | 6 reads of one 17 KB file size, laptop, dev server |
-| A real write, after | not measured | needs a real upload |
+| A real upload's three writes, after, from localhost | 2.3 s and 2.8 s for all three together (added up, 6.0 s and 6.6 s) | two 12 MP photographs sent at once, laptop, dev server |
 
 What can and cannot be compared:
 
