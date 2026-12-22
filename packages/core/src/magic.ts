@@ -32,11 +32,3 @@ export function detectImageKind(bytes: Uint8Array): ImageKind | null {
   }
   return null;
 }
-
-export function looksLikeSvg(bytes: Uint8Array): boolean {
-  const sample = new TextDecoder("utf-8", { fatal: false })
-    .decode(bytes.subarray(0, Math.min(bytes.length, 256)))
-    .trimStart()
-    .toLowerCase();
-  return sample.startsWith("<svg") || sample.startsWith("<?xml") || sample.includes("<svg");
-}

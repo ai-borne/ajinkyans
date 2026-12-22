@@ -1,10 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
+import { resizePhoto } from "@/lib/photo-resizer";
 import { useUpload } from "./use-upload";
-import { form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
+import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 
-// What the page does around the hook: sign-in, navigation, messages, the bot check and the picture shrinker.
+// What the page does around the hook: sign-in, navigation, messages, the bot check and the picture resizer.
 // Everything else (selection, queue, retry, outcome, progress) is the real code, so this pins how useUpload
 // behaves as seen from the form.
 const router = { push: vi.fn(), refresh: vi.fn() };
@@ -16,7 +17,7 @@ vi.mock("sonner", () => ({
   toast: Object.assign((message: string) => message, { error: (message: string) => toastError(message) }),
 }));
 vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSession } }) }));
-vi.mock("./image-codec", () => ({ shrinkImage: vi.fn() }));
+vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
 vi.mock("./upload-token", () => ({
   createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
   tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn(), appearance: undefined }],
@@ -29,6 +30,7 @@ let opened: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   failNames = [];
   env = stubUploadEnvironment(() => failNames);
+  vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
   opened = vi.fn();
   vi.stubGlobal("open", opened);
 });

@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SamplingFilter, resize } from "@cf-wasm/photon/node";
-import { DERIVED_JPEG_QUALITY, DISPLAY_MAX_EDGE, THUMB_MAX_EDGE } from "@ajinkyans/core";
+import { DERIVED_JPEG_QUALITY, DISPLAY_MAX_EDGE, THUMB_MAX_EDGE, fittedSize } from "@ajinkyans/core";
 import { sampleSpecs, samplePhotonImage } from "./image-fixtures.ts";
-import { fittedSize } from "./image-sizes.ts";
 
 // Step 1 of the thumbnail phase: measure what every encoder Photon offers makes, before choosing one.
 // Photon offers PNG, JPEG (with a quality) and WebP (no quality setting). The table printed here is the evidence.

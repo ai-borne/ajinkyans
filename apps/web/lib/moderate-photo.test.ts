@@ -27,7 +27,7 @@ describe("display photograph moderation", () => {
     };
     const marked: string[] = [];
     const decision = await moderateStoredPhoto({
-      bytes,
+      pictures: [bytes],
       scorer: clefScorer(ai),
       mark: async (status) => {
         marked.push(status);
@@ -43,7 +43,7 @@ describe("display photograph moderation", () => {
   it("quarantines when the binding is missing, the model throws, or the clear write fails", async () => {
     const missing: string[] = [];
     const missingDecision = await moderateStoredPhoto({
-      bytes,
+      pictures: [bytes],
       scorer: clefScorer(undefined, quiet),
       report: quiet,
       mark: async (status) => {
@@ -52,7 +52,7 @@ describe("display photograph moderation", () => {
     });
     const thrown: string[] = [];
     const thrownDecision = await moderateStoredPhoto({
-      bytes,
+      pictures: [bytes],
       report: quiet,
       scorer: async () => {
         throw new Error("model down");
@@ -63,7 +63,7 @@ describe("display photograph moderation", () => {
     });
     const recovered: string[] = [];
     const recoveredDecision = await moderateStoredPhoto({
-      bytes,
+      pictures: [bytes],
       report: quiet,
       scorer: async () => ({ sexual: 0, nudity: 0, violence: 0 }),
       mark: async (status) => {
@@ -91,7 +91,7 @@ describe("display photograph moderation", () => {
     it("records nothing when the check works", async () => {
       const { seen, report } = recorder();
       const decision = await moderateStoredPhoto({
-        bytes,
+        pictures: [bytes],
         scorer: clefScorer({ run: async () => calm }, report),
         mark: async () => undefined,
         report,
@@ -103,7 +103,7 @@ describe("display photograph moderation", () => {
     it("records a missing AI connection and still holds the photo", async () => {
       const { seen, report } = recorder();
       const decision = await moderateStoredPhoto({
-        bytes,
+        pictures: [bytes],
         scorer: clefScorer(undefined, report),
         mark: async () => undefined,
         report,
@@ -117,7 +117,7 @@ describe("display photograph moderation", () => {
       const failure = new Error("model down");
       const marked: string[] = [];
       const decision = await moderateStoredPhoto({
-        bytes,
+        pictures: [bytes],
         scorer: clefScorer({ run: async () => Promise.reject(failure) }, report),
         mark: async (status) => void marked.push(status),
         report,
@@ -130,7 +130,7 @@ describe("display photograph moderation", () => {
     it("records an answer it cannot read and still holds the photo", async () => {
       const { seen, report } = recorder();
       const decision = await moderateStoredPhoto({
-        bytes,
+        pictures: [bytes],
         scorer: clefScorer({ run: async () => ({ answers: {} }) }, report),
         mark: async () => undefined,
         report,
@@ -142,7 +142,7 @@ describe("display photograph moderation", () => {
     it("records a failed save of the decision, then a failed hold", async () => {
       const { seen, report } = recorder();
       const decision = await moderateStoredPhoto({
-        bytes,
+        pictures: [bytes],
         scorer: async () => calmScores,
         mark: async () => {
           throw new Error("write failed");
@@ -156,7 +156,7 @@ describe("display photograph moderation", () => {
     it("never hands the photo itself to the recorder", async () => {
       const { seen, report } = recorder();
       await moderateStoredPhoto({
-        bytes: photo,
+        pictures: [photo],
         scorer: clefScorer({ run: async () => Promise.reject(new Error("model down")) }, report),
         mark: async () => undefined,
         report,
@@ -167,14 +167,14 @@ describe("display photograph moderation", () => {
   });
 
   it("awaits the safety check and returns only the decision word", () => {
-    const route = readFileSync(new URL("../app/api/v1/uploads/route.ts", import.meta.url), "utf8");
+    const route = readFileSync(new URL("./upload-photo.ts", import.meta.url), "utf8");
     const model = readFileSync(new URL("./moderate-photo.ts", import.meta.url), "utf8");
     const mark = readFileSync(new URL("./mark-moderation.ts", import.meta.url), "utf8");
     const pending = route.indexOf('moderation_status: "pending"');
     const awaited = route.search(/await moderateStoredPhoto\(/);
     assert.equal(route.includes("0.5"), false);
     assert.equal(route.includes("0.7"), false);
-    assert.equal(route.includes("encoded.display"), true);
+    assert.match(route, /pictures: Object\.values\(copies\)/);
     assert.equal(route.includes("waitUntil"), false);
     assert.equal(route.includes("sexual"), false);
     assert.equal(route.includes("nudity"), false);
@@ -184,7 +184,7 @@ describe("display photograph moderation", () => {
     assert.ok(pending !== -1 && awaited !== -1 && pending < awaited);
     assert.match(route, /const moderation = await moderateStoredPhoto\(/);
     assert.match(route, /return json\(\{ id, moderation \}\)/);
-    assert.match(route, /deliverTagEmails\(/);
+    assert.match(route, /sendTagEmails\(/);
     assert.match(mark, /if \(!env\.SUPABASE_URL \|\| !env\.SUPABASE_SERVICE_ROLE_KEY\) throw new Error\("moderation"\)/);
     assert.equal(model.includes("0.5"), false);
     assert.equal(model.includes("0.7"), false);

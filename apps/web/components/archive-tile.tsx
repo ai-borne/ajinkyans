@@ -1,9 +1,9 @@
 "use client";
 
+import type { Size } from "@ajinkyans/core";
 import { Clock } from "lucide-react";
 import { copy } from "@/content/copy";
 import type { PlaceholderTone } from "@/lib/photo-placeholder";
-import type { Size } from "@/lib/image-sizes";
 import { cn } from "@/lib/utils";
 import { useTileReveal } from "@/view-models/use-tile-reveal";
 

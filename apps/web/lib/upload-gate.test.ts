@@ -1,185 +1,96 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAX_TAGS_PER_PHOTO, MAX_UPLOAD_BYTES, OCCASION_NOTE_MAX, UPLOAD_BURST_LIMIT, schemaMessages } from "@ajinkyans/core";
+import { MAX_COPY_BYTES, MAX_TAGS_PER_PHOTO, OCCASION_NOTE_MAX, UPLOAD_BURST_LIMIT, cleanJpeg, schemaMessages } from "@ajinkyans/core";
 import { apiErrors } from "../content/api.ts";
+import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
 import { assessUpload, savedUploadError } from "./upload-gate.ts";
 
 const now = new Date("2026-06-01T00:00:00Z");
-const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0]);
+const picture = quarterFile(64, 48, "jpeg");
+const copies = { master: picture, display: picture, thumb: picture };
 
-function fields(overrides: Record<string, unknown> = {}) {
-  return {
-    captureYear: 1998,
-    batchYear: 2002,
-    house: "karve",
-    occasion: "reunion",
-    occasionNote: null,
-    schoolNumbers: ["1204"],
-    ...overrides,
-  };
+const details = {
+  captureYear: 1998,
+  batchYear: 2002,
+  house: "karve",
+  occasion: "reunion",
+  occasionNote: null as string | null,
+  schoolNumbers: ["1204"],
+};
+
+type Input = Parameters<typeof assessUpload>[0];
+function assess({ fields, ...rest }: Partial<Omit<Input, "fields">> & { fields?: Partial<typeof details> } = {}) {
+  return assessUpload({ profileStatus: "vouched", copies, now, ...rest, fields: { ...details, ...fields } });
 }
 
 describe("upload gate", () => {
-  it("accepts a vouched JPEG with valid details", () => {
-    const decision = assessUpload({
-      profileStatus: "vouched",
-      size: jpeg.byteLength,
-      bytes: jpeg,
-      fields: fields(),
-      now,
-    });
-    assert.equal(decision.ok, true);
-    if (decision.ok) assert.deepEqual(decision.fields.schoolNumbers, ["1204"]);
+  it("accepts a vouched member's three copies with valid details, and gives back the master's size", () => {
+    const decision = assess();
+    assert.ok(decision.ok);
+    assert.deepEqual(decision.fields.schoolNumbers, ["1204"]);
+    assert.deepEqual([decision.width, decision.height], [64, 48]);
   });
 
-  it("admits a pending member while vouching is suppressed", () => {
-    const pending = assessUpload({
-      profileStatus: "pending",
-      vouchingEnabled: false,
-      size: jpeg.byteLength,
-      bytes: jpeg,
-      fields: fields(),
-      now,
-    });
-    assert.equal(pending.ok, true);
+  it("gives back cleaned bytes to store, never the bytes that were sent", () => {
+    const tagged = withExifOrientation(picture, 6);
+    const decision = assess({ copies: { ...copies, master: tagged } });
+    assert.ok(decision.ok);
+    assert.deepEqual(decision.copies.master, cleanJpeg(picture)!.bytes);
+  });
+
+  it("admits a pending member only while vouching is suppressed", () => {
+    assert.equal(assess({ profileStatus: "pending", vouchingEnabled: false }).ok, true);
+    assert.deepEqual(assess({ profileStatus: "pending", vouchingEnabled: true }), { ok: false, status: 403, error: apiErrors.vouchRequired });
+  });
+
+  it("says nothing about the files to a member who may not upload", () => {
+    const svg = new TextEncoder().encode("<svg></svg>");
+    const refused = assess({ profileStatus: "pending", vouchingEnabled: true, copies: { ...copies, master: svg } });
+    assert.deepEqual(refused, { ok: false, status: 403, error: apiErrors.vouchRequired });
   });
 
   it("accepts a caption on every occasion", () => {
-    const note = assessUpload({
-      profileStatus: "vouched",
-      size: jpeg.byteLength,
-      bytes: jpeg,
-      fields: fields({ occasion: "sports", occasionNote: "after the match" }),
-      now,
-    });
-    assert.equal(note.ok, true);
+    assert.equal(assess({ fields: { occasion: "sports", occasionNote: "after the match" } }).ok, true);
   });
 
-  it("accepts the 40th upload in ten minutes and rejects the 41st", () => {
-    const accepted = assessUpload({
-      profileStatus: "vouched",
-      size: jpeg.byteLength,
-      bytes: jpeg,
-      fields: fields(),
-      recentUploads: UPLOAD_BURST_LIMIT - 1,
-      now,
-    });
-    assert.equal(accepted.ok, true);
-
-    const rejected = assessUpload({
-      profileStatus: "vouched",
-      size: jpeg.byteLength,
-      bytes: jpeg,
-      fields: fields(),
-      recentUploads: UPLOAD_BURST_LIMIT,
-      now,
-    });
-    assert.equal(rejected.ok, false);
-    if (!rejected.ok) {
-      assert.equal(rejected.status, 429);
-      assert.equal(rejected.error, apiErrors.burst);
-    }
+  it("accepts the last upload the burst limit allows and rejects the next", () => {
+    assert.equal(assess({ recentUploads: UPLOAD_BURST_LIMIT - 1 }).ok, true);
+    assert.deepEqual(assess({ recentUploads: UPLOAD_BURST_LIMIT }), { ok: false, status: 429, error: apiErrors.burst });
   });
 
-  it("passes JPEG, PNG, and WebP magic bytes and rejects SVG and a spoofed type", () => {
-    const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    const webp = new Uint8Array(12);
-    webp.set([0x52, 0x49, 0x46, 0x46], 0);
-    webp.set([0x57, 0x45, 0x42, 0x50], 8);
-    for (const bytes of [jpeg, png, webp]) {
-      const decision = assessUpload({
-        profileStatus: "vouched",
-        size: bytes.byteLength,
-        bytes,
-        contentType: "application/octet-stream",
-        fields: fields(),
-        now,
-      });
-      assert.equal(decision.ok, true);
-    }
-
+  it("refuses an SVG or any other type, sizes that do not belong together, and too many bytes, in any copy", () => {
     const svg = new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'></svg>");
-    const image = assessUpload({
-      profileStatus: "vouched",
-      size: svg.byteLength,
-      bytes: svg,
-      contentType: "image/svg+xml",
-      fields: fields(),
-      now,
-    });
-    assert.equal(image.ok, false);
-    if (!image.ok) assert.equal(image.error, apiErrors.badImage);
-
-    const spoofed = assessUpload({
-      profileStatus: "vouched",
-      size: png.byteLength,
-      bytes: png,
-      contentType: "image/jpeg",
-      fields: fields(),
-      now,
-    });
-    assert.equal(spoofed.ok, false);
-    if (!spoofed.ok) assert.equal(spoofed.error, apiErrors.badImage);
+    const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    for (const name of ["master", "display", "thumb"] as const) {
+      for (const bad of [svg, png, quarterFile(48, 64, "jpeg"), new Uint8Array(0)]) {
+        assert.deepEqual(assess({ copies: { ...copies, [name]: bad } }), { ok: false, status: 400, error: apiErrors.badImage }, name);
+      }
+      const large = new Uint8Array(MAX_COPY_BYTES[name] + 1);
+      assert.deepEqual(assess({ copies: { ...copies, [name]: large } }), { ok: false, status: 400, error: apiErrors.tooLarge }, name);
+    }
   });
 
   it("replaces a database error with copy and keeps the file out of the message", () => {
     const saved = savedUploadError("23514", "photos_occasion_note violates check on secret.jpg");
     assert.deepEqual(saved, { status: 400, error: apiErrors.saveFailed });
     assert.equal(saved.error.includes("secret"), false);
-    assert.deepEqual(savedUploadError("P4290", "upload burst limit reached"), {
-      status: 429,
-      error: apiErrors.burst,
-    });
-  });
-
-  it("refuses a pending member, an SVG, and an oversized file", () => {
-    const pending = assessUpload({
-      profileStatus: "pending",
-      vouchingEnabled: true,
-      size: jpeg.byteLength,
-      bytes: jpeg,
-      fields: fields(),
-      now,
-    });
-    assert.deepEqual(pending, { ok: false, status: 403, error: apiErrors.vouchRequired });
-
-    const svg = new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'></svg>");
-    const image = assessUpload({ profileStatus: "vouched", size: svg.byteLength, bytes: svg, fields: fields(), now });
-    assert.equal(image.ok, false);
-    if (!image.ok) assert.equal(image.error, apiErrors.badImage);
-
-    const large = assessUpload({
-      profileStatus: "vouched",
-      size: MAX_UPLOAD_BYTES + 1,
-      bytes: jpeg,
-      fields: fields(),
-      now,
-    });
-    assert.equal(large.ok, false);
-    if (!large.ok) assert.equal(large.error, apiErrors.tooLarge);
-
+    assert.deepEqual(savedUploadError("P4290", "upload burst limit reached"), { status: 429, error: apiErrors.burst });
   });
 
   it("tells a member in plain words when a photograph has too many tags or a caption that is too long", () => {
     const tags = Array.from({ length: MAX_TAGS_PER_PHOTO + 1 }, (_, index) => String(1000 + index));
-    const many = assessUpload({ profileStatus: "vouched", size: jpeg.byteLength, bytes: jpeg, fields: fields({ schoolNumbers: tags }), now });
-    assert.deepEqual(many, { ok: false, status: 400, error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) });
-
+    assert.deepEqual(assess({ fields: { schoolNumbers: tags } }), { ok: false, status: 400, error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) });
     const note = "a".repeat(OCCASION_NOTE_MAX + 1);
-    const long = assessUpload({ profileStatus: "vouched", size: jpeg.byteLength, bytes: jpeg, fields: fields({ occasionNote: note }), now });
-    assert.deepEqual(long, { ok: false, status: 400, error: schemaMessages.textTooLong(OCCASION_NOTE_MAX) });
+    assert.deepEqual(assess({ fields: { occasionNote: note } }), { ok: false, status: 400, error: schemaMessages.textTooLong(OCCASION_NOTE_MAX) });
   });
 
   it("refuses a request with a huge list of school numbers quickly and with one short message", () => {
     const flood = Array.from({ length: 200_000 }, () => "xx");
     const started = performance.now();
-    const decision = assessUpload({ profileStatus: "vouched", size: jpeg.byteLength, bytes: jpeg, fields: fields({ schoolNumbers: flood }), now });
-    assert.equal(decision.ok, false);
-    if (!decision.ok) {
-      assert.equal(decision.status, 400);
-      assert.ok(decision.error.length < 200);
-    }
+    const decision = assess({ fields: { schoolNumbers: flood } });
+    assert.ok(!decision.ok);
+    assert.equal(decision.status, 400);
+    assert.ok(decision.error.length < 200);
     assert.ok(performance.now() - started < 2000);
   });
 });
-

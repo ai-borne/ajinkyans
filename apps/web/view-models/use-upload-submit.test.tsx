@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
-import { form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
+import { resizePhoto } from "@/lib/photo-resizer";
+import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 import { useUploadSubmit } from "./use-upload-submit";
 import { useUploadTransfer } from "./use-upload-transfer";
 
@@ -15,7 +16,7 @@ vi.mock("sonner", () => ({
 vi.mock("@/components/providers", () => ({
   useSupabase: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }),
 }));
-vi.mock("./image-codec", () => ({ shrinkImage: vi.fn() }));
+vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
 vi.mock("./upload-token", () => ({
   createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
   tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn(), appearance: undefined }],
@@ -27,6 +28,7 @@ let failNames: string[];
 beforeEach(() => {
   failNames = [];
   env = stubUploadEnvironment(() => failNames);
+  vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
 });
 afterEach(() => {
   vi.unstubAllGlobals();

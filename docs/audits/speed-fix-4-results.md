@@ -1,6 +1,6 @@
 # Speed fix 4: photographs through the Worker's own bucket binding (results)
 
-Written on 2026-12-22. Covers audit R15 and the storage half of D7. No database change, no deploy.
+Written on 2026-12-22. Covers audit R15 and the storage half of D7. No database change, no deploy. Brought up to date the same day with the phone-side resize (PR #58), which was merged first.
 
 ## The Cloudflare account (settled)
 
@@ -20,7 +20,7 @@ The bucket name was right, but the Mac was signed in to a different Cloudflare a
 |---|---|---|
 | Worker reads, writes, deletes | Signed S3 API whenever the `R2_*` keys were set | Bucket binding, always |
 | R2 keys in the Worker | 4 secrets | None: not declared, not typed, not in the build |
-| An upload's three files | One after another | At the same time |
+| An upload's three files | One after another | At the same time (#58 does the same; this branch uses its code, `lib/photo-store.ts`) |
 | A failed write | Removed the files written so far | Waits for every write to end, then removes all three |
 | A failed storage call | Retried by the signing library (up to 10 times for a write) | Tried once more (`R2_ATTEMPTS`) |
 | Account deletion | 3 photographs a round, one request per file | Up to 166 a round, one call for all their files |
@@ -59,7 +59,7 @@ So the expected 0.2 to 0.4 s per image is **not confirmed, and looks high**: the
 **After the first deploy**, with `SERVER_TIMING` on, open the Feed and add one photograph, then read the `Server-Timing` header:
 
 - `r2-read;desc="binding"` on an image, against 212 ms.
-- `r2-save;desc="binding"` on an upload: the real wait for the three files.
+- `r2-save` on an upload: the real wait for the three files.
 - `r2-write;desc="binding x3"`: the three writes' own times added together. They overlap, so this is about what one after another would have cost, and the difference from `r2-save` is the gain from writing together.
 
 For a true production before and after, deploy the commit before this one first with the `R2_*` keys set, and measure the same photographs.
@@ -88,8 +88,8 @@ An app calls the same `/api/v1` addresses and needs no change. No request does w
 
 ## Overlap with the other sessions
 
-- **Phone-side resize (PR #58).** It conflicts with this branch in `app/api/v1/uploads/route.ts`, `lib/upload-boundary.test.ts` and the README. It has its own parallel save, `lib/photo-store.ts`, with the same rule (wait for every write, then remove all three). Merge #58 first. This branch then drops `lib/save-photo-copies.ts` and its test, keeps the `r2-save` timing around #58's save, and changes its upload route test to send three files.
-- **Workers plan.** Until #58 is merged, the Worker still makes the three copies itself, which needs the Paid plan. #58 moves that to the member's device so that uploads are designed to fit the Free plan. This branch does not change that count, apart from one possible retry per storage call.
+- **Phone-side resize (PR #58).** Merged into `main` first, and `main` is now merged into this branch. The upload flow is #58's, unchanged: `app/api/v1/uploads/route.ts` is the same file as on `main`. Its storage calls now reach the bucket through the binding, because `lib/r2.ts` has no other way. This branch's own parallel save (`lib/save-photo-copies.ts`) is gone, and its `r2-save` timing is now around #58's save.
+- **Workers plan.** The Worker no longer makes the copies, so uploads are designed for the Free plan. The largest upload (20 tags, all emailed) makes 38 calls to other services, or 41 if every file has to be written twice, against a limit of 50. The old signing library could retry a write up to 10 times, and each retry counted.
 - **Old archive links.** `app/api/v1/glance/...` still calls `getPhotoObject` as before and was not edited, so removing it should not conflict.
 
 ## Tech debt
@@ -103,5 +103,9 @@ An app calls the same `/api/v1` addresses and needs no change. No request does w
 | `aws4fetch` was shipped as an app dependency | Now a dev dependency |
 | The uploads and member image routes had no test that ran them | Both have one, with the old keys still set to prove they are ignored |
 | README and config could drift on secrets | A test compares the two lists |
+| Two parallel saves, one from each branch | One is left, #58's `lib/photo-store.ts` |
+| #58's upload tests imitated the signed web API, which the Worker no longer uses | They run the real storage code on a made-up bucket, and one more covers every file being written twice |
+| Two tests of the upload route | One is left (`wiring.test.tsx`). It also proves that the old keys are ignored, nothing goes over the web, and a failed write leaves no file |
+| The Free plan's limit of 50 was written in two places | The upload test uses the one in `lib/account-delete.ts` |
 
 Not debt but open: the numbers that need a deploy.
