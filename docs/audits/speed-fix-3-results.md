@@ -1,6 +1,6 @@
 # Speed fix 3: resize photographs on the phone
 
-22 December 2026. No database change. Not deployed.
+22 December 2026. One database rule has to be widened before any upload works (see "The first real upload"). Not deployed.
 
 ## What changed
 
@@ -37,8 +37,18 @@ The whole upload code, in Node with made-up services and a 2.8 MB master, takes 
 ## Not proven yet
 
 - **The Free plan's 10 ms.** The work fell from hundreds of milliseconds to single figures, but these are numbers from a fast computer. Cloudflare's machines may be slower, and only a deployed Worker reports real CPU time. Look at the CPU time of the first uploads after a deploy. Fix 4 (the R2 binding) removes the request signing, which should help.
-- **A real upload, start to finish.** This worktree has no `.dev.vars`, so nothing was uploaded to the real services. The steps were run against made-up ones, and the resizing in real Chromium.
+- **A real upload, start to finish.** The first try was refused by the database (next section). It has to be tried again once the migration is applied.
 - **Real phones.** Slowing Chromium's processor is not a phone. Safari and HEIC photographs were not tested.
+
+## The first real upload
+
+Sunil's first upload on localhost ended with "Could not save that photograph". The phone's three copies, the server's check of them and storage had all passed. The database refused the row.
+
+- **Cause.** The rule `photos_master_key`, from the first migration, took only `photos/{id}/master.webp`. Speed fix 2 (#55) began saving `master.jpg` and did not change the rule, so since then every upload was refused, whatever the photograph. This branch inherited it; resizing on the phone is not involved.
+- **Why no test saw it.** The database tests all wrote `master.webp` by hand, and the upload tests use a made-up database that accepts any name.
+- **Fix.** `supabase/migrations/20261222140000_master_jpeg_key.sql` lets the rule take `master.jpg` or `master.webp`, each built from the photograph's own id, and nothing else. **It has to be applied by hand.** The file names moved to `packages/core/src/photo-keys.ts`, and a test now puts those names through every migration.
+- **The "undefined error" in the log** was separate and harmless. The first time a fresh checkout runs, Vite found `exifr` and `zod` late and reloaded the server while a page was rendering, so that page failed once. It happened on every cold start of a clean copy, and stopped once `vite.config.ts` named the two packages. It never affects a deployed site.
+- **The Cloudflare account** was not the cause: the photo check runs after the row is saved, and fails by holding the photograph, not by refusing it. This worktree still has to be pointed at the right account, or the check may run in the wrong one.
 
 ## Things to know
 

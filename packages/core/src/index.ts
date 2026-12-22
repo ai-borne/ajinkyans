@@ -11,6 +11,7 @@ export * from "./photo-files";
 export * from "./photo-resize";
 export * from "./jpeg";
 export * from "./photo-copies";
+export * from "./photo-keys";
 export * from "./photo-versions";
 export * from "./caption";
 export * from "./remove-photo";

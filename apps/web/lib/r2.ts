@@ -1,29 +1,15 @@
 import { AwsClient } from "aws4fetch";
 import type { CloudflareEnv } from "./env";
 import { timed } from "./server-timing";
+import { legacyDisplayKey, legacyMasterKey, photoObjectKeys } from "@ajinkyans/core";
 
-export function photoObjectKeys(id: string) {
-  return {
-    thumb: `photos/${id}/thumb.jpg`,
-    display: `photos/${id}/display.jpg`,
-    master: `photos/${id}/master.jpg`,
-  };
-}
+// The names themselves are in packages/core (photo-keys), beside the tests that hold the database to them.
+export { legacyDisplayKey, legacyMasterKey, photoObjectKeys };
 
 // Written once the repair command has turned a photograph, so a rerun cannot turn it again. It is not one of the
 // photograph's pictures, so it is not in photoObjectKeys: nothing that lists, serves or removes pictures can reach it.
 export function orientationFixKey(id: string): string {
   return `photos/${id}/orientation-fix.json`;
-}
-
-// Photographs saved before the display copy became a JPEG keep their lossless WebP display file.
-export function legacyDisplayKey(id: string): string {
-  return `photos/${id}/display.webp`;
-}
-
-// Photographs saved before the master became a high-quality JPEG keep their lossless WebP master.
-export function legacyMasterKey(id: string): string {
-  return `photos/${id}/master.webp`;
 }
 
 // How a master is encoded, from its key alone: a file never chooses its own type.
