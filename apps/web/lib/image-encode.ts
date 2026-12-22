@@ -1,11 +1,13 @@
-import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY } from "@ajinkyans/core";
+import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY, dimensionsAllowed, outputSizes, type Size } from "@ajinkyans/core";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon";
-import { orientPixels, readOrientation, type Orientation } from "./image-orientation";
-import { dimensionsAllowed, outputSizes, type Size } from "./image-sizes";
+import { orientPixels, type Orientation } from "./image-orientation";
 import type { MasterFormat } from "./r2";
 
+// Decodes and remakes stored photographs for the repair commands in scripts/, on a computer. The app never imports this: an
+// upload's copies are made on the member's own device (lib/photo-resizer.ts), because decoding does not fit a Worker.
+
 export type EncodedPhoto = {
-  // A high-quality JPEG for a new upload. A repair of a photograph saved with a lossless WebP master keeps that format.
+  // In the format it was stored in: a JPEG, or a lossless WebP for a photograph saved before the JPEG master.
   master: Uint8Array;
   display: Uint8Array;
   thumb: Uint8Array;
@@ -21,7 +23,7 @@ function resized(source: PhotonImage, size: Size): PhotonImage {
 type DerivedCopies = { display: Uint8Array; thumb: Uint8Array };
 
 // The display JPEG, and the thumbnail cut from the display picture, which is cheaper than cutting it from the source.
-// One place makes both, so an upload and a regenerated photograph get the same sizes and quality.
+// The sizes and quality are the ones the phone uses for a new upload.
 function derivedCopies(source: PhotonImage, sizes: ReturnType<typeof outputSizes>): DerivedCopies {
   const display = resized(source, sizes.display);
   try {
@@ -75,13 +77,6 @@ function encodeAll(decoded: PhotonImage, orientation: Orientation, masterFormat:
   } finally {
     source.free();
   }
-}
-
-// Makes the high-quality JPEG master and the two small JPEG copies from one upload, turned the way its EXIF orientation
-// says. Each resized picture is freed as soon as it is encoded, because every pixel costs four bytes of memory.
-export async function encodePhoto(bytes: Uint8Array): Promise<EncodedPhoto> {
-  const orientation = await readOrientation(bytes);
-  return encodeAll(PhotonImage.new_from_byteslice(bytes), orientation, "jpeg");
 }
 
 function encodeWith(source: PhotonImage, size: Size, encode: (image: PhotonImage) => Uint8Array): Uint8Array {

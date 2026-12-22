@@ -1,4 +1,5 @@
-import { DISPLAY_MAX_EDGE, MASTER_MAX_EDGE, THUMB_MAX_EDGE, variantMaxEdge, type PhotoImageVariant } from "@ajinkyans/core";
+import { DISPLAY_MAX_EDGE, MASTER_MAX_EDGE, THUMB_MAX_EDGE } from "./constants";
+import { variantMaxEdge, type PhotoImageVariant } from "./photo-image";
 
 // A picture bigger than this is refused before it is decoded. Decoding needs four bytes for every pixel.
 const MAX_DIMENSION = 12_000;
@@ -18,6 +19,14 @@ export function fittedSize(width: number, height: number, maxEdge: number): Size
   return {
     width: Math.max(1, Math.round(width * scale)),
     height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
+// The size of each small copy, from the master's. The phone makes them with this and the server checks them with it.
+export function derivedSizes(master: Size): { display: Size; thumb: Size } {
+  return {
+    display: fittedSize(master.width, master.height, DISPLAY_MAX_EDGE),
+    thumb: fittedSize(master.width, master.height, THUMB_MAX_EDGE),
   };
 }
 

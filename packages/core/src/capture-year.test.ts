@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captureFieldsFromExif, captureYearFromExif, readCaptureDate, readCaptureYear } from "./capture-year";
+import { captureFieldsFromExif, captureYearFromExif, readCaptureDate, readCaptureDay, readCaptureYear } from "./capture-year";
 
 const now = new Date("2026-06-01T00:00:00Z");
 
@@ -57,6 +57,19 @@ describe("capture date", () => {
       capture_on: null,
       capture_year: null,
     });
+  });
+});
+
+describe("the capture day a phone sends with its resized copies", () => {
+  it("accepts a real day in range, with the year taken from it", () => {
+    expect(readCaptureDay("1998-06-21", now)).toEqual({ capture_on: "1998-06-21", capture_year: 1998 });
+  });
+
+  it("treats anything else as not known, because a sender can write what it likes", () => {
+    const none = { capture_on: null, capture_year: null };
+    for (const value of ["", "1998-02-30", "1899-01-01", "2028-01-01", "1998-06-21T10:00", "1998:06:21", " 1998-06-21", "x".repeat(10_000), null, undefined, 1998, {}]) {
+      expect(readCaptureDay(value, now)).toEqual(none);
+    }
   });
 });
 

@@ -1,5 +1,4 @@
-import exifr from "exifr";
-import type { Size } from "./image-sizes";
+import type { Size } from "@ajinkyans/core";
 
 // The eight values of the EXIF orientation tag. A phone writes one when it saves a photograph, because it stores the
 // pixels the way the sensor read them and leaves it to the viewer to turn them.
@@ -20,17 +19,6 @@ export function swapsSides(orientation: Orientation): boolean {
 
 export function orientedSize(width: number, height: number, orientation: Orientation): Size {
   return swapsSides(orientation) ? { width: height, height: width } : { width, height };
-}
-
-// The orientation an uploaded file asks for. A file with none, with a value outside 1 to 8, or that cannot be read as
-// a photograph at all is taken as upright: the encoder decides separately whether it is a photograph.
-export async function readOrientation(bytes: Uint8Array): Promise<Orientation> {
-  try {
-    const value: unknown = await exifr.orientation(bytes);
-    return isOrientation(value) ? value : 1;
-  } catch {
-    return 1;
-  }
 }
 
 // For the pixel at (x, y) of the turned picture, where it was in the stored one. Each is the EXIF standard's table.

@@ -4,7 +4,6 @@
   "private": true,
   "dependencies": {
     "@ajinkyans/core": "workspace:*",
-    "@cf-wasm/photon": "^0.3.5",
     "@radix-ui/react-label": "^2.1.8",
     "@radix-ui/react-slot": "^1.2.4",
     "@supabase/ssr": "^0.8.0",
@@ -24,6 +23,7 @@
     "vinext": "1.4.7"
   },
   "devDependencies": {
+    "@cf-wasm/photon": "^0.3.5",
     "@cloudflare/vite-plugin": "2.2.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "4.3.5",

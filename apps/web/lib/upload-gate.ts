@@ -1,43 +1,25 @@
 import {
   DB_ERROR_CODES,
-  MAX_UPLOAD_BYTES,
   UPLOAD_BURST_LIMIT,
+  checkPhotoCopies,
   createUploadFieldsSchema,
-  detectImageKind,
   hasArchiveAccess,
-  looksLikeSvg,
   readVouchingEnabled,
-  type ImageKind,
+  type PhotoCopies,
   type UploadFields,
 } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 
 export type UploadDecision =
-  | { ok: true; fields: UploadFields }
+  // The copies are the cleaned bytes, the only ones that may be stored. The size is the master's own.
+  | { ok: true; fields: UploadFields; copies: PhotoCopies<Uint8Array>; width: number; height: number }
   | { ok: false; status: 400 | 403 | 429; error: string };
 
-const DECLARED_KINDS: Record<string, ImageKind | "svg"> = {
-  "image/jpeg": "jpeg",
-  "image/jpg": "jpeg",
-  "image/pjpeg": "jpeg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/svg+xml": "svg",
-  "image/svg": "svg",
-};
-
-function declaredKind(contentType: string | null | undefined): ImageKind | "svg" | null {
-  if (!contentType) return null;
-  const type = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
-  if (!type || type === "application/octet-stream") return null;
-  return DECLARED_KINDS[type] ?? null;
-}
-
+// Everything that is checked about an upload once its files are read: may this member add photographs, are the three
+// files what the page should have made, have they sent too many, and are the details allowed.
 export function assessUpload(input: {
   profileStatus: string | null;
-  size: number;
-  bytes: Uint8Array;
-  contentType?: string | null;
+  copies: PhotoCopies<Uint8Array>;
   recentUploads?: number;
   fields: {
     captureYear: number | null;
@@ -53,13 +35,9 @@ export function assessUpload(input: {
   if (!hasArchiveAccess(input.profileStatus, readVouchingEnabled(input.vouchingEnabled))) {
     return { ok: false, status: 403, error: apiErrors.vouchRequired };
   }
-  if (input.size > MAX_UPLOAD_BYTES || input.bytes.byteLength > MAX_UPLOAD_BYTES) {
-    return { ok: false, status: 400, error: apiErrors.tooLarge };
-  }
-  const kind = detectImageKind(input.bytes);
-  const declared = declaredKind(input.contentType);
-  if (looksLikeSvg(input.bytes) || kind == null || declared === "svg" || (declared != null && declared !== kind)) {
-    return { ok: false, status: 400, error: apiErrors.badImage };
+  const checked = checkPhotoCopies(input.copies);
+  if (!checked.ok) {
+    return { ok: false, status: 400, error: checked.reason === "bytes" ? apiErrors.tooLarge : apiErrors.badImage };
   }
   if ((input.recentUploads ?? 0) >= UPLOAD_BURST_LIMIT) {
     return { ok: false, status: 429, error: apiErrors.burst };
@@ -68,7 +46,7 @@ export function assessUpload(input: {
   if (!parsed.success) {
     return { ok: false, status: 400, error: parsed.error.issues[0]?.message ?? apiErrors.checkDetails };
   }
-  return { ok: true, fields: parsed.data };
+  return { ok: true, fields: parsed.data, copies: checked.copies, width: checked.width, height: checked.height };
 }
 
 export function savedUploadError(code: string | undefined, detail?: string): { status: 400 | 429; error: string } {

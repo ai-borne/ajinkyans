@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { CAPTURE_DAY_FIELD, MAX_COPY_BYTES, MAX_TAGS_PER_PHOTO, MAX_UPLOAD_REQUEST_BYTES, PHOTO_IMAGE_VARIANTS, UPLOAD_BURST_LIMIT, cleanJpeg } from "@ajinkyans/core";
+import { apiErrors } from "../content/api.ts";
+import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
+import { uploadPhoto } from "./upload-photo.ts";
+import { fullTags, goodCopies, memberId, savedId, setup, uploadRequest, type Scenario } from "./upload-photo-fixtures.ts";
+
+// Integration: the real upload steps and the real pieces they use, over a made-up internet (upload-photo-fixtures.ts).
+
+// What one request may ask of other services on the Workers Free plan (docs/audits/speed-fix-1-results.md).
+const FREE_PLAN_SUBREQUESTS = 50;
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+async function send(scenario: Scenario = {}, request = uploadRequest()) {
+  const made = setup(scenario);
+  globalThis.fetch = made.internet as typeof fetch;
+  const response = await uploadPhoto(request, made.world);
+  return { ...made, status: response.status, body: (await response.json()) as Record<string, unknown> };
+}
+
+const wrote = (log: string[]) => log.some((line) => /cloudflarestorage|POST database\.test\/rest\/v1\/photos$/.test(line));
+
+describe("saving a photograph the phone has resized", () => {
+  it("stores the three copies, saves the row with the master's size and the day it was taken, and clears it", async () => {
+    const { status, body, stored, inserted, marks } = await send();
+    assert.equal(status, 200);
+    assert.equal(body.moderation, "clear");
+    const id = String(body.id);
+    assert.deepEqual([...stored.keys()].sort(), ["display", "master", "thumb"].map((name) => `photos/${id}/${name}.jpg`));
+    assert.equal(inserted.length, 1);
+    const row = inserted[0]!;
+    assert.deepEqual(
+      { width: row.width, height: row.height, on: row.capture_on, year: row.capture_year, status: row.moderation_status, by: row.uploader_id },
+      { width: 64, height: 48, on: "1998-06-21", year: 1998, status: "pending", by: memberId },
+    );
+    assert.deepEqual([row.thumb_key, row.display_key, row.master_key], ["thumb", "display", "master"].map((name) => `photos/${id}/${name}.jpg`));
+    assert.deepEqual(marks, ["clear"]);
+  });
+
+  it("stores cleaned bytes: EXIF and anything after the picture never reach storage, even from a phone that sends them", async () => {
+    const tagged = Buffer.concat([withExifOrientation(goodCopies.master, 6), Buffer.from("<script>")]);
+    const { status, stored } = await send({}, uploadRequest({ copies: { master: tagged, display: tagged, thumb: tagged } }));
+    assert.equal(status, 200);
+    for (const bytes of stored.values()) assert.deepEqual(Buffer.from(bytes), Buffer.from(cleanJpeg(goodCopies.master)!.bytes));
+  });
+
+  it("saves a photograph without a date when the day is missing or made up", async () => {
+    for (const day of [null, "2999-01-01", "yesterday"]) {
+      const { status, inserted } = await send({}, uploadRequest({ fields: { [CAPTURE_DAY_FIELD]: day } }));
+      assert.equal(status, 200);
+      assert.deepEqual([inserted[0]!.capture_on, inserted[0]!.capture_year], [null, null]);
+    }
+  });
+});
+
+describe("the limits of the Workers Free plan", () => {
+  it("stays under 50 subrequests with every tag used and every tagged member emailed", async () => {
+    const { status, log } = await send({ tagged: MAX_TAGS_PER_PHOTO }, uploadRequest({ fields: { schoolNumbers: fullTags } }));
+    assert.equal(status, 200);
+    assert.equal(log.filter((line) => line.endsWith("/complete_tag_email")).length, MAX_TAGS_PER_PHOTO);
+    assert.equal(log.filter((line) => line.includes("resend")).length, 1);
+    assert.equal(log.length, 38, log.join("\n"));
+    assert.ok(log.length < FREE_PLAN_SUBREQUESTS);
+  });
+
+  it("makes 14 subrequests with no tags, and never touches the tag tables", async () => {
+    const { log } = await send();
+    assert.equal(log.length, 14, log.join("\n"));
+    assert.ok(!log.some((line) => /tag/.test(line)));
+  });
+
+  it("goes through three copies of the largest size in a few milliseconds", () => {
+    const big = new Uint8Array(MAX_COPY_BYTES.master).fill(7);
+    big.set(goodCopies.master.subarray(0, goodCopies.master.length - 2));
+    big.set([0xff, 0xd9], big.length - 2);
+    const started = performance.now();
+    assert.ok(cleanJpeg(big));
+    assert.ok(performance.now() - started < 100);
+  });
+});
+
+describe("the photo check looks at every copy", () => {
+  it("asks about all three, because a dishonest phone can send three different pictures", async () => {
+    const copies = { master: quarterFile(64, 48, "jpeg"), display: withoutLastRow(), thumb: withoutLastRow(2) };
+    const { checked, stored } = await send({}, uploadRequest({ copies }));
+    assert.equal(checked.length, PHOTO_IMAGE_VARIANTS.length);
+    assert.deepEqual(new Set(checked), new Set([...stored.values()].map((bytes) => Buffer.from(bytes).toString("base64"))));
+  });
+
+  it("holds the photograph when any one copy is not clean, or cannot be checked", async () => {
+    for (const nudity of [[0.9, 0, 0], [0, 0.9, 0], [0, 0, 0.9], [null, 0, 0], [0, null, 0], [0, 0, null]]) {
+      const { status, body, marks } = await send({ nudity });
+      assert.equal(status, 200);
+      assert.equal(body.moderation, "quarantined", String(nudity));
+      assert.deepEqual(marks, ["quarantined"]);
+    }
+  });
+});
+
+// The same size as the good copies, with other bytes: another JPEG quality is not offered, so a restart block is added.
+function withoutLastRow(restarts = 1): Uint8Array {
+  const file = goodCopies.master;
+  const block = Array.from({ length: restarts }, () => [0xff, 0xdd, 0, 4, 0, 0]).flat();
+  return Uint8Array.from([...file.subarray(0, 2), ...block, ...file.subarray(2)]);
+}
+
+describe("refusing what a phone should not send", () => {
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const svg = new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'></svg>");
+  const refused: [string, Parameters<typeof uploadRequest>[0], string][] = [
+    ["a missing copy, as an old open page would send", { copies: { thumb: null } }, apiErrors.outdatedPage],
+    ["a file that is not a JPEG", { copies: { master: png } }, apiErrors.badImage],
+    ["an SVG named as a JPEG", { copies: { display: svg } }, apiErrors.badImage],
+    ["a JPEG named as another type", { type: "image/svg+xml" }, apiErrors.badImage],
+    ["a copy over its byte limit", { copies: { thumb: new Uint8Array(MAX_COPY_BYTES.thumb + 1) } }, apiErrors.tooLarge],
+    ["a small copy that does not match the master's size", { copies: { thumb: quarterFile(48, 64, "jpeg") } }, apiErrors.badImage],
+    ["a broken upload key", { fields: { uploadKey: "mine" } }, apiErrors.badUploadKey],
+  ];
+  for (const [name, options, error] of refused) {
+    it(`refuses ${name}, and writes nothing`, async () => {
+      const { status, body, log } = await send({}, uploadRequest(options));
+      assert.deepEqual({ status, body }, { status: 400, body: { error } });
+      assert.ok(!wrote(log), log.join("\n"));
+    });
+  }
+
+  it("refuses a request that says it is too big before reading it, and one that is no form", async () => {
+    const big = await send({}, uploadRequest({ headers: { "content-length": String(MAX_UPLOAD_REQUEST_BYTES + 1) } }));
+    assert.deepEqual([big.status, big.body.error], [413, apiErrors.tooLarge]);
+    const words = await send({}, new Request("http://localhost/api/v1/uploads", { method: "POST", body: "words" }));
+    assert.deepEqual([words.status, words.body.error], [400, apiErrors.outdatedPage]);
+    assert.equal(big.log.length + words.log.length, 2, "only the sign-in was checked");
+  });
+});
+
+describe("who may upload", () => {
+  it("answers 401 to someone who is not signed in, before anything else", async () => {
+    const { status, log } = await send({ signedIn: false });
+    assert.equal(status, 401);
+    assert.equal(log.length, 1);
+  });
+
+  it("answers 403 when the bot check fails, before asking the database about the photograph", async () => {
+    const { status, body, log } = await send({ human: false });
+    assert.deepEqual({ status, body }, { status: 403, body: { error: apiErrors.uploadCheckFailed } });
+    assert.equal(log.length, 2);
+  });
+
+  it("refuses a member who is not vouched for, and one who has sent too many, and writes nothing", async () => {
+    const pending = await send({ status: "pending" });
+    assert.deepEqual([pending.status, pending.body.error], [403, apiErrors.vouchRequired]);
+    const busy = await send({ burst: UPLOAD_BURST_LIMIT });
+    assert.deepEqual([busy.status, busy.body.error], [429, apiErrors.burst]);
+    assert.ok(!wrote(pending.log) && !wrote(busy.log));
+  });
+});
+
+describe("retries and failures", () => {
+  it("gives a retry of a saved photograph that photograph, and stores, checks and sends nothing again", async () => {
+    const { status, body, log } = await send({ saved: true }, uploadRequest({ fields: { schoolNumbers: "1204" } }));
+    assert.deepEqual({ status, body }, { status: 200, body: { id: savedId, moderation: "clear" } });
+    assert.equal(log.length, 3, "sign-in, bot check, lookup");
+  });
+
+  it("settles a lost race by removing its own files and returning the winner", async () => {
+    const { status, body, stored } = await send({ raced: true });
+    assert.deepEqual({ status, body }, { status: 200, body: { id: savedId, moderation: "clear" } });
+    assert.equal(stored.size, 0);
+  });
+
+  it("leaves no file and no row when a copy cannot be stored", async () => {
+    const { status, body, stored, inserted } = await send({ storageFails: "master.jpg" });
+    assert.deepEqual({ status, body }, { status: 503, body: { error: apiErrors.storage } });
+    assert.equal(stored.size + inserted.length, 0);
+  });
+
+  it("leaves no file when the row cannot be saved, and does not repeat the database's own words", async () => {
+    const { status, body, stored } = await send({ insertFails: true });
+    assert.deepEqual({ status, body }, { status: 400, body: { error: apiErrors.saveFailed } });
+    assert.equal(stored.size, 0);
+  });
+});

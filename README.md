@@ -15,7 +15,7 @@ The app runs without these values, but sign-in, vouching, upload, and email stay
 5. Set `FOUNDER_EMAILS` to the Google addresses that should become admins, comma-separated. Set `IP_HASH_SALT` to a long random string.
 6. Add a Resend API key and a verified `RESEND_FROM` address. Tag emails link back to the site and do not attach photographs.
 7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`.
-8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. Image re-encoding needs the Workers Paid plan ($5/month) because the free CPU limit cannot decode a photograph.
+8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. The Worker never decodes a photograph: the member's own device resizes it, so uploads are designed for the Workers Free plan. Check the CPU time of the first real uploads in the Cloudflare dashboard, because it has only been measured on a computer ([results](docs/audits/speed-fix-3-results.md)).
 9. Supabase Free has no automatic backups and pauses after 7 days without traffic. Do not add a keep-alive ping. Move to Supabase Pro when the first paid batch covers $25/month.
 
 Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SITE_URL`, `GLANCE_TOKEN_SECRET`, `SERVER_TIMING`. Set `SERVER_TIMING` to `on` to send a `Server-Timing` header (step names and durations, never ids) on every response, or to `off` to send none.
@@ -30,7 +30,7 @@ pnpm dev
 
 ## Photograph copies and thumbnails
 
-Every photograph is stored three times under `photos/{id}/`: `thumb.jpg` (about 480 px, for archive tiles), `display.jpg` (1600 px, for the open photograph and the photograph page) and `master.jpg` (4096 px, JPEG at quality 92, `MASTER_JPEG_QUALITY`, the print original). Photon's WebP encoder is lossless and about ten times the size of a JPEG, so the copies are JPEG: the two small ones at quality 80 (`DERIVED_JPEG_QUALITY`) and the master at 92, which looks the same as the lossless copy it replaced and is a fraction of its size. Photographs saved before keep their lossless `master.webp` (the database stores each photograph's own `master_key`; the image route and the repair command accept either name, built from the id). Photographs saved before this have a lossless `display.webp` until the backfill (step 2) regenerates it as `display.jpg`.
+Every photograph is stored three times under `photos/{id}/`: `thumb.jpg` (about 480 px, for archive tiles), `display.jpg` (1600 px, for the open photograph and the photograph page) and `master.jpg` (4096 px, JPEG at quality 92, `MASTER_JPEG_QUALITY`, the print original). The member's own device makes all three before anything is sent, turned upright and without EXIF, and the original file never leaves it. The sizes, qualities and byte limits are in `packages/core` (`photo-resize.ts`, `constants.ts`), so an Android or iPhone app can reuse them with its own picture tools; the web version is `apps/web/lib/photo-resizer.ts`. The two small copies are at quality 80 (`DERIVED_JPEG_QUALITY`) and the master at 92, or lower when it would pass 4 MB, the most the photo check takes. The Worker trusts none of it: `checkPhotoCopies` reads each file's type and size from its own bytes, stores only cleaned bytes, and the photo check scores every copy. Photographs saved before keep their lossless `master.webp` (the database stores each photograph's own `master_key`; the image route and the repair command accept either name, built from the id). The file names are in `packages/core/src/photo-keys.ts`, and the database's `photos_*_key` rules accept nothing else, so a new name needs a migration that is applied before the app that uses it. Photographs saved before this have a lossless `display.webp` until the backfill (step 2) regenerates it as `display.jpg`.
 
 Screens load a copy from a versioned address, `/api/v1/photos/{id}/image/{thumb|display|master}?v={version}`. The version is the photograph's `updated_at` as digits. The database moves it on every change to the row, so a photograph whose files are rewritten (the orientation repair, a backfill) loads from a new address, and a browser never shows the old copy. The route checks the member's sign-in and the database's visibility rules, reads the file on the server, and answers with `X-Content-Type-Options: nosniff`, an `ETag` and a private cache. The cache is `private, max-age=31536000, immutable` only when `?v=` is the photograph's current version. An address with no version, an old one or an invented one gets `private, no-cache`, so the browser checks again every time.
 
@@ -48,7 +48,8 @@ pnpm --filter web backfill:thumbnails -- --apply # writes the thumbnails and dis
 ```
 
    It needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`, never prints their values, and is safe to run twice. To put one photograph back, set its `display_key` to `photos/{id}/display.webp` (the old file is still there).
-3. Merge and deploy.
+3. Apply `supabase/migrations/20261222140000_master_jpeg_key.sql` by hand, with its pre-check and post-check in `supabase/checks`. Until then the database refuses every new photograph ("Could not save that photograph"), because its first rule took only `master.webp`. It changes no photograph. (Applied to the live database on 22 December 2026.)
+4. Merge and deploy.
 
 ## Restore a backup
 
@@ -89,7 +90,7 @@ The browser tests serve the build with `vite.e2e.config.ts`, which reads no env 
 
 Phase 1 is operational: invite 8–10 alumni from the 1970s through the 2010s, load 200–300 photographs, and share `/batch/YYYY` with anniversary batches. Move on after about 500–1,000 verified alumni and 3,000 tagged photographs.
 
-Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.jpg` (`master.webp` for photographs saved before). Photograph read and upload policies stay free of any subscription check.
+Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.jpg` (`master.webp` for photographs saved before). A mobile app uploads as the website does: `POST /api/v1/uploads` with the files `master`, `display` and `thumb` made by `makePhotoCopies`, and the day the photograph was taken as `captureDay`. Photograph read and upload policies stay free of any subscription check.
 
 Phase 3 adds an opt-in directory listing table. City and profession on the profile stay free. No ads and no donation prompts.
 

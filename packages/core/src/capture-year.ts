@@ -1,4 +1,3 @@
-import exifr from "exifr";
 import { CAPTURE_YEAR_MIN, YEAR_MAX_ABSOLUTE, yearMax } from "./constants";
 
 const DATE_TAGS = ["DateTimeOriginal", "CreateDate", "ModifyDate"] as const;
@@ -74,11 +73,22 @@ export async function readCaptureYear(file: ExifSource, now = new Date()): Promi
   return stamped.capture_year;
 }
 
+// The reader is fetched only when a file is read, so a page that merely imports this package never loads it.
 export async function readCaptureDate(file: ExifSource, now = new Date()): Promise<CaptureStamp> {
   try {
+    const { default: exifr } = await import("exifr");
     const parsed = await exifr.parse(file, captureParseOptions);
     return captureFieldsFromExif(parsed, now);
   } catch {
     return emptyCapture();
   }
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+// The capture day a phone sends beside its resized copies, which carry no EXIF of their own. It is held to the same rules
+// as one read from a file, and anything that is not a plain, real day in range counts as not known.
+export function readCaptureDay(value: unknown, now = new Date()): CaptureStamp {
+  if (typeof value !== "string" || !DAY.test(value)) return emptyCapture();
+  return captureFieldsFromExif({ DateTimeOriginal: value }, now);
 }

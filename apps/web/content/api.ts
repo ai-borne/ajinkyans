@@ -1,8 +1,5 @@
-import { MAX_UPLOAD_BYTES, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
-import { megabytes } from "@/lib/megabytes";
+import { UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
 import { settings } from "./copy/settings.ts";
-
-const uploadLimit = megabytes(MAX_UPLOAD_BYTES);
 
 export const apiErrors = {
   uploadCheckFailed: "Upload check failed",
@@ -10,11 +7,11 @@ export const apiErrors = {
   saveFailed: "Could not save that photograph",
   badUploadKey: "Could not tell which photograph this is. Reload the page and try again",
   vouchRequired: "A vouch is required before uploading",
-  choosePhoto: "Choose a photograph",
-  tooLarge: `Photographs must be ${uploadLimit} MB or smaller`,
-  badImage: `Use a JPEG, PNG, or WebP photograph under ${uploadLimit} MB`,
+  // The page makes the copies that are sent, so a member can only meet these three from a page that is out of date or broken.
+  outdatedPage: "This page is out of date. Reload the page and try again",
+  tooLarge: "That photograph arrived too large. Reload the page and try again",
+  badImage: "That photograph did not arrive as it should. Reload the page and try again",
   checkDetails: "Check the photograph details",
-  unreadable: "Could not read that photograph",
   storage: "Photo storage is not configured",
   vouchCheckFailed: "Vouch check failed",
   vouchClosed: "Vouching is turned off",

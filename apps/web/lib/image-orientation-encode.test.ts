@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PhotonImage } from "@cf-wasm/photon/node";
-import { encodePhoto, reorientPhoto } from "./image-encode.ts";
+import { reorientPhoto } from "./image-encode.ts";
 import {
   quarterFile,
   readQuarters,
   samplePhotonImage,
-  samplePng,
   upright,
-  withExifOrientation,
 } from "./image-fixtures.ts";
 import { ORIENTATIONS, orientPixels, type Orientation } from "./image-orientation.ts";
 
@@ -24,77 +22,6 @@ function pixelsOf(bytes: Uint8Array) {
     image.free();
   }
 }
-
-const hasExifBlock = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes).includes("Exif\0\0");
-
-// Every upload is encoded once, up front, so the suites below can stay plain.
-const uploaded = Object.fromEntries(
-  await Promise.all(
-    ORIENTATIONS.map(async (orientation) => [
-      orientation,
-      await encodePhoto(withExifOrientation(quarterFile(WIDE.width, WIDE.height, "jpeg"), orientation)),
-    ]),
-  ),
-) as Record<Orientation, Awaited<ReturnType<typeof encodePhoto>>>;
-
-describe("an upload that has an EXIF orientation", () => {
-  for (const orientation of ORIENTATIONS) {
-    describe(`orientation ${orientation}`, () => {
-      const encoded = uploaded[orientation];
-
-      it("stores the master, the display copy and the thumbnail the right way up", () => {
-        for (const [name, copy] of [["master", encoded.master], ["display", encoded.display], ["thumb", encoded.thumb]] as const) {
-          assert.deepEqual(readQuarters(copy).quarters, upright[orientation].quarters, name);
-        }
-      });
-
-      it("makes every copy the turned size, and reports the master's turned width and height", () => {
-        for (const copy of [encoded.master, encoded.display, encoded.thumb]) {
-          const { width, height } = readQuarters(copy);
-          assert.deepEqual({ width, height }, sizeFor(orientation));
-        }
-        assert.deepEqual({ width: encoded.width, height: encoded.height }, sizeFor(orientation));
-      });
-
-      it("leaves no EXIF block behind, so a browser cannot turn the copy a second time", () => {
-        assert.equal(hasExifBlock(encoded.display), false);
-        assert.equal(hasExifBlock(encoded.thumb), false);
-        assert.equal(hasExifBlock(encoded.master), false);
-      });
-    });
-  }
-
-  it("fits a phone-sized photograph taken upright into the same longest sides as a wide one", async () => {
-    const spec = { width: 2400, height: 1800, seed: 3 };
-    const image = samplePhotonImage(spec);
-    const jpeg = image.get_bytes_jpeg(90);
-    image.free();
-    const encoded = await encodePhoto(withExifOrientation(jpeg, 6));
-    assert.deepEqual(readQuarters(encoded.master).width, 1800);
-    assert.deepEqual(
-      [encoded.master, encoded.display, encoded.thumb].map((copy) => {
-        const { width, height } = readQuarters(copy);
-        return `${width}x${height}`;
-      }),
-      ["1800x2400", "1200x1600", "360x480"],
-    );
-    assert.deepEqual({ width: encoded.width, height: encoded.height }, { width: 1800, height: 2400 });
-  });
-
-  it("does not turn a picture that carries no orientation", async () => {
-    const png = await encodePhoto(samplePng({ width: 320, height: 240, seed: 2 }));
-    assert.deepEqual({ width: png.width, height: png.height }, { width: 320, height: 240 });
-    const tagless = await encodePhoto(quarterFile(WIDE.width, WIDE.height, "jpeg"));
-    assert.deepEqual(readQuarters(tagless.master).quarters, upright[1].quarters);
-  });
-
-  it("still refuses a picture over the size limits, whichever way it is tagged", async () => {
-    const image = new PhotonImage(new Uint8Array(12_001 * 4 * 4).fill(255), 12_001, 4);
-    const jpeg = image.get_bytes_jpeg(50);
-    image.free();
-    await assert.rejects(() => encodePhoto(withExifOrientation(jpeg, 6)), /dimensions are not allowed/);
-  });
-});
 
 const isJpegFile = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 const isWebpFile = (bytes: Uint8Array) =>

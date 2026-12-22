@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectImageKind, looksLikeSvg } from "./magic";
+import { detectImageKind } from "./magic";
 
 describe("image magic bytes", () => {
   it("recognises jpeg, png, and webp", () => {
@@ -16,9 +16,6 @@ describe("image magic bytes", () => {
   it("rejects gif and svg", () => {
     const gif = new TextEncoder().encode("GIF89a");
     expect(detectImageKind(gif)).toBeNull();
-    expect(looksLikeSvg(new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'></svg>"))).toBe(
-      true,
-    );
-    expect(looksLikeSvg(new TextEncoder().encode("<?xml version='1.0'?><svg></svg>"))).toBe(true);
+    expect(detectImageKind(new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'></svg>"))).toBeNull();
   });
 });

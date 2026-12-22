@@ -1,5 +1,4 @@
-import { THUMB_MAX_EDGE, glanceImagePath, photoImagePath, photoVersion, sharedImagePath } from "@ajinkyans/core";
-import { variantSize, type Size } from "@/lib/image-sizes";
+import { THUMB_MAX_EDGE, glanceImagePath, photoImagePath, photoVersion, sharedImagePath, variantSize, type Size } from "@ajinkyans/core";
 
 // The two pictures a gallery needs for one photograph: a small one for its tile, a larger one for when it is opened.
 export type PhotoImageUrls = { thumb: string | null; display: string | null };

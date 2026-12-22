@@ -50,8 +50,12 @@ describe("upload queue", () => {
     await runUploadQueue({
       files: [namedFile("a.jpg"), namedFile("b.heic", "image/heic"), namedFile("c.png", "image/png")],
       prepare: (file) =>
-        prepareUpload(file, async () => {
-          throw new Error("decode");
+        prepareUpload(file, {
+          resize: async (chosen) => {
+            if (chosen.type === "image/heic") throw new Error("decode");
+            return { copies: { master: chosen, display: chosen, thumb: chosen }, width: 4, height: 3 };
+          },
+          captureDay: async () => null,
         }),
       upload: async () => undefined,
       onRow: (row) => rows.push(row),
