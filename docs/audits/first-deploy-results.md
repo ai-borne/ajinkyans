@@ -1,30 +1,64 @@
 # The first production deploy (results)
 
-Deployed on 22 December 2026 from `74f3cbb`. Measured from a laptop in India, signed out, 12 runs each.
+22 December 2026. `74f3cbb` went live first, `4ee8125` added a fixed place for the Worker, and the change that comes with this page takes that place away again.
 
-## The live site
+## The live site works
 
-Every signed-out check in step 9 of [the runbook](../runbooks/first-deploy.md) passed: pages, sign-in redirects, 401s, security headers, and one 308 from each other name.
+- Every signed-out check in step 9 of [the runbook](../runbooks/first-deploy.md) passed on both versions.
+- On a Pixel 9 (Chrome, Airtel mobile data): Google sign-in, the Feed, thumbnails and a real upload all worked.
+- The weekly backup ran with a key that reaches only the backups bucket.
 
-## What was slow: the Worker ran in Marseille
+## Where visitors enter Cloudflare
 
-This laptop's internet provider enters Cloudflare in Marseille (`MRS`) for sites on Cloudflare's Free plan, although it enters in Mumbai (`BOM`) for Cloudflare's own site. A Worker runs where the visitor enters, so every database call went from France to Mumbai and back.
+Airtel home broadband and Airtel mobile data both enter Cloudflare in Marseille (`MRS`) for this site, on Cloudflare's Free plan. The same broadband enters in Mumbai (`BOM`) for Cloudflare's own site. A Worker runs where the visitor enters, so its database calls go from France to Mumbai and back.
 
-| Page | First byte, new connection | First byte, open connection | Of which one database call |
+The app cannot change where a visitor enters. The provider and Cloudflare's plan decide it.
+
+## Tried and undone: running the Worker in Mumbai
+
+`placement: { region: "aws:ap-south-1" }` did run it in Mumbai (`cf-placement: remote-BOM`). Laptop, signed out, open connection, medians of 12 (two rounds for the second version):
+
+| | Runs where the visitor enters | Runs in Mumbai |
+|---|---|---|
+| One database call | 116 to 128 ms | 24 to 42 ms |
+| `/` first byte | **315 ms** | 443 and 435 ms |
+| `/login` first byte | **282 ms** | 438 and 400 ms |
+| `/archive` first byte (sent to sign-in) | **286 ms** | 404 and 407 ms |
+| `/privacy` first byte (no database call) | **165 ms** | 378 and 370 ms |
+
+It saved about 95 ms on each database call and added about 210 ms to every request. That pays only for three or more calls one after another, and [Fix 2](speed-fix-2-results.md) had already brought every member page down to one on the server. So it is removed.
+
+**Not proven:** the signed-in screens and photographs were measured only with the Worker in Mumbai, so their gain from undoing it is expected, not measured. A thumbnail makes two calls in a row (database, then storage), so it may change little. An upload makes many, and may get slower.
+
+## Signed in, on the phone, with the Worker in Mumbai
+
+Airtel mobile data, cache off, medians of 6 loads (48 thumbnails).
+
+| | Total | In the Worker | Of which |
 |---|---|---|---|
-| `/` | 654 ms | 315 ms | 128 ms |
-| `/login` | 590 ms | 282 ms | 120 ms |
-| `/archive` (sent to sign-in) | 571 ms | 286 ms | 116 ms |
-| `/privacy` (no database call) | 453 ms | 165 ms | none |
+| Feed, first byte | 614 ms | 50 ms | `viewer_context` 43 ms |
+| Me, first byte | 739 ms | 32 ms | `viewer_context` 32 ms |
+| Settings, first byte | 724 ms | 92 ms | `viewer_context` 92 ms |
+| A thumbnail | 864 ms | 244 ms | database 53 ms, `r2-read;desc="binding"` 177 ms |
+| The Feed's list, straight from the phone to Supabase | 228 ms | | |
 
-All are medians. The round trip to the site was 125 ms, against 27 ms to Cloudflare's Mumbai location. The same database call took 50 to 70 ms from this laptop directly ([Fix 1](speed-fix-1-results.md)).
+- **Most of the wait is the network, not the app.** A request that never leaves Cloudflare's entry point took 318 ms from the phone.
+- **Storage through the binding:** 177 ms, against 212 ms through the signed path from a laptop ([Fix 4](speed-fix-4-results.md)). The bucket is in `APAC`, which does not say it is in Mumbai.
 
-## The change
+One upload took 6.9 s from sending to answer (without the time the phone took to shrink the picture), 5.0 s of it in the Worker:
 
-`placement: { region: "aws:ap-south-1" }` runs the Worker next to the database, wherever the visitor enters.
+| Step | Time |
+|---|---|
+| Photo check (`ai`, three pictures) | 2,803 ms (added up) |
+| The three files (`r2-save`) | 927 ms, against 1,903 ms one after another (`r2-write;desc="binding x3"`) |
+| Database (`db-photos`, 3 calls) | 497 ms (added up) |
+| Session (`auth-user`, `auth-jwks`) | 374 ms and 318 ms |
 
-- **Gains:** a screen that makes several database calls one after another pays the long trip once, not once per call.
-- **Costs:** for a visitor who enters far away, a page with no database call (`/privacy`, `/rules`) also makes the trip to Mumbai, so it may be slower than above. A visitor who enters in Mumbai is not affected.
-- **Does not change:** where the visitor enters. The provider and Cloudflare's plan decide that.
+## Found on the way, not changed here
 
-The "after" numbers, the signed-in screens, an upload and the Worker's CPU time are not measured yet.
+- **HEIC on Android.** Chrome on the phone cannot open a HEIC file, so the photograph was not sent. The form gives the reason beside the photograph, but the message next to the button only offers a Retry that cannot work.
+- **Old addresses.** The home router still answered with Hostinger's parking page after the nameserver change, with almost 23 hours left on its timer.
+
+## Still to read
+
+The Worker's CPU time and errors, from the Cloudflare dashboard. The Free plan allows 10 ms a request. No request in these tests failed on that limit.
