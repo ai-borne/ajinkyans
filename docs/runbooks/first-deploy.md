@@ -118,7 +118,7 @@ The certificates take a few minutes. A security warning straight after the first
 | `/robots.txt`, `/manifest.webmanifest`, `/sw.js`, `/og.png` | 200 |
 | `http://ajinkyans.com/login`, `https://www.ajinkyans.com/login`, `https://ajinkyans.in/login`, `https://www.ajinkyans.in/login` | one 308 to `https://ajinkyans.com/login` |
 
-Then read where it ran: `curl -sI https://ajinkyans.com/login | grep -i -E "cf-placement|cf-ray"`. `cf-placement` ends in the location the Worker ran in (Mumbai is `BOM`). The end of `cf-ray` is where the visitor entered Cloudflare, which the internet provider decides, not the app.
+The last three letters of the `cf-ray` header are where the visitor entered Cloudflare (`BOM` is Mumbai, `MRS` is Marseille). The internet provider decides that, not the app.
 
 ### 10. Check it signed in — [Sunil]
 
@@ -140,4 +140,6 @@ Against [Fix 1](../audits/speed-fix-1-results.md), [Fix 2](../audits/speed-fix-2
 
 - **A later deploy is bad:** Cloudflare dashboard, Workers & Pages, `ajinkyans`, Deployments, the previous version, Rollback. The database is not rolled back, so check first that the older app still fits it.
 - **The first deploy is bad** and there is no earlier version: in the Worker's Settings, Domains & Routes, remove the four domains. The site is off within a minute. Deploying again puts them back.
+- **"Authentication error [code: 10000]" near the end of a deploy:** nothing was changed on the live site. The Cloudflare sign-in lasts an hour and probably ran out on the way. Run the deploy command again. If it repeats, run `pnpm --filter web exec cf auth login --profile ajinkyans --force` first.
+- **Hostinger's parking page still shows:** that network remembers the old nameservers, for up to a day after step 7. Try mobile data, or restart the router. Compare with `dig ajinkyans.com @1.1.1.1`.
 - **Errors:** the Worker's Observability tab holds the app's own log lines and errors. Requests are deliberately not logged, because their addresses can hold a family link or a sign-in code. Do not turn invocation logs on.

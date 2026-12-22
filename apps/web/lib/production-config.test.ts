@@ -29,12 +29,10 @@ describe("how the deployed worker is reached", () => {
 });
 
 describe("where the deployed worker runs", () => {
-  // Without this it runs wherever the visitor's internet provider enters Cloudflare, which for some in India is Europe, and
-  // every database call then crosses the world and back.
-  it("is next to the database, in the region its runbook names", () => {
-    const region = /^- Region: `([^`]+)`/m.exec(read("../../docs/runbooks/database.md"))?.[1];
-    assert.ok(region);
-    assert.deepEqual(worker.placement, { region: `aws:${region}` });
+  // Measured on the live site (docs/audits/first-deploy-results.md): a fixed place next to the database made each call shorter,
+  // but the extra trip to it cost more than a screen's one call saves.
+  it("is where the visitor enters Cloudflare, not one fixed place", () => {
+    assert.equal(worker.placement, undefined);
   });
 });
 
