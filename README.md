@@ -48,7 +48,7 @@ pnpm --filter web backfill:thumbnails -- --apply # writes the thumbnails and dis
 ```
 
    It needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`, never prints their values, and is safe to run twice. To put one photograph back, set its `display_key` to `photos/{id}/display.webp` (the old file is still there).
-3. Apply `supabase/migrations/20261222140000_master_jpeg_key.sql` by hand, with its pre-check and post-check in `supabase/checks`. Until then the database refuses every new photograph ("Could not save that photograph"), because its first rule took only `master.webp`. It changes no photograph.
+3. Apply `supabase/migrations/20261222140000_master_jpeg_key.sql` by hand, with its pre-check and post-check in `supabase/checks`. Until then the database refuses every new photograph ("Could not save that photograph"), because its first rule took only `master.webp`. It changes no photograph. (Applied to the live database on 22 December 2026.)
 4. Merge and deploy.
 
 ## Restore a backup
