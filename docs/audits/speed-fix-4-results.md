@@ -12,6 +12,8 @@ The bucket name was right, but the Mac was signed in to a different Cloudflare a
 - this branch's `getPhotoObject` read the thumbnail and display copy whole, with their tags, and a file that does not exist read as nothing;
 - the bucket holds one photograph and the database lists one, so they match.
 
+After #58 was merged in, the same check was run again from the dev server: `getPhotoObject` read all six files of the two photographs now in the bucket, each whole and of the type its name says (the largest, a 1.92 MB original, in 616 ms once warm). A missing file again read as nothing. Without a sign-in, the image and upload routes still answer 401.
+
 **Do this in every checkout, including the main folder, before running this code there**, or the server will not start. The account id is not in this repository, and `lib/cloudflare-account.test.ts` fails if one is added.
 
 ## What changed
