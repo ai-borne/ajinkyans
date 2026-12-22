@@ -10,13 +10,6 @@ function env(partial: Partial<CloudflareEnv>): CloudflareEnv {
   return partial as CloudflareEnv;
 }
 
-const remote = env({
-  R2_ACCOUNT_ID: "account",
-  R2_ACCESS_KEY_ID: "key",
-  R2_SECRET_ACCESS_KEY: "secret",
-  R2_BUCKET_NAME: "ajinkyans-photos",
-});
-
 describe("storage timing", () => {
   const bucket = {
     put: async () => undefined,
@@ -37,18 +30,6 @@ describe("storage timing", () => {
     assert.match(header, /r2-write;dur=[\d.]+;desc="binding"/);
     assert.match(header, /r2-read;dur=[\d.]+;desc="binding"/);
     assert.match(header, /r2-delete;dur=[\d.]+;desc="binding"/);
-  });
-
-  it("names the signed web path differently, so the two can be compared", async () => {
-    const original = globalThis.fetch;
-    globalThis.fetch = (async () => new Response("x", { status: 200 })) as typeof fetch;
-    const log = createTimingLog();
-    try {
-      await runWithTimingLog(log, () => getPhotoObject(remote, key));
-    } finally {
-      globalThis.fetch = original;
-    }
-    assert.match(log.header(), /r2-read;dur=[\d.]+;desc="s3"/);
   });
 
   it("never puts a photograph's id or key in the timing header", async () => {

@@ -13,7 +13,9 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      PHOTOS_BUCKET: bindings.r2({ name: "ajinkyans-photos" }),
+      // Local development uses the real private bucket, through your Cloudflare sign-in, so the photographs in the database
+      // have their files. Without this it would be an empty bucket on disk. Deployed, the binding is always the real one.
+      PHOTOS_BUCKET: bindings.r2({ name: "ajinkyans-photos", dev: { remote: true } }),
       AI: bindings.ai({ dev: { remote: true } }),
       SUPABASE_URL: bindings.secret(),
       SUPABASE_ANON_KEY: bindings.secret(),
@@ -25,10 +27,6 @@ export default defineConfig({
       TURNSTILE_SITE_KEY: bindings.secret(),
       RESEND_API_KEY: bindings.secret(),
       RESEND_FROM: bindings.secret(),
-      R2_ACCOUNT_ID: bindings.secret(),
-      R2_ACCESS_KEY_ID: bindings.secret(),
-      R2_SECRET_ACCESS_KEY: bindings.secret(),
-      R2_BUCKET_NAME: bindings.secret(),
       SITE_URL: bindings.secret(),
       GLANCE_TOKEN_SECRET: bindings.secret(),
       SERVER_TIMING: bindings.secret(),

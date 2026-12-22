@@ -133,7 +133,7 @@ describe("duplicate-upload boundary", () => {
     const bot = at(source, "verifyTurnstile({");
     const key = at(source, "readUploadKey(form.get(\"uploadKey\"))");
     const lookup = at(source, "findSavedUpload(");
-    for (const later of ["upload_burst_count", "encodePhoto(", "putPhotoObject(env", "deliverTagEmails("]) {
+    for (const later of ["upload_burst_count", "encodePhoto(", "savePhotoCopies(env", "deliverTagEmails("]) {
       assert.ok(bot < key && key < lookup && lookup < at(source, later), later);
     }
     assert.match(source, /if \(!key\.ok\) return json\(\{ error: apiErrors\.badUploadKey \}, 400\)/);
@@ -143,7 +143,7 @@ describe("duplicate-upload boundary", () => {
     const source = route();
     assert.match(source, /upload_key: key\.key/);
     const failure = source.slice(at(source, "if (error) {"), at(source, "if (assessed.fields.schoolNumbers.length"));
-    assert.ok(at(failure, "deletePhotoObjects(env, written)") < at(failure, "isDuplicateKeyError(error.code)"));
+    assert.ok(at(failure, "discardPhotoCopies(env, id)") < at(failure, "isDuplicateKeyError(error.code)"));
     assert.match(failure, /findSavedUpload\(/);
     assert.match(failure, /replayResult\(/);
     assert.ok(at(failure, "replayResult(") < at(failure, "savedUploadError("));
@@ -188,15 +188,14 @@ describe("three-copy upload boundary", () => {
 
   it("makes all three copies from the one upload and refuses to save anything if that fails", () => {
     assert.match(route, /encoded = await encodePhoto\(bytes\)/);
-    assert.ok(at("encodePhoto(bytes)") < at("putPhotoObject(env"));
+    assert.ok(at("encodePhoto(bytes)") < at("savePhotoCopies(env"));
     assert.match(route, /apiErrors\.unreadable/);
   });
 
-  it("writes the thumbnail, the display file and the master, and remembers each one so a failure can remove them", () => {
-    for (const copy of ["thumb", "display", "master"]) {
-      assert.match(route, new RegExp(`putPhotoObject\\(env, keys\\.${copy}, encoded\\.${copy}\\);\\s*written\\.push\\(keys\\.${copy}\\)`));
-    }
-    assert.match(route, /deletePhotoObjects\(env, written\)/);
+  it("saves all three files before the row, and leaves storage to the one helper that cleans up after itself", () => {
+    assert.match(route, /keys = await savePhotoCopies\(env, id, encoded\)/);
+    assert.ok(at("savePhotoCopies(env") < at('from("photos").insert({'));
+    assert.doesNotMatch(route, /putPhotoObject|deletePhotoObjects/);
   });
 
   it("saves the thumbnail key and the master's width and height with the photograph, in the one insert", () => {

@@ -10,15 +10,15 @@ The app runs without these values, but sign-in, vouching, upload, and email stay
 
 1. Create a Supabase project in **South Asia (Mumbai), `ap-south-1`**, chosen by its code under "Need a specific region?" (never "Auto"; a project in Sydney made every call about 270 ms slower). Where it lives and how to rebuild it is in [`docs/runbooks/database.md`](docs/runbooks/database.md). Enable the Google provider and add redirect URLs for `http://localhost:5173/auth/callback` and `https://ajinkyans.com/auth/callback`.
 2. In the Supabase SQL editor, run these files in order: [`20261206120000_schema.sql`](supabase/migrations/20261206120000_schema.sql), [`20261206120100_triggers.sql`](supabase/migrations/20261206120100_triggers.sql), [`20261206120200_membership.sql`](supabase/migrations/20261206120200_membership.sql), [`20261206120300_search.sql`](supabase/migrations/20261206120300_search.sql), [`20261206120400_rls.sql`](supabase/migrations/20261206120400_rls.sql), [`20261206120500_drop_upload_quota.sql`](supabase/migrations/20261206120500_drop_upload_quota.sql).
-3. Create two private R2 buckets: `ajinkyans-photos` and `ajinkyans-backups`. Do not enable public access. Create an R2 API token that can read and write both buckets. The photos bucket is also bound to the Worker as `PHOTOS_BUCKET`.
+3. Create two private R2 buckets: `ajinkyans-photos` and `ajinkyans-backups`. Do not enable public access. The Worker reaches the photos bucket only through its binding, `PHOTOS_BUCKET` in `apps/web/cloudflare.config.ts`, and needs no R2 key. Two things outside the Worker do need one, so create two R2 API tokens, each for one bucket: one that can write `ajinkyans-backups` for the weekly backup (GitHub secrets, step 7), and one that can read and write `ajinkyans-photos` for the repair command, kept only in your own `apps/web/.dev.vars` ([Photograph copies](#photograph-copies-and-thumbnails)).
 4. Create a Cloudflare Turnstile widget for `localhost`, `127.0.0.1`, and `ajinkyans.com`. Store the secret as `TURNSTILE_SECRET`. Local `TURNSTILE_HOSTNAMES` is `localhost,127.0.0.1`. Production must be `ajinkyans.com` only, not localhost.
 5. Set `FOUNDER_EMAILS` to the Google addresses that should become admins, comma-separated. Set `IP_HASH_SALT` to a long random string.
 6. Add a Resend API key and a verified `RESEND_FROM` address. Tag emails link back to the site and do not attach photographs.
-7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`.
+7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`. Use the token for the backups bucket here, not the one for photographs.
 8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. Image re-encoding needs the Workers Paid plan ($5/month) because the free CPU limit cannot decode a photograph.
 9. Supabase Free has no automatic backups and pauses after 7 days without traffic. Do not add a keep-alive ping. Move to Supabase Pro when the first paid batch covers $25/month.
 
-Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SITE_URL`, `GLANCE_TOKEN_SECRET`, `SERVER_TIMING`. Set `SERVER_TIMING` to `on` to send a `Server-Timing` header (step names and durations, never ids) on every response, or to `off` to send none.
+Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`, `GLANCE_TOKEN_SECRET`, `SERVER_TIMING`. Set `SERVER_TIMING` to `on` to send a `Server-Timing` header (step names and durations, never ids) on every response, or to `off` to send none. There is no `R2_*` secret in this list: photographs go through the bucket binding. If the Worker already has `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` or `R2_BUCKET_NAME`, delete them from it; nothing reads them.
 
 ## Local development
 
@@ -27,6 +27,8 @@ pnpm install
 cp apps/web/.dev.vars.example apps/web/.dev.vars
 pnpm dev
 ```
+
+Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). A photograph added or removed on localhost is added or removed for real. If the server stops with "R2 bucket not found", the bucket named in that file is not in the Cloudflare account you are signed in to: sign in to the account that holds the photographs, or correct the name there. Do not take `remote` off to get past it, because an upload would then save its row in the real database and its files only on your computer. The browser tests and CI never connect to either.
 
 ## Photograph copies and thumbnails
 
@@ -47,7 +49,7 @@ pnpm --filter web backfill:thumbnails            # dry run: reads, writes nothin
 pnpm --filter web backfill:thumbnails -- --apply # writes the thumbnails and display files, then saves the keys and sizes
 ```
 
-   It needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`, never prints their values, and is safe to run twice. To put one photograph back, set its `display_key` to `photos/{id}/display.webp` (the old file is still there).
+   This command runs in Node on your own computer, where the bucket binding does not exist, so it is the one place that still signs its requests with an R2 key (`lib/r2-s3.ts`). It needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`, never prints their values, and is safe to run twice. To put one photograph back, set its `display_key` to `photos/{id}/display.webp` (the old file is still there).
 3. Merge and deploy.
 
 ## Restore a backup

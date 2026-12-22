@@ -5,7 +5,7 @@ import { authedClient, clientIp, json } from "@/lib/http";
 import { encodePhoto, type EncodedPhoto } from "@/lib/image-encode";
 import { markPhotoModeration } from "@/lib/mark-moderation";
 import { clefScorer, moderateStoredPhoto } from "@/lib/moderate-photo";
-import { deletePhotoObjects, photoObjectKeys, putPhotoObject } from "@/lib/r2";
+import { discardPhotoCopies, savePhotoCopies } from "@/lib/save-photo-copies";
 import { tagEmailService } from "@/lib/tag-email-service";
 import { deliverTagEmails } from "@/lib/tags";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -75,17 +75,10 @@ export async function POST(request: Request) {
   }
 
   const id = crypto.randomUUID();
-  const keys = photoObjectKeys(id);
-  const written: string[] = [];
+  let keys: Awaited<ReturnType<typeof savePhotoCopies>>;
   try {
-    await putPhotoObject(env, keys.thumb, encoded.thumb);
-    written.push(keys.thumb);
-    await putPhotoObject(env, keys.display, encoded.display);
-    written.push(keys.display);
-    await putPhotoObject(env, keys.master, encoded.master);
-    written.push(keys.master);
+    keys = await savePhotoCopies(env, id, encoded);
   } catch {
-    if (written.length > 0) await deletePhotoObjects(env, written).catch(() => undefined);
     return json({ error: apiErrors.storage }, 503);
   }
 
@@ -107,7 +100,7 @@ export async function POST(request: Request) {
     moderation_status: "pending",
   });
   if (error) {
-    await deletePhotoObjects(env, written).catch(() => undefined);
+    await discardPhotoCopies(env, id);
     // Two requests with the same key can race. The database lets one save, and the other returns that one.
     if (key.key && isDuplicateKeyError(error.code)) {
       const saved = await findSavedUpload(auth.client, auth.userId, key.key);
