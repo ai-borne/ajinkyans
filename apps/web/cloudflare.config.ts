@@ -12,6 +12,9 @@ export default defineConfig({
     // No second public address: it would skip the protection Cloudflare puts in front of the domain.
     workersDev: false,
     previewUrls: false,
+    // Runs next to the database (docs/runbooks/database.md), wherever the visitor enters Cloudflare. Some providers in India
+    // enter in Europe, where each database call took about 125 ms. Static files still come from the nearest location.
+    placement: { region: "aws:ap-south-1" },
     // The app's own log lines and errors are kept. Requests are not: a family link's token is in the path of its address and
     // a sign-in code is in the query. CPU time per request still shows in the Worker's metrics.
     observability: {

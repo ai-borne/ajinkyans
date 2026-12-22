@@ -15,7 +15,7 @@ The project was moved from Sydney (`ap-southeast-2`) on 2026-12-21, because ever
 
 ## Choosing the region
 
-Pick the region by its code, never by "Auto" or a continent. On the "Create a new project" page, press "Need a specific region?" and choose **South Asia (Mumbai) `ap-south-1`**. Read the region back on the page before pressing Create. A region cannot be changed afterwards; the only way to move is a new project.
+Pick the region by its code, never by "Auto" or a continent. On the "Create a new project" page, press "Need a specific region?" and choose **South Asia (Mumbai) `ap-south-1`**. Read the region back on the page before pressing Create. A region cannot be changed afterwards; the only way to move is a new project. The Worker runs next to the database, so `placement` in `apps/web/cloudflare.config.ts` must name the same region (a test checks it).
 
 Tick both "Grant API access to new tables automatically" and "Enable RLS on new tables automatically". The migrations and the tests assume Supabase's default grants (`packages/core/src/supabase-defaults.ts`).
 

@@ -118,6 +118,8 @@ The certificates take a few minutes. A security warning straight after the first
 | `/robots.txt`, `/manifest.webmanifest`, `/sw.js`, `/og.png` | 200 |
 | `http://ajinkyans.com/login`, `https://www.ajinkyans.com/login`, `https://ajinkyans.in/login`, `https://www.ajinkyans.in/login` | one 308 to `https://ajinkyans.com/login` |
 
+Then read where it ran: `curl -sI https://ajinkyans.com/login | grep -i -E "cf-placement|cf-ray"`. `cf-placement` ends in the location the Worker ran in (Mumbai is `BOM`). The end of `cf-ray` is where the visitor entered Cloudflare, which the internet provider decides, not the app.
+
 ### 10. Check it signed in — [Sunil]
 
 1. Sign in with Google on a phone at `https://ajinkyans.com`, and open the Feed and one photograph.
