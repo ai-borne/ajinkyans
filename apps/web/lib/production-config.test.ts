@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import config from "../cloudflare.config.ts";
 import { ALIAS_HOSTS, SITE_HOST, SITE_ORIGIN } from "./site-origin.ts";
 
-type Worker = { domains?: string[]; workersDev?: boolean; previewUrls?: boolean; observability?: Record<string, unknown> };
+type Worker = { domains?: string[]; workersDev?: boolean; previewUrls?: boolean; placement?: unknown; observability?: Record<string, unknown> };
 
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -25,6 +25,16 @@ describe("how the deployed worker is reached", () => {
     const code = read("worker.ts");
     assert.match(code, /canonicalRedirect\(/);
     assert.match(code, /withSecurityHeaders\(/);
+  });
+});
+
+describe("where the deployed worker runs", () => {
+  // Without this it runs wherever the visitor's internet provider enters Cloudflare, which for some in India is Europe, and
+  // every database call then crosses the world and back.
+  it("is next to the database, in the region its runbook names", () => {
+    const region = /^- Region: `([^`]+)`/m.exec(read("../../docs/runbooks/database.md"))?.[1];
+    assert.ok(region);
+    assert.deepEqual(worker.placement, { region: `aws:${region}` });
   });
 });
 
