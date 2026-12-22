@@ -2,15 +2,17 @@
 
 Written on 2026-12-22. Covers audit R15 and the storage half of D7. No database change, no deploy.
 
-## Settle this before merging: the Cloudflare account
+## The Cloudflare account (settled)
 
-The bucket name is right, but the Mac was signed in to a different Cloudflare account from the one that holds the bucket. Starting the build with the bucket connected, Cloudflare answered `R2 bucket 'ajinkyans-photos' not found` (code 10085) and the server did not start. The old path took its account from `R2_ACCOUNT_ID` in `.dev.vars`, so the difference stayed hidden. A deploy from `main` would have met it too, because `main` already declares this binding.
+The bucket name was right, but the Mac was signed in to a different Cloudflare account from the one that holds the bucket, so the server first refused to start: `R2 bucket 'ajinkyans-photos' not found` (code 10085). The old path took its account from `R2_ACCOUNT_ID` in `.dev.vars`, which hid the difference. A deploy from `main` would have met it too, because `main` already declares this binding.
 
-The sign-in in use can reach only one account. With no account id set and nobody to ask, the dev server stops if a sign-in can reach several, and here it went ahead with one. So setting the id alone is not enough: the project needs a sign-in for the right account.
+`CLOUDFLARE_ACCOUNT_ID` is now set in the git-ignored `apps/web/.env`, and the project has its own Cloudflare sign-in (the README's "The Cloudflare account"). With both in place, on 2026-12-22:
 
-The fix is two steps on the computer, both in the README under "The Cloudflare account": set `CLOUDFLARE_ACCOUNT_ID` in `apps/web/.env`, which git ignores, and give this project its own sign-in with `cf auth create` and `cf auth activate`. The id is not in this repository, and `lib/cloudflare-account.test.ts` fails if one is added.
+- the production build and the dev server start with the real bucket connected;
+- this branch's `getPhotoObject` read the thumbnail and display copy whole, with their tags, and a file that does not exist read as nothing;
+- the bucket holds one photograph and the database lists one, so they match.
 
-Until that is done, `pnpm dev` on this branch does not start. That is on purpose: an emulated bucket would let it start, but an upload would then save its row in the live database and its files only on the laptop.
+**Do this in every checkout, including the main folder, before running this code there**, or the server will not start. The account id is not in this repository, and `lib/cloudflare-account.test.ts` fails if one is added.
 
 ## What changed
 
@@ -35,7 +37,7 @@ Nothing else signs a request, and nothing hands a signed address to a browser. `
 
 ## Measurements
 
-**There is no "after" number for real photographs yet.** What exists:
+**There is no production "after" number yet.** What exists:
 
 | | Value | Source |
 |---|---|---|
@@ -43,12 +45,13 @@ Nothing else signs a request, and nothing hands a signed address to a browser. `
 | of which the R2 read | 212 ms, `desc="s3"` | Fix 1 |
 | of which the database | 63 ms | Fix 1 |
 | Upload's three writes, before | never measured | needs a real upload |
-| Any real read or write, after | not measured | the bucket is in an account this Mac is not signed in to |
+| A real read through the binding, from localhost | about 400 ms (388 to 415 ms; the first two, on a cold start, 547 and 559 ms) | 6 reads of one 17 KB file size, laptop, dev server |
+| A real write, after | not measured | needs a real upload |
 
 What can and cannot be compared:
 
 - **An emulated bucket says nothing about speed.** It is a folder on this Mac. It was used only to check behaviour.
-- **A connected bucket on localhost is not a fair "after" either.** Each call goes from the laptop through a Cloudflare proxy to R2, a trip a deployed Worker does not make. It could look no faster than the signed path, or slower.
+- **Localhost is slower with the binding, not faster**: about 400 ms a read, against 212 ms signed. Each call goes from the laptop through a Cloudflare proxy to R2, a trip a deployed Worker does not make. So photographs will load more slowly in local development after this change, and that says nothing about production.
 - **The "before" is not a production number.** The laptop's signed call crossed the internet. Inside Cloudflare the signed path would have been quicker than 212 ms.
 
 So the expected 0.2 to 0.4 s per image is **not confirmed, and looks high**: the whole R2 read was 0.21 s, so that is the most a thumbnail could have gained even from the laptop. In production the gain should be smaller. For uploads, three writes in a row become about as long as the slowest one, normally the original.
@@ -85,7 +88,8 @@ An app calls the same `/api/v1` addresses and needs no change. No request does w
 
 ## Overlap with the other sessions
 
-- **Phone-side resize.** On 2026-12-22 its working copy and this branch changed no file in common, but it was still in progress. If it goes on to change `app/api/v1/uploads/route.ts`, this branch's part there is small: one import, the storage block (now `savePhotoCopies`) and the clean-up line after a refused insert (`discardPhotoCopies`). `lib/upload-boundary.test.ts` checks the same lines.
+- **Phone-side resize (PR #58).** It conflicts with this branch in `app/api/v1/uploads/route.ts`, `lib/upload-boundary.test.ts` and the README. It has its own parallel save, `lib/photo-store.ts`, with the same rule (wait for every write, then remove all three). Merge #58 first. This branch then drops `lib/save-photo-copies.ts` and its test, keeps the `r2-save` timing around #58's save, and changes its upload route test to send three files.
+- **Workers plan.** Until #58 is merged, the Worker still makes the three copies itself, which needs the Paid plan. #58 moves that to the member's device so that uploads are designed to fit the Free plan. This branch does not change that count, apart from one possible retry per storage call.
 - **Old archive links.** `app/api/v1/glance/...` still calls `getPhotoObject` as before and was not edited, so removing it should not conflict.
 
 ## Tech debt
@@ -100,4 +104,4 @@ An app calls the same `/api/v1` addresses and needs no change. No request does w
 | The uploads and member image routes had no test that ran them | Both have one, with the old keys still set to prove they are ignored |
 | README and config could drift on secrets | A test compares the two lists |
 
-Not debt but open: the account above, and the numbers that need a deploy.
+Not debt but open: the numbers that need a deploy.

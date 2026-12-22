@@ -28,7 +28,7 @@ cp apps/web/.dev.vars.example apps/web/.dev.vars
 pnpm dev
 ```
 
-Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). A photograph added or removed on localhost is added or removed for real. The browser tests and CI never connect to either.
+Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). A photograph added or removed on localhost is added or removed for real. Photographs load more slowly there than on the deployed site, because each read passes through a Cloudflare proxy. The browser tests and CI never connect to either.
 
 ### The Cloudflare account
 
