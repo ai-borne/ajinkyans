@@ -16,6 +16,7 @@ How `ajinkyans.com` goes live, in order, and how to undo each step. `apps/web/li
 - `https://ajinkyans.com` is the only address. `www.ajinkyans.com`, `ajinkyans.in` and `www.ajinkyans.in` answer with a permanent redirect to the same page there, and so does plain http (`apps/web/lib/site-origin.ts`).
 - The deploy makes the DNS records and certificates for all four names. Do not add A or CNAME records by hand: a CNAME that already exists makes the deploy fail.
 - The Worker has no `workers.dev` address.
+- Both Cloudflare zones refuse anything older than TLS 1.2 (SSL/TLS, Edge Certificates, Minimum TLS Version; set on 22 December 2026). Cloudflare's default is 1.0.
 
 ## Before going live
 
