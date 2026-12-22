@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { ALIAS_HOSTS } from "./lib/site-origin.ts";
 
 // Serves the production build for the browser tests (playwright.config.ts starts it with `vite preview`). It differs
 // from vite.config.ts in two ways that keep a test away from anything real: it reads no env file at all (envDir:
@@ -7,5 +8,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 // it needs no sign-in. The only values the server gets are the ones lib/e2e-env.ts passes in the process environment.
 export default defineConfig({
   envDir: false,
+  // The site's other names, so a test can ask for one and see the worker send it on.
+  preview: { allowedHosts: [...ALIAS_HOSTS] },
   plugins: [cloudflare({ remoteBindings: false })],
 });

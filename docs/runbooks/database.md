@@ -37,7 +37,7 @@ Compare a new project with an old one by running the same read-only query on bot
 ## Settings that live only in the dashboard
 
 - Authentication, Sign In / Providers: Google on, with the same Client ID, "Skip nonce checks" off, "Allow users without an email" off. Email on. "Allow new users to sign up" on, "Confirm email" on, manual linking and anonymous sign-ins off.
-- Authentication, URL Configuration: Site URL `http://localhost:5173`; redirect URLs `http://localhost:5173/auth/callback` and `https://ajinkyans.com/auth/callback`.
+- Authentication, URL Configuration: Site URL `https://ajinkyans.com`; redirect URLs `https://ajinkyans.com/auth/callback` and `http://localhost:5173/auth/callback**` (why the `**`: step 2 of [the first deploy](first-deploy.md), which is also when these replace the localhost Site URL).
 - Google Cloud, the "Ajinkyans Supabase" OAuth client: only the project's `https://<project ref>.supabase.co/auth/v1/callback` is listed under Authorized redirect URIs (remove the old project's when a project is deleted). Google never shows an existing client secret, so a new project needs a new secret added there; delete the secret the old project used once nothing needs it.
 - Settings, Integrations, GitHub: "Deploy to production" stays **off**. The migrations are applied by hand, and the integration has no record of the ones already applied.
 

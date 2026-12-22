@@ -5,7 +5,8 @@ import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
 import { distinctColours, decodePng, pngSize } from "./png.ts";
 import { parseTokens, resolveToken } from "./css-tokens.ts";
-import { SITE_ORIGIN, SOCIAL_IMAGE, siteMetadata, siteViewport, socialImageTag } from "./site-metadata.ts";
+import { SOCIAL_IMAGE, siteMetadata, siteViewport, socialImageTag } from "./site-metadata.ts";
+import { SITE_ORIGIN } from "./site-origin.ts";
 import { filesUnder } from "./source-files.ts";
 
 const publicDir = join(import.meta.dirname, "../public");

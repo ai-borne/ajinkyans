@@ -15,7 +15,7 @@ import { copy } from "../content/copy/index.ts";
 import { type BrandInput, type IconShape, iconPage, socialImagePage } from "../lib/brand-pages.ts";
 import { parseTokens, resolveToken } from "../lib/css-tokens.ts";
 import { buildIco } from "../lib/ico.ts";
-import { SITE_ORIGIN } from "../lib/site-metadata.ts";
+import { SITE_HOST } from "../lib/site-origin.ts";
 
 const root = join(import.meta.dirname, "..");
 const tokens = parseTokens(readFileSync(join(root, "app/globals.css"), "utf8"));
@@ -30,7 +30,7 @@ const input: BrandInput = {
     name: copy.brand,
     eyebrow: copy.home.eyebrow,
     tagline: copy.meta.social,
-    host: new URL(SITE_ORIGIN).host,
+    host: SITE_HOST,
     mark: copy.brand.charAt(0),
   },
 };

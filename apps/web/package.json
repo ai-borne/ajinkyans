@@ -51,7 +51,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "start": "vite preview",
-    "deploy": "vinext-cloudflare deploy",
+    "deploy:production": "node --import ./test-register.mjs --experimental-strip-types scripts/deploy-production.ts",
     "typecheck": "tsc --noEmit",
     "test": "pnpm test:unit && pnpm test:screens",
     "test:unit": "node --import ./test-register.mjs --experimental-strip-types --test content/*.test.ts lib/*.test.ts view-models/*.test.ts",

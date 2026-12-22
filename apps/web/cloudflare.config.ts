@@ -1,4 +1,5 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
+import { ALIAS_HOSTS, SITE_HOST } from "./lib/site-origin.ts";
 
 export default defineConfig({
   worker: defineWorker({
@@ -6,6 +7,19 @@ export default defineConfig({
     entrypoint: "./worker.ts",
     compatibilityDate: "2026-12-06",
     compatibilityFlags: ["nodejs_compat"],
+    // Cloudflare makes the DNS record and the certificate for each. worker.ts sends the other names on to the first.
+    domains: [SITE_HOST, ...ALIAS_HOSTS],
+    // No second public address: it would skip the protection Cloudflare puts in front of the domain.
+    workersDev: false,
+    previewUrls: false,
+    // The app's own log lines and errors are kept. Requests are not: a family link's token is in the path of its address and
+    // a sign-in code is in the query. CPU time per request still shows in the Worker's metrics.
+    observability: {
+      enabled: true,
+      redactQueryString: true,
+      logs: { enabled: true, invocationLogs: false },
+      traces: { enabled: false },
+    },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
