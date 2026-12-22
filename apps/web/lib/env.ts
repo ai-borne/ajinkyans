@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { siteAddress } from "./site-address";
 
 export type CloudflareEnv = typeof env;
 
@@ -11,6 +12,5 @@ export function configured(env: CloudflareEnv): boolean {
 }
 
 export function siteUrl(request: Request, env: CloudflareEnv): string {
-  if (env.SITE_URL) return env.SITE_URL.replace(/\/$/, "");
-  return new URL(request.url).origin;
+  return siteAddress(request.url, env.SITE_URL);
 }
