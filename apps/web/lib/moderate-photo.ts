@@ -1,4 +1,5 @@
-import { decideModeration, detectImageKind, type ImageKind, type ModerationDecision, type NoulScores } from "@ajinkyans/core";
+import { Buffer } from "node:buffer";
+import { decideModeration, detectImageKind, strictestScores, type ImageKind, type ModerationDecision, type NoulScores } from "@ajinkyans/core";
 import { reportModerationFailure, type ModerationReport } from "./moderation-log";
 import { timed } from "./server-timing";
 
@@ -30,13 +31,9 @@ const questions = {
 // declared for them, so a fixed type breaks the check whenever the stored copy changes format. Never guessed.
 const IMAGE_TYPES: Record<ImageKind, string> = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
-function toBase64(bytes: Uint8Array) {
-  let binary = "";
-  const step = 0x8000;
-  for (let index = 0; index < bytes.length; index += step) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + step));
-  }
-  return btoa(binary);
+// Done by the runtime's own code, not a loop here: a master is up to 4 MiB, and the Workers Free plan allows 10 ms of CPU.
+function toBase64(bytes: Uint8Array): string {
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
 }
 
 function readNoul(value: unknown): number | null {
@@ -89,14 +86,16 @@ export function clefScorer(ai: ClefAi | undefined, report: ModerationReport = re
   };
 }
 
+// Checks every stored copy of one photograph. The phone makes the copies, so a dishonest one could send a harmless small
+// copy beside a different large one: each is scored by itself, and the worst score decides.
 export async function moderateStoredPhoto(input: {
-  bytes: Uint8Array;
+  pictures: readonly Uint8Array[];
   scorer: PhotoScorer;
   mark: (status: ModerationDecision) => Promise<void>;
   report?: ModerationReport;
 }): Promise<ModerationDecision> {
   const report = input.report ?? reportModerationFailure;
-  const status = await decideModeration(() => input.scorer(input.bytes));
+  const status = await decideModeration(async () => strictestScores(await Promise.all(input.pictures.map(input.scorer))));
   try {
     await input.mark(status);
     return status;

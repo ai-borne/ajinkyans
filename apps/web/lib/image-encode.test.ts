@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon/node";
-import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY } from "@ajinkyans/core";
+import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY, outputSizes } from "@ajinkyans/core";
 import { sampleSpecs, samplePhotonImage, samplePng } from "./image-fixtures.ts";
-import { encodeDerivedCopies, encodePhoto } from "./image-encode.ts";
-import { outputSizes } from "./image-sizes.ts";
+import { encodeDerivedCopies, reorientPhoto } from "./image-encode.ts";
 import { loadBudget } from "./performance-budget.ts";
 
 const THUMB_LIMIT = loadBudget().tileImageBytes;
@@ -43,12 +42,13 @@ function meanError(a: Uint8Array, b: Uint8Array) {
   }
 }
 
-// Every sample is encoded once, up front, so the suites below can stay plain.
-const encodedSamples = new Map(
-  await Promise.all(sampleSpecs.map(async (spec) => [spec.name, await encodePhoto(samplePng(spec))] as const)),
-);
+// An upright photograph remade as all three copies, with a JPEG master.
+const encode = (file: Uint8Array) => reorientPhoto(file, 1, "jpeg");
 
-describe("making the three copies of an uploaded photograph", () => {
+// Every sample is encoded once, up front, so the suites below can stay plain.
+const encodedSamples = new Map(sampleSpecs.map((spec) => [spec.name, encode(samplePng(spec))] as const));
+
+describe("remaking the three copies of a photograph", () => {
   for (const spec of sampleSpecs) {
     describe(spec.name, () => {
       const encoded = encodedSamples.get(spec.name)!;
@@ -101,16 +101,16 @@ describe("making the three copies of an uploaded photograph", () => {
     });
   }
 
-  it("keeps a small photograph at its own size and does not enlarge it", async () => {
+  it("keeps a small photograph at its own size and does not enlarge it", () => {
     const small = { width: 320, height: 240, seed: 2 };
-    const encoded = await encodePhoto(samplePng(small));
+    const encoded = encode(samplePng(small));
     for (const copy of [encoded.thumb, encoded.display, encoded.master]) {
       assert.deepEqual(sizeOf(copy), { width: 320, height: 240 });
     }
     assert.deepEqual({ width: encoded.width, height: encoded.height }, { width: 320, height: 240 });
   });
 
-  it("refuses a picture whose sides or pixel count are over the limits, before making any copy", async () => {
+  it("refuses a picture whose sides or pixel count are over the limits, before making any copy", () => {
     for (const [width, height] of [
       [12_001, 4],
       [4, 12_001],
@@ -119,12 +119,12 @@ describe("making the three copies of an uploaded photograph", () => {
       const image = new PhotonImage(new Uint8Array(width * height * 4).fill(255), width, height);
       const png = image.get_bytes();
       image.free();
-      await assert.rejects(() => encodePhoto(png), /dimensions are not allowed/);
+      assert.throws(() => encode(png), /dimensions are not allowed/);
     }
   });
 
-  it("refuses bytes that are not a picture", async () => {
-    await assert.rejects(() => encodePhoto(new TextEncoder().encode("not a photograph")));
+  it("refuses bytes that are not a picture", () => {
+    assert.throws(() => encode(new TextEncoder().encode("not a photograph")));
   });
 });
 
@@ -150,8 +150,8 @@ describe("making the display and thumbnail copies again from a stored master", (
     });
   }
 
-  it("does not enlarge a small master", async () => {
-    const { master } = await encodePhoto(samplePng({ width: 320, height: 240, seed: 2 }));
+  it("does not enlarge a small master", () => {
+    const { master } = encode(samplePng({ width: 320, height: 240, seed: 2 }));
     const made = encodeDerivedCopies(master);
     assert.deepEqual(sizeOf(made.display), { width: 320, height: 240 });
     assert.deepEqual(sizeOf(made.thumb), { width: 320, height: 240 });

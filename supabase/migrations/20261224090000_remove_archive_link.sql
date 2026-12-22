@@ -1,7 +1,8 @@
 -- Speed fix 5 (docs/audits/speed-and-flow-audit.md, R8): remove the old whole-archive family link and every old link that
--- was not for a batch. Sunil, 21 December 2026: "Remove after Dec 23".
+-- was not for a batch. Sunil, 21 December 2026: "Remove after Dec 23";
+-- on 22 December 2026 he asked for it that day. The date in the file name only sets the order.
 --
--- DO NOT APPLY BEFORE 24 DECEMBER 2026. The pre-check refuses while any old link is still inside its 72 hours.
+-- APPLY ONLY WHEN NO OLD LINK IS LIVE. The pre-check says false while any old link is still inside its 72 hours.
 --
 -- WHAT CHANGES.
 --   public.archive_glance         dropped, with its row (an ended link's token hash) and its end-time trigger.

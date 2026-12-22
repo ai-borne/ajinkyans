@@ -2,7 +2,7 @@ import { fetchDeletionPreview, isLastAdminRefusal } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { ownPhotoIds, ownSchoolNumber, type MemberClient } from "./account-member";
 import { doneDigest, readProgress, signProgress, type Progress } from "./account-delete-progress";
-import { R2_DELETE_ATTEMPTS, photoFileKeys } from "./r2";
+import { R2_DELETE_BATCH, photoFileKeys } from "./r2";
 import { json } from "./responses";
 
 // The pieces the delete route joins: the member's own session, Turnstile, storage, the sign-in service's admin delete
@@ -18,13 +18,14 @@ export type AccountDeletionWorld = {
   now: () => number;
 };
 
-// One request may make about 50 subrequests on the Workers Free plan (10,000 on Paid). Storage deletes take most: each
-// photograph has photoFileKeys' files, and each remote delete may be tried R2_DELETE_ATTEMPTS times. The rest is kept
-// for the other calls: the session, Turnstile, the profile, the preview, the pages of ids, the admin delete, the sign-out.
+// One request may make about 50 subrequests on the Workers Free plan (10,000 on Paid). The bucket deletes up to
+// R2_DELETE_BATCH keys in one call, so a round is as many photographs as one call holds, each with photoFileKeys' files:
+// one storage subrequest, or R2_ATTEMPTS if it has to be tried again. The rest of the limit is kept for the other calls: the
+// session, Turnstile, the profile, the preview, the pages of ids, the admin delete, the sign-out.
 export const FREE_PLAN_SUBREQUESTS = 50;
 export const OTHER_SUBREQUESTS = 10;
 const FILES_PER_PHOTO = photoFileKeys("0").length;
-export const PHOTOS_PER_ROUND = Math.floor((FREE_PLAN_SUBREQUESTS - OTHER_SUBREQUESTS) / (FILES_PER_PHOTO * R2_DELETE_ATTEMPTS));
+export const PHOTOS_PER_ROUND = Math.floor(R2_DELETE_BATCH / FILES_PER_PHOTO);
 
 type Body = { schoolNumber?: unknown; turnstileToken?: unknown; progress?: unknown } | null;
 

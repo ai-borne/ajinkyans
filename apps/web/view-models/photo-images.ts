@@ -1,5 +1,4 @@
-import { THUMB_MAX_EDGE, photoImagePath, photoVersion, sharedImagePath } from "@ajinkyans/core";
-import { variantSize, type Size } from "@/lib/image-sizes";
+import { THUMB_MAX_EDGE, photoImagePath, photoVersion, sharedImagePath, variantSize, type Size } from "@ajinkyans/core";
 
 // The two pictures a gallery needs for one photograph: a small one for its tile, a larger one for when it is opened.
 export type PhotoImageUrls = { thumb: string | null; display: string | null };
@@ -19,7 +18,6 @@ export function memberImages(photo: ImagePhoto): PhotoImageUrls {
   const version = photoVersion(photo.updated_at);
   return { thumb: photoImagePath(photo.id, "thumb", version), display: photoImagePath(photo.id, "display", version) };
 }
-
 
 // A batch family link (Phase 11): its own addresses, checked by its own cookie against the database's one rule.
 export function sharedImages(photo: ImagePhoto): PhotoImageUrls {

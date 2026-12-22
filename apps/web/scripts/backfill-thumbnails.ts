@@ -19,11 +19,12 @@
 // it as its version, so browsers load the rewritten files from a new address. A fix saves the row a second time, after the
 // master is written, so the version moves past the new master as well. Apply that migration before running this for real.
 // The environment comes from .dev.vars (the package script loads it) or exported variables. Values are never printed.
+// It reaches storage with a signed R2 key (lib/r2-s3.ts) because it runs here in Node, where the Worker's bucket binding does
+// not exist. It is the only thing that needs that key: the Worker has none.
 import { createClient } from "@supabase/supabase-js";
-import type { CloudflareEnv } from "../lib/env";
 import { parseBackfillArgs } from "../lib/backfill-args";
 import { encodeDerivedCopies, reorientPhoto } from "../lib/image-encode";
-import { getPhotoObject, putPhotoObject } from "../lib/r2";
+import { getPhotoObjectOverS3, putPhotoObjectOverS3 } from "../lib/r2-s3";
 import { backfillThumbnails, formatBackfillReport, type BackfillPhoto } from "../lib/thumbnail-backfill";
 
 const REQUIRED = [
@@ -50,7 +51,7 @@ if (missing.length > 0) {
   process.exit(2);
 }
 
-const env = Object.fromEntries(REQUIRED.map((name) => [name, process.env[name]])) as unknown as CloudflareEnv;
+const env = Object.fromEntries(REQUIRED.map((name) => [name, process.env[name]])) as Record<(typeof REQUIRED)[number], string>;
 const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -80,17 +81,17 @@ const outcome = await backfillThumbnails(
   {
     listPhotos,
     readObject: async (key) => {
-      const stored = await getPhotoObject(env, key);
+      const stored = await getPhotoObjectOverS3(env, key);
       return stored ? new Uint8Array(await new Response(stored.body).arrayBuffer()) : null;
     },
     objectSize: async (key) => {
-      const stored = await getPhotoObject(env, key);
+      const stored = await getPhotoObjectOverS3(env, key);
       await stored?.body.cancel().catch(() => undefined);
       return stored?.size ?? null;
     },
     encodeCopies: encodeDerivedCopies,
     reorient: reorientPhoto,
-    putObject: (key, bytes) => putPhotoObject(env, key, bytes),
+    putObject: (key, bytes) => putPhotoObjectOverS3(env, key, bytes),
     saveRow: async (id, values) => {
       const { error } = await supabase.from("photos").update(values).eq("id", id);
       if (error) throw new Error("Could not save the photograph row");

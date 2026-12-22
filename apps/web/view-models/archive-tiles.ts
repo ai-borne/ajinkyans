@@ -1,5 +1,4 @@
-import type { PhotoCard } from "@ajinkyans/core";
-import { variantSize, type Size } from "@/lib/image-sizes";
+import { variantSize, type PhotoCard, type Size } from "@ajinkyans/core";
 import { placeholderTone, type PlaceholderTone } from "@/lib/photo-placeholder";
 import { TILE_SIZE, type ImagePhoto, type PhotoImageUrls } from "./photo-images";
 

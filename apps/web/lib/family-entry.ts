@@ -17,7 +17,7 @@ async function guessRows(service: FamilyDb, clientHash: string, now: number) {
 export type FamilyTokenResult = { hash: string } | { refused: "wrong" | "limited" };
 
 /**
- * Checks a family link's token as a visitor opens it, for a family link. Wrong guesses are counted per hashed
+ * Checks a family link's token as a visitor opens it. Wrong guesses are counted per hashed
  * address in glance_guesses, and after too many the token is not even looked at. `present` finds the live link's hash
  * for a token, or nothing. The token itself is never returned, stored or recorded; only its hash goes into the cookie.
  */

@@ -69,7 +69,7 @@ describe("the batch captain role is gone", () => {
   });
 
   it("leaves the AI photo check alone: it knows nothing of roles or reviewers, and the worker has no review setting", () => {
-    for (const file of ["app/api/v1/uploads/route.ts", "lib/moderate-photo.ts", "lib/mark-moderation.ts"]) {
+    for (const file of ["app/api/v1/uploads/route.ts", "lib/upload-photo.ts", "lib/moderate-photo.ts", "lib/mark-moderation.ts"]) {
       assert.doesNotMatch(read(join(web, file)), /isAdmin|reviewPath|\.role\b/, file);
     }
     assert.doesNotMatch(read(join(web, "cloudflare-workers.d.ts")), /REVIEW/);

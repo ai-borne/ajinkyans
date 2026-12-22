@@ -3,7 +3,7 @@ const addedCount = (done: number, total: number) =>
 
 export const upload = {
   title: "Add photographs from this phone",
-  lede: "The original file is not kept. Location and camera details are removed, and a clean WebP copy is stored privately.",
+  lede: "The original file stays on your device. Only smaller copies, without location or camera details, are sent and stored privately.",
   pick: "Choose photographs",
   shared: "These details apply to every chosen photograph.",
   details: "Add a house or occasion",
@@ -20,6 +20,7 @@ export const upload = {
   choose: "Choose a photograph",
   tooLarge: (megabytes: number) => `Photographs must be ${megabytes} MB or smaller`,
   shrinkFailed: "This photograph could not be made small enough to add",
+  unreadable: "This device could not read that photograph",
   failed: "Upload failed",
   added: "Photograph added",
   addedMany: (count: number) => `${count} photographs added`,

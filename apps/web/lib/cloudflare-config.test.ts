@@ -15,10 +15,19 @@ describe("cloudflare worker bindings", () => {
     assert.equal(env.AI?.dev?.remote, true);
   });
 
+  it("binds the private photos bucket, and lets local development read and write the real one, as it always has", () => {
+    assert.deepEqual(env.PHOTOS_BUCKET, { type: "r2", name: "ajinkyans-photos", dev: { remote: true } });
+  });
+
   it("keeps every other binding local during development", () => {
-    const others = Object.entries(env).filter(([name]) => name !== "AI");
+    const others = Object.entries(env).filter(([name]) => name !== "AI" && name !== "PHOTOS_BUCKET");
+    assert.ok(others.length > 0);
     for (const [name, binding] of others) {
       assert.notEqual(binding.dev?.remote, true, name);
     }
+  });
+
+  it("gives the worker no R2 key: the binding needs none, so there is none to leak", () => {
+    assert.deepEqual(Object.keys(env).filter((name) => name.startsWith("R2_")), []);
   });
 });

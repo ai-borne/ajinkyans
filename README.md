@@ -6,19 +6,19 @@ Private, school-number archive for alumni of Sainik School Satara. Browsing and 
 
 ## What you configure
 
-The app runs without these values, but sign-in, vouching, upload, and email stay closed until you add them. Put local values in `apps/web/.dev.vars` (gitignored). Names are listed in [`.env.example`](.env.example). Never commit secrets.
+The app runs without these values, but sign-in, vouching, upload, and email stay closed until you add them. Put local values in `apps/web/.dev.vars` (gitignored). The Cloudflare account goes in `apps/web/.env` ([The Cloudflare account](#the-cloudflare-account)). Names are listed in [`.env.example`](.env.example). Never commit secrets.
 
 1. Create a Supabase project in **South Asia (Mumbai), `ap-south-1`**, chosen by its code under "Need a specific region?" (never "Auto"; a project in Sydney made every call about 270 ms slower). Where it lives and how to rebuild it is in [`docs/runbooks/database.md`](docs/runbooks/database.md). Enable the Google provider and add redirect URLs for `http://localhost:5173/auth/callback` and `https://ajinkyans.com/auth/callback`.
 2. In the Supabase SQL editor, run these files in order: [`20261206120000_schema.sql`](supabase/migrations/20261206120000_schema.sql), [`20261206120100_triggers.sql`](supabase/migrations/20261206120100_triggers.sql), [`20261206120200_membership.sql`](supabase/migrations/20261206120200_membership.sql), [`20261206120300_search.sql`](supabase/migrations/20261206120300_search.sql), [`20261206120400_rls.sql`](supabase/migrations/20261206120400_rls.sql), [`20261206120500_drop_upload_quota.sql`](supabase/migrations/20261206120500_drop_upload_quota.sql).
-3. Create two private R2 buckets: `ajinkyans-photos` and `ajinkyans-backups`. Do not enable public access. Create an R2 API token that can read and write both buckets. The photos bucket is also bound to the Worker as `PHOTOS_BUCKET`.
+3. Create two private R2 buckets: `ajinkyans-photos` and `ajinkyans-backups`. Do not enable public access. The Worker reaches the photos bucket only through its binding, `PHOTOS_BUCKET` in `apps/web/cloudflare.config.ts`, and needs no R2 key. Two things outside the Worker do need one, so create two R2 API tokens, each for one bucket: one that can write `ajinkyans-backups` for the weekly backup (GitHub secrets, step 7), and one that can read and write `ajinkyans-photos` for the repair command, kept only in your own `apps/web/.dev.vars` ([Photograph copies](#photograph-copies-and-thumbnails)).
 4. Create a Cloudflare Turnstile widget for `localhost`, `127.0.0.1`, and `ajinkyans.com`. Store the secret as `TURNSTILE_SECRET`. Local `TURNSTILE_HOSTNAMES` is `localhost,127.0.0.1`. Production must be `ajinkyans.com` only, not localhost.
 5. Set `FOUNDER_EMAILS` to the Google addresses that should become admins, comma-separated. Set `IP_HASH_SALT` to a long random string.
 6. Add a Resend API key and a verified `RESEND_FROM` address. Tag emails link back to the site and do not attach photographs.
-7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`.
-8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. Image re-encoding needs the Workers Paid plan ($5/month) because the free CPU limit cannot decode a photograph.
+7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`. Use the token for the backups bucket here, not the one for photographs.
+8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. It deploys to [the account you set](#the-cloudflare-account), which must hold the domain and the photos bucket. The Worker never decodes a photograph: the member's own device resizes it, so uploads are designed for the Workers Free plan. Check the CPU time of the first real uploads in the Cloudflare dashboard, because it has only been measured on a computer ([results](docs/audits/speed-fix-3-results.md)).
 9. Supabase Free has no automatic backups and pauses after 7 days without traffic. Do not add a keep-alive ping. Move to Supabase Pro when the first paid batch covers $25/month.
 
-Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SITE_URL`, `GLANCE_TOKEN_SECRET`, `SERVER_TIMING`. `GLANCE_TOKEN_SECRET` is the secret family link tokens are derived with (named for the first kind of link); changing it breaks no link already sent, but live links can then not be shown again to their maker. Set `SERVER_TIMING` to `on` to send a `Server-Timing` header (step names and durations, never ids) on every response, or to `off` to send none.
+Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`, `GLANCE_TOKEN_SECRET`, `SERVER_TIMING`. `GLANCE_TOKEN_SECRET` is the secret family link tokens are derived with (named for the first kind of link); changing it breaks no link already sent, but live links can then not be shown again to their maker. Set `SERVER_TIMING` to `on` to send a `Server-Timing` header (step names and durations, never ids) on every response, or to `off` to send none. There is no `R2_*` secret in this list: photographs go through the bucket binding. If the Worker already has `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` or `R2_BUCKET_NAME`, delete them from it; nothing reads them.
 
 ## Local development
 
@@ -28,9 +28,25 @@ cp apps/web/.dev.vars.example apps/web/.dev.vars
 pnpm dev
 ```
 
+Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). A photograph added or removed on localhost is added or removed for real. Photographs load more slowly there than on the deployed site, because each read passes through a Cloudflare proxy. The browser tests and CI never connect to either.
+
+### The Cloudflare account
+
+The photos bucket, the Worker and the AI check are all reached in one Cloudflare account, and the bucket must already be in it: a binding cannot reach a bucket in another account. Two things decide which account is used, on your computer and in a deploy:
+
+1. **The account id.** Copy `apps/web/.env.example` to `apps/web/.env` and fill in `CLOUDFLARE_ACCOUNT_ID`. Git ignores that file. With the id set, a wrong sign-in is refused instead of quietly using another account.
+2. **The sign-in.** It must be able to reach that account. If you use Cloudflare for other things too, give this project its own sign-in, tied to its folder, so the others keep theirs:
+
+```bash
+pnpm --filter web exec cf auth create ajinkyans      # opens the browser: choose the account that holds the bucket
+pnpm --filter web exec cf auth activate ajinkyans    # ties it to this checkout's apps/web; repeat in each worktree
+```
+
+If the server stops with "R2 bucket not found", one of the two is wrong. Do not take `remote` off the bucket to get past it: an upload would then save its row in the real database and its files only on your computer.
+
 ## Photograph copies and thumbnails
 
-Every photograph is stored three times under `photos/{id}/`: `thumb.jpg` (about 480 px, for archive tiles), `display.jpg` (1600 px, for the open photograph and the photograph page) and `master.jpg` (4096 px, JPEG at quality 92, `MASTER_JPEG_QUALITY`, the print original). Photon's WebP encoder is lossless and about ten times the size of a JPEG, so the copies are JPEG: the two small ones at quality 80 (`DERIVED_JPEG_QUALITY`) and the master at 92, which looks the same as the lossless copy it replaced and is a fraction of its size. Photographs saved before keep their lossless `master.webp` (the database stores each photograph's own `master_key`; the image route and the repair command accept either name, built from the id). Photographs saved before this have a lossless `display.webp` until the backfill (step 2) regenerates it as `display.jpg`.
+Every photograph is stored three times under `photos/{id}/`: `thumb.jpg` (about 480 px, for archive tiles), `display.jpg` (1600 px, for the open photograph and the photograph page) and `master.jpg` (4096 px, JPEG at quality 92, `MASTER_JPEG_QUALITY`, the print original). The member's own device makes all three before anything is sent, turned upright and without EXIF, and the original file never leaves it. The sizes, qualities and byte limits are in `packages/core` (`photo-resize.ts`, `constants.ts`), so an Android or iPhone app can reuse them with its own picture tools; the web version is `apps/web/lib/photo-resizer.ts`. The two small copies are at quality 80 (`DERIVED_JPEG_QUALITY`) and the master at 92, or lower when it would pass 4 MB, the most the photo check takes. The Worker trusts none of it: `checkPhotoCopies` reads each file's type and size from its own bytes, stores only cleaned bytes, and the photo check scores every copy. Photographs saved before keep their lossless `master.webp` (the database stores each photograph's own `master_key`; the image route and the repair command accept either name, built from the id). The file names are in `packages/core/src/photo-keys.ts`, and the database's `photos_*_key` rules accept nothing else, so a new name needs a migration that is applied before the app that uses it. Photographs saved before this have a lossless `display.webp` until the backfill (step 2) regenerates it as `display.jpg`.
 
 Screens load a copy from a versioned address, `/api/v1/photos/{id}/image/{thumb|display|master}?v={version}`. The version is the photograph's `updated_at` as digits. The database moves it on every change to the row, so a photograph whose files are rewritten (the orientation repair, a backfill) loads from a new address, and a browser never shows the old copy. The route checks the member's sign-in and the database's visibility rules, reads the file on the server, and answers with `X-Content-Type-Options: nosniff`, an `ETag` and a private cache. The cache is `private, max-age=31536000, immutable` only when `?v=` is the photograph's current version. An address with no version, an old one or an invented one gets `private, no-cache`, so the browser checks again every time.
 
@@ -47,8 +63,9 @@ pnpm --filter web backfill:thumbnails            # dry run: reads, writes nothin
 pnpm --filter web backfill:thumbnails -- --apply # writes the thumbnails and display files, then saves the keys and sizes
 ```
 
-   It needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`, never prints their values, and is safe to run twice. To put one photograph back, set its `display_key` to `photos/{id}/display.webp` (the old file is still there).
-3. Merge and deploy.
+   This command runs in Node on your own computer, where the bucket binding does not exist, so it is the one place that still signs its requests with an R2 key (`lib/r2-s3.ts`). It needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`, never prints their values, and is safe to run twice. To put one photograph back, set its `display_key` to `photos/{id}/display.webp` (the old file is still there).
+3. Apply `supabase/migrations/20261222140000_master_jpeg_key.sql` by hand, with its pre-check and post-check in `supabase/checks`. Until then the database refuses every new photograph ("Could not save that photograph"), because its first rule took only `master.webp`. It changes no photograph. (Applied to the live database on 22 December 2026.)
+4. Merge and deploy.
 
 ## Restore a backup
 
@@ -89,7 +106,7 @@ The browser tests serve the build with `vite.e2e.config.ts`, which reads no env 
 
 Phase 1 is operational: invite 8–10 alumni from the 1970s through the 2010s, load 200–300 photographs, and share `/batch/YYYY` with anniversary batches. Move on after about 500–1,000 verified alumni and 3,000 tagged photographs.
 
-Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.jpg` (`master.webp` for photographs saved before). Photograph read and upload policies stay free of any subscription check.
+Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.jpg` (`master.webp` for photographs saved before). A mobile app uploads as the website does: `POST /api/v1/uploads` with the files `master`, `display` and `thumb` made by `makePhotoCopies`, and the day the photograph was taken as `captureDay`. Photograph read and upload policies stay free of any subscription check.
 
 Phase 3 adds an opt-in directory listing table. City and profession on the profile stay free. No ads and no donation prompts.
 

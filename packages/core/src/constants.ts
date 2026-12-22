@@ -9,8 +9,7 @@ export const DAILY_TAG_EMAIL_LIMIT = 20;
 // A notice for a member who has blocked the tagger is written as skipped, so no email ever goes for it.
 export const TAG_EMAIL_STATUS = { pending: "pending", sent: "sent", skipped: "skipped", failed: "failed" } as const;
 export type TagEmailStatus = (typeof TAG_EMAIL_STATUS)[keyof typeof TAG_EMAIL_STATUS];
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-// The biggest original the phone will try to shrink. Anything larger is refused before it is decoded.
+// The biggest original the phone will try to resize. Anything larger is refused before it is decoded.
 export const MAX_SHRINK_SOURCE_BYTES = 100 * 1024 * 1024;
 // A photograph with more pixels than this is refused before the phone draws it.
 export const MAX_SHRINK_SOURCE_PIXELS = 150_000_000;
@@ -19,16 +18,26 @@ export const MASTER_MAX_EDGE = 4096;
 export const DISPLAY_MAX_EDGE = 1600;
 // The longest side of the small copy shown on archive tiles.
 export const THUMB_MAX_EDGE = 480;
-// Photon's WebP encoder is lossless and has no quality setting (measured in image-encoders.test.ts),
-// so the display and thumbnail copies are JPEG at this quality.
+// The photo check (Workers AI) takes a picture of at most 16 megapixels, so a nearly square master is kept under that.
+export const MASTER_MAX_PIXELS = 16_000_000;
+// The display and thumbnail copies are JPEG at this quality, out of 100.
 export const DERIVED_JPEG_QUALITY = 80;
-// The master (the stored original, at most MASTER_MAX_EDGE on its longest side) is a JPEG at this much higher quality,
-// which is visually the same as the lossless copy it replaced and about a third of its size. Photographs saved before keep
-// their lossless WebP master.
+// The master (the stored original, at most MASTER_MAX_EDGE on its longest side) is a JPEG at this much higher quality.
+// Photographs saved before keep their lossless WebP master.
 export const MASTER_JPEG_QUALITY = 92;
-// Sizes (longest side) and WebP/JPEG qualities the phone tries, best first, when a photograph is over the limit.
-export const SHRINK_EDGES = [MASTER_MAX_EDGE, 3200, 2400, DISPLAY_MAX_EDGE] as const;
-export const SHRINK_QUALITIES = [0.92, 0.82, 0.72] as const;
+// The most bytes each copy may have. The phone lowers the quality, then the master's size, until a copy fits, and the
+// server refuses one that does not. 4 MB is the most the photo check takes, and it looks at every copy.
+export const MAX_COPY_BYTES = { master: 4 * 1024 * 1024, display: 1024 * 1024, thumb: 128 * 1024 } as const;
+// The most bytes one upload request may have: the three copies, and room for its details and the form around them.
+export const MAX_UPLOAD_REQUEST_BYTES = MAX_COPY_BYTES.master + MAX_COPY_BYTES.display + MAX_COPY_BYTES.thumb + 64 * 1024;
+// The form field the day a photograph was taken is sent in. The copies are sent under the names of PHOTO_IMAGE_VARIANTS.
+export const CAPTURE_DAY_FIELD = "captureDay";
+// Every copy is sent as this type, and nothing else is accepted.
+export const UPLOAD_COPY_TYPE = "image/jpeg";
+// What the phone tries, best first: the master's longest side, and the JPEG qualities at each size.
+export const MASTER_EDGES = [MASTER_MAX_EDGE, 3200, 2400, DISPLAY_MAX_EDGE] as const;
+export const MASTER_QUALITIES = [MASTER_JPEG_QUALITY, 87, 82, 72] as const;
+export const DERIVED_QUALITIES = [DERIVED_JPEG_QUALITY, 70, 60] as const;
 export const MAX_TAGS_PER_PHOTO = 20;
 export const OCCASION_NOTE_MAX = 160;
 export const PROFILE_TEXT_MAX = 80;

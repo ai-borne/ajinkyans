@@ -155,7 +155,7 @@ describe("upload screen boundary", () => {
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
     const page = readFileSync(join(root, "app/(member)/me/page.tsx"), "utf8");
     const me = readFileSync(join(root, "components/my-photos.tsx"), "utf8");
-    const route = readFileSync(join(root, "app/api/v1/uploads/route.ts"), "utf8");
+    const route = readFileSync(join(root, "lib/upload-photo.ts"), "utf8");
     const gate = readFileSync(join(root, "lib/upload-gate.ts"), "utf8");
     const outcome = readFileSync(join(root, "lib/upload-outcome.ts"), "utf8");
     const schema = readFileSync(join(root, "../../packages/core/src/schemas.ts"), "utf8");
@@ -170,13 +170,7 @@ describe("upload screen boundary", () => {
     assert.doesNotMatch(hook, /runUploadQueue/);
     assert.match(hook, /createTokenPool\(/);
     assert.match(hook, /getSession\(/);
-    assert.match(hook, /form\.set\("turnstileToken", token\)/);
-    assert.match(hook, /form\.set\("file", body, file\.name\)/);
-    assert.match(hook, /form\.set\("batchYear", shared\.batchYear\)/);
-    assert.match(hook, /form\.set\("house", shared\.house\)/);
-    assert.match(hook, /form\.set\("occasion", shared\.occasion\)/);
-    assert.match(hook, /form\.set\("occasionNote", shared\.occasionNote\)/);
-    assert.match(hook, /form\.set\("schoolNumbers", shared\.schoolNumbers\)/);
+    assert.match(hook, /uploadFormData\(/);
     assert.match(hook, /acceptedUploadDecision\(/);
     assert.match(hook, /finishedUpload\(/);
     assert.match(hook, /linkLabel/);
@@ -240,7 +234,7 @@ describe("upload screen boundary", () => {
     assert.ok(details.indexOf("copy.upload.note") < peopleAt);
     assert.ok(peopleAt < tagsAt);
 
-    assert.match(route, /verifyTurnstile\(/);
+    assert.match(route, /world\.human\(/);
     assert.match(route, /assessUpload\(/);
     assert.match(route, /await moderateStoredPhoto\(/);
     assert.match(route, /return json\(\{ id, moderation \}\)/);
