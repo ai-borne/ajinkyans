@@ -2,17 +2,15 @@
 
 Written on 2026-12-22. Covers audit R15 and the storage half of D7. No database change, no deploy.
 
-## Settle this before merging
+## Settle this before merging: the Cloudflare account
 
-**The bucket the binding names was not found.** Starting the production build on this Mac with the photos bucket connected, Cloudflare answered `R2 bucket 'ajinkyans-photos' not found` (code 10085) and the server did not start. With the bucket left unconnected, as on `main`, the same build starts.
+The bucket name is right, but the Mac was signed in to a different Cloudflare account from the one that holds the bucket. Starting the build with the bucket connected, Cloudflare answered `R2 bucket 'ajinkyans-photos' not found` (code 10085) and the server did not start. The old path took its account from `R2_ACCOUNT_ID` in `.dev.vars`, so the difference stayed hidden. A deploy from `main` would have met it too, because `main` already declares this binding.
 
-The old path never used that name. It took the account and bucket from `R2_ACCOUNT_ID` and `R2_BUCKET_NAME` in `.dev.vars`, so a difference stayed hidden. One of these is true:
+The sign-in in use can reach only one account. With no account id set and nobody to ask, the dev server stops if a sign-in can reach several, and here it went ahead with one. So setting the id alone is not enough: the project needs a sign-in for the right account.
 
-- the photographs are in a bucket with another name: put that name in `apps/web/cloudflare.config.ts`;
-- they are in another Cloudflare account: sign this Mac in to that account, and deploy to it;
-- the bucket was made in a jurisdiction (such as the EU): the binding must say so too.
+The fix is two steps on the computer, both in the README under "The Cloudflare account": set `CLOUDFLARE_ACCOUNT_ID` in `apps/web/.env`, which git ignores, and give this project its own sign-in with `cf auth create` and `cf auth activate`. The id is not in this repository, and `lib/cloudflare-account.test.ts` fails if one is added.
 
-A deploy would have met the same problem, because `main` already declares the binding with this name. Until it is settled, `pnpm dev` on this branch does not start. That is on purpose: an emulated bucket would let it start, but an upload would then save its row in the live database and its files only on the laptop.
+Until that is done, `pnpm dev` on this branch does not start. That is on purpose: an emulated bucket would let it start, but an upload would then save its row in the live database and its files only on the laptop.
 
 ## What changed
 
@@ -45,7 +43,7 @@ Nothing else signs a request, and nothing hands a signed address to a browser. `
 | of which the R2 read | 212 ms, `desc="s3"` | Fix 1 |
 | of which the database | 63 ms | Fix 1 |
 | Upload's three writes, before | never measured | needs a real upload |
-| Any real read or write, after | not measured | the bucket was not found, and this worktree had no `.dev.vars` |
+| Any real read or write, after | not measured | the bucket is in an account this Mac is not signed in to |
 
 What can and cannot be compared:
 
@@ -102,4 +100,4 @@ An app calls the same `/api/v1` addresses and needs no change. No request does w
 | The uploads and member image routes had no test that ran them | Both have one, with the old keys still set to prove they are ignored |
 | README and config could drift on secrets | A test compares the two lists |
 
-Not debt but open: the bucket name above, and the numbers that need a deploy.
+Not debt but open: the account above, and the numbers that need a deploy.

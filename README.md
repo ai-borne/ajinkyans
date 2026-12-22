@@ -6,7 +6,7 @@ Private, school-number archive for alumni of Sainik School Satara. Browsing and 
 
 ## What you configure
 
-The app runs without these values, but sign-in, vouching, upload, and email stay closed until you add them. Put local values in `apps/web/.dev.vars` (gitignored). Names are listed in [`.env.example`](.env.example). Never commit secrets.
+The app runs without these values, but sign-in, vouching, upload, and email stay closed until you add them. Put local values in `apps/web/.dev.vars` (gitignored). The Cloudflare account goes in `apps/web/.env` ([The Cloudflare account](#the-cloudflare-account)). Names are listed in [`.env.example`](.env.example). Never commit secrets.
 
 1. Create a Supabase project in **South Asia (Mumbai), `ap-south-1`**, chosen by its code under "Need a specific region?" (never "Auto"; a project in Sydney made every call about 270 ms slower). Where it lives and how to rebuild it is in [`docs/runbooks/database.md`](docs/runbooks/database.md). Enable the Google provider and add redirect URLs for `http://localhost:5173/auth/callback` and `https://ajinkyans.com/auth/callback`.
 2. In the Supabase SQL editor, run these files in order: [`20261206120000_schema.sql`](supabase/migrations/20261206120000_schema.sql), [`20261206120100_triggers.sql`](supabase/migrations/20261206120100_triggers.sql), [`20261206120200_membership.sql`](supabase/migrations/20261206120200_membership.sql), [`20261206120300_search.sql`](supabase/migrations/20261206120300_search.sql), [`20261206120400_rls.sql`](supabase/migrations/20261206120400_rls.sql), [`20261206120500_drop_upload_quota.sql`](supabase/migrations/20261206120500_drop_upload_quota.sql).
@@ -15,7 +15,7 @@ The app runs without these values, but sign-in, vouching, upload, and email stay
 5. Set `FOUNDER_EMAILS` to the Google addresses that should become admins, comma-separated. Set `IP_HASH_SALT` to a long random string.
 6. Add a Resend API key and a verified `RESEND_FROM` address. Tag emails link back to the site and do not attach photographs.
 7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`. Use the token for the backups bucket here, not the one for photographs.
-8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. Image re-encoding needs the Workers Paid plan ($5/month) because the free CPU limit cannot decode a photograph.
+8. Proxy `ajinkyans.com` through Cloudflare (orange cloud) so the WAF and DDoS protection sit in front of the Worker. Deploy with `pnpm --filter web deploy`. It deploys to [the account you set](#the-cloudflare-account), which must hold the domain and the photos bucket. Image re-encoding needs the Workers Paid plan ($5/month) because the free CPU limit cannot decode a photograph.
 9. Supabase Free has no automatic backups and pauses after 7 days without traffic. Do not add a keep-alive ping. Move to Supabase Pro when the first paid batch covers $25/month.
 
 Worker secrets for production: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FOUNDER_EMAILS`, `IP_HASH_SALT`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, `TURNSTILE_SITE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `SITE_URL`, `GLANCE_TOKEN_SECRET`, `SERVER_TIMING`. Set `SERVER_TIMING` to `on` to send a `Server-Timing` header (step names and durations, never ids) on every response, or to `off` to send none. There is no `R2_*` secret in this list: photographs go through the bucket binding. If the Worker already has `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` or `R2_BUCKET_NAME`, delete them from it; nothing reads them.
@@ -28,7 +28,21 @@ cp apps/web/.dev.vars.example apps/web/.dev.vars
 pnpm dev
 ```
 
-Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). A photograph added or removed on localhost is added or removed for real. If the server stops with "R2 bucket not found", the bucket named in that file is not in the Cloudflare account you are signed in to: sign in to the account that holds the photographs, or correct the name there. Do not take `remote` off to get past it, because an upload would then save its row in the real database and its files only on your computer. The browser tests and CI never connect to either.
+Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). A photograph added or removed on localhost is added or removed for real. The browser tests and CI never connect to either.
+
+### The Cloudflare account
+
+The photos bucket, the Worker and the AI check are all reached in one Cloudflare account, and the bucket must already be in it: a binding cannot reach a bucket in another account. Two things decide which account is used, on your computer and in a deploy:
+
+1. **The account id.** Copy `apps/web/.env.example` to `apps/web/.env` and fill in `CLOUDFLARE_ACCOUNT_ID`. Git ignores that file. With the id set, a wrong sign-in is refused instead of quietly using another account.
+2. **The sign-in.** It must be able to reach that account. If you use Cloudflare for other things too, give this project its own sign-in, tied to its folder, so the others keep theirs:
+
+```bash
+pnpm --filter web exec cf auth create ajinkyans      # opens the browser: choose the account that holds the bucket
+pnpm --filter web exec cf auth activate ajinkyans    # ties it to this checkout's apps/web; repeat in each worktree
+```
+
+If the server stops with "R2 bucket not found", one of the two is wrong. Do not take `remote` off the bucket to get past it: an upload would then save its row in the real database and its files only on your computer.
 
 ## Photograph copies and thumbnails
 
