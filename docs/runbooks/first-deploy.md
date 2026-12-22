@@ -134,7 +134,17 @@ Against [Fix 1](../audits/speed-fix-1-results.md), [Fix 2](../audits/speed-fix-2
 - first byte and database steps of each member screen;
 - `r2-read;desc="binding"` on a thumbnail, against 212 ms;
 - `r2-save` and `r2-write;desc="binding x3"` on the upload from step 10;
-- the Worker's **CPU time** (Cloudflare dashboard, Workers & Pages, `ajinkyans`, Metrics). The Free plan allows 10 ms a request. Look at the 99th percentile and at any "exceeded CPU" errors, because until now it has only been measured on a computer.
+- the Worker's **CPU time**, which the Free plan limits to 10 ms a request ([what the first day showed](../audits/first-deploy-results.md)).
+
+The dashboard's Metrics page was empty on the first day: Cloudflare had recorded the requests under the name `__unknown__`, and the page looks for `ajinkyans`. The records can be read by version instead, from `apps/web`:
+
+```sh
+pnpm exec cf workers versions list --worker ajinkyans    # the ids of the versions
+pnpm exec cf sql query "SELECT status, cpuTimeUs, startupCpuTimeUs, httpResponseStatus FROM events.workersInvocations WHERE scriptVersion = '<version id>' ORDER BY timestamp LIMIT 5000" \
+  --scope-account <account id> --time-since 2026-12-22T00:00:00Z --time-until 2026-12-23T00:00:00Z
+```
+
+Any `status` other than `success` or `clientDisconnected` needs a look. `exceededCpu` means that visitors saw an error.
 
 ## If something is wrong after a deploy
 
