@@ -12,9 +12,13 @@ export type ShareLinkLine = { id: string; name: string; ends: string };
 const queryKey = ["share-links"] as const;
 const noLinks: ShareLinkLine[] = [];
 
-function line(link: OwnShareLinkRow): ShareLinkLine {
-  const name = link.kind === "batch" && link.batchYear != null ? copy.shared.linkName(link.batchYear) : copy.shared.linkNameOther;
-  return { id: link.id, name, ends: linkEndsInWords(link.expiresAt) };
+// Only a batch link opens (the database's rule), so only batch links are listed.
+function lines(links: readonly OwnShareLinkRow[]): ShareLinkLine[] {
+  return links.flatMap((link) =>
+    link.kind === "batch" && link.batchYear != null
+      ? [{ id: link.id, name: copy.shared.linkName(link.batchYear), ends: linkEndsInWords(link.expiresAt) }]
+      : [],
+  );
 }
 
 /**
@@ -28,7 +32,7 @@ export function useShareLinks() {
   const [busyId, setBusyId] = useState<string | null>(null);
   // One revoke at a time: a second tap waits for nothing and does nothing, even before the busy state has drawn.
   const inFlight = useRef(false);
-  const links = query.data ? query.data.map(line) : noLinks;
+  const links = query.data ? lines(query.data) : noLinks;
 
   async function revoke(id: string) {
     if (inFlight.current) return;

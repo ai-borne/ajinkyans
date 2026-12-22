@@ -13,7 +13,6 @@ import {
   createProfileInputSchema,
   createProfileUpdateSchema,
   createUploadFieldsSchema,
-  glanceCursorSchema,
   photoIdSchema,
   schoolNumberSchema,
   uploadKeySchema,
@@ -163,17 +162,6 @@ describe("what the request schemas accept and refuse", () => {
     for (const bad of ["", "abc", "../admin", `${id}/../me`, `${id}?x=1`, ` ${id}`, id.replaceAll("-", "")]) {
       expect(photoIdSchema.safeParse(bad).success).toBe(false);
     }
-  });
-
-  it("accepts a first-page cursor and a real one, and refuses unknown fields and bad values", () => {
-    const empty = { captureOn: null, createdAt: null, id: null };
-    expect(glanceCursorSchema.parse(empty)).toEqual(empty);
-    const real = { captureOn: "1998-04-12", createdAt: "2026-06-01T00:00:00Z", id: randomUUID() };
-    expect(glanceCursorSchema.parse(real)).toEqual(real);
-    expect(glanceCursorSchema.safeParse({ ...empty, extra: 1 }).success).toBe(false);
-    expect(glanceCursorSchema.safeParse({ ...empty, createdAt: "not a date" }).success).toBe(false);
-    expect(glanceCursorSchema.safeParse({ ...empty, captureOn: "12/04/1998" }).success).toBe(false);
-    expect(glanceCursorSchema.safeParse({ ...empty, id: "nope" }).success).toBe(false);
   });
 });
 

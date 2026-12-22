@@ -22,8 +22,6 @@ export const shared = {
   loading: "Loading your family links…",
   loadFailed: "Could not load your family links",
   linkName: (year: number) => `Batch of ${year}`,
-  // A link made before Phase 11 that is not for a batch, still working for its last hours.
-  linkNameOther: "Older family link",
   ends: (when: string) => `Ends ${when}`,
   endsUnknown: (hours: number) => `Ends within ${hours} hours`,
   revoke: "Revoke",

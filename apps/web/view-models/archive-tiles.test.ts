@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { THUMB_MAX_EDGE, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
 import { placeholderTone } from "@/lib/photo-placeholder";
-import { TILE_SIZE, glanceImages, memberImages } from "./photo-images.ts";
+import { TILE_SIZE, sharedImages, memberImages } from "./photo-images.ts";
 import { archiveTileModel, archiveTiles, tileImageSize } from "./archive-tiles.ts";
 
 const updatedAt = "2026-12-18T10:00:00.123456+00:00";
@@ -72,7 +72,7 @@ describe("a tile's picture and colour", () => {
   });
 
   it("loads from the family link's own address when it is given the family link's addresses", () => {
-    assert.equal(archiveTileModel(card(6), glanceImages).url, glanceImages(card(6)).thumb);
+    assert.equal(archiveTileModel(card(6), sharedImages).url, sharedImages(card(6)).thumb);
   });
 
   it("gets its soft colour from the design tokens, chosen from its id alone", () => {

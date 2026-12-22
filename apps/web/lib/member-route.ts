@@ -39,22 +39,6 @@ export function reviewPath(role: string): "/archive" | null {
   return isAdmin(role) ? null : "/archive";
 }
 
-/** A glance cookie never upgrades a visitor into the archive. */
-export function archiveEntry(
-  viewer: MemberViewer,
-  glanceCookie: string | null,
-): "/login" | "/onboarding" | "/waiting" | "/archive" {
-  const path = enterPath(viewer);
-  if (glanceCookie && path !== "/archive") return path;
-  return path;
-}
-
-/** Member photo URLs require a signed-in member. The glance cookie is not that session. */
-export function memberRouteAllows(input: { userId: string | null; glanceCookie: string | null }): boolean {
-  if (input.glanceCookie && !input.userId) return false;
-  return input.userId != null;
-}
-
 /** Public home. A signed-in visitor goes straight to their own page, with no stop at `/enter` on the way. */
 export function homePath(viewer: MemberViewer): "/" | "/onboarding" | "/waiting" | "/archive" | "/login" {
   if (!viewer.userId) return "/";

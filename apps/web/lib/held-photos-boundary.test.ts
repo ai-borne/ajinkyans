@@ -64,6 +64,13 @@ function assertExpiryOnlyClear(sql: string, name: string) {
   assert.deepEqual(sql.match(/[\w.]*moderation_status[^\n]*/gi), ["p.moderation_status = 'clear';", "p.moderation_status = 'clear'"], name);
 }
 
+// Speed fix 5 removes the old links. It rewrites the batch link's list, which still shows clear photographs only, and
+// touches no read rule.
+function assertRemovalOnlyClear(sql: string, name: string) {
+  assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|alter policy|drop policy|set moderation_status/i, name);
+  assert.deepEqual(sql.match(/[\w.]*moderation_status[^\n]*/gi), ["p.moderation_status = 'clear';"], name);
+}
+
 // The least-privilege migration after Phase 11 only revokes and grants rights. It names moderation_status only in the
 // column lists of its grants, so it can change no row rule, function or trigger, and so no one's view of a photograph.
 function assertOnlyRights(sql: string, name: string) {
@@ -130,6 +137,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261220180000_")) assertOnlyRights(sql, name);
       else if (name.startsWith("20261221180000_")) assertTidyOnlyNarrows(sql, name);
       else if (name.startsWith("20261222120000_")) assertOneCallOnlyAsksReadRule(sql, name);
+      else if (name.startsWith("20261224090000_")) assertRemovalOnlyClear(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

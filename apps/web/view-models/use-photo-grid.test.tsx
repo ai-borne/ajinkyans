@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PhotoCard } from "@ajinkyans/core";
 import { cardId, photoCard } from "@/screen-test/photo-card";
-import { glanceImages, memberImages } from "./photo-images";
+import { sharedImages, memberImages } from "./photo-images";
 import { usePhotoGrid } from "./use-photo-grid";
 import { SHEET_HISTORY_KEY, sheetOnTop } from "./use-sheet";
 import { openedPhotoId } from "./lightbox";
@@ -22,9 +22,9 @@ function grid(list: readonly PhotoCard[] = photos, imagesFor = memberImages) {
 
 describe("usePhotoGrid", () => {
   it("gives one tile per photograph, in the list's order, from the thumbnail address", () => {
-    const { result } = grid(photos, glanceImages);
+    const { result } = grid(photos, sharedImages);
     expect(ids(result.current.tiles)).toEqual(ids(photos));
-    expect(result.current.tiles.map((tile) => tile.url)).toEqual(photos.map((photo) => glanceImages(photo).thumb));
+    expect(result.current.tiles.map((tile) => tile.url)).toEqual(photos.map((photo) => sharedImages(photo).thumb));
   });
 
   it("opens a photograph by its id and moves through the list", () => {

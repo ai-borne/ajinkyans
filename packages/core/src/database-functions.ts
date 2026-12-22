@@ -1,5 +1,5 @@
 import type { TagEmailStatus } from "./constants";
-import type { HeldPhoto, Occasion, PhotoCard, PhotoHouse } from "./database";
+import type { HeldPhoto, Occasion, PhotoHouse } from "./database";
 import type { ShareHeaderRow, SharedPhotoCard } from "./database-family-links";
 import type { BlockedRow, FeedRow, NoticeRow, ViewerContextRow } from "./database-screens";
 
@@ -34,16 +34,6 @@ export type DatabaseFunctions = {
   blocked_members: {
     Args: { p_before_created_at?: string | null; p_before_id?: string | null; p_limit?: number };
     Returns: BlockedRow[];
-  };
-  glance_photos: {
-    Args: {
-      p_token_hash: string;
-      p_cursor_capture_on?: string | null;
-      p_cursor_created_at?: string | null;
-      p_cursor_id?: string | null;
-      p_limit?: number;
-    };
-    Returns: PhotoCard[];
   };
   // Phase 12: anyone may call it, signed in or not. Two whole numbers, nothing about any one member.
   public_counts: {

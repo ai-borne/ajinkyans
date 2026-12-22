@@ -58,7 +58,7 @@ describe("the shared list", () => {
     for (const cookie of [null, `${SHARE_COOKIE}=nope`, `aj_glance=${hash}`]) {
       const response = await list("", cookie);
       expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ error: apiErrors.glanceDenied });
+      expect(await response.json()).toEqual({ error: apiErrors.familyLinkDenied });
     }
     expect(service!.queries).toEqual([]);
   });

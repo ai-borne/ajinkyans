@@ -140,7 +140,7 @@ describe("archive boundary", () => {
     assert.doesNotMatch(hook, /YEAR_MIN/);
     assert.equal((hook.match(/usePhotos\(/g) ?? []).length, 2);
 
-    assert.match(page, /archiveEntry\(/);
+    assert.match(page, /enterPath\(viewer\)/);
     assert.match(page, /passoutYear=\{viewer\.profile\.passout_year\}/);
     assert.match(page, /role=\{viewer\.profile\.role\} memberId=\{viewer\.profile\.id\} canRemove=\{canDeletePhoto\(viewer\.profile\.role\)\}/);
     assert.doesNotMatch(page + batch + browser, /canRotate/);
@@ -185,8 +185,8 @@ describe("archive boundary", () => {
     // which hands in neither, has no row and no likes.
     assert.match(lightbox, /\{actionRow\}/);
     assert.doesNotMatch(lightbox, /\{share\}/);
-    const glance = readFileSync(join(root, "components/glance-gallery.tsx"), "utf8");
-    assert.doesNotMatch(glance, /shareFor|actionRowFor|onLike|PhotoActions|ShareButton|LikeButton|useLikes/);
-    assert.doesNotMatch(readFileSync(join(root, "view-models/use-glance.ts"), "utf8"), /useLikes|photo_like/);
+    const shared = readFileSync(join(root, "components/shared-gallery.tsx"), "utf8");
+    assert.doesNotMatch(shared, /shareFor|actionRowFor|onLike|PhotoActions|ShareButton|LikeButton|useLikes/);
+    assert.doesNotMatch(readFileSync(join(root, "view-models/use-shared.ts"), "utf8"), /useLikes|photo_like/);
   });
 });

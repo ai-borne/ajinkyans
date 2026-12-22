@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { glanceImagePath, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
+import { sharedImagePath, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { GRID_GAP, squareGrid } from "@/lib/square-grid";
 import { axe } from "@/screen-test/axe";
 import { galleryProps, galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
 import { cardId, photoCard } from "@/screen-test/photo-card";
-import { glanceImages, memberImages } from "@/view-models/photo-images";
+import { sharedImages, memberImages } from "@/view-models/photo-images";
 import { PhotographGallery } from "./photograph-gallery";
 
 const idA = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
@@ -30,7 +30,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const sources = [
   ["a member's archive", memberImages, photoImagePath],
-  ["the family link", glanceImages, glanceImagePath],
+  ["the family link", sharedImages, sharedImagePath],
 ] as const;
 
 describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) => {
@@ -74,7 +74,7 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
 describe("PhotographGallery tile opening", () => {
   it("still tells the page which photograph was opened", async () => {
     const onOpen = vi.fn();
-    render(view({ tiles: galleryProps(photos, glanceImages).tiles, imagesFor: glanceImages, onOpen }));
+    render(view({ tiles: galleryProps(photos, sharedImages).tiles, imagesFor: sharedImages, onOpen }));
     await userEvent.click(screen.getAllByRole("button")[1]!);
     expect(onOpen).toHaveBeenCalledWith(idB);
   });

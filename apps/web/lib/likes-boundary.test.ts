@@ -43,7 +43,7 @@ describe("likes boundary", () => {
   });
 
   it("never lets the family view like or count", () => {
-    for (const path of ["components/glance-gallery.tsx", "view-models/use-glance.ts"]) {
+    for (const path of ["components/shared-gallery.tsx", "view-models/use-shared.ts"]) {
       assert.doesNotMatch(code(read(path)), /useLikes|LikeButton|PhotoActions|photo_like/, path);
     }
   });

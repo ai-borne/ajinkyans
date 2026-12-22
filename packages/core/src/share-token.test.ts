@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { issueGlanceToken } from "./glance-token";
 import {
   SHARE_HASH_PATTERN,
   SHARE_TOKEN_BYTES,
@@ -11,7 +10,7 @@ import {
   shareTokenMatches,
 } from "./share-token";
 
-// One token recipe for every family link: the whole-archive link (glance) and the per-member share links. A token is an
+// The token recipe for a family link. A token is an
 // HMAC of a subject under the server's secret, so the server can derive it again to show it, and only its hash is stored.
 const secret = "share-test-secret";
 const linkA = "00000000-0000-4000-8000-0000000010a1";
@@ -55,12 +54,6 @@ describe("share link tokens", () => {
     expect(await shareTokenMatches(issued.hash, (await issueShareToken({ secret, linkId: linkB })).token)).toBe(false);
   });
 
-  it("never equal a glance token, even when the link id is the same as the glance link's maker", async () => {
-    const share = await issueShareToken({ secret, linkId: linkA });
-    const glance = await issueGlanceToken({ secret, createdBy: linkA, rotatedAt: null });
-    expect(share.token).not.toBe(glance.token);
-  });
-
   it("refuse to be made without a secret, or for anything but a link id", async () => {
     await expect(issueShareToken({ secret: "", linkId: linkA })).rejects.toThrow();
     await expect(issueShareToken({ secret, linkId: "not-a-link" })).rejects.toThrow();
@@ -84,21 +77,5 @@ describe("share link tokens", () => {
     expect(SHARE_HASH_PATTERN.test("0f".repeat(32))).toBe(true);
     expect(SHARE_HASH_PATTERN.test("0F".repeat(32))).toBe(false);
     expect(SHARE_HASH_PATTERN.test("0f".repeat(31))).toBe(false);
-  });
-});
-
-describe("the glance token after the recipe moved to share-token", () => {
-  // Pinned from glance-token.ts as it was before Phase 10, so a family link already sent keeps working.
-  const createdBy = "00000000-0000-4000-8000-0000000000aa";
-  const before = { fresh: "HzXkoLHWStMCbcHM3_quLtaDaFyN71FX-WvUZZNtzAg", rotated: "X7y-NeTcDPkfpJGZUosMMxMiAsNH07g8fpmh78dGjeA" };
-
-  it("is exactly the token the glance link gave before", async () => {
-    expect((await issueGlanceToken({ secret, createdBy, rotatedAt: null })).token).toBe(before.fresh);
-    expect((await issueGlanceToken({ secret, createdBy, rotatedAt: "2026-12-09T00:00:00.000Z" })).token).toBe(before.rotated);
-  });
-
-  it("is the shared recipe over maker|rotated time", async () => {
-    expect(await deriveSubjectToken(secret, `${createdBy}|`)).toBe(before.fresh);
-    expect(await deriveSubjectToken(secret, `${createdBy}|2026-12-09T00:00:00.000Z`)).toBe(before.rotated);
   });
 });

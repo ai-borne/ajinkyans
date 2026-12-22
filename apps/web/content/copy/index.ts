@@ -20,7 +20,7 @@ import { review } from "./review.ts";
 import { notices } from "./notices.ts";
 import { waiting } from "./waiting.ts";
 import { turnstile } from "./turnstile.ts";
-import { glance } from "./glance.ts";
+import { retired } from "./retired.ts";
 import { shared } from "./shared.ts";
 import { errors } from "./errors.ts";
 import { theme } from "./theme.ts";
@@ -53,7 +53,7 @@ export const copy = {
   notices,
   waiting,
   turnstile,
-  glance,
+  retired,
   shared,
   errors,
   theme,

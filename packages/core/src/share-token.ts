@@ -1,4 +1,4 @@
-// The one token recipe for every family link: the whole-archive link (glance-token.ts) and the share links of Phase 10.
+// The token recipe for a family link.
 // A token is an HMAC-SHA-256 of a subject under the server's secret: 256 bits, written as 43 URL-safe characters. The
 // server can derive it again to show a member their link; the database stores only its SHA-256 hash.
 export const SHARE_TOKEN_BYTES = 32;
@@ -6,8 +6,7 @@ export const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const SHARE_HASH_PATTERN = /^[0-9a-f]{64}$/;
 
 const LINK_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// A share link's subject starts with this word, which no glance subject (a member id, then "|") can, so a share token
-// can never equal a glance token.
+// A link's subject starts with this word. It must not change: links already sent were derived with it.
 const SHARE_SUBJECT_PREFIX = "share|";
 
 function encodeToken(bytes: Uint8Array): string {

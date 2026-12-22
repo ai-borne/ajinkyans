@@ -84,7 +84,7 @@ describe("member pages", () => {
   });
 
   it("keep the family link page on providers alone, with no member header", () => {
-    const layout = read("app/glance/layout.tsx");
+    const layout = read("app/shared/layout.tsx");
     assert.match(layout, /<AppProviders/);
     assert.doesNotMatch(layout, /SiteHeader|AppHeader|getViewer/);
   });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { GLANCE_IMAGE_VARIANTS, PHOTO_IMAGE_VARIANTS, photoImagePath, photoVersion } from "@ajinkyans/core";
+import { FAMILY_IMAGE_VARIANTS, PHOTO_IMAGE_VARIANTS, photoImagePath, photoVersion } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { IMMUTABLE, get, id, keys, row, serve, setup, stored, version } from "./photo-image-fixtures.ts";
 import { validImageRequest } from "./photo-image.ts";
@@ -68,24 +68,24 @@ describe("checking an address before anything is looked up", () => {
   it("refuses an id that is not a UUID or a copy that is not on the given list", () => {
     assert.equal(validImageRequest("abc", "thumb", PHOTO_IMAGE_VARIANTS), false);
     assert.equal(validImageRequest(id, "original", PHOTO_IMAGE_VARIANTS), false);
-    assert.equal(validImageRequest(id, "master", GLANCE_IMAGE_VARIANTS), false);
-    assert.equal(validImageRequest(id, "thumb", GLANCE_IMAGE_VARIANTS), true);
+    assert.equal(validImageRequest(id, "master", FAMILY_IMAGE_VARIANTS), false);
+    assert.equal(validImageRequest(id, "thumb", FAMILY_IMAGE_VARIANTS), true);
   });
 });
 
 describe("a list of copies narrower than the full list", () => {
   it("answers 400, before any lookup, for a copy that is on the full list but not on the narrower one", async () => {
     const world = setup({ rows: { [id]: row }, objects: { [keys.master]: stored("m") } });
-    const response = await serve(get(photoImagePath(id, "master")), id, "master", world, world.viewer, GLANCE_IMAGE_VARIANTS);
+    const response = await serve(get(photoImagePath(id, "master")), id, "master", world, world.viewer, FAMILY_IMAGE_VARIANTS);
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: apiErrors.badPhotoRequest });
     assert.deepEqual(world.calls, { lookups: [], reads: [] });
   });
 
   it("serves the copies that are on it", async () => {
-    for (const variant of GLANCE_IMAGE_VARIANTS) {
+    for (const variant of FAMILY_IMAGE_VARIANTS) {
       const world = setup({ rows: { [id]: row }, objects: { [keys[variant]]: stored(variant) } });
-      const response = await serve(get(photoImagePath(id, variant)), id, variant, world, world.viewer, GLANCE_IMAGE_VARIANTS);
+      const response = await serve(get(photoImagePath(id, variant)), id, variant, world, world.viewer, FAMILY_IMAGE_VARIANTS);
       assert.equal(response.status, 200, variant);
     }
   });

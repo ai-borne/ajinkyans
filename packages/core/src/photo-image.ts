@@ -5,8 +5,8 @@ export const PHOTO_IMAGE_VARIANTS = ["thumb", "display", "master"] as const;
 export type PhotoImageVariant = (typeof PHOTO_IMAGE_VARIANTS)[number];
 
 // The copies the family link may show. It never shows the original.
-export const GLANCE_IMAGE_VARIANTS = ["thumb", "display"] as const satisfies readonly PhotoImageVariant[];
-export type GlanceImageVariant = (typeof GLANCE_IMAGE_VARIANTS)[number];
+export const FAMILY_IMAGE_VARIANTS = ["thumb", "display"] as const satisfies readonly PhotoImageVariant[];
+export type FamilyImageVariant = (typeof FAMILY_IMAGE_VARIANTS)[number];
 
 // How long a browser keeps a copy whose address carries the photograph's current version. The version changes
 // whenever the files change, so a kept copy can never be out of date: a changed photograph has a new address.
@@ -16,8 +16,8 @@ export function isPhotoImageVariant(value: unknown): value is PhotoImageVariant 
   return typeof value === "string" && (PHOTO_IMAGE_VARIANTS as readonly string[]).includes(value);
 }
 
-export function isGlanceImageVariant(value: unknown): value is GlanceImageVariant {
-  return typeof value === "string" && (GLANCE_IMAGE_VARIANTS as readonly string[]).includes(value);
+export function isFamilyImageVariant(value: unknown): value is FamilyImageVariant {
+  return typeof value === "string" && (FAMILY_IMAGE_VARIANTS as readonly string[]).includes(value);
 }
 
 export function variantMaxEdge(variant: PhotoImageVariant): number {
@@ -65,13 +65,8 @@ export function photoImagePath(id: string, variant: PhotoImageVariant, version?:
   return versioned(`/api/v1/photos/${id}/image/${variant}`, version);
 }
 
-// The same, for the family link, which has no member session and is checked by its own cookie.
-export function glanceImagePath(id: string, variant: GlanceImageVariant, version?: string | null): string {
-  return versioned(`/api/v1/glance/photos/${id}/image/${variant}`, version);
-}
-
 // The same, for a batch family link (Phase 11), checked by that link's own cookie.
-export function sharedImagePath(id: string, variant: GlanceImageVariant, version?: string | null): string {
+export function sharedImagePath(id: string, variant: FamilyImageVariant, version?: string | null): string {
   return versioned(`/api/v1/shared/photos/${id}/image/${variant}`, version);
 }
 

@@ -2,17 +2,21 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "cloudflare:workers";
 import { isPrivatePath } from "./lib/private-paths";
+import { retiredLinkResponse } from "./lib/retired-links";
 import { timedSupabaseFetch } from "./lib/server-timing";
 import { readSessionIdentity } from "./lib/session-claims";
 
-// Where a family link opens and where it is shown: the whole-archive link's and a batch link's (Phase 11).
-const FAMILY_PREFIXES = ["/g", "/glance", "/s", "/shared"];
+// Where a batch family link opens and where it is shown (Phase 11).
+const FAMILY_PREFIXES = ["/s", "/shared"];
 
 function isFamily(pathname: string) {
   return FAMILY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 export async function middleware(request: NextRequest) {
+  // A retired link is turned away before anything else, so it costs no session check.
+  const retired = retiredLinkResponse(request.nextUrl);
+  if (retired) return retired;
   const response = NextResponse.next();
   if (isPrivatePath(request.nextUrl.pathname)) {
     response.headers.set("X-Robots-Tag", "noindex, noimageindex, noarchive");
@@ -39,12 +43,12 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-// Left out: every file in public/ (a test checks each one), and photograph images, for members and for both kinds of
-// family link. The image routes set their own private cache
+// Left out: every file in public/ (a test checks each one), and photograph images, for members and for family
+// links. The image routes set their own private cache
 // headers and check the sign-in or the family cookie themselves. Running this middleware on each of a page's many
 // images would add a login check to every one, and its no-store would undo the images' cache.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|fonts/|favicon.ico|apple-touch-icon.png|icon.svg|icon-192.png|icon-512.png|icon-maskable-512.png|og.png|manifest.webmanifest|sw.js|api/v1/photos/[0-9a-f-]{36}/image/(?:thumb|display|master)$|api/v1/glance/photos/[0-9a-f-]{36}/image/(?:thumb|display)$|api/v1/shared/photos/[0-9a-f-]{36}/image/(?:thumb|display)$).*)",
+    "/((?!_next/static|_next/image|fonts/|favicon.ico|apple-touch-icon.png|icon.svg|icon-192.png|icon-512.png|icon-maskable-512.png|og.png|manifest.webmanifest|sw.js|api/v1/photos/[0-9a-f-]{36}/image/(?:thumb|display|master)$|api/v1/shared/photos/[0-9a-f-]{36}/image/(?:thumb|display)$).*)",
   ],
 };

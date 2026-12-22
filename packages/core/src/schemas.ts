@@ -145,12 +145,6 @@ export const sharedCursorSchema = z
   })
   .refine((cursor) => (cursor.createdAt == null) === (cursor.id == null), schemaMessages.cursor);
 
-export const glanceCursorSchema = z.strictObject({
-  captureOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), schemaMessages.cursor).nullable(),
-  id: z.uuid().nullable(),
-});
-
 export function emptyToNull(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();

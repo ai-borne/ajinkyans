@@ -1,17 +1,17 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { glanceImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
+import { sharedImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { PhotographGallery } from "./photograph-gallery";
 import { galleryProps, galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
 import { CARD_UPDATED_AT, cardId, photoCard } from "@/screen-test/photo-card";
-import { glanceImages, memberImages } from "@/view-models/photo-images";
+import { sharedImages, memberImages } from "@/view-models/photo-images";
 
 const photos = [photoCard(cardId(1)), photoCard(cardId(2))];
 const sources = [
   ["a member's archive", memberImages, photoImagePath],
-  ["the family link", glanceImages, glanceImagePath],
+  ["the family link", sharedImages, sharedImagePath],
 ] as const;
 
 beforeEach(() => {
@@ -66,7 +66,7 @@ describe("PhotographGallery viewer actions", () => {
   });
 
   it("shows no actions where the page gives none, as on the family link", async () => {
-    render(gallery(photos, glanceImages, photos[0]!));
+    render(gallery(photos, sharedImages, photos[0]!));
     const sheet = await details();
     expect(within(sheet).queryByRole("textbox")).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("link")).not.toBeInTheDocument();
@@ -93,7 +93,7 @@ describe("PhotographGallery viewer action row", () => {
   });
 
   it("has no row and no like where the page gives none, as on the family link", () => {
-    render(gallery(photos, glanceImages, photos[0]!));
+    render(gallery(photos, sharedImages, photos[0]!));
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: copy.likes.like })).not.toBeInTheDocument();
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
     tapTwice();
