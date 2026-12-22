@@ -1,0 +1,141 @@
+# The first production deploy
+
+How `ajinkyans.com` goes live, in order, and how to undo each step. `apps/web/lib/production-config.test.ts` keeps this page in step with the code.
+
+**Who does what.** Each step is marked:
+
+- **[Claude]** runs from the terminal, with nothing needed from Sunil.
+- **[Chrome]** is clicks in a dashboard Sunil is already signed in to. Claude in Chrome can do them. It never types a password or a key.
+- **[Sunil]** needs Sunil's own hands, because it involves a secret or the live deploy.
+- **[Yes first]** does not start until Sunil has said yes to that step.
+
+## What goes where
+
+- Both domains are registered at Hostinger and stay there. Only their nameservers move, to Cloudflare. Nothing is hosted at Hostinger.
+- The app is one Cloudflare Worker, `ajinkyans`, on the Workers Free plan.
+- `https://ajinkyans.com` is the only address. `www.ajinkyans.com`, `ajinkyans.in` and `www.ajinkyans.in` answer with a permanent redirect to the same page there, and so does plain http (`apps/web/lib/site-origin.ts`).
+- The deploy makes the DNS records and certificates for all four names. Do not add A or CNAME records by hand: a CNAME that already exists makes the deploy fail.
+- The Worker has no `workers.dev` address.
+- Both Cloudflare zones refuse anything older than TLS 1.2 (SSL/TLS, Edge Certificates, Minimum TLS Version; set on 22 December 2026). Cloudflare's default is 1.0.
+
+## Before going live
+
+### 1. Merge the deploy pull request — [Yes first]
+
+The deploy command only deploys the newest commit of `main`.
+
+### 2. Supabase sign-in addresses — [Chrome]
+
+Supabase dashboard, project `Ajinkyans`, Authentication, URL Configuration:
+
+1. Site URL `https://ajinkyans.com`. Save.
+2. Redirect URLs, exactly these two:
+   - `https://ajinkyans.com/auth/callback`
+   - `http://localhost:5173/auth/callback**`
+
+The `**` matters. Supabase compares the whole address and sign-in sends `/auth/callback?next=/enter`. Without it, signing in on a computer ends on the live site. Do not use `**` for the live address, which passes because it is the Site URL.
+
+Undo: put the Site URL back to `http://localhost:5173`.
+
+### 3. Google sign-in — [Chrome]
+
+Google Cloud console, the project that holds the "Ajinkyans Supabase" OAuth client:
+
+1. Google Auth Platform, Clients, "Ajinkyans Supabase". Authorized redirect URIs holds only the callback on [the database's project](database.md). Authorized JavaScript origins stays empty: the browser goes to Supabase, which talks to Google, so the site's own address is never a Google origin or redirect. **Change nothing here** if that is what it shows.
+2. Google Auth Platform, Audience. Publishing status must be **In production**. In "Testing", only listed test users can sign in. Press "Publish app" if needed. The app asks only for the name and email address, so Google needs no review for that.
+3. Google Auth Platform, Branding. Home page `https://ajinkyans.com`, privacy policy `https://ajinkyans.com/privacy`, authorized domain `ajinkyans.com`. Do not upload a logo now: a logo starts a review.
+
+### 4. Turnstile — [Chrome], only to check
+
+Cloudflare dashboard, Turnstile, widget "Ajinkyans", Hostname management lists `ajinkyans.com`, `localhost` and `127.0.0.1`. (Checked on 22 December 2026: it does.) The live Worker accepts a check made on `ajinkyans.com` only, whatever the widget lists. The other names redirect before any page is shown, so they need no entry.
+
+### 5. A key for the weekly backup that reaches only the backups — [Sunil]
+
+1. **[Chrome]** Cloudflare dashboard, R2 Object Storage, Overview, "Manage API tokens", "Create Account API token". Name `ajinkyans-backup-github`, permission **Object Read & Write**, "Apply to specific buckets only": `ajinkyans-backups`. Stop before "Create".
+2. **[Sunil]** Press Create. The page shows an Access Key ID and a Secret Access Key once. In a terminal in this repository run these, and paste each value when asked (it is not shown):
+
+   ```sh
+   gh secret set R2_ACCESS_KEY_ID
+   gh secret set R2_SECRET_ACCESS_KEY
+   ```
+
+3. **[Claude]** Run the "Weekly database backup" workflow once and check that it succeeds.
+4. **[Chrome]** Only after that, look at the older R2 tokens. Delete one only when it is known that neither the backup nor the repair command (`R2_*` in `apps/web/.dev.vars`) uses it.
+
+### 6. Email — [Sunil], can wait
+
+Without `RESEND_API_KEY` and `RESEND_FROM` the site works and sends no tag emails. To switch email on, add `ajinkyans.com` as a domain in Resend, let Claude add the DNS records it shows to the Cloudflare zone, and put an address at that domain in `RESEND_FROM`. Then deploy again.
+
+## Going live
+
+### 7. Move the nameservers — [Yes first], then [Chrome]
+
+Both zones are already in Cloudflare on the Free plan, waiting. Neither domain has an MX or TXT record, or DNSSEC, so no email or service depends on the old nameservers. Only Hostinger's parking page goes away. Until step 8 is done the domains show nothing.
+
+For `ajinkyans.com`, then for `ajinkyans.in`:
+
+1. Hostinger hPanel, Domains, Domain portfolio, Manage next to the domain.
+2. DNS / Nameservers, Change nameservers, "Change nameservers" (custom).
+3. Enter these two, clear any others, and save:
+   - `amit.ns.cloudflare.com`
+   - `ollie.ns.cloudflare.com`
+
+Leave DNSSEC off at Hostinger.
+
+**[Claude]** then asks Cloudflare to check again and waits until both zones say `active`. This usually takes minutes to a few hours, and can take 24.
+
+Undo, at the same place: `ajinkyans.com` had `aurora.dns-parking.com` and `nebula.dns-parking.com`; `ajinkyans.in` had `byte.dns-parking.com` and `pixel.dns-parking.com`.
+
+### 8. Deploy — [Yes first], then [Sunil]
+
+Both zones must be `active` first: Cloudflare gives a Worker a domain only in an active zone. In a terminal, in this repository:
+
+```sh
+git switch main && git pull
+pnpm install --frozen-lockfile
+pnpm --filter web deploy:production                # checks only, sends nothing
+pnpm --filter web deploy:production -- --deploy    # for real
+```
+
+Sunil runs it because it reads the secrets in `apps/web/.dev.vars`, which Claude may not read. It prints names, never values. It:
+
+- refuses a folder that is not exactly the newest `main`;
+- sends the secrets the Worker declares and nothing else, so no `R2_*` key can go;
+- takes `SITE_URL`, `TURNSTILE_HOSTNAMES` and `SERVER_TIMING=on` from the code, not from the local file;
+- refuses a missing secret, Turnstile's test keys, a short salt or a Supabase address that is not https.
+
+The secrets go up with the app and not one at a time, because Cloudflare refuses a first deploy whose declared secrets are missing. To change one later, edit `.dev.vars` and run the same command.
+
+The certificates take a few minutes. A security warning straight after the first deploy is normal; try again before changing anything.
+
+### 9. Check the live site, signed out — [Claude]
+
+| Address | Expected |
+|---|---|
+| `/`, `/login`, `/privacy`, `/rules` | 200, with the security headers and `Server-Timing` |
+| `/archive`, `/me`, `/settings`, `/review` | sent to sign-in, no member content |
+| `/api/v1/photos/{any id}/image/thumb` | 401 |
+| `/robots.txt`, `/manifest.webmanifest`, `/sw.js`, `/og.png` | 200 |
+| `http://ajinkyans.com/login`, `https://www.ajinkyans.com/login`, `https://ajinkyans.in/login`, `https://www.ajinkyans.in/login` | one 308 to `https://ajinkyans.com/login` |
+
+### 10. Check it signed in — [Sunil]
+
+1. Sign in with Google on a phone at `https://ajinkyans.com`, and open the Feed and one photograph.
+2. Upload one real photograph.
+3. Open `https://ajinkyans.in` and see it land on `ajinkyans.com`.
+
+### 11. Measure — [Claude]
+
+Against [Fix 1](../audits/speed-fix-1-results.md), [Fix 2](../audits/speed-fix-2-results.md), [Fix 3](../audits/speed-fix-3-results.md) and [Fix 4](../audits/speed-fix-4-results.md):
+
+- first byte and `Server-Timing` of the landing page, signed out;
+- first byte and database steps of each member screen;
+- `r2-read;desc="binding"` on a thumbnail, against 212 ms;
+- `r2-save` and `r2-write;desc="binding x3"` on the upload from step 10;
+- the Worker's **CPU time** (Cloudflare dashboard, Workers & Pages, `ajinkyans`, Metrics). The Free plan allows 10 ms a request. Look at the 99th percentile and at any "exceeded CPU" errors, because until now it has only been measured on a computer.
+
+## If something is wrong after a deploy
+
+- **A later deploy is bad:** Cloudflare dashboard, Workers & Pages, `ajinkyans`, Deployments, the previous version, Rollback. The database is not rolled back, so check first that the older app still fits it.
+- **The first deploy is bad** and there is no earlier version: in the Worker's Settings, Domains & Routes, remove the four domains. The site is off within a minute. Deploying again puts them back.
+- **Errors:** the Worker's Observability tab holds the app's own log lines and errors. Requests are deliberately not logged, because their addresses can hold a family link or a sign-in code. Do not turn invocation logs on.

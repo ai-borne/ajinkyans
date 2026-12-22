@@ -3,10 +3,10 @@ import { copy } from "@/content/copy";
 // The page colour of each theme, copied from the surface role in app/globals.css (a test checks they still match).
 // A data file, like manifest.webmanifest, because the browser bar needs the plain value before any CSS has loaded.
 import barColours from "./browser-bar-colours.json" with { type: "json" };
+import { SITE_ORIGIN } from "./site-origin";
 
 // Everything a link preview, a browser tab and the install prompt need to know about the site. One object for every
 // visitor: the words come from content/copy, and nothing here reads a member, a request or the database.
-export const SITE_ORIGIN = "https://ajinkyans.com";
 export const SOCIAL_IMAGE = { path: "/og.png", width: 1200, height: 630 } as const;
 
 // The picture's entry for a preview card (Open Graph). Pages with their own card, like a batch's, use this too.

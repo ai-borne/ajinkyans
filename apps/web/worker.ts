@@ -1,5 +1,7 @@
 import vinextHandler from "vinext/server/fetch-handler";
+import { withSecurityHeaders } from "./lib/security-headers";
 import { withServerTiming } from "./lib/server-timing";
+import { canonicalRedirect } from "./lib/site-origin";
 
 // Everything the framework's own entry exports stays exported, so the deployed worker is the same one plus one wrapper.
 export * from "vinext/server/fetch-handler";
@@ -11,13 +13,15 @@ type FetchHandler = { fetch: (request: Request, env: WorkerEnv, context: WorkerC
 
 const inner = vinextHandler as FetchHandler;
 
-// Every request goes through the wrapper, so each response carries a Server-Timing header (names and durations only).
-// Setting the SERVER_TIMING secret to "off" switches it off without a deploy of new code.
+// Every request goes through the wrappers. One for another name of the site is sent to the real address before the framework
+// sees it. Every answer carries the security headers and a Server-Timing header (names and durations only).
+// Setting the SERVER_TIMING secret to "off" switches that one off without a deploy of new code.
 export default {
   fetch(request: Request, env: WorkerEnv, context: WorkerContext): Promise<Response> {
-    const handle = withServerTiming((timedRequest) => inner.fetch(timedRequest, env, context), {
+    const timed = withServerTiming((timedRequest) => inner.fetch(timedRequest, env, context), {
       off: env.SERVER_TIMING === "off",
     });
+    const handle = withSecurityHeaders(async (asked) => canonicalRedirect(new URL(asked.url)) ?? timed(asked));
     return handle(request);
   },
 };
