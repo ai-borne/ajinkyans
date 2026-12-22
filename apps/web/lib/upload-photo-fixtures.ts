@@ -11,25 +11,21 @@ import { verifyTurnstile } from "./turnstile.ts";
 import type { UploadWorld } from "./upload-photo.ts";
 
 // Test support for lib/upload-photo.test.ts: the real upload steps, database client, storage code, bot check, photo check
-// and tag emails, over a made-up internet. Every request that would leave the Worker is written to one log, in order, so
-// a test can say what came before what, and count them against the Workers Free plan's limit.
+// and tag emails, over a made-up internet and a made-up bucket. Every call that would leave the Worker is written to one
+// log, in order, so a test can say what came before what, and count them against the Workers Free plan's limit.
 
 export const memberId = "00000000-0000-4000-8000-00000000a001";
 export const uploadKey = "11111111-1111-4111-8111-111111111111";
 export const savedId = "00000000-0000-4000-8000-00000000b001";
 
-const env = {
+const settings = {
   SUPABASE_URL: "https://database.test",
   SUPABASE_ANON_KEY: "anon-test-key",
   TURNSTILE_SECRET: "turnstile-test-secret",
   TURNSTILE_HOSTNAMES: "localhost",
   RESEND_API_KEY: "email-test-key",
   RESEND_FROM: "archive@example.test",
-  R2_ACCOUNT_ID: "storage-test",
-  R2_ACCESS_KEY_ID: "storage-test-key",
-  R2_SECRET_ACCESS_KEY: "storage-test-secret",
-  R2_BUCKET_NAME: "photographs",
-} as unknown as CloudflareEnv;
+};
 
 export type Scenario = {
   signedIn?: boolean;
@@ -43,6 +39,8 @@ export type Scenario = {
   insertFails?: boolean;
   // Which stored file cannot be written: "master.jpg", for example.
   storageFails?: string;
+  // Every file's first write fails and its second works.
+  storageStumbles?: boolean;
   // The score for nudity the photo check gives each picture, in the order it is asked.
   nudity?: (number | null)[];
   tagged?: number;
@@ -90,17 +88,26 @@ export function setup(scenario: Scenario = {}) {
     const request = new Request(input, init);
     const url = new URL(request.url);
     log.push(`${request.method} ${url.host}${url.pathname}`);
-    if (url.origin === env.SUPABASE_URL) return database(request.method, url.pathname, await request.text());
+    if (url.origin === settings.SUPABASE_URL) return database(request.method, url.pathname, await request.text());
     if (url.href.startsWith(tagEmailSender.endpoint)) return rows({ data: [] });
-    if (url.host.endsWith("cloudflarestorage.com")) {
-      const key = url.pathname.replace("/photographs/", "");
-      if (request.method === "DELETE") stored.delete(key);
-      else if (scenario.storageFails && key.endsWith(scenario.storageFails)) return new Response(null, { status: 403 });
-      else stored.set(key, new Uint8Array(await request.arrayBuffer()));
-      return new Response(null, { status: 200 });
-    }
     return rows({ success: scenario.human ?? true, action: "upload", hostname: "localhost" });
   };
+
+  const tried = new Set<string>();
+  const bucket = {
+    put: async (key: string, bytes: Uint8Array) => {
+      log.push(`R2 put ${key}`);
+      const first = !tried.has(key);
+      tried.add(key);
+      if ((scenario.storageStumbles && first) || (scenario.storageFails && key.endsWith(scenario.storageFails))) throw new Error("storage down");
+      stored.set(key, bytes);
+    },
+    delete: async (keys: string[]) => {
+      log.push("R2 delete");
+      for (const key of keys) stored.delete(key);
+    },
+  };
+  const env = { ...settings, PHOTOS_BUCKET: bucket } as unknown as CloudflareEnv;
 
   const ai: ClefAi = {
     run: async (_model, input) => {

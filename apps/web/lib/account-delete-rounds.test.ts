@@ -10,7 +10,7 @@ import {
 } from "./account-delete.ts";
 import { PROGRESS_LIFETIME_MS } from "./account-delete-progress.ts";
 import { ask, confirmed, memberId, photoIds, schoolNumber, setup } from "./account-delete-fixtures.ts";
-import { R2_DELETE_ATTEMPTS, photoFileKeys } from "./r2.ts";
+import { R2_ATTEMPTS, R2_DELETE_BATCH, photoFileKeys } from "./r2.ts";
 
 // Integration: account deletion in rounds, so it fits a Workers Free plan request (about 50 subrequests). Each round
 // deletes the files of a few photographs and hands back a signed progress token; only the round that finds no file left
@@ -40,7 +40,14 @@ const keysPerPhoto = photoFileKeys(photoIds(1)[0]!).length;
 describe("deleting an account in rounds", () => {
   it("fits one Workers Free plan request: each round's storage calls, retries included, and the rest stay under 50", () => {
     assert.ok(PHOTOS_PER_ROUND >= 1);
-    assert.ok(PHOTOS_PER_ROUND * keysPerPhoto * R2_DELETE_ATTEMPTS + OTHER_SUBREQUESTS <= FREE_PLAN_SUBREQUESTS);
+    const storageCalls = Math.ceil((PHOTOS_PER_ROUND * keysPerPhoto) / R2_DELETE_BATCH) * R2_ATTEMPTS;
+    assert.ok(storageCalls + OTHER_SUBREQUESTS <= FREE_PLAN_SUBREQUESTS);
+  });
+
+  it("fills one bucket delete and never needs a second, so 100 photographs go in one round", () => {
+    assert.ok(PHOTOS_PER_ROUND * keysPerPhoto <= R2_DELETE_BATCH);
+    assert.ok((PHOTOS_PER_ROUND + 1) * keysPerPhoto > R2_DELETE_BATCH);
+    assert.ok(PHOTOS_PER_ROUND >= 100);
   });
 
   it("deletes a few photographs' files a round, then the member only once every file is gone, then the session", async () => {

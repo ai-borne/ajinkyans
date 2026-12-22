@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { storePhotoCopies, type PhotoStore } from "./photo-store.ts";
 import { photoObjectKeys } from "./r2.ts";
+import { createTimingLog, runWithTimingLog, timed } from "./server-timing.ts";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const keys = photoObjectKeys(id);
@@ -47,5 +48,16 @@ describe("storing a photograph's three copies", () => {
     const { it: bucket } = store([keys.thumb]);
     const broken = { ...bucket, remove: async () => Promise.reject(new Error("storage")) };
     assert.equal(await storePhotoCopies(broken, keys, copies), false);
+  });
+
+  it("times the wait for all three as one entry, because the writes' own times overlap and add up to more", async () => {
+    const slowly = () => timed("one-write", "", () => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    const measured: PhotoStore = { put: slowly, remove: async () => undefined };
+    const log = createTimingLog();
+    await runWithTimingLog(log, () => storePhotoCopies(measured, keys, copies));
+    const wait = Number(/r2-save;dur=([\d.]+)/.exec(log.header())?.[1]);
+    const added = Number(/one-write;dur=([\d.]+);desc="3 calls"/.exec(log.header())?.[1]);
+    assert.ok(wait > 0 && wait < added, log.header());
+    assert.ok(!log.header().includes(id));
   });
 });

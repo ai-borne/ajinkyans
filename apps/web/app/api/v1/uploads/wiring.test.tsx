@@ -25,10 +25,13 @@ vi.mock("@/lib/http", () => ({
 }));
 
 const held = new Map<string, unknown>();
+let failing: string | null;
 const calm = { answers: Object.fromEntries(["sexual", "nudity", "violence"].map((kind) => [kind, { type: "noul", noul: 0 }])) };
 
 beforeEach(() => {
   held.clear();
+  failing = null;
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("storage must not be reached over the web"));
   outside.turnstile.mockClear();
   outside.mark.mockClear();
   service = fakeService((query: FakeQuery) => {
@@ -39,7 +42,18 @@ beforeEach(() => {
   outside.env = {
     TURNSTILE_SECRET: "secret",
     TURNSTILE_HOSTNAMES: "example.test",
-    PHOTOS_BUCKET: { put: async (key: string, body: unknown) => void held.set(key, body), delete: async () => undefined },
+    PHOTOS_BUCKET: {
+      put: async (key: string, body: unknown) => {
+        if (failing && key.endsWith(failing)) throw new Error("down");
+        held.set(key, body);
+      },
+      delete: async (keys: string[]) => keys.forEach((key) => held.delete(key)),
+    },
+    // Still set, as in a developer's own .dev.vars. The route must use the bucket all the same.
+    R2_ACCOUNT_ID: "account",
+    R2_ACCESS_KEY_ID: "key",
+    R2_SECRET_ACCESS_KEY: "secret",
+    R2_BUCKET_NAME: "ajinkyans-photos",
     AI: { run: async () => calm },
   };
 });
@@ -58,6 +72,14 @@ describe("POST /api/v1/uploads", () => {
       remoteIp: "192.0.2.1",
     });
     expect(outside.mark).toHaveBeenCalledWith(outside.env, body.id, "clear");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("removes the other files from the bucket when one cannot be stored", async () => {
+    failing = "master.jpg";
+    const response = await POST(uploadRequest());
+    expect([response.status, await response.json()]).toEqual([503, { error: apiErrors.storage }]);
+    expect(held.size).toBe(0);
   });
 
   it("holds the photograph when the worker has no photo check", async () => {

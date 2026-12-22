@@ -2,14 +2,13 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { CAPTURE_DAY_FIELD, MAX_COPY_BYTES, MAX_TAGS_PER_PHOTO, MAX_UPLOAD_REQUEST_BYTES, PHOTO_IMAGE_VARIANTS, UPLOAD_BURST_LIMIT, cleanJpeg } from "@ajinkyans/core";
 import { apiErrors } from "../content/api.ts";
+import { FREE_PLAN_SUBREQUESTS } from "./account-delete.ts";
 import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
+import { R2_ATTEMPTS } from "./r2.ts";
 import { uploadPhoto } from "./upload-photo.ts";
 import { fullTags, goodCopies, memberId, savedId, setup, uploadRequest, type Scenario } from "./upload-photo-fixtures.ts";
 
-// Integration: the real upload steps and the real pieces they use, over a made-up internet (upload-photo-fixtures.ts).
-
-// What one request may ask of other services on the Workers Free plan (docs/audits/speed-fix-1-results.md).
-const FREE_PLAN_SUBREQUESTS = 50;
+// Integration: the real upload steps and the real pieces they use, over a made-up internet and bucket (upload-photo-fixtures.ts).
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -23,7 +22,7 @@ async function send(scenario: Scenario = {}, request = uploadRequest()) {
   return { ...made, status: response.status, body: (await response.json()) as Record<string, unknown> };
 }
 
-const wrote = (log: string[]) => log.some((line) => /cloudflarestorage|POST database\.test\/rest\/v1\/photos$/.test(line));
+const wrote = (log: string[]) => log.some((line) => /^R2 put|POST database\.test\/rest\/v1\/photos$/.test(line));
 
 describe("saving a photograph the phone has resized", () => {
   it("stores the three copies, saves the row with the master's size and the day it was taken, and clears it", async () => {
@@ -66,6 +65,13 @@ describe("the limits of the Workers Free plan", () => {
     assert.equal(log.filter((line) => line.includes("resend")).length, 1);
     assert.equal(log.length, 38, log.join("\n"));
     assert.ok(log.length < FREE_PLAN_SUBREQUESTS);
+  });
+
+  it("stays under it even when every file has to be written twice", async () => {
+    const { status, log, stored } = await send({ tagged: MAX_TAGS_PER_PHOTO, storageStumbles: true }, uploadRequest({ fields: { schoolNumbers: fullTags } }));
+    assert.deepEqual([status, stored.size], [200, PHOTO_IMAGE_VARIANTS.length]);
+    assert.equal(log.filter((line) => line.startsWith("R2 put")).length, PHOTO_IMAGE_VARIANTS.length * R2_ATTEMPTS);
+    assert.ok(log.length < FREE_PLAN_SUBREQUESTS, log.join("\n"));
   });
 
   it("makes 14 subrequests with no tags, and never touches the tag tables", async () => {
