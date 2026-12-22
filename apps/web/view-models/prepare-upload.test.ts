@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAX_SHRINK_SOURCE_BYTES, MAX_UPLOAD_BYTES } from "@ajinkyans/core";
+import { MAX_COPY_BYTES, MAX_SHRINK_SOURCE_BYTES, type MadeCopies } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { megabytes } from "../lib/megabytes.ts";
-import { prepareUpload } from "./prepare-upload.ts";
+import { prepareUpload, sentBytes } from "./prepare-upload.ts";
 import { runUploadQueue, type UploadRow } from "./upload-queue.ts";
 
 function fileOfSize(size: number, name = "a.jpg", type = "image/jpeg") {
@@ -12,137 +12,91 @@ function fileOfSize(size: number, name = "a.jpg", type = "image/jpeg") {
   return file;
 }
 
-function smallBlob(size = 1000) {
-  return new Blob([new Uint8Array(size)], { type: "image/webp" });
-}
+const blob = (size: number) => new Blob([new Uint8Array(size)], { type: "image/jpeg" });
+const made = (): MadeCopies<Blob> => ({ copies: { master: blob(300), display: blob(20), thumb: blob(1) }, width: 4000, height: 3000 });
 
-function recorder(result: () => Promise<Blob>) {
-  const calls: Array<{ name: string; maxBytes: number }> = [];
-  const shrink = async (file: Blob, maxBytes: number) => {
-    calls.push({ name: file instanceof File ? file.name : "", maxBytes });
-    return result();
+function phone(result: () => Promise<MadeCopies<Blob> | null> = async () => made(), day: string | null = "1998-06-21") {
+  const resized: string[] = [];
+  const tools = {
+    resize: async (file: Blob) => {
+      resized.push(file instanceof File ? file.name : "");
+      return result();
+    },
+    captureDay: async () => day,
   };
-  return { calls, shrink };
+  return { resized, tools };
 }
 
-describe("prepare upload", () => {
-  it("sends a photograph at or under the limit untouched", async () => {
-    const { calls, shrink } = recorder(async () => smallBlob());
-    for (const type of ["image/jpeg", "image/png", "image/webp"]) {
-      const file = fileOfSize(MAX_UPLOAD_BYTES, "a", type);
-      assert.equal(await prepareUpload(file, shrink), file);
+describe("preparing a photograph on the phone", () => {
+  it("resizes every photograph, however small or big its file and whatever its kind", async () => {
+    const { resized, tools } = phone();
+    const files = [
+      fileOfSize(1000, "small.jpg"),
+      fileOfSize(MAX_COPY_BYTES.master * 5, "big.jpg"),
+      fileOfSize(5000, "scan.png", "image/png"),
+      fileOfSize(5000, "w.webp", "image/webp"),
+      fileOfSize(5000, "a.heic", "image/heic"),
+      fileOfSize(5000, "b.HEIC", ""),
+    ];
+    for (const file of files) {
+      const prepared = await prepareUpload(file, tools);
+      assert.deepEqual(Object.values(prepared.copies).map((part) => part.size).sort((a, b) => a - b), [1, 20, 300]);
     }
-    assert.equal(calls.length, 0);
+    assert.deepEqual(resized, files.map((file) => file.name));
   });
 
-  it("shrinks a photograph over the limit instead of refusing it", async () => {
-    const shrunk = smallBlob(4000);
-    const { calls, shrink } = recorder(async () => shrunk);
-    const file = fileOfSize(MAX_UPLOAD_BYTES + 1, "big.jpg");
-    assert.equal(await prepareUpload(file, shrink), shrunk);
-    assert.deepEqual(calls, [{ name: "big.jpg", maxBytes: MAX_UPLOAD_BYTES }]);
+  it("never sends the original: only the copies and the day it was taken", async () => {
+    const file = fileOfSize(1000);
+    const prepared = await prepareUpload(file, phone().tools);
+    assert.deepEqual(Object.keys(prepared).sort(), ["captureDay", "copies"]);
+    assert.equal(prepared.captureDay, "1998-06-21");
+    assert.ok(Object.values(prepared.copies).every((part) => part !== file));
   });
 
-  it("shrinks a large PNG and a large WebP too", async () => {
-    const { calls, shrink } = recorder(async () => smallBlob());
-    await prepareUpload(fileOfSize(MAX_UPLOAD_BYTES * 3, "scan.png", "image/png"), shrink);
-    await prepareUpload(fileOfSize(MAX_UPLOAD_BYTES * 2, "w.webp", "image/webp"), shrink);
-    assert.equal(calls.length, 2);
+  it("sends a photograph with no date, and one whose date cannot be read", async () => {
+    assert.equal((await prepareUpload(fileOfSize(1000), phone(undefined, null).tools)).captureDay, null);
   });
 
-  it("always converts HEIC, whatever its size", async () => {
-    const converted = smallBlob(2000);
-    const { calls, shrink } = recorder(async () => converted);
-    const small = fileOfSize(1000, "a.heic", "image/heic");
-    assert.equal(await prepareUpload(small, shrink), converted);
-    const large = fileOfSize(MAX_UPLOAD_BYTES + 5, "b.heic", "image/heic");
-    assert.equal(await prepareUpload(large, shrink), converted);
-    assert.equal(calls.length, 2);
+  it("counts the bytes of all three copies, for the progress bar", async () => {
+    assert.equal(sentBytes(await prepareUpload(fileOfSize(1000), phone().tools)), 321);
   });
 
-  it("refuses an empty file with the choose message and never shrinks it", async () => {
-    const { calls, shrink } = recorder(async () => smallBlob());
-    await assert.rejects(prepareUpload(fileOfSize(0), shrink), { message: copy.upload.choose });
-    assert.equal(calls.length, 0);
-  });
-
-  it("refuses a file over the source limit before decoding it", async () => {
-    const { calls, shrink } = recorder(async () => smallBlob());
-    await assert.rejects(prepareUpload(fileOfSize(MAX_SHRINK_SOURCE_BYTES + 1), shrink), {
+  it("refuses an empty file, a file over the source limit, and a file that is no photograph, before opening it", async () => {
+    const { resized, tools } = phone();
+    await assert.rejects(prepareUpload(fileOfSize(0), tools), { message: copy.upload.choose });
+    await assert.rejects(prepareUpload(fileOfSize(MAX_SHRINK_SOURCE_BYTES + 1), tools), {
       message: copy.upload.tooLarge(megabytes(MAX_SHRINK_SOURCE_BYTES)),
     });
-    assert.equal(calls.length, 0);
+    await assert.rejects(prepareUpload(fileOfSize(10, "a.svg", "image/svg+xml"), tools), { message: copy.upload.unreadable });
+    assert.deepEqual(resized, []);
   });
 
-  it("does not try to shrink an SVG or another kind of file over the limit", async () => {
-    const { calls, shrink } = recorder(async () => smallBlob());
-    const svg = fileOfSize(MAX_UPLOAD_BYTES + 1, "a.svg", "image/svg+xml");
-    await assert.rejects(prepareUpload(svg, shrink), {
-      message: copy.upload.tooLarge(megabytes(MAX_UPLOAD_BYTES)),
-    });
-    const gif = fileOfSize(MAX_UPLOAD_BYTES + 1, "a.gif", "image/gif");
-    await assert.rejects(prepareUpload(gif, shrink));
-    assert.equal(calls.length, 0);
-  });
-
-  it("says the HEIC message when a HEIC cannot be read, and the shrink message for other photographs", async () => {
-    const { shrink } = recorder(async () => {
-      throw new Error("decode");
-    });
-    await assert.rejects(prepareUpload(fileOfSize(1000, "a.heic", "image/heic"), shrink), {
-      message: copy.upload.heic,
-    });
-    await assert.rejects(prepareUpload(fileOfSize(MAX_UPLOAD_BYTES + 1, "a.jpg"), shrink), {
-      message: copy.upload.shrinkFailed,
-    });
-  });
-
-  it("refuses a result that is still over the limit, even if the shrinker claims success", async () => {
-    const { shrink } = recorder(async () => smallBlob(MAX_UPLOAD_BYTES + 1));
-    await assert.rejects(prepareUpload(fileOfSize(MAX_UPLOAD_BYTES * 2, "a.jpg"), shrink), {
-      message: copy.upload.shrinkFailed,
-    });
-  });
-
-  it("refuses a result that is empty", async () => {
-    const { shrink } = recorder(async () => smallBlob(0));
-    await assert.rejects(prepareUpload(fileOfSize(MAX_UPLOAD_BYTES * 2, "a.jpg"), shrink), {
-      message: copy.upload.shrinkFailed,
-    });
+  it("says why a photograph cannot be sent: not readable, a HEIC this device cannot read, or never small enough", async () => {
+    const broken = phone(async () => Promise.reject(new Error("decode"))).tools;
+    await assert.rejects(prepareUpload(fileOfSize(1000), broken), { message: copy.upload.unreadable });
+    await assert.rejects(prepareUpload(fileOfSize(1000, "a.heic", "image/heic"), broken), { message: copy.upload.heic });
+    await assert.rejects(prepareUpload(fileOfSize(1000), phone(async () => null).tools), { message: copy.upload.shrinkFailed });
   });
 });
 
-describe("upload queue with big photographs", () => {
-  it("uploads the shrunk copy of a big photograph, and a failed shrink only marks its own row", async () => {
-    const shrunk = smallBlob(3000);
-    const uploaded: Array<{ name: string; size: number }> = [];
+describe("the upload queue with photographs that are prepared first", () => {
+  it("uploads the copies, and a photograph that cannot be read only marks its own row", async () => {
     const rows: UploadRow[] = [];
-    const shrink = async (file: Blob) => {
-      if (file instanceof File && file.name === "broken.jpg") throw new Error("decode");
-      return shrunk;
-    };
+    const uploaded: Array<{ name: string; size: number }> = [];
     await runUploadQueue({
-      files: [
-        fileOfSize(1000, "small.jpg"),
-        fileOfSize(MAX_UPLOAD_BYTES * 2, "big.jpg"),
-        fileOfSize(MAX_UPLOAD_BYTES * 2, "broken.jpg"),
-      ],
-      prepare: (file) => prepareUpload(file, shrink),
+      files: [fileOfSize(1000, "a.jpg"), fileOfSize(1000, "broken.jpg"), fileOfSize(1000, "c.png", "image/png")],
+      prepare: (file) =>
+        prepareUpload(file, phone(async () => (file.name === "broken.jpg" ? Promise.reject(new Error("decode")) : made())).tools),
       upload: async (file, body) => {
-        uploaded.push({ name: file.name, size: body.size });
+        uploaded.push({ name: file.name, size: sentBytes(body) });
       },
       onRow: (row) => rows.push(row),
       onBusy: () => undefined,
     });
-
-    const final = new Map<string, UploadRow>();
-    for (const row of rows) final.set(row.name, row);
-    assert.equal(final.get("small.jpg")?.status, "done");
-    assert.equal(final.get("big.jpg")?.status, "done");
-    assert.equal(final.get("broken.jpg")?.status, "error");
-    assert.equal(final.get("broken.jpg")?.error, copy.upload.shrinkFailed);
-    assert.ok(uploaded.every((item) => item.size <= MAX_UPLOAD_BYTES));
-    assert.deepEqual(uploaded.map((item) => item.name).sort(), ["big.jpg", "small.jpg"]);
-    assert.equal(uploaded.find((item) => item.name === "big.jpg")?.size, 3000);
+    const final = new Map(rows.map((row) => [row.name, row]));
+    assert.equal(final.get("a.jpg")?.status, "done");
+    assert.equal(final.get("c.png")?.status, "done");
+    assert.deepEqual([final.get("broken.jpg")?.status, final.get("broken.jpg")?.error], ["error", copy.upload.unreadable]);
+    assert.deepEqual(uploaded.sort((a, b) => a.name.localeCompare(b.name)), [{ name: "a.jpg", size: 321 }, { name: "c.png", size: 321 }]);
   });
 });

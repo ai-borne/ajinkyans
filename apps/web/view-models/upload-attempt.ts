@@ -13,12 +13,12 @@ export type AttemptResult = {
 
 // Runs one attempt over only the photographs that are not added yet, so a retry never sends an added one again.
 // Rows are reported under each photograph's own id, and `saved` holds what the server accepted this time.
-export async function runUploadAttempt(options: {
+export async function runUploadAttempt<Prepared>(options: {
   items: readonly AttemptItem[];
   rows: readonly ProgressRow[];
-  prepare: (file: File) => Promise<Blob>;
+  prepare: (file: File) => Promise<Prepared>;
   // `id` is the photograph's own id, the same on every attempt, so the caller can send the same upload key on a retry.
-  upload: (file: File, body: Blob, id: string) => Promise<UploadResult>;
+  upload: (file: File, body: Prepared, id: string) => Promise<UploadResult>;
   // True once the member took that photograph out during the attempt. It is then skipped, not sent and not counted as failed.
   isRemoved?: (id: string) => boolean;
   onRow: (row: UploadRow) => void;

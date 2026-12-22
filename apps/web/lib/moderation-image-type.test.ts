@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { before, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { detectImageKind } from "@ajinkyans/core";
-import { encodePhoto, type EncodedPhoto } from "./image-encode.ts";
+import { reorientPhoto } from "./image-encode.ts";
 import { samplePhotonImage, samplePng } from "./image-fixtures.ts";
 import { clefScorer, moderateStoredPhoto, type ClefAi } from "./moderate-photo.ts";
 import type { ModerationStep } from "./moderation-log.ts";
@@ -41,10 +41,7 @@ function recorder() {
   return { seen, report: (step: ModerationStep) => void seen.push(step) };
 }
 
-let encoded: EncodedPhoto;
-before(async () => {
-  encoded = await encodePhoto(samplePng({ width: 1200, height: 900, seed: 3 }));
-});
+const encoded = reorientPhoto(samplePng({ width: 1200, height: 900, seed: 3 }), 1, "jpeg");
 
 describe("the photo check declares the type the picture really is", () => {
   it("clears an ordinary photograph: the display copy the upload makes is a JPEG, and it is declared as one", async () => {
@@ -53,7 +50,7 @@ describe("the photo check declares the type the picture really is", () => {
     const { report, seen } = recorder();
     const marked: string[] = [];
     const decision = await moderateStoredPhoto({
-      bytes: encoded.display,
+      pictures: [encoded.display],
       scorer: clefScorer(ai, report),
       mark: async (status) => void marked.push(status),
       report,
@@ -88,7 +85,7 @@ describe("the photo check declares the type the picture really is", () => {
     const refusing: ClefAi = { run: async () => Promise.reject(new Error("3030: Request body failed validation")) };
     const marked: string[] = [];
     const decision = await moderateStoredPhoto({
-      bytes: encoded.display,
+      pictures: [encoded.display],
       scorer: clefScorer(refusing, report),
       mark: async (status) => void marked.push(status),
       report,
@@ -104,7 +101,7 @@ describe("the photo check declares the type the picture really is", () => {
     const marked: string[] = [];
     for (const bytes of [Uint8Array.from([1, 2, 3, 4]), new Uint8Array(0), Uint8Array.from(new TextEncoder().encode("<svg></svg>"))]) {
       const decision = await moderateStoredPhoto({
-        bytes,
+        pictures: [bytes],
         scorer: clefScorer(ai, report),
         mark: async (status) => void marked.push(status),
         report,

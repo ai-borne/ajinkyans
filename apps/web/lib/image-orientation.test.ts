@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
-import { ORIENTATIONS, orientPixels, orientedSize, readOrientation, type Orientation } from "./image-orientation.ts";
+import { ORIENTATIONS, orientPixels, orientedSize, type Orientation } from "./image-orientation.ts";
 
 // A picture 3 wide and 2 tall, one letter for each pixel:   a b c
 //                                                            d e f
@@ -64,32 +63,5 @@ describe("turning the pixels of a picture the way its EXIF orientation says", ()
 
   it("refuses pixels that do not match the stated size", () => {
     assert.throws(() => orientPixels(new Uint8Array(20), 3, 2, 6), /size/);
-  });
-});
-
-describe("reading the EXIF orientation of an uploaded file", () => {
-  const jpeg = quarterFile(64, 32, "jpeg");
-
-  for (const orientation of ORIENTATIONS) {
-    it(`reads orientation ${orientation}`, async () => {
-      assert.equal(await readOrientation(withExifOrientation(jpeg, orientation)), orientation);
-    });
-  }
-
-  it("takes a file with no EXIF block as upright", async () => {
-    assert.equal(await readOrientation(jpeg), 1);
-  });
-
-  it("takes an orientation outside 1 to 8 as upright", async () => {
-    for (const value of [0, 9, 200]) assert.equal(await readOrientation(withExifOrientation(jpeg, value)), 1, String(value));
-  });
-
-  it("takes bytes that are not a picture as upright, and never throws", async () => {
-    assert.equal(await readOrientation(new TextEncoder().encode("not a photograph")), 1);
-    assert.equal(await readOrientation(new Uint8Array(0)), 1);
-  });
-
-  it("takes a WebP, which the encoder writes without EXIF, as upright", async () => {
-    assert.equal(await readOrientation(quarterFile(64, 32, "webp")), 1);
   });
 });

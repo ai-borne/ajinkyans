@@ -1,12 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
-import { shrinkImage } from "./image-codec";
+import { resizePhoto } from "@/lib/photo-resizer";
 import { useUpload } from "./use-upload";
-import { form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
+import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 
 // The same setup as use-upload.test.tsx: the real hook, with only sign-in, navigation, messages, the bot check and
-// the picture shrinker replaced. This file covers what happens while a send is running, and dropped files.
+// the picture resizer replaced. This file covers what happens while a send is running, and dropped files.
 const router = { push: vi.fn(), refresh: vi.fn() };
 const toastError = vi.fn();
 const getSession = vi.fn(async () => ({ data: { session: { access_token: "member-token" } } }));
@@ -16,7 +16,7 @@ vi.mock("sonner", () => ({
   toast: Object.assign((message: string) => message, { error: (message: string) => toastError(message) }),
 }));
 vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSession } }) }));
-vi.mock("./image-codec", () => ({ shrinkImage: vi.fn() }));
+vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
 vi.mock("./upload-token", () => ({
   createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
   tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn(), appearance: undefined }],
@@ -29,6 +29,7 @@ let opened: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   failNames = [];
   env = stubUploadEnvironment(() => failNames);
+  vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
   opened = vi.fn();
   vi.stubGlobal("open", opened);
 });
@@ -92,8 +93,10 @@ describe("useUpload while sending", () => {
   });
 
   it("removes only the photograph being prepared, frees only its preview, and sends the rest", async () => {
-    let finishShrink: (blob: Blob) => void = () => undefined;
-    vi.mocked(shrinkImage).mockImplementation(() => new Promise<Blob>((resolve) => (finishShrink = resolve)));
+    let finishResize: (made: ReturnType<typeof copiesOf>) => void = () => undefined;
+    vi.mocked(resizePhoto).mockImplementation((file) =>
+      (file as File).name === "scan.heic" ? new Promise((resolve) => (finishResize = resolve)) : Promise.resolve(copiesOf(file)),
+    );
     const { result } = await ready([photo("scan.heic"), photo("b.jpg"), photo("c.jpg")]);
     const scanId = result.current.previews[0]!.id;
     env.hold();
@@ -110,7 +113,7 @@ describe("useUpload while sending", () => {
     expect(result.current.previews.map((item) => item.name)).toEqual(["b.jpg", "c.jpg"]);
     expect(env.revoked).toEqual(["blob:photo-1"]);
 
-    finishShrink(photo("scan.jpg"));
+    finishResize(copiesOf(photo("scan.jpg")));
     // The removed photograph's turn passes to the next one, which is then sent.
     await vi.waitFor(() => expect(env.sent.map((item) => item.name).sort()).toEqual(["b.jpg", "c.jpg"]));
     await act(async () => {
@@ -123,16 +126,16 @@ describe("useUpload while sending", () => {
   });
 
   it("does not send, or fail, when the only photograph is removed while it is being prepared", async () => {
-    let failShrink: (error: Error) => void = () => undefined;
-    vi.mocked(shrinkImage).mockImplementation(() => new Promise<Blob>((_resolve, reject) => (failShrink = reject)));
+    let failResize: (error: Error) => void = () => undefined;
+    vi.mocked(resizePhoto).mockImplementation(() => new Promise((_resolve, reject) => (failResize = reject)));
     const { result } = await ready([photo("scan.heic")]);
     let pending: Promise<void> = Promise.resolve();
     act(() => {
       pending = result.current.onSubmit(submitEvent(form()));
     });
-    await vi.waitFor(() => expect(shrinkImage).toHaveBeenCalled());
+    await vi.waitFor(() => expect(resizePhoto).toHaveBeenCalled());
     act(() => result.current.onRemove(result.current.previews[0]!.id));
-    failShrink(new Error("decode"));
+    failResize(new Error("decode"));
     await act(async () => {
       await pending;
     });
@@ -167,12 +170,11 @@ describe("useUpload with dropped files", () => {
     expect(env.revoked).toEqual([]);
   });
 
-  it("sends a dropped photograph through the same shrinking and the same server checks", async () => {
-    vi.mocked(shrinkImage).mockResolvedValue(photo("shrunk.jpg"));
+  it("resizes a dropped photograph on the device, the same as a chosen one, and sends it with a bot check", async () => {
     const { result } = await ready([]);
     act(() => result.current.onFiles([photo("dropped.heic")]));
     await act(() => result.current.onSubmit(submitEvent(form())));
-    expect(shrinkImage).toHaveBeenCalledTimes(1);
+    expect(resizePhoto).toHaveBeenCalledTimes(1);
     expect(env.sent.map((item) => item.name)).toEqual(["dropped.heic"]);
     expect(env.sent[0]?.token).toBe("bot-check-token");
   });

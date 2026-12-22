@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideModeration, isHeldStatus } from "./moderation";
+import { decideModeration, isHeldStatus, strictestScores } from "./moderation";
 
 const clear = { sexual: 0.49, nudity: 0.49, violence: 0.69 };
 
@@ -49,5 +49,23 @@ describe("isHeldStatus", () => {
 
   it("says nothing, rather than guessing, when the status is not known", () => {
     for (const unknown of [null, undefined, 5, {}, ""]) expect(isHeldStatus(unknown)).toBeNull();
+  });
+});
+
+describe("scoring several pictures as one photograph", () => {
+  const calm = { sexual: 0.1, nudity: 0.2, violence: 0.3 };
+
+  it("takes the worst score of each kind, so one bad picture is enough to hold the photograph", () => {
+    const worst = strictestScores([calm, { sexual: 0.9, nudity: 0, violence: 0 }, { sexual: 0, nudity: 0.05, violence: 0.6 }]);
+    expect(worst).toEqual({ sexual: 0.9, nudity: 0.2, violence: 0.6 });
+    expect(decideModeration(worst)).toBe("quarantined");
+    expect(decideModeration(strictestScores([calm, calm]))).toBe("clear");
+  });
+
+  it("gives no score, which holds the photograph, when any picture has none, a broken one, or there are no pictures", () => {
+    const broken = { sexual: Number.NaN, nudity: 0, violence: 0 };
+    for (const scores of [[calm, null], [null], [], [calm, broken]]) {
+      expect(decideModeration(strictestScores(scores))).toBe("quarantined");
+    }
   });
 });

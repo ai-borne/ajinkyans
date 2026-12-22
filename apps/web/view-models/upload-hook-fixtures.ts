@@ -1,7 +1,14 @@
+import type { MadeCopies } from "@ajinkyans/core";
 import type { FormEvent } from "react";
 import { vi } from "vitest";
 
 // Shared by the upload hook tests. Not a test file itself.
+// What the resizer gives back for a photograph: three JPEG copies that add up to the size of the file they came from.
+export function copiesOf(file: Blob): MadeCopies<Blob> {
+  const jpeg = (bytes: number) => new Blob([new Uint8Array(bytes)], { type: "image/jpeg" });
+  return { copies: { master: jpeg(file.size - 2), display: jpeg(1), thumb: jpeg(1) }, width: 40, height: 30 };
+}
+
 export function photo(name: string, bytes = 3) {
   return new File([new Uint8Array(bytes).fill(1)], name, { type: "image/jpeg" });
 }
@@ -53,7 +60,7 @@ export function stubUploadEnvironment(failNames: () => string[]) {
       this.headers[name.toLowerCase()] = value;
     }
     send(body: FormData) {
-      const file = body.get("file") as File;
+      const file = body.get("master") as File;
       sent.push({
         name: file.name,
         key: String(body.get("uploadKey")),

@@ -7,29 +7,23 @@ import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { applyProgressRow, canSubmit } from "@/lib/upload-selection";
 import { uploadKeyFor } from "@/lib/upload-key";
+import { captureDayOf } from "@/lib/capture-day";
+import { resizePhoto } from "@/lib/photo-resizer";
 import { sendWithProgress } from "@/lib/send-with-progress";
+import { uploadFormData, type UploadDetails } from "@/lib/upload-form-data";
 import { acceptedUploadDecision, finishedUpload, readUploadReply, type FinishedUpload, type UploadResult } from "@/lib/upload-outcome";
 import { keepFinishedRows, pendingItems, retryNotice, settleAttempt } from "@/lib/upload-retry";
-import { shrinkImage } from "./image-codec";
-import { prepareUpload } from "./prepare-upload";
+import { prepareUpload, sentBytes, type PreparedUpload } from "./prepare-upload";
 import { openBatchShare } from "./share-batch";
 import { runUploadAttempt } from "./upload-attempt";
 import { createTokenPool, tokenSlots } from "./upload-token";
 import type { UploadItem, UploadQueue } from "./use-upload-queue";
 import type { UploadTransfer } from "./use-upload-transfer";
 
-type SharedFields = {
-  batchYear: string;
-  house: string;
-  occasion: string;
-  occasionNote: string;
-  schoolNumbers: string;
-};
-
 // What submit needs from the queue: the list, a way to record rows, and a way to empty the list.
 type SubmitQueue = Pick<UploadQueue, "items" | "rows" | "setRows" | "release">;
 
-// Sends the chosen photographs: bot check, one upload per photograph, retry of the ones that failed, and the
+// Sends the chosen photographs: resizing on the device, bot check, one upload per photograph, retry of the ones that failed, and the
 // finished state shown to the member. `busyRef` is shared with the queue so photographs cannot be added during a send.
 // `transfer` records the bytes sent for each photograph and which ones a member can no longer take out.
 export function useUploadSubmit({
@@ -70,22 +64,14 @@ export function useUploadSubmit({
     [slots],
   );
 
-  async function postFile(file: File, body: Blob, id: string, shared: SharedFields, headers: Record<string, string> | undefined) {
+  async function postFile(file: File, photo: PreparedUpload, id: string, details: UploadDetails, headers: Record<string, string> | undefined) {
     // From here the photograph can no longer be taken out of the list, and its bytes are counted as they go.
-    transfer.begin(id, body.size);
+    transfer.begin(id, sentBytes(photo));
     const token = await tokens.nextToken();
-    const form = new FormData();
-    form.set("file", body, file.name);
-    form.set("batchYear", shared.batchYear);
-    form.set("house", shared.house);
-    form.set("occasion", shared.occasion);
-    form.set("occasionNote", shared.occasionNote);
-    form.set("schoolNumbers", shared.schoolNumbers);
-    form.set("uploadKey", uploadKeyFor(keys.current, id, () => crypto.randomUUID()));
-    form.set("turnstileToken", token);
+    const uploadKey = uploadKeyFor(keys.current, id, () => crypto.randomUUID());
     const response = await sendWithProgress({
       url: "/api/v1/uploads",
-      body: form,
+      body: uploadFormData({ name: file.name, photo, details, uploadKey, token }),
       headers,
       onProgress: (loaded) => transfer.report(id, loaded),
     });
@@ -114,7 +100,7 @@ export function useUploadSubmit({
       return;
     }
     const data = new FormData(event.currentTarget);
-    const shared: SharedFields = {
+    const shared: UploadDetails = {
       batchYear: String(data.get("batchYear") ?? ""),
       house: String(data.get("house") ?? ""),
       occasion: String(data.get("occasion") ?? ""),
@@ -136,8 +122,8 @@ export function useUploadSubmit({
       const attempt = await runUploadAttempt({
         items: snapshot,
         rows,
-        prepare: (file) => prepareUpload(file, shrinkImage),
-        upload: (file, body, id) => postFile(file, body, id, shared, headers),
+        prepare: (file) => prepareUpload(file, { resize: resizePhoto, captureDay: captureDayOf }),
+        upload: (file, photo, id) => postFile(file, photo, id, shared, headers),
         onRow: (row) => setRows((current) => applyProgressRow(current, row)),
         isRemoved: (id) => transfer.wasRemoved(id),
         onSaved: (id, accepted) => saved.current.set(id, accepted),
