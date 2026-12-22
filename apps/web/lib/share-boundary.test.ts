@@ -21,13 +21,6 @@ describe("share boundary", () => {
     assert.doesNotMatch(read("components/archive-browser.tsx"), /FamilyLink|canRotate/);
   });
 
-  it("can no longer make or replace a whole-archive family link: only its reading routes are left", () => {
-    assert.equal(existsSync(join(root, "app/api/v1/glance/route.ts")), false);
-    assert.equal(existsSync(join(root, "app/api/v1/glance/rotate/route.ts")), false);
-    assert.equal(existsSync(join(root, "app/api/v1/glance/photos/route.ts")), true);
-    assert.doesNotMatch(code(read("lib/glance-store.ts")), /\.insert\(|\.update\(|rotateGlanceToken|issueGlanceToken\(\{ secret, createdBy: userId/);
-  });
-
   it("asks for family links only through the shares routes, and a photograph only as its screen-size copy", () => {
     assert.match(read("lib/share-link-request.ts"), /"\/api\/v1\/shares"/);
     for (const path of ["lib/share-targets.ts", "view-models/use-share-sheet.ts", "components/share-sheet.tsx", "components/share-button.tsx"]) {

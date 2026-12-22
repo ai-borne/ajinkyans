@@ -42,7 +42,7 @@ describe("a batch family link (Phase 11)", () => {
 });
 
 describe("the one list of private paths", () => {
-  it("covers every member folder, the API, the auth routes' members and the family link, so a new page cannot be forgotten", () => {
+  it("covers every member folder, the API, the auth routes' members, the family link and the retired links, so a new page cannot be forgotten", () => {
     const expected = [...folders("app/(member)"), "api", "g", "glance", "s", "shared"];
     for (const folder of expected) assert.equal(isPrivatePath(`/${folder}`), true, `/${folder} is not in PRIVATE_PREFIXES`);
   });

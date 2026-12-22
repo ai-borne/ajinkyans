@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { THUMB_MAX_EDGE, glanceImagePath, photoImagePath, photoVersion, sharedImagePath } from "@ajinkyans/core";
-import { glanceImages, memberImages, photoFrameModel, sharedImages, TILE_SIZE } from "./photo-images.ts";
+import { THUMB_MAX_EDGE, photoImagePath, photoVersion, sharedImagePath } from "@ajinkyans/core";
+import { memberImages, photoFrameModel, sharedImages, TILE_SIZE } from "./photo-images.ts";
 
 const id = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const updatedAt = "2026-12-18T10:00:00.123456+00:00";
@@ -57,30 +57,6 @@ describe("the pictures a batch family link loads (Phase 11)", () => {
   });
 });
 
-describe("the pictures the family link loads", () => {
-  it("loads a tile and the open photograph from the family link's own versioned addresses", () => {
-    assert.deepEqual(glanceImages({ id, updated_at: updatedAt }), {
-      thumb: glanceImagePath(id, "thumb", version),
-      display: glanceImagePath(id, "display", version),
-    });
-  });
-
-  it("has an address for a photograph straight away, with no second request to wait for", () => {
-    const images = glanceImages({ id });
-    assert.equal(images.thumb, glanceImagePath(id, "thumb"));
-    assert.equal(images.display, glanceImagePath(id, "display"));
-  });
-
-  it("never asks for the original, and never uses the member's address or a storage address", () => {
-    const images = glanceImages({ id, updated_at: updatedAt });
-    assert.doesNotMatch(`${images.thumb} ${images.display}`, /master|\/api\/v1\/photos\/|r2\.|X-Amz/);
-  });
-
-  it("changes address when the photograph's files change", () => {
-    assert.notEqual(glanceImages({ id, updated_at: changedAt }).thumb, glanceImages({ id, updated_at: updatedAt }).thumb);
-  });
-});
-
 describe("the box a tile reserves", () => {
   it("is four to three and as wide as the thumbnail, so a tile never jumps when its picture loads", () => {
     assert.deepEqual(TILE_SIZE, { width: THUMB_MAX_EDGE, height: (THUMB_MAX_EDGE * 3) / 4 });
@@ -117,7 +93,7 @@ describe("keeping signed links and the original out of the screens", () => {
     for (const file of [
       "view-models/use-archive.ts",
       "view-models/use-review.ts",
-      "view-models/use-glance.ts",
+      "view-models/use-shared.ts",
       "view-models/photo-images.ts",
     ]) {
       assert.doesNotMatch(read(file), /useDisplayUrlMap|fetchDisplayUrls|fetchGlanceUrls|usePhotoUrl|signedGetUrl|signedImages|display-urls|\/urls\?/);

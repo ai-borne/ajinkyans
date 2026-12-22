@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { retiredFunctions } from "./archive-link-removal-fixture";
 import { openChainDb } from "./definer-chain-fixture";
 import { hardenedFunctions, unsafeDefinersSql } from "./definer-guard";
 import { droppedFunctions } from "./former-captain-fixture";
@@ -25,7 +26,8 @@ describe("every security definer function in the migrations", () => {
     const { rows } = await db.query<{ proname: string }>(
       `select proname from pg_proc p where prosecdef and pronamespace = 'public'::regnamespace`,
     );
-    const stillThere = hardenedFunctions.filter((name) => !(droppedFunctions as readonly string[]).includes(name));
+    const gone: readonly string[] = [...droppedFunctions, ...retiredFunctions];
+    const stillThere = hardenedFunctions.filter((name) => !gone.includes(name));
     expect(rows.map((row) => row.proname)).toEqual(expect.arrayContaining([...stillThere, "remove_photo"]));
   });
 

@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   DISPLAY_MAX_EDGE,
   MASTER_MAX_EDGE,
-  GLANCE_IMAGE_VARIANTS,
+  FAMILY_IMAGE_VARIANTS,
   PHOTO_IMAGE_IMMUTABLE_SECONDS,
   PHOTO_IMAGE_VARIANTS,
   THUMB_MAX_EDGE,
-  glanceImagePath,
   sharedImagePath,
-  isGlanceImageVariant,
+  isFamilyImageVariant,
   isPhotoImageVariant,
   photoIdPattern,
   photoImagePath,
@@ -120,21 +119,14 @@ describe("the address a photograph copy loads from", () => {
 
 describe("the copies the family link may show", () => {
   it("are the thumbnail and the display file, never the original", () => {
-    expect([...GLANCE_IMAGE_VARIANTS]).toEqual(["thumb", "display"]);
-    expect(isGlanceImageVariant("thumb")).toBe(true);
-    expect(isGlanceImageVariant("display")).toBe(true);
-    for (const bad of ["master", "", "THUMB", "../master", "constructor", undefined, 3]) expect(isGlanceImageVariant(bad)).toBe(false);
-  });
-
-  it("load from the family link's own address, which also carries the version", () => {
-    expect(glanceImagePath(id, "thumb", "17")).toBe(`/api/v1/glance/photos/${id}/image/thumb?v=17`);
-    expect(glanceImagePath(id, "display", null)).toBe(`/api/v1/glance/photos/${id}/image/display`);
-    expect(glanceImagePath(id, "display", "x y")).toBe(`/api/v1/glance/photos/${id}/image/display`);
+    expect([...FAMILY_IMAGE_VARIANTS]).toEqual(["thumb", "display"]);
+    expect(isFamilyImageVariant("thumb")).toBe(true);
+    expect(isFamilyImageVariant("display")).toBe(true);
+    for (const bad of ["master", "", "THUMB", "../master", "constructor", undefined, 3]) expect(isFamilyImageVariant(bad)).toBe(false);
   });
 
   it("never point at the member's address, so a family browser never asks for a sign-in", () => {
-    for (const variant of GLANCE_IMAGE_VARIANTS) expect(glanceImagePath(id, variant, "1")).not.toContain("/api/v1/photos/");
-    for (const variant of GLANCE_IMAGE_VARIANTS) expect(sharedImagePath(id, variant, "1")).not.toContain("/api/v1/photos/");
+    for (const variant of FAMILY_IMAGE_VARIANTS) expect(sharedImagePath(id, variant, "1")).not.toContain("/api/v1/photos/");
   });
 
   it("for a batch family link (Phase 11), load from the shared view's own address, checked by its own cookie", () => {

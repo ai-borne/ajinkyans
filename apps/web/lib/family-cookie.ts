@@ -1,10 +1,8 @@
 import { SHARE_LINK_HOURS } from "@ajinkyans/core";
 
-// The two family cookies. Each holds only a link's hash, never its token, and is private to this site: the whole-archive
-// link's (until it ends) and a batch family link's (Phase 11), which lasts no longer than a link can.
-export const GLANCE_COOKIE = "aj_glance";
+// The family cookie holds only a link's hash, never its token, is private to this site, and lasts no longer than a link
+// can (Phase 11).
 export const SHARE_COOKIE = "aj_share";
-export const GLANCE_COOKIE_SECONDS = 60 * 60 * 24 * 400;
 export const SHARE_COOKIE_SECONDS = SHARE_LINK_HOURS * 60 * 60;
 
 export function readCookie(header: string | null, name: string): string | null {

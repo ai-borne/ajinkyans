@@ -2,16 +2,18 @@ import { SHARE_TOKEN_PATTERN, hashShareToken, issueShareToken } from "@ajinkyans
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
+import { shareableUrl } from "@/lib/native-share";
 import { fakeMember, fakeService, type FakeQuery, type FakeReply } from "@/screen-test/fake-service";
 import { GET, POST } from "./route";
 
-// The real routes, with only the sign-in, the two database clients and the site address stood in for. A member asks for
+// The real routes, with only the sign-in, the two database clients and the settings stood in for. A member asks for
 // a batch's family link with their own session; the server checks they may open the archive, then writes the link with
 // its own client: a fresh id, and only the token's hash.
 const me = "00000000-0000-4000-8000-0000000010b1";
 const origin = "https://ajinkyans.test";
 const secret = "test-secret-for-share-links";
 const ends = "2026-12-23T10:00:00+00:00";
+const siteEnv = vi.hoisted(() => ({ SITE_URL: "" }));
 let signedIn: boolean;
 let member: ReturnType<typeof fakeMember>;
 let service: ReturnType<typeof fakeService> | null;
@@ -23,10 +25,14 @@ vi.mock("@/lib/http", async () => ({
     signedIn ? { client: member.client, userId: me, email: null } : { error: Response.json({ error: "sign in" }, { status: 401 }) },
 }));
 vi.mock("@/lib/family-service", () => ({ familyService: () => service?.client ?? null, familySecret: () => secret }));
-vi.mock("@/lib/env", () => ({ workerEnv: () => ({}), siteUrl: () => origin }));
+vi.mock("@/lib/env", async () => {
+  const { siteAddress } = await vi.importActual<typeof import("@/lib/site-address")>("@/lib/site-address");
+  return { workerEnv: () => siteEnv, siteUrl: (request: Request, env: typeof siteEnv) => siteAddress(request.url, env.SITE_URL) };
+});
 
 beforeEach(() => {
   signedIn = true;
+  siteEnv.SITE_URL = origin;
   member = fakeMember({ status: "vouched", role: "alumnus" });
   reply = (query) => (query.steps.some(([step]) => step === "insert") ? { data: { expires_at: ends } } : { data: [] });
   service = fakeService((query) => reply(query));
@@ -51,6 +57,15 @@ describe("asking for a batch's family link", () => {
     expect(row).toMatchObject({ created_by: me, kind: "batch", batch_year: 1998, photo_id: null, token_hash: await hashShareToken(token) });
     expect((await issueShareToken({ secret, linkId: row.id as string })).token).toBe(token);
     expect(JSON.stringify(service!.queries)).not.toContain(token);
+  });
+
+  it("gives a link the page can share when the app runs on this computer at another port than the configured one", async () => {
+    siteEnv.SITE_URL = "http://localhost:5173";
+    const page = "http://localhost:5175";
+    const response = await POST(new Request(`${page}/api/v1/shares`, { method: "POST", body: JSON.stringify({ kind: "batch", batchYear: 2002 }) }));
+    const { url } = (await response.json()) as { url: string };
+    expect(url.startsWith(`${page}/s/`)).toBe(true);
+    expect(shareableUrl(url, page)).toBe(url);
   });
 
   it("makes a fresh link each time the same batch is shared again", async () => {

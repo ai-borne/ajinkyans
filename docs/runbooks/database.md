@@ -21,7 +21,7 @@ Tick both "Grant API access to new tables automatically" and "Enable RLS on new 
 
 ## Rebuilding the schema
 
-Apply every file in `supabase/migrations`, in file-name order, to an empty project. For each migration that has a check, run `supabase/checks/<name>.pre.sql` first and `<name>.post.sql` after, and read the `ok` rows. Two rows say `false` on an empty database and are expected: "there is at least one admin" (until the first member signs in), and row 6 of the `20261220140000_share_link_expiry` post-check, which `20261220160000_glance_read_only` repairs.
+Apply every file in `supabase/migrations`, in file-name order, to an empty project. For each migration that has a check, run `supabase/checks/<name>.pre.sql` first and `<name>.post.sql` after, and read the `ok` rows. Two rows say `false` on an empty database and are expected: "there is at least one admin" (until the first member signs in), and row 6 of the `20261220140000_share_link_expiry` post-check, which `20261220160000_glance_read_only` repairs. The post-checks of earlier migrations that read `archive_glance` or `glance_photos` only hold until `20261224090000_remove_archive_link` removes both; run each check right after its own migration, not later.
 
 ```sh
 export PGSSLMODE=require

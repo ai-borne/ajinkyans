@@ -1,4 +1,4 @@
-import { GLANCE_GUESS_LIMIT, SHARE_LINK_HOURS, hashIp, hashShareToken, issueShareToken } from "@ajinkyans/core";
+import { FAMILY_GUESS_LIMIT, SHARE_LINK_HOURS, hashIp, hashShareToken, issueShareToken } from "@ajinkyans/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SHARE_COOKIE } from "@/lib/family-cookie";
 import { fakeService, type FakeQuery, type FakeReply } from "@/screen-test/fake-service";
@@ -83,7 +83,7 @@ describe("opening a family link", () => {
   });
 
   it("stops checking after too many wrong guesses from one address, even for a good token", async () => {
-    failures = GLANCE_GUESS_LIMIT;
+    failures = FAMILY_GUESS_LIMIT;
     const response = await open();
     expect(new URL(response.headers.get("location") ?? "").searchParams.get("notice")).toBe("limited");
     expect(response.headers.get("set-cookie")).toBeNull();

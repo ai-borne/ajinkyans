@@ -1,9 +1,9 @@
 import type { ShareKind } from "./constants";
 import type { PhotoCard } from "./database";
 
-// The tables behind family links: the whole-archive link (archive_glance), wrong guesses at any family link
-// (glance_guesses), and each member's share links (share_links, Phase 10). No member's session can read any of them; only
-// the server's own client (the service role) does, and only ever by a token's hash.
+// The tables behind family links: wrong guesses at a family link (glance_guesses, named for the first kind of link,
+// which is gone) and each member's share links (share_links, Phase 10). No member's session can read either; only the
+// server's own client (the service role) does, and only ever by a token's hash.
 export type ShareLinkRow = {
   id: string;
   token_hash: string;
@@ -51,13 +51,6 @@ export type SharedPhotoCard = Pick<
 >;
 
 export type FamilyLinkTables = {
-  archive_glance: {
-    // Read only since Phase 11: the link already sent lasts until expires_at, and no new one can be made.
-    Row: { id: number; token_hash: string; created_by: string; rotated_at: string | null; expires_at: string };
-    Insert: Record<string, never>;
-    Update: Record<string, never>;
-    Relationships: [];
-  };
   glance_guesses: {
     Row: { id: number; client_hash: string; created_at: string };
     Insert: { client_hash: string };

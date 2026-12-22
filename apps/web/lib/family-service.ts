@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { configured, workerEnv } from "./env";
 import { createServiceClient } from "./http";
 
-// The server's own client for family links (the whole-archive link and the batch links), and the secret their tokens are
+// The server's own client for family links, and the secret their tokens are
 // derived with. No member's session can read a family link; only this client can, and only by a token's hash.
 export type FamilyDb = SupabaseClient<Database>;
 

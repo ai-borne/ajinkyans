@@ -78,8 +78,8 @@ export const SHAREABLE_KINDS = ["batch"] as const satisfies readonly ShareKind[]
 export const SHARE_LINK_HOURS = 72;
 export const SHARE_LINK_LIVE_LIMIT = 20;
 // Wrong family link guesses allowed per hashed address in the window. Share links reuse the whole-archive link's limits.
-export const GLANCE_GUESS_LIMIT = 8;
-export const GLANCE_GUESS_WINDOW_MS = 10 * 60 * 1000;
+export const FAMILY_GUESS_LIMIT = 8;
+export const FAMILY_GUESS_WINDOW_MS = 10 * 60 * 1000;
 // How long one worker keeps the answer from public_counts() before asking again (Phase 13's landing page), so a crowd
 // of visitors costs the database one question a minute.
 export const PUBLIC_COUNTS_CACHE_MS = 60 * 1000;

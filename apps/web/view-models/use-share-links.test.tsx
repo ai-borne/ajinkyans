@@ -41,11 +41,11 @@ describe("useShareLinks", () => {
     ]);
   });
 
-  it("names a link made before Phase 11 that is not for a batch plainly", async () => {
-    vi.mocked(listShareLinks).mockResolvedValue([{ ...first, kind: "archive", batchYear: null }]);
+  it("leaves out an old link that is not for a batch, which no longer opens", async () => {
+    vi.mocked(listShareLinks).mockResolvedValue([{ ...first, kind: "archive", batchYear: null }, second]);
     const { result } = ready();
     await waitFor(() => expect(result.current.links).toHaveLength(1));
-    expect(result.current.links[0]?.name).toBe(copy.shared.linkNameOther);
+    expect(result.current.links[0]?.id).toBe(second.id);
   });
 
   it("says the list could not be read", async () => {

@@ -62,7 +62,7 @@ describe("Shared page", () => {
     expect(screen.getByText(copy.shared.useLink)).toBeInTheDocument();
     view.unmount();
     await open("limited");
-    expect(screen.getByText(apiErrors.glanceLimited)).toBeInTheDocument();
+    expect(screen.getByText(apiErrors.familyLinkLimited)).toBeInTheDocument();
   });
 
   it("passes the accessibility check, open and ended", async () => {

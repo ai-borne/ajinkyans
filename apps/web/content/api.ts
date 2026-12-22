@@ -26,9 +26,8 @@ export const apiErrors = {
   notFounder: "Not a founder",
   serviceRole: "Service role is not configured",
   forbidden: "Forbidden",
-  glanceDenied: "That link is not current.",
-  glanceLimited: "Too many attempts. Wait and try the link again.",
-  glanceUnavailable: "The family link is not available.",
+  familyLinkDenied: "That link is not current.",
+  familyLinkLimited: "Too many attempts. Wait and try the link again.",
   shareInvalid: "Choose a batch to share",
   shareUnavailable: "Family links are not available right now.",
   // Deleting an account (Phase 15). Each says what happened to the member's files and account, and never more.

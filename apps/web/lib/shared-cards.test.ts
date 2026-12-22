@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { PhotoCard } from "@ajinkyans/core";
-import { familyCards, sharedCards } from "./glance-cards.ts";
+import { sharedCards } from "./shared-cards.ts";
 
 function card(over: Partial<PhotoCard> = {}): PhotoCard {
   return {
@@ -26,27 +26,6 @@ function card(over: Partial<PhotoCard> = {}): PhotoCard {
     ...over,
   };
 }
-
-describe("the family link's photograph cards", () => {
-  it("carry names only: no school number and no member id leave the server", () => {
-    const [shared] = familyCards([card()]);
-    assert.equal(shared?.uploader_school_number, "");
-    assert.equal(shared?.uploader_id, "");
-    assert.doesNotMatch(JSON.stringify(shared), /4321|11111111-1111/);
-  });
-
-  it("keep everything the grid, the viewer and the next page need", () => {
-    const [shared] = familyCards([card()]);
-    const { uploader_school_number: _number, uploader_id: _id, ...rest } = card();
-    const { uploader_school_number: _n, uploader_id: _i, ...kept } = shared!;
-    assert.deepEqual(kept, rest);
-  });
-
-  it("are what the family link's list route sends", () => {
-    const route = readFileSync(join(import.meta.dirname, "../app/api/v1/glance/photos/route.ts"), "utf8");
-    assert.match(route, /familyCards\(await withPhotoVersions\(service, data \?\? \[\]\)\)/);
-  });
-});
 
 describe("a batch family link's photograph cards (Phase 11)", () => {
   it("carry no member's details at all: no name, no tag, no school number and no member id leave the server", () => {

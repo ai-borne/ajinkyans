@@ -33,7 +33,7 @@ export default async function SharedPage({ searchParams }: { searchParams: Promi
     return (
       <main className="grid gap-6">
         <p className="text-base text-text">
-          {sharedClosedCopy({ hasCookie: cookie != null, notice: notice ?? null, hours: SHARE_LINK_HOURS, limited: apiErrors.glanceLimited })}
+          {sharedClosedCopy({ hasCookie: cookie != null, notice: notice ?? null, hours: SHARE_LINK_HOURS, limited: apiErrors.familyLinkLimited })}
         </p>
         <JoinLine />
       </main>

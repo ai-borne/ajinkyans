@@ -3,11 +3,9 @@ import { describe, it } from "node:test";
 import { profileRoles } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import {
-  archiveEntry,
   enterPath,
   homePath,
   loginErrorCopy,
-  memberRouteAllows,
   onboardingPath,
   reviewPath,
   waitingPath,
@@ -71,14 +69,4 @@ describe("member routes", () => {
     assert.equal(loginErrorCopy(undefined), null);
   });
 
-  it("does not let a glance cookie satisfy enterPath, the archive, or a member photo URL", () => {
-    const glanceCookie = "ab".repeat(32);
-    const signedOut = { userId: null, profile: null };
-    assert.equal(enterPath(signedOut), "/login");
-    assert.equal(archiveEntry(signedOut, glanceCookie), "/login");
-    assert.equal(memberRouteAllows({ userId: null, glanceCookie }), false);
-    const member = { userId: "u", profile: { status: "vouched" as const }, vouchingEnabled: true };
-    assert.equal(archiveEntry(member, glanceCookie), "/archive");
-    assert.equal(memberRouteAllows({ userId: member.userId, glanceCookie }), true);
-  });
 });
