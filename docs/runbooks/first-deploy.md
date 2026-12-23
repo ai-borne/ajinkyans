@@ -173,9 +173,10 @@ These live only in Cloudflare, not in the code. The two domains are on Cloudflar
 | Rate limit: 50 requests in 10 seconds from one address to sign-in, family links, uploads, vouches, shares and account deletion. Then blocked for 10 seconds. The Free plan allows one such rule | on | not needed, it only redirects |
 | Minimum TLS 1.2, SSL mode "Full (strict)" | on | on |
 | SPF `-all` and DMARC `p=reject` on the domain's name, so others cannot send mail in it. On `.com`, Resend is allowed through its own records (step 6) | on | on |
-| DNSSEC | signed, waiting for Hostinger | signed, waiting for Hostinger |
+| Always Use HTTPS; HSTS for 6 months (subdomains and preload off) and No-Sniff | on | on |
+| DNSSEC: Cloudflare signs, and the DS record is at Hostinger (23 December 2026) | on, checked | on, checked |
 
-- **Finish DNSSEC, not before 23 December 2026, 15:00 in India.** Some networks remember the old nameservers for a day, and would stop finding the site if it were switched on earlier. In `apps/web`, `pnpm exec cf dns dnssec get -z ajinkyans.com` shows the DS record. Enter it at Hostinger (the domain, DNS / Nameservers, DNSSEC), then the same for `ajinkyans.in`. Before ever moving the nameservers again, remove it there first and wait a day.
+- **DNSSEC** has been on since 23 December 2026. The DS values and how they were checked are in [security settings](security-settings.md). **Before ever moving the nameservers again, remove the DS record at Hostinger first and wait a day**, or the domain stops opening for many visitors.
 - **Email:** Resend signs mail for `ajinkyans.com` and sends from its own subdomains, so the DMARC rule lets it through. Keep the records in step 6.
 - **A new address that changes something or takes a secret link** belongs in the rate limit rule.
 - **Left off on purpose:** Bot Fight Mode. Cloudflare says it may challenge API and mobile app traffic, and it cannot be given exceptions.
