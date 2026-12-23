@@ -1,20 +1,24 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { feedCursorFrom, usePhotos, type FeedCursor, type PhotoCard } from "@ajinkyans/core/client";
+import { feedCursorFrom, usePhotos, type FeedCard, type FeedCursor, type PhotoCard } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
 import { archiveFiltersActive, archivePresentation, sheetFilterCount } from "@/lib/archive-presentation";
+import { pageOpenedAt } from "@/lib/page-opened";
 import { hasMorePages, joinPages } from "./join-pages";
 import { memberImages } from "./photo-images";
 import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
 
 const noPhotos: PhotoCard[] = [];
+// A page that was handed over is an answer too, though this browser never fetched it.
+const answered = (page: { isFetched: boolean; data: unknown }) => page.isFetched || page.data !== undefined;
 
 // The Feed (every year) and a Batch page (that one year), newest posted first: the photographs, the Filter sheet's choices, and the viewer.
-export function useArchive(presetBatch: number | undefined, passoutYear: number | null) {
+// `firstPhotos` is the first page when the server sent it with the screen. It is read again only once it is no longer fresh.
+export function useArchive(presetBatch: number | undefined, passoutYear: number | null, firstPhotos?: readonly FeedCard[]) {
   const client = useOptionalSupabase();
   const [decade, setDecade] = useState("");
   const [house, setHouse] = useState("");
@@ -25,7 +29,8 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const decades = useMemo(() => decadeOptions(), []);
   const batch = presetBatch != null ? String(presetBatch) : "";
   const fields = { batch, decade, house, occasion, schoolNumber };
-  const query = usePhotos(client, toPhotoFilters({ ...fields, cursor }));
+  const inHand = firstPhotos && cursor == null && sheetFilterCount(fields) === 0 ? { photos: firstPhotos, readAt: pageOpenedAt() } : undefined;
+  const query = usePhotos(client, toPhotoFilters({ ...fields, cursor }), inHand);
   const page = query.data ?? noPhotos;
   const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
   // An empty page means one of two things: the archive has nothing, or the filters match nothing. Only a filtered first page
@@ -44,7 +49,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const { photos: shown, ...grid } = usePhotoGrid(photos, memberImages);
   const likes = useLikes(shown);
   const blocked: "loading" | "error" | null =
-    !query.isFetched || (needCensus && !census.isFetched)
+    !answered(query) || (needCensus && !answered(census))
       ? "loading"
       : (query.isError && photos.length === 0) || (needCensus && census.isError)
         ? "error"

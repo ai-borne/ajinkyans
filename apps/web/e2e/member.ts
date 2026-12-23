@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { Page } from "@playwright/test";
+import { copy } from "../content/copy/index.ts";
 import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { samplePhotonImage } from "../lib/image-fixtures.ts";
@@ -69,5 +70,28 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     expect(failed, "answers that were server errors").toEqual([]);
   },
 });
+
+/** Every photograph's square on the screen. */
+export const tiles = (page: Page) => page.locator("button[data-photo-id]");
+
+/** One of the four tabs, wherever this width shows them. */
+export const tab = (page: Page, name: string) => page.getByRole("navigation", { name: copy.nav.tabsLabel }).getByRole("link", { name, exact: true }).locator("visible=true");
+
+/** The photographs are on the page before its script is, so a test that taps one waits until a tap would be heard. */
+export async function live(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const controls = [...document.querySelectorAll("button, a[href]")];
+    return controls.length > 0 && controls.every((control) => Object.keys(control).some((key) => key.startsWith("__reactProps$")));
+  });
+}
+
+/** The times this browser itself asks the database for the Feed or a batch. */
+export function feedReads(page: Page): string[] {
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/rpc/feed_photos") && request.postDataJSON().p_uploader === null) reads.push(request.url());
+  });
+  return reads;
+}
 
 export { expect };

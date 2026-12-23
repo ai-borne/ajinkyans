@@ -1,9 +1,11 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Occasion, PhotoHouse } from "./database";
-import { cardFromFeedRow, cardsFromHeldRows } from "./feed-card";
+import { cardFromFeedRow, cardsFromHeldRows, type FeedCard } from "./feed-card";
 import { feedArgs, type FeedCursor } from "./feed-query";
 import { fetchNotices } from "./notices";
+
+export type { FeedCard } from "./feed-card";
 
 export type CoreClient = SupabaseClient<Database>;
 
@@ -49,10 +51,14 @@ export function photosQueryOptions(client: CoreClient, filters: PhotoFilters) {
   });
 }
 
-export function usePhotos(client: CoreClient | null, filters: PhotoFilters) {
+/** A page of photographs somebody has already read, and when. While it is fresh it is shown without asking again. */
+export type PhotosInHand = { photos: readonly FeedCard[]; readAt: number };
+
+export function usePhotos(client: CoreClient | null, filters: PhotoFilters, inHand?: PhotosInHand) {
   return useQuery({
     ...photosQueryOptions(client as CoreClient, filters),
     enabled: Boolean(client),
+    ...(inHand ? { initialData: [...inHand.photos], initialDataUpdatedAt: inHand.readAt } : {}),
   });
 }
 

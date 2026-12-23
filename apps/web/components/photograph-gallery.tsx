@@ -3,11 +3,9 @@
 import type { ReactNode } from "react";
 import type { PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { GRID_GAP } from "@/lib/square-grid";
 import { tileImageSize, type TileModel } from "@/view-models/archive-tiles";
 import { cardDetailRows, type PhotoDetailRow } from "@/view-models/photo-details";
 import type { ImagePhoto, PhotoImageUrls } from "@/view-models/photo-images";
-import { useSquareGrid } from "@/view-models/use-square-grid";
 import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveLightbox } from "./archive-lightbox";
 import { ArchiveSkeleton } from "./archive-skeleton";
@@ -63,38 +61,28 @@ export function PhotographGallery({
   onPrevious: () => void;
   onNext: () => void;
 }) {
-  const { attach, grid } = useSquareGrid(tiles.length);
   const first = tiles.length === 0;
   return (
     <div className="grid gap-6">
       {error ? <p className="text-action">{error}</p> : null}
-      <div ref={attach} data-grid-bleed="" className="bleed-x">
-        {first ? null : (
-          <ul
-            className="grid"
-            style={{ gridTemplateColumns: `repeat(${grid.columns}, ${grid.side}px)`, gridAutoRows: `${grid.side}px`, gap: GRID_GAP }}
-          >
-            {grid.rows.flatMap((row, rowIndex) =>
-              row.map((index, columnIndex) => {
-                const tile = tiles[index] as TileModel;
-                return (
-                  <ArchiveTile
-                    key={tile.id}
-                    photoId={tile.id}
-                    url={tile.url}
-                    size={tileImageSize(tile)}
-                    placeholder={tile.placeholder}
-                    alt={altFor(tile.photo)}
-                    held={tile.held}
-                    place={{ row: rowIndex + 1, column: columnIndex + 1 }}
-                    onOpen={() => onOpen(tile.id)}
-                  />
-                );
-              }),
-            )}
+      {first ? null : (
+        <div data-grid-bleed="" className="photo-grid-room bleed-x">
+          <ul className="photo-grid">
+            {tiles.map((tile) => (
+              <ArchiveTile
+                key={tile.id}
+                photoId={tile.id}
+                url={tile.url}
+                size={tileImageSize(tile)}
+                placeholder={tile.placeholder}
+                alt={altFor(tile.photo)}
+                held={tile.held}
+                onOpen={() => onOpen(tile.id)}
+              />
+            ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
       {loading && first ? <ArchiveSkeleton /> : null}
       {!loading && first ? <ArchiveEmpty sentence={empty} /> : null}
       {loading && !first ? <ArchiveSkeleton count={3} /> : null}

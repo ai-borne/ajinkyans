@@ -7,12 +7,15 @@ import { factsFromRow, type WithVersion } from "./photo-versions";
 const wholeCount = (value: unknown): number | null => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null);
 const yesOrNo = (value: unknown): boolean | null => (typeof value === "boolean" ? value : null);
 
+/** A photograph as every list and the viewer draw it: the card, and the facts about its files. */
+export type FeedCard = WithVersion<PhotoCard>;
+
 /**
  * The card a screen draws from one row of feed_photos. The row already carries when the files last changed, their size,
  * the status and the likes, so nothing is read again. The raw status goes no further than held (true, false, or null when
  * it could not be read), as it did when it was read in a second call.
  */
-export function cardFromFeedRow(row: FeedRow): WithVersion<PhotoCard> {
+export function cardFromFeedRow(row: FeedRow): FeedCard {
   const { moderation_status, updated_at, width, height, like_count, liked_by_me, ...card } = row;
   return {
     ...card,

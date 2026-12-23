@@ -3,7 +3,7 @@ import { copy } from "../content/copy/index.ts";
 import { POLICY_MODE, policyHeader } from "../lib/content-policy.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
-import { expect, test } from "./member.ts";
+import { expect, live, test } from "./member.ts";
 import { test as signedOut, watchPolicy } from "./policy-reports.ts";
 import { BOT_CHECK_WORDS, GOOGLE_WORDS, standInForBotCheck, standInForGoogle } from "./stand-ins.ts";
 
@@ -79,7 +79,7 @@ test("a toast shows, with its own styles", async ({ memberPage: page }) => {
   await page.goto(MEMBER_PATHS.feed);
   // The first one is still waiting for review, so it has no Like.
   const tile = page.locator(`button[data-photo-id="${FEED_PHOTOS[1]!.id}"]`);
-  await expect(tile.getByRole("img")).toHaveCSS("opacity", "1");
+  await live(page);
   await tile.click();
   await page.getByRole("dialog").getByRole("button", { name: copy.likes.like }).click();
   await expect(page.getByText(copy.likes.failed)).toBeVisible();

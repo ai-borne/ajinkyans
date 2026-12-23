@@ -19,7 +19,6 @@ vi.mock("@/view-models/use-archive", async (importOriginal) => ({
 
 beforeEach(() => {
   fake = archive();
-  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(800);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -159,6 +158,13 @@ describe("ArchiveBrowser waiting and failing", () => {
     fake = archive({ blocked: "loading", tiles: [] });
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     expect(screen.getByRole("status")).toHaveTextContent(copy.archive.loading);
+  });
+
+  it("has its Share and Filter buttons from the start, so the photographs do not move down when they arrive", () => {
+    fake = archive({ blocked: "loading", tiles: [], presentation: presentation({ mode: "invite", showFilters: false, showShare: false }) });
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
+    expect(screen.getByRole("button", { name: copy.share.open })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: copy.archive.filter })).toBeInTheDocument();
   });
 
   it("says in words that the photographs could not load", () => {

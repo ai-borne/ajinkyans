@@ -35,8 +35,3 @@ export function galleryProps(photos: readonly PhotoCard[], imagesFor: typeof mem
 export function galleryView(photos: readonly PhotoCard[], imagesFor: typeof memberImages = memberImages, open: PhotoCard | null = null, actions?: (photo: PhotoCard) => ReactNode) {
   return <PhotographGallery {...galleryProps(photos, imagesFor, { openPhoto: open, actionsFor: actions })} />;
 }
-
-// jsdom has no layout. This gives every element the width the page around the gallery would have.
-export function screenWidth(width: number) {
-  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(width);
-}

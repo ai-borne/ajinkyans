@@ -1,10 +1,11 @@
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
+import { BatchHeaderOutline } from "@/components/batch-header-outline";
 import { LoadingScreen } from "@/components/loading-screen";
-import { copy } from "@/content/copy";
 
 export default function Loading() {
   return (
-    <LoadingScreen title={copy.nav.batch}>
+    <LoadingScreen>
+      <BatchHeaderOutline />
       <ArchiveSkeleton />
     </LoadingScreen>
   );

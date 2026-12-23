@@ -2,13 +2,20 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { hasArchiveAccess } from "@ajinkyans/core";
 import { createSupabaseServer } from "./http";
+import { readSessionIdentity } from "./session-claims";
 import { loadSignedIn, loadViewer, signedOut, type Viewer } from "./viewer-load";
 
 export { loadViewer, type Viewer };
 
-export const getViewer = cache(async function getViewer(): Promise<Viewer> {
+/** The member's own database client and who they are, made and checked once for everything one request reads. */
+export const memberSession = cache(async function memberSession() {
   const supabase = await createSupabaseServer();
-  return supabase ? loadViewer(supabase) : signedOut;
+  return supabase ? { supabase, identity: await readSessionIdentity(supabase.auth) } : null;
+});
+
+export const getViewer = cache(async function getViewer(): Promise<Viewer> {
+  const session = await memberSession();
+  return session ? loadViewer(session.supabase, session.identity) : signedOut;
 });
 
 /** The landing page's question: is anyone signed in? It asks the database nothing when nobody is. */

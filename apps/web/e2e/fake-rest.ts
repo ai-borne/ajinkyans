@@ -1,5 +1,5 @@
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
-import { profileOf } from "./fake-accounts.ts";
+import { UNLUCKY_ID, profileOf } from "./fake-accounts.ts";
 import { BLOCKED, FEED_PHOTOS, UNREAD, type FeedRow } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { FAMILY_HASH, FAMILY_HEADER, FAMILY_PHOTOS, HELD, NOTICES, PENDING, REPORTS } from "./fake-screens.ts";
@@ -7,16 +7,17 @@ import { FAMILY_HASH, FAMILY_HEADER, FAMILY_PHOTOS, HELD, NOTICES, PENDING, REPO
 // The fake database: the calls the member screens make when they open, answered from e2e/fake-data.ts. Anything else gets
 // no answer here, and the backend turns that into a loud 501, so a later phase adds the call it needs.
 
-const FEED_FILTERS_ANSWERED = ["p_batch", "p_uploader", "p_photo_id", "p_cursor_created_at", "p_cursor_id", "p_limit"];
+const FEED_FILTERS_ANSWERED = ["p_batch", "p_house", "p_uploader", "p_photo_id", "p_cursor_created_at", "p_cursor_id", "p_limit"];
 
 function feedPage(args: Record<string, unknown>): FakeAnswer | null {
   if (Object.entries(args).some(([name, value]) => value !== null && !FEED_FILTERS_ANSWERED.includes(name))) return null;
-  const { p_batch, p_uploader, p_photo_id, p_cursor_created_at: before, p_cursor_id: beforeId, p_limit } = args;
+  const { p_batch, p_house, p_uploader, p_photo_id, p_cursor_created_at: before, p_cursor_id: beforeId, p_limit } = args;
   const older = (row: FeedRow) =>
     typeof before !== "string" || row.created_at < before || (row.created_at === before && row.id < String(beforeId));
   const rows = FEED_PHOTOS.filter(
     (row) =>
       (p_batch === null || row.batch_year === p_batch) &&
+      (p_house === null || row.house === p_house) &&
       (p_uploader === null || row.uploader_id === p_uploader) &&
       (p_photo_id === null || row.id === p_photo_id) &&
       older(row),
@@ -79,7 +80,7 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
     case "POST /rest/v1/rpc/viewer_context":
       return answer(200, [{ profile, vouching: true, unread: UNREAD }]);
     case "POST /rest/v1/rpc/feed_photos":
-      return feedPage(body);
+      return memberId === UNLUCKY_ID && !request.fromPage ? answer(503, { message: "Made-up failure" }) : feedPage(body);
     case "POST /rest/v1/rpc/blocked_members":
       return answer(200, BLOCKED);
     case "GET /rest/v1/profiles":

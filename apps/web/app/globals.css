@@ -152,6 +152,8 @@
   --spacing-touch: 2.75rem;
   /* The page's side padding. The photograph grid steps out past it on a phone, so it runs edge to edge. */
   --spacing-gutter: 1rem;
+  /* The gap between two photographs in the grid. */
+  --spacing-photo-gap: 2px;
   /* The floating Add button, and the gap it keeps from the edges and the tab bar. */
   --spacing-fab: 3.5rem;
   --spacing-fab-gap: 1rem;
@@ -192,6 +194,24 @@
 @utility bleed-x {
   @media (width < 48rem) {
     margin-inline: calc(-1 * var(--spacing-gutter));
+  }
+}
+
+/* The photograph grid: equal squares, edge to edge, with a thin gap. Three across a phone, more as its room widens. It is all
+   here, so every square has its place before any script has run or any picture has come. */
+@utility photo-grid-room {
+  container-type: inline-size;
+}
+
+@utility photo-grid {
+  display: grid;
+  gap: var(--spacing-photo-gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  @container (width >= 600px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @container (width >= 1024px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 

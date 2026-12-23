@@ -16,7 +16,6 @@ vi.mock("@/view-models/use-archive", async (importOriginal) => ({
 beforeEach(() => {
   window.history.replaceState(null, "");
   fake = archive();
-  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(390);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -75,6 +74,15 @@ describe("ArchiveBrowser Filter sheet", () => {
     expect(fake.setHouse).toHaveBeenCalledWith("karve");
     await user.type(within(sheet()).getByRole("textbox", { name: copy.archive.schoolNumber }), "7");
     expect(fake.setSchoolNumber).toHaveBeenCalledWith("7");
+  });
+
+  it("stays open while a choice is being read, so a member can make the next one", async () => {
+    const screenNow = () => <ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />;
+    const { rerender } = render(screenNow());
+    await userEvent.setup().click(filterButton());
+    fake = archive({ blocked: "loading", tiles: [], activeFilters: 1, decade: "1990" });
+    rerender(screenNow());
+    expect(within(sheet()).getByRole("combobox", { name: copy.archive.decade })).toHaveValue("1990");
   });
 
   it("clears every filter at once", async () => {

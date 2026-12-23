@@ -82,6 +82,8 @@ export const FAMILY_GUESS_LIMIT = 8;
 export const FAMILY_GUESS_WINDOW_MS = 10 * 60 * 1000;
 // How long a list a member has just read is shown again without asking (the web app's memory of lists, and a phone app's).
 export const LISTS_FRESH_MS = 60 * 1000;
+// How long the server waits for a list's first page before it sends the screen without it and leaves the read to the phone.
+export const FIRST_PHOTOS_TIMEOUT_MS = 2 * 1000;
 // How long the landing page's two public facts (the counts, and whether vouching is on) are kept before they are asked for
 // again, so a crowd of visitors costs the database one question of each kind every few minutes.
 export const PUBLIC_FACTS_CACHE_SECONDS = 5 * 60;

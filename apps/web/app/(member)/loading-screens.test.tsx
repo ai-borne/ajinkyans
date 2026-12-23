@@ -2,15 +2,18 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { filesUnder } from "@/lib/source-files";
 import { axe } from "@/screen-test/axe";
 
+// The address being opened, which the Batch outline takes its year from.
+vi.mock("next/navigation", () => ({ useParams: () => ({ year: "1998" }) }));
+
 // What a member sees between tapping a tab and the server's answer: the screen's own title, and words for a screen reader.
 const SCREENS: { page: string; title: string | null; words: string; load: () => Promise<{ default: ComponentType }> }[] = [
   { page: "archive", title: copy.nav.feed, words: copy.archive.loading, load: () => import("./archive/loading") },
-  { page: "batch/[year]", title: copy.nav.batch, words: copy.archive.loading, load: () => import("./batch/[year]/loading") },
+  { page: "batch/[year]", title: copy.batch.title(1998), words: copy.archive.loading, load: () => import("./batch/[year]/loading") },
   { page: "me", title: copy.profile.meTitle, words: copy.archive.loading, load: () => import("./me/loading") },
   { page: "settings", title: copy.nav.settings, words: copy.settings.loading, load: () => import("./settings/loading") },
   { page: "notifications", title: copy.notices.title, words: copy.notices.loading, load: () => import("./notifications/loading") },
@@ -36,7 +39,7 @@ describe("the member screens' placeholders", () => {
   it("each have a layout beside them that checks first, so the server still answers with a real redirect or not-found", () => {
     for (const { page } of SCREENS) {
       const layout = readFileSync(join(import.meta.dirname, page, "layout.tsx"), "utf8");
-      expect(layout, page).toMatch(page === "batch/[year]" ? /notFound\(\)/ : /MemberGate|await gateMember\(/);
+      expect(layout, page).toMatch(page === "batch/[year]" ? /notFound\(\)/ : /MemberGate|await (Promise\.all\(\[)?gateMember\(/);
     }
     const withPlaceholder = filesUnder(import.meta.dirname, (name) => name === "loading.tsx").map((path) => relative(import.meta.dirname, dirname(path)));
     expect(withPlaceholder.sort()).toEqual(SCREENS.map(({ page }) => page).sort());

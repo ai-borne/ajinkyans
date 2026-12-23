@@ -39,7 +39,8 @@ async function serve(auth: FakeAuth, incoming: IncomingMessage, outgoing: Server
   if (incoming.method !== "OPTIONS") {
     const url = new URL(incoming.url ?? "/", "http://fake");
     const token = /^bearer (.+)$/i.exec(incoming.headers.authorization ?? "")?.[1] ?? null;
-    const request = { method: incoming.method ?? "", path: url.pathname, query: url.searchParams, body: await readBody(incoming), token };
+    const fromPage = incoming.headers.origin !== undefined;
+    const request = { method: incoming.method ?? "", path: url.pathname, query: url.searchParams, body: await readBody(incoming), token, fromPage };
     reply = respond(auth, request, incoming.headers.apikey);
   }
   outgoing.writeHead(reply.status, { ...CROSS_ORIGIN, "content-type": "application/json" });

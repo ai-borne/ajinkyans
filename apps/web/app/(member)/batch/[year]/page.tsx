@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hasArchiveAccess } from "@ajinkyans/core";
-import { ArchiveBrowser } from "@/components/archive-browser";
+import { ArchiveScreen } from "@/components/archive-screen";
 import { copy } from "@/content/copy";
 import { batchGateCopy } from "@/lib/batch-gate";
-import { canDeletePhoto } from "@/lib/photo-access";
 import { socialImageTag } from "@/lib/site-metadata";
 import { uploadBatchPrefill } from "@/lib/upload-batch";
 import { getViewer } from "@/lib/viewer";
@@ -33,26 +32,13 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
   const yearNumber = validYear((await params).year);
   if (yearNumber == null) notFound();
   const viewer = await getViewer();
-  const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
-  const gate = batchGateCopy(viewer.vouchingEnabled);
-  const title = copy.batch.title(yearNumber);
-  if (open) {
-    return (
-      <main>
-        <ArchiveBrowser
-          title={title}
-          presetBatch={yearNumber}
-          passoutYear={viewer.profile?.passout_year ?? null}
-          role={viewer.profile?.role ?? ""}
-          memberId={viewer.profile?.id ?? ""}
-          canRemove={canDeletePhoto(viewer.profile?.role ?? "")}
-        />
-      </main>
-    );
+  if (viewer.profile && hasArchiveAccess(viewer.profile.status, viewer.vouchingEnabled)) {
+    return <ArchiveScreen profile={viewer.profile} batchYear={yearNumber} />;
   }
+  const gate = batchGateCopy(viewer.vouchingEnabled);
   return (
     <main className="grid gap-6">
-      <h1 className="text-4xl text-heading">{title}</h1>
+      <h1 className="text-4xl text-heading">{copy.batch.title(yearNumber)}</h1>
       <div className="max-w-xl rounded-lg border border-border-subtle bg-surface-raised p-6">
         <p className="text-lg leading-7">{gate.mode === "open" ? gate.story : gate.sentence(yearNumber)}</p>
         <Link className="mt-4 inline-flex min-h-11 items-center text-accent" href="/login">

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { PhotographGallery } from "./photograph-gallery";
-import { galleryProps, galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
+import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
 import { CARD_UPDATED_AT, cardId, photoCard } from "@/screen-test/photo-card";
 import { sharedImages, memberImages } from "@/view-models/photo-images";
 
@@ -16,7 +16,6 @@ const sources = [
 
 beforeEach(() => {
   window.history.replaceState(null, "");
-  screenWidth(390);
 });
 afterEach(() => vi.restoreAllMocks());
 
