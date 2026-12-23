@@ -53,8 +53,11 @@ export function fakeAuth(): FakeAuth {
         case "GET /auth/v1/.well-known/jwks.json":
           return answer(200, { keys: [{ ...publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig", key_ops: ["verify"] }] });
         case "POST /auth/v1/token": {
-          if (query.get("grant_type") !== "password") return null;
-          const account = ACCOUNTS.find(({ email }) => email === body.email);
+          const grant = query.get("grant_type");
+          if (grant !== "password" && grant !== "pkce") return null;
+          // Back from the Google stand-in (e2e/member-policy.spec.ts), the code is the member's email.
+          const asked = grant === "password" ? body.email : body.code_verifier && body.auth_code;
+          const account = ACCOUNTS.find(({ email }) => email === asked);
           return account ? answer(200, signIn(account)) : answer(400, { error_code: "invalid_credentials", msg: "Not a made-up member" });
         }
         case "GET /auth/v1/user": {

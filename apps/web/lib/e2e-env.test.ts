@@ -99,14 +99,16 @@ describe("the member screens' browsers", () => {
 });
 
 describe("the browser test setup", () => {
-  it("serves the build with a config that never reads .dev.vars or any env file", () => {
-    const config = readFileSync(join(root, "vite.e2e.config.ts"), "utf8");
-    assert.match(config, /envDir:\s*false/);
-    assert.match(config, /remoteBindings:\s*false/);
+  it("serves the build, and the development server, with a config that never reads .dev.vars or any env file", () => {
+    for (const path of ["vite.e2e.config.ts", "vite.e2e-dev.config.ts"]) {
+      const config = readFileSync(join(root, path), "utf8");
+      assert.match(config, /envDir:\s*false/, path);
+      assert.match(config, /remoteBindings:\s*false/, path);
+    }
   });
 
   it("holds no real secret and names no database", () => {
-    for (const path of ["playwright.config.ts", "vite.e2e.config.ts", "lib/e2e-env.ts", "e2e/fake-backend.ts", "e2e/fake-auth.ts", "e2e/fake-rest.ts", "e2e/fake-data.ts", "e2e/start-fake-backend.ts"]) {
+    for (const path of ["playwright.config.ts", "vite.e2e.config.ts", "vite.e2e-dev.config.ts", "lib/e2e-env.ts", "e2e/fake-backend.ts", "e2e/fake-auth.ts", "e2e/fake-rest.ts", "e2e/fake-data.ts", "e2e/start-fake-backend.ts"]) {
       const text = readFileSync(join(root, path), "utf8");
       assert.doesNotMatch(text, /process\.env\.(SUPABASE|R2_|RESEND|TURNSTILE_SECRET)/, path);
       assert.doesNotMatch(text, /supabase\.co|\.dev\.vars(?!\.example)/, path);

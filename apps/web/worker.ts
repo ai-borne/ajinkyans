@@ -1,4 +1,5 @@
 import vinextHandler from "vinext/server/fetch-handler";
+import { DEV_SERVER } from "./lib/dev-server";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { withServerTiming } from "./lib/server-timing";
 import { canonicalRedirect } from "./lib/site-origin";
@@ -22,7 +23,10 @@ export default {
     const timed = withServerTiming((timedRequest) => inner.fetch(timedRequest, env, context), {
       off: env.SERVER_TIMING === "off",
     });
-    const handle = withSecurityHeaders(async (asked) => canonicalRedirect(new URL(asked.url)) ?? timed(asked), { supabaseUrl: env.SUPABASE_URL });
+    const handle = withSecurityHeaders(async (asked) => canonicalRedirect(new URL(asked.url)) ?? timed(asked), {
+      supabaseUrl: env.SUPABASE_URL,
+      devServer: DEV_SERVER,
+    });
     return handle(request);
   },
 };

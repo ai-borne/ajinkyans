@@ -7,7 +7,6 @@ for (const path of ["/", "/login", "/archive", "/api/v1/shared/photos"]) {
     const headers = (await request.get(path, { maxRedirects: 0 })).headers();
     expect(headers["x-frame-options"]).toBe("DENY");
     expect(headers["x-content-type-options"]).toBe("nosniff");
-    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(headers["cross-origin-resource-policy"]).toBe("same-origin");
     expect(headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=()");
     expect(headers["referrer-policy"]).toBeTruthy();

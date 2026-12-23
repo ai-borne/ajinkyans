@@ -1,12 +1,12 @@
 import { expect, test as base, type BrowserContext } from "@playwright/test";
 
 // Every browser test starts from here, so a screen that does something the content policy does not allow fails its own test.
-// The policy is only watched for now (lib/content-policy.ts): the browser reports what it would have stopped, and stops nothing.
+// The browser reports what the policy stops, or would stop while it is only watched (lib/content-policy.ts holds the setting).
 
 const REPORT = "policyReport";
 type ReportWindow = Record<string, (report: string) => Promise<void>>;
 
-/** Collects what the policy would have stopped on each page of a browser, from its very first script on. */
+/** Collects what the policy stops on each page of a browser, from its very first script on. */
 export async function watchPolicy(context: BrowserContext): Promise<string[]> {
   const reports: string[] = [];
   await context.exposeBinding(REPORT, (_source, report: string) => void reports.push(report));
@@ -29,7 +29,7 @@ export const test = base.extend<{ policyWatched: void }>({
       await provide();
       // One round trip to each page still open, so a report on its way has arrived.
       await Promise.all(context.pages().map((page) => page.evaluate(() => document.readyState).catch(() => null)));
-      expect(reports, "things the content policy would have stopped").toEqual([]);
+      expect(reports, "things the content policy stops").toEqual([]);
     },
     { auto: true },
   ],

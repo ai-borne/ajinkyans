@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, it } from "node:test";
-import { ENFORCED_POLICY, askWithPolicy, contentPolicy, newScriptCode } from "./content-policy.ts";
+import { POLICY_MODE, askWithPolicy, contentPolicy, newScriptCode, policyHeader } from "./content-policy.ts";
 import { themeInitScript } from "./theme-script.ts";
 
 const SUPABASE = "https://project.supabase.test";
@@ -15,7 +15,7 @@ function rules(policy: string): Record<string, string[]> {
 }
 const full = rules(contentPolicy({ code: "abc123", supabaseUrl: SUPABASE }));
 
-describe("the full policy", () => {
+describe("the policy", () => {
   it("runs scripts from this site, the bot check and the visitor counter, and inline ones only by code or fingerprint", () => {
     const fingerprint = createHash("sha256").update(themeInitScript).digest("base64");
     assert.deepEqual(full["script-src"], ["'self'", "'nonce-abc123'", `'sha256-${fingerprint}'`, TURNSTILE, COUNTER]);
@@ -50,8 +50,25 @@ describe("the full policy", () => {
     assert.deepEqual(full["form-action"], ["'self'"]);
   });
 
-  it("holds every rule that is already enforced", () => {
-    for (const [name, sources] of Object.entries(rules(ENFORCED_POLICY))) assert.deepEqual(full[name], sources, name);
+  it("refuses to be framed, to have its links redirected, and plugins", () => {
+    assert.deepEqual(full["frame-ancestors"], ["'none'"]);
+    assert.deepEqual(full["base-uri"], ["'self'"]);
+    assert.deepEqual(full["object-src"], ["'none'"]);
+  });
+
+  it("on the development server allows React's eval and nothing else more; without being asked, it does not", () => {
+    const ask = { code: "abc123", supabaseUrl: SUPABASE };
+    const dev = rules(contentPolicy({ ...ask, devServer: true }));
+    assert.deepEqual(dev, { ...full, "script-src": [...full["script-src"]!, "'unsafe-eval'"] });
+    assert.deepEqual(rules(contentPolicy({ ...ask, devServer: false })), full);
+  });
+});
+
+describe("the mode", () => {
+  it("picks the one header the policy goes out under, and follows the setting", () => {
+    assert.equal(policyHeader("enforced"), "content-security-policy");
+    assert.equal(policyHeader("watching"), "content-security-policy-report-only");
+    assert.equal(policyHeader(), policyHeader(POLICY_MODE));
   });
 });
 
@@ -81,8 +98,8 @@ describe("the request the framework sees", () => {
     });
     const asked = askWithPolicy(visitor, policy);
     assert.doesNotMatch(JSON.stringify([...asked.headers]), /theirs/);
-    assert.equal(asked.headers.get("content-security-policy-report-only"), policy);
-    assert.equal(asked.headers.get("content-security-policy"), null);
+    assert.equal(asked.headers.get("content-security-policy"), policy);
+    assert.equal(asked.headers.get("content-security-policy-report-only"), null);
     assert.equal(asked.headers.get("cookie"), "a=1");
     assert.equal(asked.method, "POST");
     assert.equal(asked.url, visitor.url);

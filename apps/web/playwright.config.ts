@@ -6,11 +6,14 @@ import { E2E_ADDRESSES, e2eMemberEnv, e2eServerEnv, secretNames, withoutSecrets 
 
 // Browser tests. They run against the production build (pnpm --filter web build first), served twice by
 // vite.e2e.config.ts with Turnstile's test keys and every real secret empty: once with no database, for the signed-out
-// pages, and once on the fake backend (e2e/fake-backend.ts), for the member screens. No real sign-in, no secret in CI.
+// pages, and once on the fake backend (e2e/fake-backend.ts), for the member screens. The development server is started once
+// too, so it cannot stop working unseen. No real sign-in, no secret in CI.
 const names = secretNames(readFileSync(join(import.meta.dirname, ".dev.vars.example"), "utf8"));
 
-const site = (address: string, env: Record<string, string>) => ({
-  command: `pnpm exec vite preview --config vite.e2e.config.ts --port ${new URL(address).port} --strictPort`,
+const DEV_SPEC = /dev-server\.spec\.ts/;
+
+const site = (address: string, env: Record<string, string>, command = "preview --config vite.e2e.config.ts") => ({
+  command: `pnpm exec vite ${command} --port ${new URL(address).port} --strictPort`,
   url: address,
   // Never adopt a server that is already running: it could be a dev server holding real secrets.
   reuseExistingServer: false,
@@ -26,7 +29,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: { serviceWorkers: "block", trace: "off" },
   projects: [
-    { name: "chromium", testIgnore: MEMBER_SPECS, use: { ...devices["Desktop Chrome"], baseURL: E2E_ADDRESSES.signedOut } },
+    { name: "chromium", testIgnore: [MEMBER_SPECS, DEV_SPEC], use: { ...devices["Desktop Chrome"], baseURL: E2E_ADDRESSES.signedOut } },
+    { name: "dev-server", testMatch: DEV_SPEC, use: { ...devices["Desktop Chrome"], baseURL: E2E_ADDRESSES.devServer } },
     ...memberProjects(E2E_ADDRESSES.member),
   ],
   webServer: [
@@ -38,5 +42,6 @@ export default defineConfig({
       env: withoutSecrets(process.env, names),
     },
     site(E2E_ADDRESSES.member, e2eMemberEnv(process.env, names, E2E_ADDRESSES.backend)),
+    site(E2E_ADDRESSES.devServer, e2eMemberEnv(process.env, names, E2E_ADDRESSES.backend), "dev --config vite.e2e-dev.config.ts"),
   ],
 });
