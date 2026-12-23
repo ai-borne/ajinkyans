@@ -62,9 +62,25 @@ Cloudflare dashboard, Turnstile, widget "Ajinkyans", Hostname management lists `
 3. **[Claude]** Run the "Weekly database backup" workflow once and check that it succeeds.
 4. **[Chrome]** Only after that, look at the older R2 tokens. Delete one only when it is known that neither the backup nor the repair command (`R2_*` in `apps/web/.dev.vars`) uses it.
 
-### 6. Email — [Sunil], can wait
+### 6. Email — [Sunil], done on 23 December 2026
 
-Without `RESEND_API_KEY` and `RESEND_FROM` the site works and sends no tag emails. To switch email on, add `ajinkyans.com` as a domain in Resend, let Claude add the DNS records it shows to the Cloudflare zone, and put an address at that domain in `RESEND_FROM`. Then deploy again.
+Tag emails are on. Without `RESEND_API_KEY` and `RESEND_FROM` the site works and sends none.
+
+- **Resend:** domain `ajinkyans.com`, region Tokyo (`ap-northeast-1`), return path `send`; open tracking, click tracking and receiving off.
+- **Key:** `ajinkyans-tag-email`, "Sending access", `ajinkyans.com` only. The sender is `Ajinkyans <archive@ajinkyans.com>`. Both are in `apps/web/.dev.vars` and went up with a deploy of `75c3fd6`.
+- **DNS**, in the `ajinkyans.com` zone, all "DNS only". Resend asked for no SPF or MX record of its own: the two CNAMEs bring theirs.
+
+  | Type | Name | Value |
+  |---|---|---|
+  | TXT | `resend._domainkey` | the DKIM key Resend shows for the domain |
+  | CNAME | `send` | `send.forge.rmta.net` |
+  | CNAME | `rsend` | `rsend-apne1.forge.rmta.net` |
+
+- **Tested** on 23 December 2026 with one tag between two accounts: Resend showed "Delivered", the email reached the inbox, not spam, and its link opened the photograph.
+- **Limits:** the Resend account also sends another project's mail, so the Free plan's 100 emails a day and 3,000 a month are shared. Do not change that project's domain or key.
+- **No setting turns tag emails off** for a member. Blocking the person who tags stops theirs.
+
+Undo: take the two `RESEND_` lines out of `apps/web/.dev.vars`, deploy again, and check that a new tag sends nothing. Then delete the key in Resend and, if wanted, the domain and the three records.
 
 ## Going live
 
@@ -156,11 +172,11 @@ These live only in Cloudflare, not in the code. The two domains are on Cloudflar
 | Block scanners asking for software this site does not run (`.php`, `/wp-`, `/.env`, `/.git` and the like) | on | on |
 | Rate limit: 50 requests in 10 seconds from one address to sign-in, family links, uploads, vouches, shares and account deletion. Then blocked for 10 seconds. The Free plan allows one such rule | on | not needed, it only redirects |
 | Minimum TLS 1.2, SSL mode "Full (strict)" | on | on |
-| SPF `-all` and DMARC `p=reject`, so nobody can send mail in the domain's name | on | on |
+| SPF `-all` and DMARC `p=reject` on the domain's name, so others cannot send mail in it. On `.com`, Resend is allowed through its own records (step 6) | on | on |
 | DNSSEC | signed, waiting for Hostinger | signed, waiting for Hostinger |
 
 - **Finish DNSSEC, not before 23 December 2026, 15:00 in India.** Some networks remember the old nameservers for a day, and would stop finding the site if it were switched on earlier. In `apps/web`, `pnpm exec cf dns dnssec get -z ajinkyans.com` shows the DS record. Enter it at Hostinger (the domain, DNS / Nameservers, DNSSEC), then the same for `ajinkyans.in`. Before ever moving the nameservers again, remove it there first and wait a day.
-- **Email later:** Resend signs mail and sends from its own subdomain, so the DMARC rule lets it through once the domain is verified there.
+- **Email:** Resend signs mail for `ajinkyans.com` and sends from its own subdomains, so the DMARC rule lets it through. Keep the records in step 6.
 - **A new address that changes something or takes a secret link** belongs in the rate limit rule.
 - **Left off on purpose:** Bot Fight Mode. Cloudflare says it may challenge API and mobile app traffic, and it cannot be given exceptions.
 
