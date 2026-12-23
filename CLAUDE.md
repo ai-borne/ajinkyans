@@ -19,12 +19,30 @@
 
 MVVM in this React app means logic lives in hooks or view-model modules, and components stay presentational.
 
-# How tests are laid out
+# Working rules
 
-- `*.test.ts` files (content, lib, view-models) run on `node:test` through `pnpm --filter web test:unit`.
-- `*.test.tsx` files run on Vitest with jsdom, Testing Library and vitest-axe through `pnpm --filter web test:screens`. `vitest.config.ts` picks them up from `app`, `components`, `screen-test` and `view-models`, so there are two kinds:
-  - Screen tests live next to the component. A screen test checks that the words come from `content/copy.ts`, drives the screen with `user-event`, and runs the `axe` helper from `screen-test/axe.ts`.
-  - Hook tests live in `view-models` and render the hook with `renderHook`. They check behaviour, not words on a screen, so they do not use `axe`.
-- `pnpm test` runs both, and CI runs `pnpm test`.
-- Screen-test tools are dev dependencies only.
+Where a rule below clashes with guidelines 1-10, the guidelines win.
+
+## Before writing
+
+- **Rule 1, think before coding.** State assumptions explicitly. If uncertain, ask rather than guess. Present multiple interpretations when ambiguity exists. Push back when a simpler approach exists. Stop when confused and name what is unclear.
+- **Rule 4, goal-driven execution.** Define success criteria and loop until verified. Don't just follow steps: define success and iterate. Strong success criteria let you loop independently.
+- **Rule 8, read before you write.** Before adding code, read exports, immediate callers and shared utilities. "Looks orthogonal" is dangerous. If unsure why code is structured a way, ask.
+
+## While writing
+
+- **Rule 2, simplicity first.** Minimum code that solves the problem, nothing speculative. No features beyond what was asked and no abstractions for single-use code. Test: would a senior engineer call this overcomplicated? If yes, simplify.
+- **Rule 3, surgical changes.** Touch only what you must and clean up only your own mess. Don't "improve" adjacent code, comments or formatting. Don't refactor what isn't broken. Match existing style.
+- **Rule 7, surface conflicts, don't average them.** If two patterns contradict, pick one (the more recent or better tested), explain why and flag the other for cleanup. Don't blend them.
+- **Rule 11, match the codebase's conventions, even if you disagree.** Conformance over taste. If you think a convention is harmful, say so. Don't fork silently.
+- **Rule 9, tests verify intent.** Tests must encode why behaviour matters, not just what it does. A test that can't fail when business logic changes is wrong.
+
+## While running a task
+
+- **Rule 5, use the model only for judgment calls.** Use it for classification, drafting, summarization and extraction, not for routing, retries or deterministic transforms. If code can answer, code answers.
+- **Rule 10, checkpoint after every significant step.** Summarize what was done, what is verified and what is left. Don't continue from a state you can't describe back. If you lose track, stop and restate.
+- **Rule 12, fail loud.** "Completed" is wrong if anything was skipped silently. "Tests pass" is wrong if any were skipped. Default to surfacing uncertainty, not hiding it.
+
+# Permissions
+
 - `.claude/settings.json` pre-approves only the pnpm checks and ordinary feature-branch git. It denies deploys, `rm -rf`, force pushes, pushes to `main`, merges and secret files. Widen it only with Sunil's say-so.
