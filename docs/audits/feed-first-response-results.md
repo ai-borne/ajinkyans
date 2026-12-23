@@ -8,15 +8,15 @@ Since this change, opening the Feed or a Batch page by its address brings the fi
 
 | Request | Before | After | Page size, compressed |
 |---|---|---|---|
-| Feed, opened by its address | 5.1 ms | 6.1 ms | 7.1 KB, now 10.2 KB |
-| Batch, opened by its address | 4.9 ms | 5.8 ms | 8.0 KB, now 9.5 KB |
-| Feed, tab tap | 3.2 ms | 3.4 ms | 3.7 KB, now 4.5 KB |
-| Batch, tab tap | 3.2 ms | 3.1 ms | 4.0 KB, now 4.2 KB |
-| Me, tab tap | 3.1 ms | 3.2 ms | 3.9 KB, the same |
-| Settings, tab tap | 3.2 ms | 3.3 ms | 4.2 KB, the same |
-| Home, signed out | 3.5 ms | 3.3 ms | 6.3 KB, the same |
+| Feed, opened by its address | 5.0 ms | 6.3 ms | 7.1 KB, now 10.2 KB |
+| Batch, opened by its address | 5.0 ms | 6.0 ms | 8.0 KB, now 10.1 KB |
+| Feed, tab tap | 3.2 ms | 3.5 ms | 3.7 KB, now 4.5 KB |
+| Batch, tab tap | 3.1 ms | 3.4 ms | 4.0 KB, now 4.8 KB |
+| Me, tab tap | 3.1 ms | 3.4 ms | 3.9 KB, the same |
+| Settings, tab tap | 3.3 ms | 3.4 ms | 4.2 KB, the same |
+| Home, signed out | 3.4 ms | 3.5 ms | 6.3 KB, the same |
 
-Differences of 0.2 ms or less are within the spread between rounds. The page asks the database for the photographs once, as before, but from the server and at the same time as the member's own facts.
+Me, Settings and Home did not change, so their 0.1 to 0.3 ms is the spread between runs, and the tab taps are inside it. The page asks the database for the photographs once, as before, but from the server and at the same time as the member's own facts.
 
 ## On the phone: the new baseline
 
