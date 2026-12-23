@@ -84,4 +84,4 @@ It reads only times. It does not read or show the sign-in.
 
 ## Found on the way, not changed here
 
-The first tap back to the screen that was opened by its address shows nothing new until the server answers: 733 ms on mobile data and 464 ms on Wi-Fi. Every other tab tap showed its title in 28 to 70 ms. The framework fetches the outlines of the other tabs ahead, but not the one for the screen already open. The build before this change does the same.
+The first tap back to the screen that was opened by its address shows nothing new until the server answers: 733 ms on mobile data and 464 ms on Wi-Fi. The other 22 of the 24 timed taps showed their title in 28 to 70 ms. In a separate check, one tap on Settings soon after Me was opened by its address took about a second; it was not looked into. The framework fetches the outlines of the other tabs ahead, but not the one for the screen already open. The build before this change does the same.
