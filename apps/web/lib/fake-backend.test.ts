@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhotos } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
-import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
+import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL, UNREAD } from "../e2e/fake-data.ts";
 import { FAMILY_HASH, FAMILY_PHOTOS } from "../e2e/fake-screens.ts";
 import { FAKE_KEYS, secretNames, withoutSecrets } from "./e2e-env.ts";
@@ -162,7 +162,8 @@ describe("the fake database, asked by the app's own queries", () => {
   });
 
   it("gives each made-up account its own profile, and someone new none", async () => {
-    for (const { email, profile } of ACCOUNTS) {
+    // One member is only told who they are together with something else, which has its own test below.
+    for (const { email, profile } of ACCOUNTS.filter((account) => account.email !== TOGETHER_EMAIL)) {
       const { client } = await signedIn(backend, email);
       assert.deepEqual((await fetchViewerContext(client, SHOWN_NOTICE_KINDS)).profile, profile, email);
     }
@@ -191,6 +192,14 @@ describe("the fake database, asked by the app's own queries", () => {
   it("tells nothing to a visitor who is not signed in, or who brings any other key", async () => {
     await assert.rejects(fetchPhotos(clientOf(backend), {}));
     await assert.rejects(fetchPhotos(clientOf(backend, "another-key"), {}));
+  });
+
+  it("answers one member's two questions only when they are asked at the same time", async () => {
+    const { client } = await signedIn(backend, TOGETHER_EMAIL);
+    const [viewer, photos] = await Promise.all([fetchViewerContext(client, SHOWN_NOTICE_KINDS), fetchPhotos(client, {})]);
+    assert.equal(viewer.profile?.username, "Made Up Together");
+    assert.equal(photos.length, PHOTO_PAGE_SIZE);
+    await assert.rejects(fetchPhotos(client, {}));
   });
 
   it("fails loudly on a call or a filter it does not know, so a screen is never tested against a wrong answer", async () => {

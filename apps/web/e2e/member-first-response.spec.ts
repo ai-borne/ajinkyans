@@ -2,9 +2,10 @@ import type { Page } from "@playwright/test";
 import { PHOTO_PAGE_SIZE } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { UNLUCKY_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
+import { TOGETHER_EMAIL, UNLUCKY_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, NOTE_WITH_A_SCRIPT } from "./fake-data.ts";
 import { expect, feedReads, live, tab, test, tiles } from "./member.ts";
+import { hold, PICTURES, watchPlaces } from "./still.ts";
 
 // The Feed and a Batch page in the real build, opened by their address: the photographs are in the server's own answer, so
 // they are on the page before any script has run, and only for a member who may see them.
@@ -15,28 +16,6 @@ const SCREENS = [
   { path: MEMBER_PATHS.feed, title: copy.nav.feed, count: PHOTO_PAGE_SIZE },
   { path: BATCH, title: copy.batch.title(MEMBER.passout_year), count: BATCH_COUNT },
 ] as const;
-
-const PICTURES = "**/photos/*/image/*";
-const FONTS = "**/fonts/*";
-
-/** Holds every answer from these addresses back until it is let go. */
-async function hold(page: Page, address: string): Promise<() => void> {
-  let release: () => void = () => undefined;
-  const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(address, async (route) => {
-    await held;
-    await route.fallback();
-  });
-  return release;
-}
-
-/** Gives the page a wider letter than any phone's own to show until the app's font is here, the hardest case for its layout. */
-async function wideLetters(page: Page): Promise<void> {
-  await page.route("**/*.css", async (route) => {
-    const answer = await route.fetch();
-    await route.fulfill({ response: answer, body: (await answer.text()).replaceAll(/Segoe UI/g, "Verdana") });
-  });
-}
 
 const places = (page: Page) =>
   tiles(page).evaluateAll((all) =>
@@ -87,6 +66,24 @@ for (const { path, title, count } of SCREENS) {
   });
 }
 
+test.describe("a member whose facts and photographs are given out only together", () => {
+  test.use({ signedInAs: TOGETHER_EMAIL });
+
+  for (const { path, count } of SCREENS) {
+    test(`gets ${path} with its photographs, because the server asks for both at the same time`, async ({ memberPage: page }) => {
+      const reads = feedReads(page);
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expect(tiles(page)).toHaveCount(count);
+      expect(reads).toEqual([]);
+    });
+  }
+
+  test("gets a photograph's own page the same way", async ({ memberPage: page }) => {
+    expect((await page.goto(`/photo/${FEED_PHOTOS[1]!.id}`))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: copy.photo.details })).toBeVisible();
+  });
+});
+
 test("the squares are three, four or five across by the width, equal, and stay where they are as the pictures arrive", async ({ memberPage: page }) => {
   const release = await hold(page, PICTURES);
   await page.goto(MEMBER_PATHS.feed);
@@ -103,44 +100,6 @@ test("the squares are three, four or five across by the width, equal, and stay w
   await page.waitForLoadState("networkidle");
   expect(await places(page)).toEqual(before);
 });
-
-// Where the title and the first square (a soft shape or a photograph) stood in every frame since the page, or the tap, began.
-async function watchPlaces(page: Page) {
-  await page.addInitScript(() => {
-    const seen = ((window as unknown as { seen: string[] }).seen = []) as string[];
-    const top = (element: Element | null) => (element ? Math.round((element.getBoundingClientRect().top + window.scrollY) * 10) / 10 : null);
-    const look = () => {
-      const square = top(document.querySelector("[data-skeleton-tile], button[data-photo-id]"));
-      if (square !== null) {
-        const now = `title ${top(document.querySelector("h1"))}, squares ${square}, ${document.querySelector("nav[aria-label]") ? "tabs" : "no tabs"}`;
-        if (seen.at(-1) !== now) seen.push(now);
-      }
-      requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-  });
-  return {
-    seen: () => page.evaluate(() => (window as unknown as { seen: string[] }).seen),
-    startAgain: () => page.evaluate(() => void ((window as unknown as { seen: string[] }).seen.length = 0)),
-  };
-}
-
-for (const { path, count } of SCREENS) {
-  test(`nothing moves while ${path} loads, from the first frame to the app's font and the last picture`, async ({ memberPage: page }) => {
-    const { seen } = await watchPlaces(page);
-    await wideLetters(page);
-    const [showFont, showPictures] = [await hold(page, FONTS), await hold(page, PICTURES)];
-    await page.goto(path, { waitUntil: "commit" });
-    await live(page);
-    expect(await seen()).toHaveLength(1);
-    showFont();
-    await expect.poll(() => page.evaluate(() => [...document.fonts].some((font) => font.status === "loaded"))).toBe(true);
-    showPictures();
-    await expect(tiles(page)).toHaveCount(count);
-    await page.waitForLoadState("networkidle");
-    expect(await seen()).toHaveLength(1);
-  });
-}
 
 test("a tap on Batch reads its photographs from the browser alone, and the grid does not move as they arrive", async ({ memberPage: page }) => {
   const { seen, startAgain } = await watchPlaces(page);
@@ -255,4 +214,11 @@ test("a signed-out visitor to a batch's address costs the database no photograph
   expect(response.status()).toBe(200);
   expect(response.headers()["server-timing"]).not.toContain("rpc-feed_photos");
   expect(await response.text()).toContain(copy.batch.signIn);
+});
+
+test("a signed-out visitor to a photograph's address is sent to sign in, and nothing is looked up for them", async ({ request }) => {
+  const response = await request.get(`/photo/${FEED_PHOTOS[1]!.id}`, { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  expect(response.headers()["server-timing"]).toContain("total");
+  expect(response.headers()["server-timing"]).not.toContain("rpc-feed_photos");
 });

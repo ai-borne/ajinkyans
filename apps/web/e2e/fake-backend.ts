@@ -4,6 +4,7 @@ import { FAKE_KEYS, assertNoSecrets, localAddress } from "../lib/e2e-env.ts";
 import { fakeAuth, type FakeAuth } from "./fake-auth.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { fakeRest } from "./fake-rest.ts";
+import { together, type Together } from "./fake-together.ts";
 
 // A stand-in for Supabase, used only by tests: made-up members and photographs, a sign-in of its own, and nothing kept.
 // It answers on this computer alone, and refuses to start if it is given a real address or finds one of the app's secrets.
@@ -34,14 +35,15 @@ function respond(auth: FakeAuth, request: FakeRequest, key: unknown): FakeAnswer
   return answer(501, { message: `The fake backend does not know ${call}` });
 }
 
-async function serve(auth: FakeAuth, incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
+async function serve(auth: FakeAuth, asTogether: Together, incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
   let reply = answer(200, null);
   if (incoming.method !== "OPTIONS") {
     const url = new URL(incoming.url ?? "/", "http://fake");
     const token = /^bearer (.+)$/i.exec(incoming.headers.authorization ?? "")?.[1] ?? null;
     const fromPage = incoming.headers.origin !== undefined;
     const request = { method: incoming.method ?? "", path: url.pathname, query: url.searchParams, body: await readBody(incoming), token, fromPage };
-    reply = respond(auth, request, incoming.headers.apikey);
+    const met = await asTogether(request, auth.memberOf(token));
+    reply = met ? respond(auth, request, incoming.headers.apikey) : answer(503, { message: "Asked for on its own" });
   }
   outgoing.writeHead(reply.status, { ...CROSS_ORIGIN, "content-type": "application/json" });
   outgoing.end(reply.body === null ? undefined : JSON.stringify(reply.body));
@@ -56,8 +58,9 @@ export async function startFakeBackend(options: {
   const { hostname, port } = localAddress(options.address);
   assertNoSecrets(options.env, options.names);
   const auth = fakeAuth();
+  const asTogether = together();
   const server = createServer((incoming, outgoing) => {
-    serve(auth, incoming, outgoing).catch(() => outgoing.writeHead(500, CROSS_ORIGIN).end());
+    serve(auth, asTogether, incoming, outgoing).catch(() => outgoing.writeHead(500, CROSS_ORIGIN).end());
   });
   await new Promise<void>((resolve, reject) => server.once("error", reject).listen(Number(port), hostname, resolve));
   return {

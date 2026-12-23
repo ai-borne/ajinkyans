@@ -1,11 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Plus } from "lucide-react";
 import type { MyPhotosOwner } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { photoAlt } from "@/view-models/photograph-caption";
 import { useMe } from "@/view-models/use-me";
+import { AddFace, ArchiveHeader } from "./archive-header";
 import { PhotoActions } from "./photo-actions";
 import { PhotoManage } from "./photo-manage";
 import { PhotographGallery } from "./photograph-gallery";
@@ -33,16 +33,12 @@ export function MyPhotos({
   const { photos, sheet } = useMe(owner, startAdding);
   return (
     <main className="grid gap-grid-3">
-      <div className="flex flex-wrap items-center justify-between gap-grid-2">
-        <h1 className="text-4xl text-heading">{copy.profile.meTitle}</h1>
-        <div className="flex flex-wrap items-center gap-grid-2">
-          <ShareButton context={{ kind: "mine" }} role={role} />
-          <Button type="button" onClick={sheet.show}>
-            <Plus aria-hidden="true" className="size-5" />
-            {copy.profile.addPhotograph}
-          </Button>
-        </div>
-      </div>
+      <ArchiveHeader title={copy.profile.meTitle} stacked>
+        <ShareButton context={{ kind: "mine" }} role={role} />
+        <Button type="button" onClick={sheet.show}>
+          <AddFace />
+        </Button>
+      </ArchiveHeader>
       <PhotographGallery
         tiles={photos.tiles}
         imagesFor={photos.imagesFor}
