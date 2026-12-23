@@ -1,19 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { ArchiveSkeleton } from "./archive-skeleton";
-
-function reduceMotion(reduce: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: reduce,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }));
-}
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe("ArchiveSkeleton screen", () => {
   it("tells a screen reader the photographs are loading, in the words from the content file", () => {
@@ -43,18 +32,15 @@ describe("ArchiveSkeleton screen", () => {
     expect(container.innerHTML).not.toMatch(/cream-|maroon-|ink-\d/);
   });
 
-  it("pulses gently, and holds still when the visitor has asked for reduced motion", () => {
-    reduceMotion(false);
-    const moving = render(<ArchiveSkeleton count={2} />);
-    expect(moving.container.querySelectorAll(".animate-pulse")).toHaveLength(2);
-    moving.unmount();
-    reduceMotion(true);
-    const still = render(<ArchiveSkeleton count={2} />);
-    expect(still.container.querySelectorAll(".animate-pulse")).toHaveLength(0);
+  it("moves only for a visitor who has not asked for less movement", () => {
+    const { container } = render(<ArchiveSkeleton count={2} />);
+    for (const box of container.querySelectorAll("[data-skeleton-tile]")) {
+      expect(box).toHaveClass("motion-safe:animate-pulse");
+      expect(box).not.toHaveClass("animate-pulse");
+    }
   });
 
   it("has no accessibility violations", async () => {
-    reduceMotion(false);
     const { container } = render(<ArchiveSkeleton />);
     expect(await axe(container)).toHaveNoViolations();
   });

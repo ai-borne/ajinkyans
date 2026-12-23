@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArchiveScreen } from "@/components/archive-screen";
-import { FirstScreen } from "@/components/first-screen";
+import { FirstScreen } from "@/components/member-shell";
 import { loadFirstPhotos } from "@/lib/first-photos";
 import { gateMember } from "@/lib/member-gate";
 

@@ -4,25 +4,13 @@ import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
 import { expect, feedReads, live, tab, test, tiles } from "./member.ts";
+import { bell, heading, isPrefetch, RESPONDS_WITHIN_MS, TABS, timeToPlaceholder } from "./taps.ts";
 
 // Moving between the four tabs in the real build. A tab must answer the tap itself, with the server still working, and a
 // list read a moment ago must not be read again.
 
 const NO_SUCH_PHOTO = uuid(2, 999);
 
-// How soon a tapped tab must show something, in the browser's own clock.
-const RESPONDS_WITHIN_MS = 100;
-
-const TABS = [
-  { label: copy.nav.me, path: MEMBER_PATHS.me, title: copy.profile.meTitle },
-  { label: copy.nav.settings, path: MEMBER_PATHS.settings, title: copy.nav.settings },
-  { label: copy.nav.batch, path: `/batch/${MEMBER.passout_year}`, title: copy.batch.title(MEMBER.passout_year) },
-  { label: copy.nav.feed, path: MEMBER_PATHS.feed, title: copy.nav.feed },
-] as const;
-
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
-const bell = (page: Page) => page.getByRole("banner").locator(`a[href="${MEMBER_PATHS.notifications}"]`);
-const isPrefetch = (request: Request) => request.headers()["next-router-prefetch"] !== undefined;
 const isPage = (request: Request) => new URL(request.url()).searchParams.has("_rsc") && !isPrefetch(request);
 
 async function openFeed(page: Page) {
@@ -31,31 +19,6 @@ async function openFeed(page: Page) {
   await live(page);
   // The tabs' placeholders are fetched as soon as the tabs are on screen.
   await page.waitForLoadState("networkidle");
-}
-
-// Milliseconds from the tap to the placeholder being in the page, timed inside the page so the test's own travel is not counted.
-async function timeToPlaceholder(page: Page, label: string): Promise<number> {
-  await page.evaluate(() => {
-    const store = window as unknown as { answered: Promise<number> };
-    store.answered = new Promise((resolve) => {
-      document.addEventListener(
-        "click",
-        (event) => {
-          const seen = () => document.querySelector("[data-loading-screen]") !== null;
-          const watcher = new MutationObserver(() => {
-            if (!seen()) return;
-            watcher.disconnect();
-            resolve(performance.now() - event.timeStamp);
-          });
-          watcher.observe(document.body, { childList: true, subtree: true });
-        },
-        { once: true, capture: true },
-      );
-    });
-  });
-  await tab(page, label).click();
-  await expect(page.locator("[data-loading-screen]")).toBeVisible();
-  return page.evaluate(() => (window as unknown as { answered: Promise<number> }).answered);
 }
 
 for (const { label, path, title } of TABS) {
@@ -74,7 +37,7 @@ for (const { label, path, title } of TABS) {
       await route.continue();
     });
 
-    expect(await timeToPlaceholder(page, label)).toBeLessThan(RESPONDS_WITHIN_MS);
+    expect(await timeToPlaceholder(page, tab(page, label))).toBeLessThan(RESPONDS_WITHIN_MS);
     await expect(page).toHaveURL((url) => url.pathname === path);
     await expect(tab(page, label)).toHaveAttribute("aria-current", "page");
     // The placeholder brings no header of its own: the one on screen stays.

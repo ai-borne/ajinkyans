@@ -6,7 +6,8 @@ import { axe } from "@/screen-test/axe";
 import { AppHeader } from "./app-header";
 
 let pathname = "/archive";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+const router = { prefetch: vi.fn() };
+vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => router }));
 
 const member = { id: "11111111-1111-4111-8111-111111111111", username: "Ravi Patil", passoutYear: 2001 };
 
@@ -15,6 +16,14 @@ function header(unread = 0) {
 }
 
 describe("AppHeader screen", () => {
+  it("keeps the outline of the screen it is opened on, for each tab and the bell, and of no other screen", () => {
+    for (const path of ["/archive", "/batch/2001", "/me", "/settings", "/notifications", "/review", "/batch/1998", "/photo/1"]) {
+      pathname = path;
+      header().unmount();
+    }
+    expect(router.prefetch.mock.calls.map(([href]) => href)).toEqual(["/archive", "/batch/2001", "/me", "/settings", "/notifications"]);
+  });
+
   it("links the brand home, from the content file", () => {
     header();
     expect(screen.getByRole("link", { name: copy.brand })).toHaveAttribute("href", "/");
