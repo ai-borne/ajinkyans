@@ -8,6 +8,13 @@ import { GOOGLE_WORDS, standInForBotCheck, standInForGoogle } from "./stand-ins.
 // The first page a visitor meets, in the real build under the enforced policy: what it asks the database, and when it
 // asks for the bot check.
 
+/** Opens home and waits until its own script asks for the bot check. From then on the page is live, and a tap counts. */
+async function openLive(page: Page) {
+  const asked = page.waitForRequest((request) => request.url().startsWith(BOT_CHECK));
+  await page.goto("/", { waitUntil: "commit" });
+  await asked;
+}
+
 const signIn = (page: Page) => page.locator("[data-home]").getByRole("button");
 
 test("home asks the database each of its two questions at most once, and not again on the next visit", async ({ request }) => {
@@ -39,7 +46,7 @@ test("a sign-in tapped before the bot check has loaded waits for it, then goes t
   await standInForBotCheck(page, new Promise<void>((resolve) => (release = resolve)));
   await standInForGoogle(page, context, baseURL!);
 
-  await page.goto("/", { waitUntil: "commit" });
+  await openLive(page);
   await signIn(page).click();
   await expect(signIn(page)).toHaveText(copy.login.opening);
   release();
@@ -50,7 +57,7 @@ test("a sign-in tapped before the bot check has loaded waits for it, then goes t
 test("a sign-in whose bot check never arrives says so and can be tapped again", async ({ memberPage: page, context }) => {
   await context.clearCookies();
   // The member fixture already stops every request to the bot check.
-  await page.goto("/");
+  await openLive(page);
   await signIn(page).click();
   await expect(page.locator("[data-home]").getByRole("alert")).toHaveText(copy.login.checkFailed);
   await expect(signIn(page)).toBeEnabled();
