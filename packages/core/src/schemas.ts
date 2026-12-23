@@ -15,6 +15,9 @@ import {
 } from "./constants";
 import { schemaMessages } from "./schema-messages";
 
+// The library speeds itself up by turning text into code, which the website's content policy never allows, so it is told not to try.
+z.config({ jitless: true });
+
 const chooseFromList = { error: schemaMessages.chooseFromList };
 
 const juniorValues = JUNIOR_HOUSES.map((house) => house.value) as [

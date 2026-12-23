@@ -1,0 +1,26 @@
+import type { Profile } from "@ajinkyans/core";
+import { MEMBER, MEMBER_EMAIL, uuid } from "./fake-data.ts";
+
+// Everyone who can sign in to the fake backend, by email: the member most tests are, an admin (for Review), someone waiting
+// to be confirmed, and someone who has signed in with Google and has no profile yet. Nobody here is real.
+
+export type FakeAccount = { id: string; email: string; profile: Profile | null };
+
+export const ADMIN_EMAIL = "admin@example.org";
+export const WAITING_EMAIL = "waiting@example.org";
+export const NEWCOMER_EMAIL = "newcomer@example.org";
+
+const account = (email: string, id: string, changes: Partial<Profile> | null): FakeAccount => ({
+  id,
+  email,
+  profile: changes && { ...MEMBER, ...changes, id },
+});
+
+export const ACCOUNTS: readonly FakeAccount[] = [
+  account(MEMBER_EMAIL, MEMBER.id, {}),
+  account(ADMIN_EMAIL, uuid(1, 4), { username: "Made Up Admin", school_number: "1100", role: "admin" }),
+  account(WAITING_EMAIL, uuid(1, 5), { username: "Made Up Applicant", school_number: "1300", status: "pending" }),
+  account(NEWCOMER_EMAIL, uuid(1, 6), null),
+];
+
+export const profileOf = (id: string): Profile | null => ACCOUNTS.find((entry) => entry.id === id)?.profile ?? null;

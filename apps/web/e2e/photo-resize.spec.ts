@@ -1,9 +1,10 @@
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { MASTER_MAX_EDGE, PHOTO_IMAGE_VARIANTS, checkPhotoCopies, outputSizes, type PhotoCopies } from "@ajinkyans/core";
 import { build, type Rollup } from "vite";
 import { quarterFile, readQuarters, samplePhotonImage, upright, withExifOrientation } from "../lib/image-fixtures.ts";
 import { ORIENTATIONS } from "../lib/image-orientation.ts";
+import { expect, test } from "./policy-reports.ts";
 
 // The phone's side of an upload, in a real browser: the app's own resizer makes the copies, and the server's own check
 // has to accept them. The unit tests stand in for the browser's picture work, so only this shows that the two agree.

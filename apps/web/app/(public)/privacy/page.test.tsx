@@ -28,6 +28,14 @@ describe("privacy page", () => {
     expect(choices?.body).not.toMatch(/deleted, write to us/i);
   });
 
+  it("names the visitor counter, what it notes, and where it does not run", () => {
+    render(<Page />);
+    const counter = words.sections.find((section) => section.title === "Counting visits");
+    expect(counter?.body).toMatch(/Cloudflare Web Analytics/);
+    expect(counter?.body).toMatch(/no cookie/);
+    expect(counter?.body).toMatch(/family link/);
+  });
+
   it("offers the one contact address from content/contact.ts as a mailto: link", () => {
     render(<Page />);
     expect(screen.getByText(words.contact, { exact: false })).toBeInTheDocument();

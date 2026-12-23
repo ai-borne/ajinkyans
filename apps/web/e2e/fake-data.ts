@@ -5,7 +5,7 @@ import { OCCASIONS, type Database, type Profile } from "@ajinkyans/core";
 type Functions = Database["public"]["Functions"];
 export type FeedRow = Functions["feed_photos"]["Returns"][number];
 
-const uuid = (kind: number, number: number) => `${String(kind).padStart(8, "0")}-0000-4000-8000-${String(number).padStart(12, "0")}`;
+export const uuid = (kind: number, number: number) => `${String(kind).padStart(8, "0")}-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const FIRST_DAY = Date.UTC(2026, 0, 1);
 const HOUR_MS = 60 * 60 * 1000;
 

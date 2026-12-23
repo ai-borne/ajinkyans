@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchViewerContext, type Database } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhotos } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
+import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL } from "../e2e/fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL, UNREAD } from "../e2e/fake-data.ts";
+import { FAMILY_HASH, FAMILY_PHOTOS } from "../e2e/fake-screens.ts";
 import { FAKE_KEYS, secretNames, withoutSecrets } from "./e2e-env.ts";
 import { SHOWN_NOTICE_KINDS } from "./notice-kinds.ts";
 import { readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
@@ -21,9 +23,9 @@ const ANY_PORT = "http://127.0.0.1:0";
 const clientOf = (backend: FakeBackend, key: string = FAKE_KEYS.anon) =>
   createClient<Database>(backend.address, key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: backend.address } });
 
-async function signedIn(backend: FakeBackend) {
+async function signedIn(backend: FakeBackend, email = MEMBER_EMAIL) {
   const client = clientOf(backend);
-  const { data, error } = await client.auth.signInWithPassword({ email: MEMBER_EMAIL, password: "anything" });
+  const { data, error } = await client.auth.signInWithPassword({ email, password: "anything" });
   assert.equal(error, null);
   return { client, token: data.session!.access_token };
 }
@@ -140,6 +142,33 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.ok(answer.ok && answer.blocked.length > 0);
   });
 
+  it("gives each made-up account its own profile, and someone new none", async () => {
+    for (const { email, profile } of ACCOUNTS) {
+      const { client } = await signedIn(backend, email);
+      assert.deepEqual((await fetchViewerContext(client, SHOWN_NOTICE_KINDS)).profile, profile, email);
+    }
+    assert.equal(ACCOUNTS.find(({ email }) => email === NEWCOMER_EMAIL)?.profile, null);
+  });
+
+  it("shows reports and held photographs to the admin only", async () => {
+    const admin = await signedIn(backend, ADMIN_EMAIL);
+    const reports = await fetchOpenReports(admin.client);
+    assert.ok(reports.ok && reports.reports.length > 0);
+    assert.ok(((await admin.client.rpc("held_photos")).data ?? []).length > 0);
+    const member = await signedIn(backend);
+    assert.equal((await fetchOpenReports(member.client)).ok, false);
+    assert.equal((await member.client.rpc("held_photos")).status, 403);
+  });
+
+  it("opens a family link to the server's own client only, and only the one it knows", async () => {
+    const server = clientOf(backend, FAKE_KEYS.service);
+    assert.equal((await fetchShareHeader(server, FAMILY_HASH)).ok, true);
+    assert.deepEqual(await fetchSharedPhotos(server, FAMILY_HASH, null), { ok: true, photos: FAMILY_PHOTOS });
+    assert.deepEqual(await fetchShareHeader(server, "b".repeat(64)), { ok: false, reason: "not_found" });
+    const { client } = await signedIn(backend);
+    assert.deepEqual(await fetchShareHeader(client, FAMILY_HASH), { ok: false, reason: "failed" });
+  });
+
   it("tells nothing to a visitor who is not signed in, or who brings any other key", async () => {
     await assert.rejects(fetchPhotos(clientOf(backend), {}));
     await assert.rejects(fetchPhotos(clientOf(backend, "another-key"), {}));
@@ -147,7 +176,7 @@ describe("the fake database, asked by the app's own queries", () => {
 
   it("fails loudly on a call or a filter it does not know, so a screen is never tested against a wrong answer", async () => {
     const { client } = await signedIn(backend);
-    const unknown = await client.rpc("held_photos");
+    const unknown = await client.rpc("own_photo_ids");
     assert.equal(unknown.status, 501);
     await assert.rejects(fetchPhotos(client, { house: "tilak" }));
   });

@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, expect, test, type Page } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import { toRgbText } from "../lib/contrast.ts";
 import { parseTokens, resolveToken, type Theme } from "../lib/css-tokens.ts";
 import { THEME_ATTRIBUTE, THEME_STORAGE_KEY } from "../lib/theme.ts";
 import { launchArgs } from "./lighthouse.ts";
+import { expect, test } from "./policy-reports.ts";
 import { SCHEMES } from "./schemes.ts";
 
 // The theme in a real browser, on the signed-out pages (served from the build, no database). The expected colours are

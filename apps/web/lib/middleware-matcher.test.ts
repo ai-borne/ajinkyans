@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
+import { FAMILY_LINK_PREFIX } from "./private-paths.ts";
 import { filesUnder } from "./source-files.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -36,6 +37,7 @@ describe("middleware matcher", () => {
 
 describe("the family pages' referrer rule", () => {
   it("sends no referrer from where a family link opens or is shown, so the token never leaks onward", () => {
-    for (const path of ["/s", "/shared"]) assert.match(source, new RegExp(`"${path}"`), path);
+    assert.equal(FAMILY_LINK_PREFIX, "/s");
+    assert.match(source, /FAMILY_PREFIXES = \[FAMILY_LINK_PREFIX, "\/shared"\]/);
   });
 });

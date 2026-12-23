@@ -1,5 +1,6 @@
 import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
-import { MEMBER, MEMBER_EMAIL } from "./fake-data.ts";
+import { ACCOUNTS, type FakeAccount } from "./fake-accounts.ts";
+import { MEMBER } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 
 // The fake sign-in service: enough of Supabase Auth for a member to be signed in, checked and signed out. Its signing key
@@ -22,9 +23,10 @@ export function fakeAuth(): FakeAuth {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const kid = randomUUID();
   const live = new Set<string>();
-  const user = { id: MEMBER.id, aud: "authenticated", role: "authenticated", email: MEMBER_EMAIL, user_metadata: {}, app_metadata: {}, created_at: MEMBER.created_at };
+  const userOf = ({ id, email }: FakeAccount) => ({ id, aud: "authenticated", role: "authenticated", email, user_metadata: {}, app_metadata: {}, created_at: MEMBER.created_at });
 
-  function signIn() {
+  function signIn(account: FakeAccount) {
+    const user = userOf(account);
     const session_id = randomUUID();
     live.add(session_id);
     const issued = seconds();
@@ -50,12 +52,15 @@ export function fakeAuth(): FakeAuth {
       switch (`${method} ${path}`) {
         case "GET /auth/v1/.well-known/jwks.json":
           return answer(200, { keys: [{ ...publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig", key_ops: ["verify"] }] });
-        case "POST /auth/v1/token":
+        case "POST /auth/v1/token": {
           if (query.get("grant_type") !== "password") return null;
-          return body.email === MEMBER_EMAIL ? answer(200, signIn()) : answer(400, { error_code: "invalid_credentials", msg: "Not the made-up member" });
+          const account = ACCOUNTS.find(({ email }) => email === body.email);
+          return account ? answer(200, signIn(account)) : answer(400, { error_code: "invalid_credentials", msg: "Not a made-up member" });
+        }
         case "GET /auth/v1/user": {
           const claims = read(token);
-          return claims && live.has(claims.session_id) ? answer(200, user) : answer(403, { error_code: "session_not_found", msg: "Signed out" });
+          const account = ACCOUNTS.find(({ id }) => id === claims?.sub);
+          return claims && account && live.has(claims.session_id) ? answer(200, userOf(account)) : answer(403, { error_code: "session_not_found", msg: "Signed out" });
         }
         case "POST /auth/v1/logout": {
           const claims = read(token);
