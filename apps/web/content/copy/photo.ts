@@ -1,4 +1,5 @@
 export const photo = {
+  loading: "Loading the photograph…",
   back: "Back to the archive",
   anonymous: "an alumnus",
   // The details sheet in the viewer and the details on the photograph's own page. Names only, never school numbers.

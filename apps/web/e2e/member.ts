@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { Page } from "@playwright/test";
-import { BOT_CHECK } from "../lib/content-policy.ts";
+import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { samplePhotonImage } from "../lib/image-fixtures.ts";
 import { MEMBER_EMAIL } from "./fake-data.ts";

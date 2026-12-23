@@ -1,6 +1,6 @@
 "use client";
 
-import { copy } from "@/content/copy";
+import { copy } from "@/content/public-copy";
 import type { BrowserConfig } from "@/lib/browser-config";
 import { useLogin } from "@/view-models/use-login";
 import { TurnstileField } from "./turnstile-field";
@@ -25,6 +25,7 @@ export function LoginForm({
         appearance="interaction-only"
         onToken={login.onToken}
         onReady={login.onReady}
+        wanted={login.busy}
       />
       <Button className="w-full" disabled={login.busy || !login.ready} onClick={() => login.signIn()} type="button">
         {login.busy ? copy.login.opening : label}

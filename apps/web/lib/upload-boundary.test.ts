@@ -65,7 +65,7 @@ describe("retry boundary", () => {
     assert.match(hook, /pendingItems\(items, rows\)/);
     assert.match(hook, /runUploadAttempt\(\{\s*items: snapshot,\s*rows,/);
     assert.match(hook, /keepFinishedRows\(/);
-    assert.match(hook, /onSaved: \(id, accepted\) => saved\.current\.set\(id, accepted\)/);
+    assert.match(hook, /onSaved: \(id, accepted\) => \{\s*saved\.current\.set\(id, accepted\);\s*listsChanged\(\);/);
     assert.match(hook, /settleAttempt\(\{/);
     assert.match(hook, /addSelection\(itemsRef\.current, incoming, floor\)/);
     assert.match(hook, /stampFloor\.current = nextStamp\(/);

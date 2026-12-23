@@ -39,6 +39,12 @@ describe("public pages: the landing page, the sign-in page, the rules and privac
     for (const file of MEMBER_ONLY_FILES) assert.equal(code.files.has(file), false, `${file} reaches a public page`);
   });
 
+  it("send only the words their own buttons need, not every screen's", () => {
+    const through = [...code.files].filter((file) => /from "@\/content\/copy"/.test(read(file)));
+    assert.deepEqual(through, []);
+    assert.equal(code.files.has("content/copy/index.ts"), false);
+  });
+
   it("still send the sign-in form, the Turnstile check and the service worker registration", () => {
     for (const file of ["components/login-form.tsx", "components/turnstile-field.tsx", "components/service-worker.tsx"]) {
       assert.ok(code.files.has(file), `${file} should be on the public pages`);

@@ -1,5 +1,6 @@
 // The Settings tab's sections. Its title is the tab's own name, copy.nav.settings.
 export const settings = {
+  loading: "Loading your settings…",
   profile: "Profile",
   appearance: "Appearance",
   account: "Account",

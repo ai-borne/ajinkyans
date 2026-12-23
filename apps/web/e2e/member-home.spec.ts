@@ -1,0 +1,57 @@
+import type { Page } from "@playwright/test";
+import { copy } from "../content/copy/index.ts";
+import { BOT_CHECK } from "../lib/bot-check.ts";
+import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import { expect, test } from "./member.ts";
+import { GOOGLE_WORDS, standInForBotCheck, standInForGoogle } from "./stand-ins.ts";
+
+// The first page a visitor meets, in the real build under the enforced policy: what it asks the database, and when it
+// asks for the bot check.
+
+const signIn = (page: Page) => page.locator("[data-home]").getByRole("button");
+
+test("home asks the database each of its two questions at most once, and not again on the next visit", async ({ request }) => {
+  const asked = async () => {
+    const timing = (await request.get("/")).headers()["server-timing"] ?? "";
+    expect(timing, "the header that names each question").toContain("total");
+    return ["rpc-public_counts", "rpc-vouching_enabled"].map((name) => timing.split(name).length - 1);
+  };
+  for (const times of await asked()) expect(times).toBeLessThanOrEqual(1);
+  expect(await asked()).toEqual([0, 0]);
+});
+
+test("home asks for the bot check only after it has painted", async ({ memberPage: page, context }) => {
+  await context.clearCookies();
+  await standInForBotCheck(page);
+  await page.goto("/");
+  await expect(page.locator("main iframe")).toBeAttached();
+  const { painted, asked } = await page.evaluate((from) => {
+    const script = performance.getEntriesByType("resource").find(({ name }) => name.startsWith(from));
+    return { painted: performance.getEntriesByName("first-contentful-paint")[0]?.startTime, asked: script?.startTime };
+  }, BOT_CHECK);
+  expect(painted).toBeGreaterThan(0);
+  expect(asked).toBeGreaterThanOrEqual(painted!);
+});
+
+test("a sign-in tapped before the bot check has loaded waits for it, then goes to Google and comes back signed in", async ({ memberPage: page, context, baseURL }) => {
+  await context.clearCookies();
+  let release: () => void = () => undefined;
+  await standInForBotCheck(page, new Promise<void>((resolve) => (release = resolve)));
+  await standInForGoogle(page, context, baseURL!);
+
+  await page.goto("/", { waitUntil: "commit" });
+  await signIn(page).click();
+  await expect(signIn(page)).toHaveText(copy.login.opening);
+  release();
+  await page.getByRole("link", { name: GOOGLE_WORDS }).click();
+  await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
+});
+
+test("a sign-in whose bot check never arrives says so and can be tapped again", async ({ memberPage: page, context }) => {
+  await context.clearCookies();
+  // The member fixture already stops every request to the bot check.
+  await page.goto("/");
+  await signIn(page).click();
+  await expect(page.locator("[data-home]").getByRole("alert")).toHaveText(copy.login.checkFailed);
+  await expect(signIn(page)).toBeEnabled();
+});

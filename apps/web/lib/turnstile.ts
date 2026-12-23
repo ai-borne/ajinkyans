@@ -1,3 +1,5 @@
+import { BOT_CHECK } from "./bot-check.ts";
+
 const COOKIE = "aj_turnstile_login";
 
 export function turnstileCookieName() {
@@ -66,7 +68,7 @@ export async function verifyTurnstile(options: {
       response: options.token,
     });
     if (options.remoteIp) body.set("remoteip", options.remoteIp);
-    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    const response = await fetch(`${BOT_CHECK}/turnstile/v0/siteverify`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body,

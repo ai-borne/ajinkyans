@@ -80,9 +80,14 @@ export const SHARE_LINK_LIVE_LIMIT = 20;
 // Wrong family link guesses allowed per hashed address in the window. Share links reuse the whole-archive link's limits.
 export const FAMILY_GUESS_LIMIT = 8;
 export const FAMILY_GUESS_WINDOW_MS = 10 * 60 * 1000;
-// How long one worker keeps the answer from public_counts() before asking again (Phase 13's landing page), so a crowd
-// of visitors costs the database one question a minute.
-export const PUBLIC_COUNTS_CACHE_MS = 60 * 1000;
+// How long a list a member has just read is shown again without asking (the web app's memory of lists, and a phone app's).
+export const LISTS_FRESH_MS = 60 * 1000;
+// How long the landing page's two public facts (the counts, and whether vouching is on) are kept before they are asked for
+// again, so a crowd of visitors costs the database one question of each kind every few minutes.
+export const PUBLIC_FACTS_CACHE_SECONDS = 5 * 60;
+export const PUBLIC_FACTS_CACHE_MS = PUBLIC_FACTS_CACHE_SECONDS * 1000;
+// How long the landing page waits for either before it is drawn without it.
+export const PUBLIC_FACTS_TIMEOUT_MS = 5 * 1000;
 
 export const JUNIOR_HOUSES = [
   { value: "nehru", label: "Nehru" },

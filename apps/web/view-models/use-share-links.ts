@@ -24,11 +24,11 @@ function lines(links: readonly OwnShareLinkRow[]): ShareLinkLine[] {
 /**
  * Settings' family links: the member's own links that still work, newest first, each named by its batch with when it
  * ends, and Revoke. The server lists and revokes them with its own client after checking the member. No link can be
- * extended here; sharing the batch again makes a fresh one.
+ * extended here; sharing the batch again makes a fresh one. Always asked for afresh, so a link just made can be revoked.
  */
 export function useShareLinks() {
   const queries = useQueryClient();
-  const query = useQuery({ queryKey, queryFn: () => listShareLinks() });
+  const query = useQuery({ queryKey, queryFn: () => listShareLinks(), staleTime: 0 });
   const [busyId, setBusyId] = useState<string | null>(null);
   // One revoke at a time: a second tap waits for nothing and does nothing, even before the busy state has drawn.
   const inFlight = useRef(false);
