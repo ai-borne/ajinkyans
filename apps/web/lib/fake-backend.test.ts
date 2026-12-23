@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { createClient } from "@supabase/supabase-js";
+import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchViewerContext, type Database } from "@ajinkyans/core";
+import { feedCursorFrom, fetchPhotos } from "@ajinkyans/core/client";
+import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
+import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL, UNREAD } from "../e2e/fake-data.ts";
+import { FAKE_KEYS, secretNames, withoutSecrets } from "./e2e-env.ts";
+import { SHOWN_NOTICE_KINDS } from "./notice-kinds.ts";
+import { readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
+
+const root = join(import.meta.dirname, "..");
+const names = secretNames(readFileSync(join(root, ".dev.vars.example"), "utf8"));
+const clean = withoutSecrets(process.env, names);
+// Port 0 asks the computer for any free port, so the tests never meet a browser run that is already going.
+const ANY_PORT = "http://127.0.0.1:0";
+
+// The library keeps published signing keys by storage key, so each backend gets its own or one run's would answer for another's.
+const clientOf = (backend: FakeBackend, key: string = FAKE_KEYS.anon) =>
+  createClient<Database>(backend.address, key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: backend.address } });
+
+async function signedIn(backend: FakeBackend) {
+  const client = clientOf(backend);
+  const { data, error } = await client.auth.signInWithPassword({ email: MEMBER_EMAIL, password: "anything" });
+  assert.equal(error, null);
+  return { client, token: data.session!.access_token };
+}
+
+describe("the fake backend cannot be started with anything real", () => {
+  for (const address of [
+    "https://abcdefgh.supabase.co",
+    "http://abcdefgh.supabase.co",
+    "http://0.0.0.0:4175",
+    "http://192.168.1.10:4175",
+    "http://127.0.0.1.example.com:4175",
+    "http://127.0.0.1:4175@example.com",
+    "https://127.0.0.1:4175",
+    "not an address",
+  ]) {
+    it(`refuses the address ${address}`, async () => {
+      await assert.rejects(startFakeBackend({ address, env: clean, names }), /only this computer's own address/);
+    });
+  }
+
+  it("refuses when any one of the app's secrets is set, naming it but never printing its value", async () => {
+    for (const name of names) {
+      const value = `real-value-of-${name}`;
+      await assert.rejects(startFakeBackend({ address: ANY_PORT, env: { ...clean, [name]: value }, names }), (error: Error) => {
+        assert.match(error.message, new RegExp(`\\b${name}\\b`));
+        assert.ok(!error.message.includes(value), "the value was printed");
+        return true;
+      });
+    }
+  });
+
+  it("refuses when it is not told which names are secret, since then it could not check", async () => {
+    await assert.rejects(startFakeBackend({ address: ANY_PORT, env: clean, names: [] }), /secret names/);
+  });
+});
+
+describe("the fake sign-in", () => {
+  let backend: FakeBackend;
+  before(async () => {
+    backend = await startFakeBackend({ address: ANY_PORT, env: clean, names });
+  });
+  after(() => backend.close());
+
+  const jwks = async (from: FakeBackend) =>
+    (await (await fetch(`${from.address}/auth/v1/.well-known/jwks.json`, { headers: { apikey: FAKE_KEYS.anon } })).json()) as { keys: Record<string, unknown>[] };
+
+  it("signs a session the app's own two checks accept", async () => {
+    const { client, token } = await signedIn(backend);
+    assert.equal((await readSessionIdentity(client.auth, token))?.userId, MEMBER.id);
+    assert.equal((await verifySessionIdentity(client.auth, token))?.userId, MEMBER.id);
+  });
+
+  it("signs with a key made fresh for each run, and publishes only its public half", async () => {
+    const second = await startFakeBackend({ address: ANY_PORT, env: clean, names });
+    try {
+      const [mine, other] = [(await jwks(backend)).keys[0]!, (await jwks(second)).keys[0]!];
+      assert.notEqual(mine.x, other.x);
+      assert.equal(mine.d, undefined);
+      const { token } = await signedIn(backend);
+      assert.equal(await readSessionIdentity(clientOf(second).auth, token), null, "a session from another run was accepted");
+    } finally {
+      await second.close();
+    }
+  });
+
+  it("knows only its made-up member", async () => {
+    const { data } = await clientOf(backend).auth.signInWithPassword({ email: "someone@example.org", password: "anything" });
+    assert.equal(data.session, null);
+  });
+
+  it("ends the session on sign-out, so the check that asks the sign-in service refuses it", async () => {
+    const { client, token } = await signedIn(backend);
+    await client.auth.signOut();
+    assert.equal(await verifySessionIdentity(client.auth, token), null);
+  });
+});
+
+describe("the fake database, asked by the app's own queries", () => {
+  let backend: FakeBackend;
+  before(async () => {
+    backend = await startFakeBackend({ address: ANY_PORT, env: clean, names });
+  });
+  after(() => backend.close());
+
+  it("answers what every member page reads first", async () => {
+    const { client } = await signedIn(backend);
+    assert.deepEqual(await fetchViewerContext(client, SHOWN_NOTICE_KINDS), { profile: MEMBER, vouchingEnabled: true, unread: UNREAD });
+  });
+
+  it("pages the Feed newest first, with nothing repeated and nothing missed", async () => {
+    const { client } = await signedIn(backend);
+    const first = await fetchPhotos(client, {});
+    assert.equal(first.length, PHOTO_PAGE_SIZE);
+    const second = await fetchPhotos(client, { cursor: feedCursorFrom(first.at(-1)!) });
+    assert.ok(second.length > 0, "there must be a second page for the browser tests to load");
+    assert.deepEqual([...first, ...second].map((card) => card.id), FEED_PHOTOS.map((row) => row.id));
+  });
+
+  it("narrows to a batch, a member and one photograph", async () => {
+    const { client } = await signedIn(backend);
+    const batch = await fetchPhotos(client, { batchYear: MEMBER.passout_year });
+    assert.ok(batch.length > 0 && batch.length < FEED_PHOTOS.length);
+    assert.ok(batch.every((card) => card.batch_year === MEMBER.passout_year));
+    const own = await fetchPhotos(client, { uploaderId: MEMBER.id });
+    assert.ok(own.every((card) => card.uploader_id === MEMBER.id));
+    assert.ok(own.some((card) => card.held), "Me must have a held photograph to mark");
+    const wanted = FEED_PHOTOS[3]!.id;
+    assert.deepEqual((await fetchPhotos(client, { photoId: wanted })).map((card) => card.id), [wanted]);
+  });
+
+  it("lists a blocked member for Settings", async () => {
+    const { client } = await signedIn(backend);
+    const answer = await fetchBlockedMembers(client);
+    assert.ok(answer.ok && answer.blocked.length > 0);
+  });
+
+  it("tells nothing to a visitor who is not signed in, or who brings any other key", async () => {
+    await assert.rejects(fetchPhotos(clientOf(backend), {}));
+    await assert.rejects(fetchPhotos(clientOf(backend, "another-key"), {}));
+  });
+
+  it("fails loudly on a call or a filter it does not know, so a screen is never tested against a wrong answer", async () => {
+    const { client } = await signedIn(backend);
+    const unknown = await client.rpc("held_photos");
+    assert.equal(unknown.status, 501);
+    await assert.rejects(fetchPhotos(client, { house: "tilak" }));
+  });
+});

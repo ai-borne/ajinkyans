@@ -53,8 +53,8 @@ jobs:
       - name: Test (unit, integration and screen tests)
         run: pnpm test
 
-      - name: Install Chromium for the browser tests
-        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Install Chromium and WebKit for the browser tests
+        run: pnpm --filter web exec playwright install --with-deps chromium webkit
 
-      - name: Browser tests on the signed-out pages (local build, Turnstile test keys, no secrets, no database)
+      - name: Browser tests, signed out and as a made-up member (local build, Turnstile test keys, no secrets, fake database)
         run: pnpm --filter web test:e2e
