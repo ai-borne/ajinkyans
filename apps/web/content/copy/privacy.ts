@@ -25,7 +25,11 @@ export const privacy = {
     },
     {
       title: "The services we use",
-      body: "Google, for signing in. Supabase, for accounts and the database. Cloudflare, to run the site, store photographs, check that sign-ins come from a person, and run the automatic photograph check. Resend, to send tag emails. Each handles only what its part needs.",
+      body: "Google, for signing in. Supabase, for accounts and the database. Cloudflare, to run the site, store photographs, check that sign-ins come from a person, run the automatic photograph check, and count visits. Resend, to send tag emails. Each handles only what its part needs.",
+    },
+    {
+      title: "Counting visits",
+      body: "Cloudflare Web Analytics counts visits so we can see whether the site works well. It notes the address of the page, the page you came from, how quickly it loaded and the kind of browser. It sets no cookie, keeps nothing on your phone or computer, and does not run at a family link's private address.",
     },
     {
       title: "Cookies",

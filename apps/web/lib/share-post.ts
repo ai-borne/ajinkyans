@@ -2,6 +2,7 @@ import { hasArchiveAccess, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { familySecret, familyService, type FamilyDb } from "./family-service";
 import { authedClient } from "./http";
+import { FAMILY_LINK_PREFIX } from "./private-paths";
 import { json } from "./responses";
 
 export type MemberShare = { userId: string; role: string; service: FamilyDb; secret: string };
@@ -29,5 +30,5 @@ export async function prepareMemberShare(request: Request): Promise<{ error: Res
 
 /** The address a family member opens: the site's own /s/ path and the token, nothing else. */
 export function shareLinkUrl(origin: string, token: string): string {
-  return `${origin}/s/${token}`;
+  return `${origin}${FAMILY_LINK_PREFIX}/${token}`;
 }

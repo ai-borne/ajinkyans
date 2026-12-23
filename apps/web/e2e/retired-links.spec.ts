@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
+import { expect, test } from "./policy-reports.ts";
 
 // The retired links in the real build: middleware turns them away, so this holds what a unit test cannot.
 const token = "a".repeat(43);

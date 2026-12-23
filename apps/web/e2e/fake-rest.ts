@@ -1,6 +1,8 @@
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
-import { BLOCKED, FEED_PHOTOS, MEMBER, UNREAD, type FeedRow } from "./fake-data.ts";
+import { profileOf } from "./fake-accounts.ts";
+import { BLOCKED, FEED_PHOTOS, UNREAD, type FeedRow } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
+import { FAMILY_HASH, FAMILY_HEADER, FAMILY_PHOTOS, HELD, NOTICES, PENDING, REPORTS } from "./fake-screens.ts";
 
 // The fake database: the calls the member screens make when they open, answered from e2e/fake-data.ts. Anything else gets
 // no answer here, and the backend turns that into a loud 501, so a later phase adds the call it needs.
@@ -22,22 +24,70 @@ function feedPage(args: Record<string, unknown>): FakeAnswer | null {
   return answer(200, rows.slice(0, Number(p_limit)));
 }
 
-export function fakeRest({ method, path, query, body, token }: FakeRequest, memberId: string | null): FakeAnswer | null {
-  // Family links are read by the server's own client, never by a member's session.
-  if (`${method} ${path}` === "GET /rest/v1/share_links") return token === FAKE_KEYS.service ? answer(200, []) : answer(403, { message: "denied" });
+function photosById(query: URLSearchParams): FakeAnswer {
+  const wanted = query.get("id")?.replace(/^in\.\(|\)$/g, "").split(",") ?? [];
+  return answer(200, FEED_PHOTOS.filter((row) => wanted.includes(row.id)));
+}
+
+// Family links are read by the server's own client, never by a member's session.
+const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_photos"];
+
+function familyAnswer(call: string, { query, body }: FakeRequest): FakeAnswer | null {
+  const live = body.p_token_hash === FAMILY_HASH;
+  switch (call) {
+    case "GET /rest/v1/share_links":
+      return answer(200, []);
+    case "POST /rest/v1/rpc/share_link_header":
+      return answer(200, live ? FAMILY_HEADER : []);
+    case "POST /rest/v1/rpc/shared_photos":
+      return answer(200, live && body.p_cursor_id === null ? FAMILY_PHOTOS : []);
+    case "GET /rest/v1/photos":
+      return photosById(query);
+    default:
+      return null;
+  }
+}
+
+const ADMIN_ONLY = ["POST /rest/v1/rpc/held_photos", "GET /rest/v1/photo_reports", "GET /rest/v1/photo_report_holds"];
+
+function adminAnswer(call: string): FakeAnswer {
+  if (call === "POST /rest/v1/rpc/held_photos") return answer(200, HELD);
+  return answer(200, call === "GET /rest/v1/photo_reports" ? REPORTS : []);
+}
+
+function profilesAnswer(query: URLSearchParams, memberId: string): FakeAnswer | null {
+  if (query.get("status") === "eq.pending" && !query.has("school_number")) return answer(200, PENDING);
+  const own = profileOf(memberId);
+  return query.get("id") === `eq.${memberId}` ? answer(200, own ? [own] : []) : null;
+}
+
+export function fakeRest(request: FakeRequest, memberId: string | null): FakeAnswer | null {
+  const { method, path, query, body, token } = request;
+  const call = `${method} ${path}`;
+  if (token === FAKE_KEYS.service) {
+    const family = familyAnswer(call, request);
+    if (family) return family;
+  }
+  if (FAMILY_CALLS.includes(call)) return answer(403, { message: "denied" });
   // Anyone may ask these two, signed in or not.
   if (path === "/rest/v1/rpc/vouching_enabled") return answer(200, true);
   if (path === "/rest/v1/rpc/public_counts") return answer(200, [{ alumni: 0, batches: 0 }]);
   if (!memberId) return answer(401, { message: "Not signed in" });
-  switch (`${method} ${path}`) {
+  const profile = profileOf(memberId);
+  if (ADMIN_ONLY.includes(call)) return profile?.role === "admin" ? adminAnswer(call) : answer(403, { message: "Admins only" });
+  switch (call) {
     case "POST /rest/v1/rpc/viewer_context":
-      return answer(200, [{ profile: MEMBER, vouching: true, unread: UNREAD }]);
+      return answer(200, [{ profile, vouching: true, unread: UNREAD }]);
     case "POST /rest/v1/rpc/feed_photos":
       return feedPage(body);
     case "POST /rest/v1/rpc/blocked_members":
       return answer(200, BLOCKED);
     case "GET /rest/v1/profiles":
-      return query.get("id") === `eq.${memberId}` ? answer(200, [MEMBER]) : null;
+      return profilesAnswer(query, memberId);
+    case "POST /rest/v1/rpc/notices_page":
+      return answer(200, NOTICES);
+    case "GET /rest/v1/photos":
+      return photosById(query);
     default:
       return null;
   }

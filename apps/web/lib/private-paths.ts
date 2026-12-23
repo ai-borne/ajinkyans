@@ -1,4 +1,7 @@
-import { RETIRED_LINK_PREFIXES } from "./retired-links";
+import { RETIRED_LINK_PREFIXES } from "./retired-links.ts";
+
+// Where a batch family link opens: the link's token follows it in the address.
+export const FAMILY_LINK_PREFIX = "/s";
 
 // Every address that holds member content or member actions. The one list: middleware sends these no-store and
 // noindex, robots.txt tells crawlers to keep out, and the service worker's tests prove it never caches any of them.
@@ -18,7 +21,7 @@ export const PRIVATE_PREFIXES = [
   "/enter",
   "/api",
   ...RETIRED_LINK_PREFIXES,
-  "/s",
+  FAMILY_LINK_PREFIX,
   "/shared",
 ] as const;
 

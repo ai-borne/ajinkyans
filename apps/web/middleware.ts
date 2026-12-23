@@ -1,13 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "cloudflare:workers";
-import { isPrivatePath } from "./lib/private-paths";
+import { FAMILY_LINK_PREFIX, isPrivatePath } from "./lib/private-paths";
 import { retiredLinkResponse } from "./lib/retired-links";
 import { timedSupabaseFetch } from "./lib/server-timing";
 import { readSessionIdentity } from "./lib/session-claims";
 
 // Where a batch family link opens and where it is shown (Phase 11).
-const FAMILY_PREFIXES = ["/s", "/shared"];
+const FAMILY_PREFIXES = [FAMILY_LINK_PREFIX, "/shared"];
 
 function isFamily(pathname: string) {
   return FAMILY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

@@ -27,4 +27,12 @@ describe("the worker entry and its timing wrapper", () => {
     assert.match(code("cloudflare-workers.d.ts"), /SERVER_TIMING\?: string/);
     assert.match(readFileSync(join(root, ".dev.vars.example"), "utf8"), /^SERVER_TIMING=on$/m);
   });
+
+  it("gives the safety headers this deployment's own database address, and hands on the request they made", () => {
+    const worker = code("worker.ts");
+    assert.match(worker, /withSecurityHeaders\([\s\S]*\{ supabaseUrl: env\.SUPABASE_URL \}/);
+    // The code is on the request the wrapper passes in; the outer one still holds whatever the visitor sent.
+    assert.match(worker, /async \(asked\) => canonicalRedirect\(new URL\(asked\.url\)\) \?\? timed\(asked\)/);
+    assert.match(worker, /inner\.fetch\(timedRequest, env, context\)/);
+  });
 });

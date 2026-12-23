@@ -1,9 +1,10 @@
-import { expect, test, type Page, type Response } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { LANDING_FOLDER } from "../lib/landing-photos.ts";
 import { loadBudget } from "../lib/performance-budget.ts";
 import { accessibilityScore } from "./lighthouse.ts";
 import { SCHEMES } from "./schemes.ts";
+import { expect, test } from "./policy-reports.ts";
 
 // Browser tests on the signed-out pages, served from the real build by vite.e2e.config.ts with Turnstile's test keys
 // and no database. They measure what a browser really fetched and run Lighthouse's accessibility audit, against the
