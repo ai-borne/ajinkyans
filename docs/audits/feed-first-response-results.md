@@ -30,11 +30,32 @@ This page first said that the server reads the photographs at the same time as t
 
 The layout around every member page waited for the member's facts before the page's own layout could begin. The tests only checked that each read happened once. A photograph's own page had the same fault.
 
-The layout no longer waits, so both reads start together on Feed, Batch and a photograph's own page. A browser test now signs in as a member whose two answers are given out only if the server asks for both at once, and it fails on the earlier version. The live saving, expected to be about the shorter of the two reads, is still to be measured.
+The layout no longer waits, so both reads start together on Feed, Batch and a photograph's own page. A browser test now signs in as a member whose two answers are given out only if the server asks for both at once, and it fails on the earlier version.
+
+Measured on the live site after the fix, on the same phone, in 6 loads of 6 the server's total was the longer of the two reads and not their sum:
+
+| | Middle of 6 |
+|---|---|
+| The member's own facts (`viewer_context`) | 125 ms |
+| The photographs (`feed_photos`) | 128 ms |
+| Server total | 128 ms |
+
+One after the other, the same two reads would have taken about 250 ms.
 
 ## On the phone: the new baseline
 
-On mobile data: not measured yet. On Wi-Fi, with the version before the correction above (Pixel 9, cache off, the middle of 6 loads, 8 photographs):
+**The baseline**, 23 December 2026, with both changes live. Pixel 9, Chrome, mobile data (LTE), cache off, 6 loads, 7 photographs:
+
+| | Middle of 6 | Fastest | Slowest |
+|---|---|---|---|
+| First byte | 919 ms | 686 ms | 1,249 ms |
+| First photograph asked for | 954 ms | 724 ms | 1,282 ms |
+| First paint | 1,714 ms | 1,124 ms | 2,464 ms |
+| First photograph here | 2,222 ms | 1,495 ms | 3,109 ms |
+
+The server takes about 128 ms of the first byte. The rest is the mobile network, which is also why the loads differ so much. The first deploy's 614 ms was measured with the Worker running in Mumbai, so it is not a fair comparison.
+
+Earlier the same day on Wi-Fi, before the two reads overlapped (the middle of 6 loads, 8 photographs):
 
 | | Time |
 |---|---|
@@ -43,7 +64,7 @@ On mobile data: not measured yet. On Wi-Fi, with the version before the correcti
 | First paint | 966 ms |
 | First photograph here | 1,226 ms |
 
-To measure it, as in [the first deploy's results](first-deploy-results.md) (a Pixel 9, mobile data, cache off, the median of 6 loads):
+To measure it again, as in [the first deploy's results](first-deploy-results.md) (a Pixel 9, mobile data, cache off, the median of 6 loads):
 
 1. Connect the phone to the computer by USB, with USB debugging on, and open `https://ajinkyans.com/archive` in Chrome on the phone, signed in.
 2. In Chrome on the computer, open `chrome://inspect/#devices` and choose **inspect** under that page.
@@ -60,3 +81,7 @@ To measure it, as in [the first deploy's results](first-deploy-results.md) (a Pi
 ```
 
 It reads only times. It does not read or show the sign-in.
+
+## Found on the way, not changed here
+
+The first tap back to the screen that was opened by its address shows nothing new until the server answers: 733 ms on mobile data and 464 ms on Wi-Fi. The other 22 of the 24 timed taps showed their title in 28 to 70 ms. In a separate check, one tap on Settings soon after Me was opened by its address took about a second; it was not looked into. The framework fetches the outlines of the other tabs ahead, but not the one for the screen already open. The build before this change does the same.
