@@ -2,11 +2,13 @@ import type { Page, Request } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { FEED_PHOTOS, MEMBER } from "./fake-data.ts";
+import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
 import { expect, test } from "./member.ts";
 
 // Moving between the four tabs in the real build. A tab must answer the tap itself, with the server still working, and a
 // list read a moment ago must not be read again.
+
+const NO_SUCH_PHOTO = uuid(2, 999);
 
 // How soon a tapped tab must show something, in the browser's own clock.
 const RESPONDS_WITHIN_MS = 100;
@@ -137,8 +139,19 @@ test("a signed-out visitor is still sent to sign in by the server itself, with n
   expect((await request.get("/batch/not-a-year")).status()).toBe(404);
 });
 
-test("a member who is not an admin is sent from Review to the Feed", async ({ memberPage: page }) => {
+test("a member who is not an admin is sent from Review to the Feed by the server itself", async ({ memberPage: page }) => {
+  const response = await page.request.get(MEMBER_PATHS.review, { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
   await page.goto(MEMBER_PATHS.review);
   await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
   await expect(heading(page, copy.nav.feed)).toBeVisible();
+});
+
+test("a photograph that does not exist is a real not-found answer, and one that does is not", async ({ memberPage: page }) => {
+  for (const id of [NO_SUCH_PHOTO, "not-an-id"]) {
+    expect((await page.goto(`/photo/${id}`))?.status(), id).toBe(404);
+    await expect(page.getByText(copy.notFound)).toBeVisible();
+  }
+  expect((await page.goto(`/photo/${FEED_PHOTOS[1]!.id}`))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: copy.photo.details })).toBeVisible();
 });

@@ -23,7 +23,7 @@ describe("asksOnlyForPlaceholder", () => {
 
 describe("pages whose gate stands aside for a placeholder", () => {
   const gated = readdirSync(members, { recursive: true, encoding: "utf8" }).filter(
-    (path) => path.endsWith("layout.tsx") && read(path).includes("MemberGate"),
+    (path) => path.endsWith("layout.tsx") && read(path).match(/MemberGate|gateMember/),
   );
 
   it("each check the member for themselves, so a made-up marker opens nothing", () => {

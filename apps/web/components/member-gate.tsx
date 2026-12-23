@@ -1,11 +1,8 @@
 import type { ReactNode } from "react";
-import { isPlaceholderRequest } from "@/lib/placeholder-request-server";
-import { requireVouched } from "@/lib/viewer";
+import { gateMember } from "@/lib/member-gate";
 
-// The layout beside each member screen's loading.tsx. It is finished before the placeholder is sent, so someone who may
-// not be here gets the server's own redirect and never sees the screen's frame. The page checks again for itself, which is
-// why a placeholder fetched ahead, with no page in it, needs no check.
+// The layout beside a member screen's loading.tsx, for a screen that is open to every member.
 export async function MemberGate({ children }: { children: ReactNode }) {
-  if (!(await isPlaceholderRequest())) await requireVouched();
+  await gateMember();
   return children;
 }

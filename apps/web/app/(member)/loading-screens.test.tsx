@@ -36,10 +36,20 @@ describe("the member screens' placeholders", () => {
   it("each have a layout beside them that checks first, so the server still answers with a real redirect or not-found", () => {
     for (const { page } of SCREENS) {
       const layout = readFileSync(join(import.meta.dirname, page, "layout.tsx"), "utf8");
-      expect(layout, page).toMatch(page === "batch/[year]" ? /notFound\(\)/ : /MemberGate/);
+      expect(layout, page).toMatch(page === "batch/[year]" ? /notFound\(\)/ : /MemberGate|await gateMember\(/);
     }
     const withPlaceholder = filesUnder(import.meta.dirname, (name) => name === "loading.tsx").map((path) => relative(import.meta.dirname, dirname(path)));
     expect(withPlaceholder.sort()).toEqual(SCREENS.map(({ page }) => page).sort());
+  });
+
+  // Whatever a page would refuse after its first line has to be refused in that layout too (gates.test.tsx runs each one).
+  it("refuse in that layout everything the page itself turns away", () => {
+    const refusals = (path: string) => [...readFileSync(join(import.meta.dirname, path), "utf8").matchAll(/^.*\b(notFound|redirect)\(/gm)].map((found) => found[1]!);
+    for (const { page } of SCREENS) {
+      // The Feed's own redirect is the member check, which its MemberGate makes.
+      if (page === "archive") continue;
+      expect([...new Set(refusals(`${page}/layout.tsx`))], page).toEqual([...new Set(refusals(`${page}/page.tsx`))]);
+    }
   });
 
   // These only send the member somewhere else, or are seen once. With a placeholder the server would begin the page
