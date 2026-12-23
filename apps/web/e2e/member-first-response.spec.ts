@@ -16,15 +16,26 @@ const SCREENS = [
   { path: BATCH, title: copy.batch.title(MEMBER.passout_year), count: BATCH_COUNT },
 ] as const;
 
-/** Holds every photograph's picture back until it is let go. */
-async function holdPictures(page: Page): Promise<() => void> {
+const PICTURES = "**/photos/*/image/*";
+const FONTS = "**/fonts/*";
+
+/** Holds every answer from these addresses back until it is let go. */
+async function hold(page: Page, address: string): Promise<() => void> {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/photos/*/image/*", async (route) => {
+  await page.route(address, async (route) => {
     await held;
     await route.fallback();
   });
   return release;
+}
+
+/** Gives the page a wider letter than any phone's own to show until the app's font is here, the hardest case for its layout. */
+async function wideLetters(page: Page): Promise<void> {
+  await page.route("**/*.css", async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replaceAll(/Segoe UI/g, "Verdana") });
+  });
 }
 
 const places = (page: Page) =>
@@ -77,7 +88,7 @@ for (const { path, title, count } of SCREENS) {
 }
 
 test("the squares are three, four or five across by the width, equal, and stay where they are as the pictures arrive", async ({ memberPage: page }) => {
-  const release = await holdPictures(page);
+  const release = await hold(page, PICTURES);
   await page.goto(MEMBER_PATHS.feed);
   await live(page);
   const before = await places(page);
@@ -115,12 +126,16 @@ async function watchPlaces(page: Page) {
 }
 
 for (const { path, count } of SCREENS) {
-  test(`nothing moves while ${path} loads, from the first frame to the last picture`, async ({ memberPage: page }) => {
+  test(`nothing moves while ${path} loads, from the first frame to the app's font and the last picture`, async ({ memberPage: page }) => {
     const { seen } = await watchPlaces(page);
-    const release = await holdPictures(page);
-    await page.goto(path);
+    await wideLetters(page);
+    const [showFont, showPictures] = [await hold(page, FONTS), await hold(page, PICTURES)];
+    await page.goto(path, { waitUntil: "commit" });
     await live(page);
-    release();
+    expect(await seen()).toHaveLength(1);
+    showFont();
+    await expect.poll(() => page.evaluate(() => [...document.fonts].some((font) => font.status === "loaded"))).toBe(true);
+    showPictures();
     await expect(tiles(page)).toHaveCount(count);
     await page.waitForLoadState("networkidle");
     expect(await seen()).toHaveLength(1);

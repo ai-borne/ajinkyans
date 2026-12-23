@@ -44,7 +44,7 @@ export function ArchiveBrowser({
   const offers = (button: boolean) => archive.client != null && (archive.blocked === "loading" || (archive.blocked == null && button));
   const shareContext: ShareContext = presetBatch != null ? { kind: "batch", year: presetBatch } : { kind: "archive" };
   const header = (
-    <ArchiveHeader title={title}>
+    <ArchiveHeader title={title} stacked={presetBatch != null}>
       {offers(presentation.showShare) ? <ShareButton context={shareContext} role={role} /> : null}
       {offers(presentation.showFilters) ? (
         <ArchiveFilterSheet
