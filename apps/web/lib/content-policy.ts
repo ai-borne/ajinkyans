@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { BOT_CHECK } from "./bot-check.ts";
 import { themeInitScript } from "./theme-script.ts";
 
 // The content policy: the one list of what a page may run, load, frame and connect to. worker.ts puts it on every request
@@ -16,8 +17,7 @@ export const policyHeader = (mode: PolicyMode = POLICY_MODE): string => HEADERS[
 
 const SELF = "'self'";
 const NONE = "'none'";
-// Cloudflare's bot check, which runs a script and draws a frame, and its visitor counter, which reports to this site's own address.
-export const BOT_CHECK = "https://challenges.cloudflare.com";
+// Beside Cloudflare's bot check, which runs a script and draws a frame, its visitor counter reports to this site's own address.
 const VISITOR_COUNTER = "https://static.cloudflareinsights.com";
 
 // React rebuilds the server's error traces with eval on the development server, and never in a build.

@@ -7,12 +7,14 @@ import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { useSupabase } from "@/components/providers";
 import { sessionHeaders as bearer } from "./session-headers";
+import { useListsChanged } from "./use-lists-changed";
 
 // After a removal the photograph's own page goes back to the Feed. In the viewer, onRemoved takes it out of the grid
 // and the viewer instead, so the member stays where they were.
 export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
   const client = useSupabase();
   const router = useRouter();
+  const listsChanged = useListsChanged();
   const [busy, setBusy] = useState(false);
 
   async function remove() {
@@ -28,6 +30,7 @@ export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
         return;
       }
       toast.success(copy.photo.removed);
+      listsChanged();
       if (onRemoved) {
         onRemoved();
         return;

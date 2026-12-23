@@ -1,12 +1,11 @@
-import type { BrowserContext, Page, Route } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
-import { BOT_CHECK, POLICY_MODE, policyHeader } from "../lib/content-policy.ts";
-import { E2E_ADDRESSES, TURNSTILE_TEST_KEYS } from "../lib/e2e-env.ts";
+import { POLICY_MODE, policyHeader } from "../lib/content-policy.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { signLoginClearance, turnstileCookieName } from "../lib/turnstile.ts";
-import { FEED_PHOTOS, MEMBER_EMAIL } from "./fake-data.ts";
+import { FEED_PHOTOS } from "./fake-data.ts";
 import { expect, test } from "./member.ts";
 import { test as signedOut, watchPolicy } from "./policy-reports.ts";
+import { BOT_CHECK_WORDS, GOOGLE_WORDS, standInForBotCheck, standInForGoogle } from "./stand-ins.ts";
 
 // The content policy at work, in Chromium and WebKit at every size: what somebody slips into a page does not run, and what
 // the app itself needs still does. The tests follow the one setting in lib/content-policy.ts, so undoing it is one line.
@@ -62,46 +61,15 @@ for (const { name, html, report } of SLIPPED_IN) {
   });
 }
 
-// Stands in for Cloudflare's bot check at its real address: a script that draws a frame and hands back a token.
-const BOT_CHECK_WORDS = "Made-up check";
-const BOT_CHECK_SCRIPT = `window.turnstile = {
-  render(host, options) {
-    const frame = document.createElement("iframe");
-    frame.src = "${BOT_CHECK}/made-up";
-    host.append(frame);
-    this.done = options.callback;
-    return "made-up";
-  },
-  execute() { this.done("made-up-token"); },
-  reset() {},
-  remove() {},
-};`;
-const botCheck = (route: Route) =>
-  route.request().resourceType() === "script"
-    ? route.fulfill({ contentType: "text/javascript", body: BOT_CHECK_SCRIPT })
-    : route.fulfill({ contentType: "text/html", body: `<p>${BOT_CHECK_WORDS}</p>` });
-
 test("the bot check draws its frame, and Google sign-in goes there and comes back signed in", async ({ memberPage: page, context, baseURL }) => {
   await context.clearCookies();
-  await page.route(`${BOT_CHECK}/**`, botCheck);
-  // Cloudflare's own answer to the server cannot be made up here, so the pass it leads to is.
-  await page.route("**/api/v1/auth/turnstile", async (route) => {
-    const value = await signLoginClearance(TURNSTILE_TEST_KEYS.secret);
-    await context.addCookies([{ name: turnstileCookieName(), value, url: baseURL! }]);
-    await route.fulfill({ json: { ok: true } });
-  });
-  await page.route(`${E2E_ADDRESSES.backend}/auth/v1/authorize**`, (route) => {
-    const asked = new URL(route.request().url()).searchParams;
-    expect(asked.get("provider")).toBe("google");
-    const back = new URL(asked.get("redirect_to")!);
-    back.searchParams.set("code", MEMBER_EMAIL);
-    return route.fulfill({ contentType: "text/html", body: `<a href="${back.href.replaceAll("&", "&amp;")}">Google stand-in</a>` });
-  });
+  await standInForBotCheck(page);
+  await standInForGoogle(page, context, baseURL!);
 
   await page.goto("/login");
   await expect(page.frameLocator("main iframe").getByText(BOT_CHECK_WORDS)).toBeAttached();
   await page.getByRole("button", { name: copy.login.continue }).click();
-  await page.getByRole("link", { name: "Google stand-in" }).click();
+  await page.getByRole("link", { name: GOOGLE_WORDS }).click();
   await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
   await expect(page.getByRole("heading", { level: 1, name: copy.nav.feed, exact: true })).toBeVisible();
 });

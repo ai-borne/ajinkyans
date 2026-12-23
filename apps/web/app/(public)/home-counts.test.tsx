@@ -4,7 +4,6 @@ import { copy } from "@/content/copy";
 
 // Integration: the real landing page, the real server reader with its short memory, the real parse and the real counts
 // line. Only Supabase's client is made up, so the test sees which key the reader uses and what it asks.
-const signedOut = { userId: null, email: null, profile: null, vouchingEnabled: true, suggestedName: null };
 const environment = {
   SUPABASE_URL: "https://project.supabase.test",
   SUPABASE_ANON_KEY: "public-anon-key",
@@ -12,12 +11,17 @@ const environment = {
   TURNSTILE_SITE_KEY: "site-key",
 };
 let env: Record<string, string> = environment;
-const rpc = vi.fn();
+let signedIn: Promise<null>;
+const counts = vi.fn();
+const flag = vi.fn();
+const rpc = vi.fn((name: string) => (name === "public_counts" ? counts() : flag()));
+const asked = () => rpc.mock.calls.map(([name]) => name).sort();
+const BOTH = ["public_counts", "vouching_enabled"];
 const createClient = vi.fn((_url: string, _key: string, _options: unknown) => ({ rpc }));
 
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
-vi.mock("@/lib/viewer", () => ({ getViewer: async () => signedOut }));
-vi.mock("@/lib/env", () => ({ workerEnv: () => env, configured: (value: Record<string, string>) => Boolean(value.SUPABASE_URL && value.SUPABASE_ANON_KEY) }));
+vi.mock("@/lib/viewer", () => ({ getSignedIn: () => signedIn }));
+vi.mock("@/lib/env", () => ({ workerEnv: () => env, afterResponse: () => undefined, configured: (value: Record<string, string>) => Boolean(value.SUPABASE_URL && value.SUPABASE_ANON_KEY) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/browser-client", () => ({ browserClient: () => ({ auth: { signInWithOAuth: vi.fn() } }) }));
 
@@ -30,13 +34,16 @@ async function open() {
 beforeEach(() => {
   vi.resetModules();
   env = environment;
-  rpc.mockReset();
+  signedIn = Promise.resolve(null);
+  counts.mockReset();
+  flag.mockReset().mockResolvedValue({ data: true, error: null });
+  rpc.mockClear();
   createClient.mockClear();
 });
 
 describe("landing page counts", () => {
   it("shows the two figures public_counts() returned, read with the anonymous key", async () => {
-    rpc.mockResolvedValue({ data: [{ alumni: 142, batches: 23 }], error: null });
+    counts.mockResolvedValue({ data: [{ alumni: 142, batches: 23 }], error: null });
     await open();
     expect(screen.getByText(copy.home.counts(142, 23))).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledWith("public_counts");
@@ -44,16 +51,42 @@ describe("landing page counts", () => {
     expect(createClient.mock.calls.flat()).not.toContain(environment.SUPABASE_SERVICE_ROLE_KEY);
   });
 
-  it("asks the database once for many visitors inside the short memory window", async () => {
-    rpc.mockResolvedValue({ data: [{ alumni: 7, batches: 3 }], error: null });
+  it("asks its two questions together, once each, without waiting to learn who is looking", async () => {
+    const waiting: (() => void)[] = [];
+    const hold = (data: unknown) => () => new Promise((resolve) => waiting.push(() => resolve({ data, error: null })));
+    counts.mockImplementation(hold([{ alumni: 7, batches: 3 }]));
+    flag.mockImplementation(hold(false));
+    let tell: (value: null) => void = () => undefined;
+    signedIn = new Promise((resolve) => (tell = resolve));
+    const page = open();
+    // Neither has been answered, and nobody has said who is looking, yet both are on their way.
+    await vi.waitFor(() => expect(asked()).toEqual(BOTH));
+    for (const release of waiting) release();
+    tell(null);
+    await page;
+    expect(asked()).toEqual(BOTH);
+    expect(screen.getByText(copy.home.counts(7, 3))).toBeInTheDocument();
+    for (const line of copy.home.lines) expect(screen.getByText(line)).toBeInTheDocument();
+  });
+
+  it("asks again for the next visitor when the last answer was a failure", async () => {
+    counts.mockResolvedValueOnce({ data: null, error: { message: "down" } }).mockResolvedValue({ data: [{ alumni: 7, batches: 3 }], error: null });
+    const { default: HomePage } = await import("./page");
+    render(await HomePage()).unmount();
+    render(await HomePage());
+    expect(screen.getByText(copy.home.counts(7, 3))).toBeInTheDocument();
+  });
+
+  it("asks the database once for many visitors inside the memory window", async () => {
+    counts.mockResolvedValue({ data: [{ alumni: 7, batches: 3 }], error: null });
     const { default: HomePage } = await import("./page");
     render(await HomePage());
     render(await HomePage());
-    expect(rpc).toHaveBeenCalledOnce();
+    expect(asked()).toEqual(BOTH);
   });
 
   it("shows no counts line when the database says no one has joined", async () => {
-    rpc.mockResolvedValue({ data: [{ alumni: 0, batches: 0 }], error: null });
+    counts.mockResolvedValue({ data: [{ alumni: 0, batches: 0 }], error: null });
     const { container } = await open();
     expect(container.querySelector("[data-landing-counts]")).toBeNull();
   });
@@ -61,7 +94,7 @@ describe("landing page counts", () => {
   it("shows no counts line, and still the page, when the database fails or answers oddly", async () => {
     for (const answer of [{ data: null, error: { message: "down" } }, { data: [{ alumni: -4, batches: 1 }], error: null }, { data: [{ alumni: "12", batches: 2 }], error: null }]) {
       vi.resetModules();
-      rpc.mockResolvedValue(answer);
+      counts.mockResolvedValue(answer);
       const { container, unmount } = await open();
       expect(container.querySelector("[data-landing-counts]")).toBeNull();
       expect(screen.getByRole("heading", { level: 1, name: copy.home.title })).toBeInTheDocument();

@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { resizePhoto } from "@/lib/photo-resizer";
+import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 import { useUploadSubmit } from "./use-upload-submit";
 import { useUploadTransfer } from "./use-upload-transfer";
@@ -44,12 +45,16 @@ function submit(names: string[], siteKey = "site-key") {
   const items = names.map(item);
   const queue = { items, rows: [], setRows: vi.fn(), release: vi.fn() };
   const busyRef = { current: false };
-  const hook = renderHook(() => {
-    const transfer = useUploadTransfer();
-    return { transfer, ...useUploadSubmit({ siteKey, queue, busyRef, transfer }) };
-  });
+  const { Providers, queries } = withProviders(null);
+  const hook = renderHook(
+    () => {
+      const transfer = useUploadTransfer();
+      return { transfer, ...useUploadSubmit({ siteKey, queue, busyRef, transfer }) };
+    },
+    { wrapper: Providers },
+  );
   act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
-  return { ...hook, queue, items, busyRef };
+  return { ...hook, queue, items, busyRef, queries };
 }
 
 describe("useUploadSubmit", () => {
@@ -132,5 +137,21 @@ describe("useUploadSubmit", () => {
     await act(() => result.current.onSubmit(submitEvent(form())));
     const keys = env.sent.filter((sent) => sent.name === "b.jpg").map((sent) => sent.key);
     expect(keys[2]).not.toBe(key);
+  });
+
+  it("makes every kept photograph list a stale one as soon as one photograph is saved, even when another fails", async () => {
+    failNames = ["b.jpg"];
+    const { result, queries } = submit(["a.jpg", "b.jpg"]);
+    queries.setQueryData(["photos", "feed"], []);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(queries.getQueryState(["photos", "feed"])?.isInvalidated).toBe(true);
+  });
+
+  it("leaves the kept lists alone when nothing was saved", async () => {
+    failNames = ["a.jpg"];
+    const { result, queries } = submit(["a.jpg"]);
+    queries.setQueryData(["photos", "feed"], []);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(queries.getQueryState(["photos", "feed"])?.isInvalidated).toBe(false);
   });
 });

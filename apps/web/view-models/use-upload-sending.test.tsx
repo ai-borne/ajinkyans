@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { resizePhoto } from "@/lib/photo-resizer";
 import { useUpload } from "./use-upload";
+import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 
 // The same setup as use-upload.test.tsx: the real hook, with only sign-in, navigation, messages, the bot check and
@@ -40,7 +41,7 @@ afterEach(() => {
 });
 
 async function ready(files: File[]) {
-  const hook = renderHook(() => useUpload("site-key"));
+  const hook = renderHook(() => useUpload("site-key"), { wrapper: withProviders(null).Providers });
   act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
   act(() => hook.result.current.onFiles(files));
   return hook;

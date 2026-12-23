@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { resizePhoto } from "@/lib/photo-resizer";
 import { useUpload } from "./use-upload";
+import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 
 // What the page does around the hook: sign-in, navigation, messages, the bot check and the picture resizer.
@@ -41,7 +42,7 @@ afterEach(() => {
 });
 
 async function ready(files: File[]) {
-  const hook = renderHook(() => useUpload("site-key"));
+  const hook = renderHook(() => useUpload("site-key"), { wrapper: withProviders(null).Providers });
   act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
   act(() => hook.result.current.onFiles(files));
   return hook;
@@ -61,7 +62,7 @@ describe("useUpload", () => {
   });
 
   it("is not ready to send until the bot check widget is ready and a photograph is chosen", async () => {
-    const hook = renderHook(() => useUpload("site-key"));
+    const hook = renderHook(() => useUpload("site-key"), { wrapper: withProviders(null).Providers });
     act(() => hook.result.current.onFiles([photo("a.jpg")]));
     expect(hook.result.current.submitEnabled).toBe(false);
     act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
@@ -181,7 +182,7 @@ describe("useUpload", () => {
   });
 
   it("says the bot check is missing, and sends nothing, when there is no site key", async () => {
-    const hook = renderHook(() => useUpload(""));
+    const hook = renderHook(() => useUpload(""), { wrapper: withProviders(null).Providers });
     act(() => hook.result.current.onFiles([photo("a.jpg")]));
     await act(() => hook.result.current.onSubmit(submitEvent(form())));
     expect(toastError).toHaveBeenCalledWith(copy.turnstile.missing);

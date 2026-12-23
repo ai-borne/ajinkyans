@@ -7,6 +7,7 @@ import { createProfileInputSchema, createProfileUpdateSchema, emptyToNull, type 
 import { copy } from "@/content/copy";
 import { afterCreatePath, archiveAccessAfterCreate, profileCreateFields, profileWriteError } from "@/lib/profile-create";
 import { useSupabase } from "@/components/providers";
+import { useListsChanged } from "./use-lists-changed";
 
 type ProfileFormOptions = {
   suggestedName?: string | null;
@@ -16,6 +17,7 @@ type ProfileFormOptions = {
 export function useProfileForm(mode: "create" | "edit", profile: Profile | null, options: ProfileFormOptions = {}) {
   const supabase = useSupabase();
   const router = useRouter();
+  const listsChanged = useListsChanged();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [nameTaken, setNameTaken] = useState(false);
@@ -109,6 +111,8 @@ export function useProfileForm(mode: "create" | "edit", profile: Profile | null,
         return;
       }
       toast.success(copy.profile.updated);
+      // Every photograph card carries its uploader's name.
+      listsChanged();
       router.refresh();
     } finally {
       setBusy(false);

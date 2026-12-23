@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { readVouchingEnabled } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { LandingCounts } from "@/components/landing-counts";
 import { LandingIllustration } from "@/components/landing-illustration";
@@ -8,16 +9,17 @@ import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
 import { homeScreen } from "@/lib/home-screen";
 import { homePath } from "@/lib/member-route";
-import { readPublicCounts } from "@/lib/public-counts-server";
-import { getViewer } from "@/lib/viewer";
+import { readPublicCounts, readVouchingFlag } from "@/lib/public-facts-server";
+import { getSignedIn } from "@/lib/viewer";
 
 export default async function HomePage() {
-  const viewer = await getViewer();
+  // Both questions leave together, before it is known who is looking. A member is sent on without waiting for either.
+  const facts = Promise.all([readPublicCounts(), readVouchingFlag()]);
+  const viewer = await getSignedIn();
+  if (viewer) redirect(homePath(viewer));
+  const [counts, vouching] = await facts;
   const env = workerEnv();
-  const next = homePath(viewer);
-  if (next !== "/") redirect(next);
-  const screen = homeScreen(viewer.vouchingEnabled);
-  const counts = await readPublicCounts();
+  const screen = homeScreen(readVouchingEnabled(vouching));
   return (
     <main className="grid gap-6" data-home="">
       <figure className="overflow-hidden rounded-lg border border-border-subtle">

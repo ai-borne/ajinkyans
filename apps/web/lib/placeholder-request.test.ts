@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { asksOnlyForPlaceholder } from "./placeholder-request.ts";
+import { APP_RSC_RENDER_MODE_PREFETCH_LOADING_SHELL } from "../node_modules/vinext/dist/server/app-rsc-render-mode.js";
+import { VINEXT_RSC_RENDER_MODE_HEADER } from "../node_modules/vinext/dist/server/headers.js";
+
+const members = join(import.meta.dirname, "../app/(member)");
+const read = (path: string) => readFileSync(join(members, path), "utf8");
+
+describe("asksOnlyForPlaceholder", () => {
+  it("knows the framework's own marker, so a new version that renames it fails here and not silently", () => {
+    assert.equal(asksOnlyForPlaceholder(new Headers({ [VINEXT_RSC_RENDER_MODE_HEADER]: APP_RSC_RENDER_MODE_PREFETCH_LOADING_SHELL })), true);
+  });
+
+  it("is false for a visit, and for any other kind of early fetch", () => {
+    assert.equal(asksOnlyForPlaceholder(new Headers()), false);
+    assert.equal(asksOnlyForPlaceholder(new Headers({ [VINEXT_RSC_RENDER_MODE_HEADER]: "navigation" })), false);
+    assert.equal(asksOnlyForPlaceholder(new Headers({ [VINEXT_RSC_RENDER_MODE_HEADER]: "prefetch-dynamic-shell" })), false);
+  });
+});
+
+describe("pages whose gate stands aside for a placeholder", () => {
+  const gated = readdirSync(members, { recursive: true, encoding: "utf8" }).filter(
+    (path) => path.endsWith("layout.tsx") && read(path).match(/MemberGate|gateMember/),
+  );
+
+  it("each check the member for themselves, so a made-up marker opens nothing", () => {
+    assert.ok(gated.length >= 7, `only ${gated.length} gated pages found`);
+    for (const layout of gated) {
+      const page = layout.replace("layout.tsx", "page.tsx");
+      assert.ok(existsSync(join(members, page)), `${page} is missing`);
+      assert.match(read(page), /await requireVouched\(\)|const next = enterPath\(viewer\);\s+if \(next !== [^;]+redirect\(/, `${page} has no check of its own`);
+    }
+  });
+});

@@ -693,7 +693,7 @@ Security checks: only licensed or owned images, enforced by the test; metadata s
 
 **Extra exit checks:** Sunil checks the landing page on a phone and on a computer, in light and dark; the counts match what he expects from the database.
 
-Done (21 December 2026), adjusted by Phase 0's choice: the hero is the original fort illustration, inlined by `components/landing-illustration.tsx` (the Phase 0 SVG moved there, so it has one source), its words in `copy.home.art`. It is listed in `content/landing-photos.ts` as own work; its screen test allows only plain shapes in place of an EXIF check. No photograph, so `public/landing/` is empty and there is no credits page or scrim token; the photograph rules stay in `lib/landing-photos.ts` for any photo added later. The "not affiliated" sentence stays in the footer of the landing page. The counts cache is `PUBLIC_COUNTS_CACHE_MS` in `packages/core/src/constants.ts`.
+Done (21 December 2026), adjusted by Phase 0's choice: the hero is the original fort illustration, inlined by `components/landing-illustration.tsx` (the Phase 0 SVG moved there, so it has one source), its words in `copy.home.art`. It is listed in `content/landing-photos.ts` as own work; its screen test allows only plain shapes in place of an EXIF check. No photograph, so `public/landing/` is empty and there is no credits page or scrim token; the photograph rules stay in `lib/landing-photos.ts` for any photo added later. The "not affiliated" sentence stays in the footer of the landing page. The counts cache is `PUBLIC_FACTS_CACHE_MS` in `packages/core/src/constants.ts`.
 
 Ends with the Phase 13 summary.
 

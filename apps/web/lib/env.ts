@@ -1,7 +1,10 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { siteAddress } from "./site-address";
 
 export type CloudflareEnv = typeof env;
+
+/** Finishes work after the answer has gone, or after the visitor who started it has left. */
+export const afterResponse = (work: Promise<unknown>): void => waitUntil(work);
 
 export function workerEnv(): CloudflareEnv {
   return env;

@@ -23,14 +23,10 @@ export const signedOut: Viewer = {
 };
 
 // One session check and then one call for everything a page needs about the member: their profile, the vouching flag and
-// the unread count. The sign-in callback calls this on the client it just signed in with, so it and the page decide from
-// the same facts.
-export async function loadViewer(supabase: SupabaseClient<Database>): Promise<Viewer> {
+// the unread count. Null, with nothing asked of the database, when nobody is signed in.
+export async function loadSignedIn(supabase: SupabaseClient<Database>): Promise<Viewer | null> {
   const identity = await readSessionIdentity(supabase.auth);
-  if (!identity) {
-    const flag = await supabase.rpc("vouching_enabled");
-    return { ...signedOut, vouchingEnabled: readVouchingEnabled(flag.error ? null : flag.data) };
-  }
+  if (!identity) return null;
   const context = await fetchViewerContext(supabase, SHOWN_NOTICE_KINDS);
   return {
     userId: identity.userId,
@@ -40,4 +36,13 @@ export async function loadViewer(supabase: SupabaseClient<Database>): Promise<Vi
     unread: context.unread,
     suggestedName: displayNameFromGoogle(identity.metadata.full_name ?? identity.metadata.name),
   };
+}
+
+// The same for whoever is looking, signed in or not. The sign-in callback calls this on the client it just signed in with,
+// so it and the page decide from the same facts.
+export async function loadViewer(supabase: SupabaseClient<Database>): Promise<Viewer> {
+  const viewer = await loadSignedIn(supabase);
+  if (viewer) return viewer;
+  const flag = await supabase.rpc("vouching_enabled");
+  return { ...signedOut, vouchingEnabled: readVouchingEnabled(flag.error ? null : flag.data) };
 }

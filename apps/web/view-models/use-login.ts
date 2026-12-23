@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { copy } from "@/content/copy";
+import { copy } from "@/content/public-copy";
 import type { BrowserConfig } from "@/lib/browser-config";
 
 // Sign-in for the public pages. It must not pull the member code in with it: no toasts, no providers, and the Supabase

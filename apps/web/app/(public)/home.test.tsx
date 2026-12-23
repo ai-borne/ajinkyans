@@ -9,15 +9,16 @@ import HomePage from "./page";
 // The real landing page and the real sign-in form, with only the outside world made up: who is looking (the viewer),
 // the environment, the redirect (shown by throwing, as the real one does), Turnstile's script, the network, and
 // Supabase's browser client.
-const signedOut = { userId: null, email: null, profile: null, vouchingEnabled: true, suggestedName: null };
-let viewer: Record<string, unknown> = signedOut;
+const member = { userId: "member-1", email: null, profile: { status: "vouched" }, vouchingEnabled: true, suggestedName: null };
+let viewer: Record<string, unknown> | null = null;
+let vouching: boolean | null = true;
 let environment: Record<string, string> = {};
 const signInWithOAuth = vi.fn();
 const fetchMock = vi.fn();
 const turnstile = { render: vi.fn(), execute: vi.fn(), reset: vi.fn(), remove: vi.fn() };
 let challengePassed: (token: string) => void = () => undefined;
 
-vi.mock("@/lib/viewer", () => ({ getViewer: async () => viewer }));
+vi.mock("@/lib/viewer", () => ({ getSignedIn: async () => viewer }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => environment }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -26,10 +27,11 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/browser-client", () => ({ browserClient: () => ({ auth: { signInWithOAuth } }) }));
 // The counts have their own page test (home-counts.test.tsx), on the real server reader; here there is no answer.
-vi.mock("@/lib/public-counts-server", () => ({ readPublicCounts: async () => null }));
+vi.mock("@/lib/public-facts-server", () => ({ readPublicCounts: async () => null, readVouchingFlag: async () => vouching }));
 
 beforeEach(() => {
-  viewer = signedOut;
+  viewer = null;
+  vouching = true;
   environment = { SUPABASE_URL: "https://project.supabase.test", SUPABASE_ANON_KEY: "public-anon-key", TURNSTILE_SITE_KEY: "site-key" };
   signInWithOAuth.mockResolvedValue({ error: null });
   fetchMock.mockResolvedValue({ ok: true });
@@ -65,15 +67,21 @@ describe("landing page", () => {
   });
 
   it("shows the plain lines instead when vouching is off", async () => {
-    viewer = { ...signedOut, vouchingEnabled: false };
+    vouching = false;
     await open();
     for (const line of copy.home.lines) expect(screen.getByText(line)).toBeInTheDocument();
     expect(screen.queryByText(copy.home.lede)).not.toBeInTheDocument();
   });
 
+  it("explains vouching when the database gave no answer, the careful choice", async () => {
+    vouching = null;
+    await open();
+    expect(screen.getByText(copy.home.lede)).toBeInTheDocument();
+  });
+
   it("never tells a visitor the archive has no photographs, whichever words are shown", async () => {
     for (const vouchingEnabled of [true, false]) {
-      viewer = { ...signedOut, vouchingEnabled };
+      vouching = vouchingEnabled;
       const { container, unmount } = await open();
       expect(container.textContent).not.toMatch(/no photographs|photographs yet/i);
       unmount();
@@ -81,7 +89,7 @@ describe("landing page", () => {
   });
 
   it("sends a signed-in member straight to their own page, in one hop, before drawing anything", async () => {
-    viewer = { ...signedOut, userId: "member-1", profile: { status: "vouched" } };
+    viewer = member;
     await expect(HomePage()).rejects.toThrow("redirect:/archive");
   });
 

@@ -17,6 +17,7 @@ import { prepareUpload, sentBytes, type PreparedUpload } from "./prepare-upload"
 import { openBatchShare } from "./share-batch";
 import { runUploadAttempt } from "./upload-attempt";
 import { createTokenPool, tokenSlots } from "./upload-token";
+import { useListsChanged } from "./use-lists-changed";
 import type { UploadItem, UploadQueue } from "./use-upload-queue";
 import type { UploadTransfer } from "./use-upload-transfer";
 
@@ -39,6 +40,7 @@ export function useUploadSubmit({
 }) {
   const supabase = useSupabase();
   const router = useRouter();
+  const listsChanged = useListsChanged();
   const [busy, setBusy] = useState(false);
   const [turnstileReady, setTurnstileReady] = useState(false);
   const [finished, setFinished] = useState<FinishedUpload | null>(null);
@@ -126,7 +128,10 @@ export function useUploadSubmit({
         upload: (file, photo, id) => postFile(file, photo, id, shared, headers),
         onRow: (row) => setRows((current) => applyProgressRow(current, row)),
         isRemoved: (id) => transfer.wasRemoved(id),
-        onSaved: (id, accepted) => saved.current.set(id, accepted),
+        onSaved: (id, accepted) => {
+          saved.current.set(id, accepted);
+          listsChanged();
+        },
         onBusy: (value) => {
           // The queue clears its flag when its last photograph settles. Stay busy until this handler finishes.
           if (value) setBusy(true);

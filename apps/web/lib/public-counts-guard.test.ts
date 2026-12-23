@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 // multiplier) and do no arithmetic on a count, so whatever the screen says is what the database returned. That nothing
 // but the parse makes a RealCounts is held for the whole repository by packages/core/src/public-counts.test.ts.
 const root = join(import.meta.dirname, "..");
-const COUNT_FILES = ["lib/public-counts-server.ts", "lib/landing-counts.ts", "components/landing-counts.tsx", "app/(public)/page.tsx"];
+const COUNT_FILES = ["lib/public-fact-cache.ts", "lib/public-facts-server.ts", "lib/landing-counts.ts", "components/landing-counts.tsx", "app/(public)/page.tsx"];
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
@@ -50,11 +50,11 @@ describe("the files that carry the counts to the landing page", () => {
 
 describe("where the counts come from", () => {
   it("are read on the server with the public anonymous key, never the service key or a visitor's session", () => {
-    const server = read("lib/public-counts-server.ts");
+    const server = read("lib/public-facts-server.ts");
     assert.match(server, /SUPABASE_ANON_KEY/);
     assert.match(server, /fetchPublicCounts\(/);
     for (const name of ["SERVICE_ROLE", "createServiceClient", "createSupabaseServer", "cookies", "headers", '"use client"']) {
-      assert.equal(server.includes(name), false, `lib/public-counts-server.ts has ${name}`);
+      assert.equal(server.includes(name), false, `lib/public-facts-server.ts has ${name}`);
     }
   });
 

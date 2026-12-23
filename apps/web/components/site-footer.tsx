@@ -2,6 +2,7 @@ import Link from "next/link";
 import { copy, DISCLAIMER } from "@/content/copy";
 import { PUBLIC_PATHS } from "@/lib/public-paths";
 
+// Neither page has a placeholder, so fetching them ahead would cost the server two requests a visit and gain nothing.
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-brass/40 peer-has-[[data-home]]:mt-4">
@@ -9,12 +10,12 @@ export function SiteFooter() {
         <nav aria-label={copy.footer.label}>
           <ul className="flex flex-wrap gap-x-grid-3">
             <li>
-              <Link className="inline-flex min-h-touch items-center text-small text-action" href={PUBLIC_PATHS.rules}>
+              <Link prefetch={false} className="inline-flex min-h-touch items-center text-small text-action" href={PUBLIC_PATHS.rules}>
                 {copy.footer.rules}
               </Link>
             </li>
             <li>
-              <Link className="inline-flex min-h-touch items-center text-small text-action" href={PUBLIC_PATHS.privacy}>
+              <Link prefetch={false} className="inline-flex min-h-touch items-center text-small text-action" href={PUBLIC_PATHS.privacy}>
                 {copy.footer.privacy}
               </Link>
             </li>

@@ -15,7 +15,7 @@ const root = join(import.meta.dirname, "..");
 const output = join(root, ".cloudflare/output/v1/workers/default/assets");
 
 // Bytes of script the landing page may load, uncompressed, from performance-budget.json (the one place the limits
-// live). It was 1,018,809 with the member code in it, and is 557,520 now: a change that adds about 8% fails here.
+// live). It was 1,018,809 with the member code in it, and is 550,767 now: a change that adds about 1% fails here.
 const budget = loadBudget();
 
 // Whole-library fingerprints, found in the build rather than assumed: the Supabase browser client, the query cache and
