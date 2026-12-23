@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { Page } from "@playwright/test";
+import { BOT_CHECK } from "../lib/content-policy.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { samplePhotonImage } from "../lib/image-fixtures.ts";
 import { MEMBER_EMAIL } from "./fake-data.ts";
@@ -27,8 +28,6 @@ async function sessionCookies(email: string): Promise<SessionCookie[]> {
 }
 
 const LOCAL = new Set<string>([E2E_ADDRESSES.member, E2E_ADDRESSES.backend]);
-// Cloudflare's bot check is the one outside script the app loads. It is stopped, and any other outside request fails the test.
-const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 // Members' and family links' addresses alike.
 const PICTURE = "**/photos/*/image/*";
 
@@ -58,8 +57,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await context.route(
       (url) => url.protocol.startsWith("http") && !LOCAL.has(url.origin),
       (route) => {
+        // The bot check is the one outside script the app loads. It is stopped, and any other outside request fails the test.
         const { origin } = new URL(route.request().url());
-        if (origin !== TURNSTILE_ORIGIN) outside.push(origin);
+        if (origin !== BOT_CHECK) outside.push(origin);
         return route.abort();
       },
     );

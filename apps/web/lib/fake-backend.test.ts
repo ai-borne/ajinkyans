@@ -96,6 +96,14 @@ describe("the fake sign-in", () => {
     assert.equal(data.session, null);
   });
 
+  it("finishes a sign-in that came back from the Google stand-in, only for a made-up member and only with the browser's own proof", async () => {
+    const finish = async (body: Record<string, string>) =>
+      (await fetch(`${backend.address}/auth/v1/token?grant_type=pkce`, { method: "POST", headers: { apikey: FAKE_KEYS.anon }, body: JSON.stringify(body) })).status;
+    assert.equal(await finish({ auth_code: MEMBER_EMAIL, code_verifier: "made-up" }), 200);
+    assert.equal(await finish({ auth_code: MEMBER_EMAIL }), 400);
+    assert.equal(await finish({ auth_code: "someone@example.org", code_verifier: "made-up" }), 400);
+  });
+
   it("ends the session on sign-out, so the check that asks the sign-in service refuses it", async () => {
     const { client, token } = await signedIn(backend);
     await client.auth.signOut();

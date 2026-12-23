@@ -14,11 +14,13 @@ export const TURNSTILE_TEST_KEYS = {
 
 export const E2E_HOSTS = "localhost,127.0.0.1";
 
-// The three servers Playwright starts: the build with no database, the build on the fake backend, and the fake backend.
+// The four servers Playwright starts: the build with no database, the build on the fake backend, the fake backend, and the
+// development server on the fake backend.
 export const E2E_ADDRESSES = {
   signedOut: "http://localhost:4173",
   member: "http://localhost:4174",
   backend: "http://127.0.0.1:4175",
+  devServer: "http://localhost:4176",
 } as const;
 
 // Words, not keys: they open nothing but the fake backend.
