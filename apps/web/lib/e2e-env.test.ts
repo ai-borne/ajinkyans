@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { E2E_HOSTS, TURNSTILE_TEST_KEYS, e2eServerEnv, secretNames } from "./e2e-env.ts";
+import { memberProjects } from "../e2e/member-projects.ts";
+import { E2E_ADDRESSES, E2E_HOSTS, FAKE_KEYS, TURNSTILE_TEST_KEYS, e2eMemberEnv, e2eServerEnv, secretNames, withoutSecrets } from "./e2e-env.ts";
 
 const root = join(import.meta.dirname, "..");
 const example = readFileSync(join(root, ".dev.vars.example"), "utf8");
@@ -57,6 +58,46 @@ describe("the environment the browser tests give the local server", () => {
   });
 });
 
+describe("the environment the member tests give their server", () => {
+  const names = secretNames(example);
+  const loud = Object.fromEntries(names.map((name) => [name, `real-${name}`]));
+  const env = e2eMemberEnv({ ...loud, PATH: "/usr/bin" }, names, E2E_ADDRESSES.backend);
+
+  it("points the app at the fake backend, with keys that are made up", () => {
+    assert.equal(env.SUPABASE_URL, E2E_ADDRESSES.backend);
+    assert.equal(env.SUPABASE_ANON_KEY, FAKE_KEYS.anon);
+    assert.equal(env.SUPABASE_SERVICE_ROLE_KEY, FAKE_KEYS.service);
+  });
+
+  it("lets no real secret through", () => {
+    for (const [name, value] of Object.entries(env)) assert.doesNotMatch(value, /^real-/, `${name} leaked into the test server`);
+  });
+
+  it("leaves email off and storage without a key", () => {
+    for (const name of ["RESEND_API_KEY", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "FOUNDER_EMAILS"]) assert.equal(env[name], "", name);
+  });
+
+  it("refuses to point the app at anything but this computer", () => {
+    for (const address of ["https://abcdefgh.supabase.co", "http://0.0.0.0:4175", ""]) {
+      assert.throws(() => e2eMemberEnv({}, names, address), /only this computer's own address/);
+    }
+  });
+
+  it("gives the fake backend's own process no secret at all", () => {
+    const own = withoutSecrets({ ...loud, PATH: "/usr/bin" }, names);
+    for (const name of names) assert.equal(own[name], "", name);
+    assert.equal(own.PATH, "/usr/bin");
+  });
+});
+
+describe("the member screens' browsers", () => {
+  it("are Chromium and WebKit, each at a phone, a large phone, a tablet both ways and a laptop", () => {
+    const seen = memberProjects(E2E_ADDRESSES.member).map(({ use }) => `${use.defaultBrowserType} ${use.viewport?.width}`);
+    const widths = [360, 390, 820, 1180, 1366];
+    assert.deepEqual(seen.sort(), ["chromium", "webkit"].flatMap((name) => widths.map((width) => `${name} ${width}`)).sort());
+  });
+});
+
 describe("the browser test setup", () => {
   it("serves the build with a config that never reads .dev.vars or any env file", () => {
     const config = readFileSync(join(root, "vite.e2e.config.ts"), "utf8");
@@ -65,7 +106,7 @@ describe("the browser test setup", () => {
   });
 
   it("holds no real secret and names no database", () => {
-    for (const path of ["playwright.config.ts", "vite.e2e.config.ts", "lib/e2e-env.ts"]) {
+    for (const path of ["playwright.config.ts", "vite.e2e.config.ts", "lib/e2e-env.ts", "e2e/fake-backend.ts", "e2e/fake-auth.ts", "e2e/fake-rest.ts", "e2e/fake-data.ts", "e2e/start-fake-backend.ts"]) {
       const text = readFileSync(join(root, path), "utf8");
       assert.doesNotMatch(text, /process\.env\.(SUPABASE|R2_|RESEND|TURNSTILE_SECRET)/, path);
       assert.doesNotMatch(text, /supabase\.co|\.dev\.vars(?!\.example)/, path);

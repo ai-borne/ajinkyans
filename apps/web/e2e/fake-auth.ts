@@ -1,0 +1,70 @@
+import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
+import { MEMBER, MEMBER_EMAIL } from "./fake-data.ts";
+import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
+
+// The fake sign-in service: enough of Supabase Auth for a member to be signed in, checked and signed out. Its signing key
+// is made when it starts, lives only in memory and is gone when it stops, so its sessions are worth nothing anywhere else.
+
+const SESSION_SECONDS = 60 * 60;
+const SIGNATURE = "ieee-p1363";
+const seconds = () => Math.floor(Date.now() / 1000);
+const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+type Claims = { sub: string; session_id: string; exp: number };
+
+export type FakeAuth = {
+  handle: (request: FakeRequest) => FakeAnswer | null;
+  /** The member a token belongs to, if this run signed it and it is still in date. */
+  memberOf: (token: string | null) => string | null;
+};
+
+export function fakeAuth(): FakeAuth {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const kid = randomUUID();
+  const live = new Set<string>();
+  const user = { id: MEMBER.id, aud: "authenticated", role: "authenticated", email: MEMBER_EMAIL, user_metadata: {}, app_metadata: {}, created_at: MEMBER.created_at };
+
+  function signIn() {
+    const session_id = randomUUID();
+    live.add(session_id);
+    const issued = seconds();
+    const exp = issued + SESSION_SECONDS;
+    const claims = { sub: user.id, aud: user.aud, role: user.role, email: user.email, user_metadata: {}, session_id, iat: issued, exp };
+    const body = `${encode({ alg: "ES256", typ: "JWT", kid })}.${encode(claims)}`;
+    const signature = sign("sha256", Buffer.from(body), { key: privateKey, dsaEncoding: SIGNATURE }).toString("base64url");
+    return { access_token: `${body}.${signature}`, token_type: "bearer", expires_in: SESSION_SECONDS, expires_at: exp, refresh_token: randomUUID(), user };
+  }
+
+  function read(token: string | null): Claims | null {
+    const [header, payload, signature] = token?.split(".") ?? [];
+    if (!header || !payload || !signature) return null;
+    const key = { key: publicKey, dsaEncoding: SIGNATURE } as const;
+    if (!verify("sha256", Buffer.from(`${header}.${payload}`), key, Buffer.from(signature, "base64url"))) return null;
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Claims;
+    return claims.exp > seconds() ? claims : null;
+  }
+
+  return {
+    memberOf: (token) => read(token)?.sub ?? null,
+    handle({ method, path, query, body, token }) {
+      switch (`${method} ${path}`) {
+        case "GET /auth/v1/.well-known/jwks.json":
+          return answer(200, { keys: [{ ...publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig", key_ops: ["verify"] }] });
+        case "POST /auth/v1/token":
+          if (query.get("grant_type") !== "password") return null;
+          return body.email === MEMBER_EMAIL ? answer(200, signIn()) : answer(400, { error_code: "invalid_credentials", msg: "Not the made-up member" });
+        case "GET /auth/v1/user": {
+          const claims = read(token);
+          return claims && live.has(claims.session_id) ? answer(200, user) : answer(403, { error_code: "session_not_found", msg: "Signed out" });
+        }
+        case "POST /auth/v1/logout": {
+          const claims = read(token);
+          if (claims) live.delete(claims.session_id);
+          return answer(204, null);
+        }
+        default:
+          return null;
+      }
+    },
+  };
+}

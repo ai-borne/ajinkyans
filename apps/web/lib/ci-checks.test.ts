@@ -48,11 +48,12 @@ describe("automatic checks", () => {
     }
   });
 
-  it("runs the browser tests after the build, once Chromium is installed, with no secrets", () => {
+  it("runs the browser tests after the build, once Chromium and WebKit are installed, with no secrets", () => {
     const install = workflow.indexOf("playwright install");
     const browser = workflow.indexOf("pnpm --filter web test:e2e");
-    assert.ok(install > workflow.indexOf("pnpm --filter web build"), "Chromium is installed after the build");
-    assert.ok(browser > install, "the browser tests run after Chromium is installed");
+    assert.ok(install > workflow.indexOf("pnpm --filter web build"), "the browsers are installed after the build");
+    assert.ok(browser > install, "the browser tests run after the browsers are installed");
+    assert.match(workflow, /playwright install --with-deps chromium webkit$/m, "the member screens run in Safari's engine too");
     assert.doesNotMatch(workflow, /secrets\./, "the workflow must not read a repository secret");
     assert.doesNotMatch(workflow, /SUPABASE|R2_|RESEND|TURNSTILE/, "the workflow must not name a secret: the tests bring their own test keys");
   });
