@@ -11,13 +11,13 @@ type HeaderProps = {
 };
 
 // The row above the grid on the Feed, a Batch page and Me: the title, then the buttons. Whether they share a line on a phone must
-// not hang on a pixel or two, or the grid jumps when the app's own font arrives: so a long title is stacked, and a short one
-// has room to spare from the closer buttons.
+// not hang on a pixel or two, or the grid jumps when the app's own font arrives: so a long title is stacked, and the buttons
+// are closer together and a little narrower there, which leaves room to spare.
 export function ArchiveHeader({ title, stacked = false, children }: HeaderProps & { children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-grid-1 gap-y-grid-2 sm:gap-x-grid-2">
       <h1 className={cn("text-4xl text-heading", stacked && "max-sm:basis-full")}>{title}</h1>
-      <div className="flex flex-wrap items-center gap-grid-1 sm:gap-grid-2">{children}</div>
+      <div className="flex flex-wrap items-center gap-grid-1 max-sm:[&>:is(button,span)]:px-3 sm:gap-grid-2">{children}</div>
     </div>
   );
 }

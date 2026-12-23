@@ -16,11 +16,14 @@ export async function hold(page: Page, address: string): Promise<() => void> {
   return release;
 }
 
-/** Chooses the letters the page shows until the app's own font is here. */
+/**
+ * Chooses the letters the page shows until the app's own font is here, and draws the app's own a little wider than they are:
+ * some computers do, and a row with only a few pixels to spare would then break in two.
+ */
 export async function standInLetters(page: Page, family: string): Promise<void> {
   await page.route("**/*.css", async (route) => {
     const answer = await route.fetch();
-    await route.fulfill({ response: answer, body: (await answer.text()).replaceAll(/Segoe UI/g, family) });
+    await route.fulfill({ response: answer, body: (await answer.text()).replaceAll(/Segoe UI/g, family).replace(/font-display:\s*swap/, "font-display:swap;size-adjust:104%") });
   });
 }
 
