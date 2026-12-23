@@ -1,5 +1,4 @@
 import {
-  PHOTO_IMAGE_IMMUTABLE_SECONDS,
   PHOTO_IMAGE_VARIANTS,
   photoIdPattern,
   photoVersion,
@@ -7,16 +6,18 @@ import {
   type PhotoImageVariant,
 } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
+import type { PhotoKeeping } from "./photo-keeping";
 import { imageContentType, photoObjectKeys, storedDisplayKey, storedMasterKey, type StoredPhoto } from "./r2";
 import { json } from "./responses";
 
 export type PhotoKeys = { display_key: string; thumb_key: string | null; master_key: string };
 
 // updated_at is the photograph's version. It is read in the same query that checks who may see the photograph.
-export type PhotoKeyRow = PhotoKeys & { updated_at: string | null };
+// Who added it is read only for a member, whose device forgets a blocked member's photographs.
+export type PhotoKeyRow = PhotoKeys & { updated_at: string | null; uploader_id?: string | null };
 
-// The signed-in member's view of the database. It only returns photographs that member may see.
-export type ImageViewer = { findPhoto: (id: string) => Promise<PhotoKeyRow | null> };
+// Whoever is looking: their view of the database, which only returns photographs they may see, and how they may keep one.
+export type ImageViewer = { findPhoto: (id: string) => Promise<PhotoKeyRow | null>; keeping: PhotoKeeping };
 
 // A stored key is served only if it is exactly the key built from the photograph's id.
 // A thumbnail that does not exist yet is stood in for by the display file, and the caller is told.
@@ -62,15 +63,12 @@ function requestedVersion(request: Request): string | null {
   return given.length === 1 && photoVersionPattern.test(given[0]!) ? given[0]! : null;
 }
 
-// A file is kept for a year only when the address names the photograph's CURRENT version. Then the file at that
-// address can never go out of date, because changing the files changes the version, which changes the address.
-// Anything else (no version, an old or invented one, a photograph with no version, a stand-in) makes the browser
-// check again every time with its tag, so a wrong address can never fix a wrong file in the browser's cache.
-function cacheControl(request: Request, row: PhotoKeyRow, standIn: boolean): string {
+// Whether the address names the photograph's CURRENT version and this is that version's own file. Only then can the file at
+// that address never go out of date, because changing the files changes the version, which changes the address. No version,
+// an old or invented one, a photograph with no version and a stand-in are all not current.
+function isCurrent(request: Request, row: PhotoKeyRow, standIn: boolean): boolean {
   const asked = requestedVersion(request);
-  const current = photoVersion(row.updated_at);
-  const keepable = !standIn && asked != null && asked === current;
-  return keepable ? `private, max-age=${PHOTO_IMAGE_IMMUTABLE_SECONDS}, immutable` : "private, no-cache";
+  return !standIn && asked != null && asked === photoVersion(row.updated_at);
 }
 
 function notFound() {
@@ -100,8 +98,7 @@ export async function servePhotoImage(input: {
     if (!object) return notFound();
 
     const headers = new Headers({
-      // Private: only this viewer's browser may keep it.
-      "Cache-Control": cacheControl(request, row, resolved.standIn),
+      ...viewer.keeping({ variant, current: isCurrent(request, row, resolved.standIn), uploaderId: row.uploader_id ?? null }),
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, noimageindex, noarchive",
     });

@@ -9,6 +9,7 @@ import { useShareSheet } from "./use-share-sheet";
 
 const origin = "https://ajinkyans.com";
 const photoId = "7f9c2a52-1d6e-4c1b-9a51-2f3b8c0d4e11";
+const updatedAt = "2026-12-01T00:00:00Z";
 const family = `${origin}/s/token-made-by-the-server`;
 const file = new File([new Uint8Array([1])], "ajinkyans-photograph.webp", { type: "image/webp" });
 
@@ -16,7 +17,7 @@ let result: ShareResult;
 let photoResult: PhotoShareResult;
 let native: NativeShare & { share: ReturnType<typeof vi.fn>; copy: ReturnType<typeof vi.fn>; sharePhoto: ReturnType<typeof vi.fn> };
 let request: ReturnType<typeof vi.fn<(year: number) => Promise<ShareLinkAnswer>>>;
-let loadPhoto: ReturnType<typeof vi.fn<(id: string) => Promise<File | null>>>;
+let loadPhoto: ReturnType<typeof vi.fn<(photo: { photoId: string; updatedAt: string | null }) => Promise<File | null>>>;
 let open: ReturnType<typeof vi.fn<(url: string, target: string, features: string) => void>>;
 
 beforeEach(() => {
@@ -46,7 +47,7 @@ describe("useShareSheet", () => {
   });
 
   it("shares the photograph's members page on this site and says when it was copied", async () => {
-    const { result: hook } = sheet({ kind: "photo", photoId });
+    const { result: hook } = sheet({ kind: "photo", photoId, updatedAt });
     await act(() => hook.current.choose("members-link"));
     expect(native.share).toHaveBeenCalledWith({ title: copy.brand, url: `${origin}/photo/${photoId}` });
     expect(hook.current.message).toBe(copy.share.copied);
@@ -79,8 +80,8 @@ describe("useShareSheet", () => {
 
 describe("sending a photograph itself", () => {
   it("reads the screen-size file as soon as the sheet opens, then sends it with the line and the Join link", async () => {
-    const { result: hook } = sheet({ kind: "photo", photoId });
-    expect(loadPhoto).toHaveBeenCalledWith(photoId);
+    const { result: hook } = sheet({ kind: "photo", photoId, updatedAt });
+    expect(loadPhoto).toHaveBeenCalledWith({ photoId, updatedAt });
     await act(() => hook.current.choose("send-photo"));
     expect(loadPhoto).toHaveBeenCalledTimes(1);
     expect(native.sharePhoto).toHaveBeenCalledWith({ file, text: copy.share.photoText, joinUrl: `${origin}/` });
@@ -91,16 +92,16 @@ describe("sending a photograph itself", () => {
 
   it("says the photograph was saved where it could not be shared, and that it failed when it could not be read", async () => {
     photoResult = "saved";
-    const saved = sheet({ kind: "photo", photoId });
+    const saved = sheet({ kind: "photo", photoId, updatedAt });
     await act(() => saved.result.current.choose("send-photo"));
     expect(saved.result.current.message).toBe(copy.share.photoSaved);
     loadPhoto.mockResolvedValue(null);
-    const unread = sheet({ kind: "photo", photoId });
+    const unread = sheet({ kind: "photo", photoId, updatedAt });
     await act(() => unread.result.current.choose("send-photo"));
     expect(unread.result.current.message).toBe(copy.share.photoFailed);
     photoResult = "refused";
     loadPhoto.mockResolvedValue(file);
-    const refused = sheet({ kind: "photo", photoId });
+    const refused = sheet({ kind: "photo", photoId, updatedAt });
     await act(() => refused.result.current.choose("send-photo"));
     expect(refused.result.current.message).toBe(copy.share.photoFailed);
   });
@@ -170,7 +171,7 @@ describe("WhatsApp and options a context does not offer", () => {
   });
 
   it("does nothing for an option the context does not offer", async () => {
-    const { result: hook } = sheet({ kind: "photo", photoId });
+    const { result: hook } = sheet({ kind: "photo", photoId, updatedAt });
     await act(() => hook.current.choose("whatsapp-batch"));
     await act(() => hook.current.choose("family-link"));
     const feed = sheet({ kind: "archive" });

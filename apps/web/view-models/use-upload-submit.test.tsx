@@ -2,10 +2,14 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { resizePhoto } from "@/lib/photo-resizer";
+import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 import { useUploadSubmit } from "./use-upload-submit";
 import { useUploadTransfer } from "./use-upload-transfer";
+
+let photos = fakeDevicePhotos();
+vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
 
 const router = { push: vi.fn(), refresh: vi.fn() };
 const toastError = vi.fn();
@@ -27,6 +31,7 @@ let env: ReturnType<typeof stubUploadEnvironment>;
 let failNames: string[];
 
 beforeEach(() => {
+  photos = fakeDevicePhotos();
   failNames = [];
   env = stubUploadEnvironment(() => failNames);
   vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
@@ -153,5 +158,14 @@ describe("useUploadSubmit", () => {
     queries.setQueryData(["photos", "feed"], []);
     await act(() => result.current.onSubmit(submitEvent(form())));
     expect(queries.getQueryState(["photos", "feed"])?.isInvalidated).toBe(false);
+  });
+
+  it("wipes the photographs kept on the device when the server says the session has ended, and for no other refusal", async () => {
+    failNames = ["a.jpg", "signed-out.jpg"];
+    const [refused, signedOut] = [submit(["a.jpg"]), submit(["signed-out.jpg"])];
+    await act(() => refused.result.current.onSubmit(submitEvent(form())));
+    expect(photos.wipe).not.toHaveBeenCalled();
+    await act(() => signedOut.result.current.onSubmit(submitEvent(form())));
+    expect(photos.wipe).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,6 +7,8 @@ import { buildPhotographCaption, fetchReportHolds, type HeldPhoto } from "@ajink
 import { useHeldPhotos, type CoreClient } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
+import { devicePhotos } from "@/lib/device-photos";
+import { memberFetch } from "@/lib/member-fetch";
 import { photoDate } from "@/lib/photo-dates";
 import { memberImages } from "./photo-images";
 import { sessionHeaders } from "./session-headers";
@@ -50,12 +52,13 @@ export function useReview() {
     if (!client) return;
     setBusyId(id);
     try {
-      const response = await fetch(`/api/v1/photos/${id}/${path}`, { method: "POST", headers: await sessionHeaders(client) });
+      const response = await memberFetch(`/api/v1/photos/${id}/${path}`, { method: "POST", headers: await sessionHeaders(client) });
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) {
         toast.error(payload.error ?? failed);
         return;
       }
+      if (path === "delete") await devicePhotos().forget(id);
       toast.success(succeeded);
       await queries.invalidateQueries();
     } finally {

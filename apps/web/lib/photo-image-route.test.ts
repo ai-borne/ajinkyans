@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { PHOTO_IMAGE_VARIANTS, photoImagePath } from "@ajinkyans/core";
+import { DEVICE_PHOTO_FOR, PHOTO_IMAGE_VARIANTS, photoImagePath } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
-import { IMMUTABLE, get, id, keys, row, serve, setup, stored, updatedAt, version } from "./photo-image-fixtures.ts";
+import { NEVER_BY_THE_BROWSER, get, id, keys, row, serve, setup, stored, updatedAt, version } from "./photo-image-fixtures.ts";
 import type { PhotoKeyRow } from "./photo-image.ts";
 import { json } from "./responses.ts";
 import { legacyDisplayKey, legacyMasterKey, type StoredPhoto } from "./r2.ts";
@@ -87,13 +87,13 @@ describe("the photograph image address: what may be asked", () => {
 });
 
 describe("a good request for a photograph image", () => {
-  it("sends the picture with a private cache, a tag, its real type, and no sniffing", async () => {
+  it("sends the picture for no browser cache to keep, with a tag, its real type, and no sniffing", async () => {
     const world = setup({ rows: { [id]: row }, objects: { [keys.thumb]: stored("thumb-bytes") } });
     const response = await serve(get(photoImagePath(id, "thumb", version)), id, "thumb", world);
     assert.equal(response.status, 200);
     assert.equal(await response.text(), "thumb-bytes");
     assert.equal(response.headers.get("content-type"), "image/jpeg");
-    assert.equal(response.headers.get("cache-control"), IMMUTABLE);
+    assert.equal(response.headers.get("cache-control"), NEVER_BY_THE_BROWSER);
     assert.equal(response.headers.get("etag"), '"tag-1"');
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("x-robots-tag"), "noindex, noimageindex, noarchive");
@@ -129,7 +129,7 @@ describe("a good request for a photograph image", () => {
     assert.equal(response.status, 304);
     assert.equal(await response.text(), "");
     assert.equal(response.headers.get("etag"), '"v7"');
-    assert.equal(response.headers.get("cache-control"), IMMUTABLE);
+    assert.equal(response.headers.get("cache-control"), NEVER_BY_THE_BROWSER);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.deepEqual(world.calls.lookups, [id]);
   });
@@ -149,13 +149,14 @@ describe("a good request for a photograph image", () => {
 });
 
 describe("a thumbnail that does not exist yet", () => {
-  it("shows the display file in its place and makes the browser ask again each time", async () => {
+  it("shows the display file in its place, and does not mark it as one the device may keep", async () => {
     const old: PhotoKeyRow = { display_key: legacyDisplayKey(id), thumb_key: null, master_key: keys.master, updated_at: updatedAt };
     const world = setup({ rows: { [id]: old }, objects: { [legacyDisplayKey(id)]: stored("big") } });
     const response = await serve(get(photoImagePath(id, "thumb", version)), id, "thumb", world);
     assert.equal(response.status, 200);
     assert.equal(await response.text(), "big");
-    assert.equal(response.headers.get("cache-control"), "private, no-cache");
+    assert.equal(response.headers.get("cache-control"), NEVER_BY_THE_BROWSER);
+    assert.equal(response.headers.get(DEVICE_PHOTO_FOR), null);
     assert.deepEqual(world.calls.reads, [legacyDisplayKey(id)]);
   });
 });
@@ -183,6 +184,10 @@ describe("how the route file is wired", () => {
   });
 
   it("asks the database for the photograph's version in the same read that checks who may see it", () => {
-    assert.match(route, /\.select\("display_key, thumb_key, master_key, updated_at"\)/);
+    assert.match(route, /\.select\("display_key, thumb_key, master_key, updated_at, uploader_id"\)/);
+  });
+
+  it("names the signed-in member as the one whose device may keep the picture, never anything from the address", () => {
+    assert.match(route, /keeping: memberKeeping\(auth\.userId\)/);
   });
 });

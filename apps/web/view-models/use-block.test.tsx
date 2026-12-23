@@ -2,11 +2,15 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { MEMBER_PATHS } from "@/lib/member-nav";
+import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeSupabase, held, withProviders, type FakeAnswer } from "@/screen-test/fake-supabase";
 import { useBlock } from "./use-block";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+
+let photos = fakeDevicePhotos();
+vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
 
 const uploader: { id: string; name: string | null } = { id: "22222222-2222-4222-8222-222222222222", name: "Meera" };
 
@@ -18,7 +22,10 @@ function ready(answer: FakeAnswer | (() => Promise<FakeAnswer>) = {}, options?: 
   return { database, invalidate, ...hook };
 }
 
-beforeEach(() => push.mockClear());
+beforeEach(() => {
+  push.mockClear();
+  photos = fakeDevicePhotos();
+});
 
 describe("useBlock", () => {
   it("names the member, or the content file's stand-in when the name is not known", () => {
@@ -61,6 +68,24 @@ describe("useBlock", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("takes every photograph of theirs off the device before it says so, and nobody else's", async () => {
+    const forgetting = held<undefined>();
+    photos.forgetAllBy.mockReturnValue(forgetting.promise);
+    const { result } = ready();
+    let blocking: Promise<void> = Promise.resolve();
+    act(() => {
+      blocking = result.current.block();
+    });
+    await vi.waitFor(() => expect(photos.forgetAllBy.mock.calls).toEqual([[uploader.id]]));
+    expect(result.current.done).toBe(false);
+    await act(async () => {
+      forgetting.release(undefined);
+      await blocking;
+    });
+    expect(result.current.done).toBe(true);
+    expect(photos.wipe).not.toHaveBeenCalled();
+  });
+
   it("leaves a page that can no longer be shown for the place it is told to", async () => {
     const { result } = ready({}, { leaveTo: MEMBER_PATHS.feed });
     await act(() => result.current.block());
@@ -75,6 +100,7 @@ describe("useBlock", () => {
       expect(result.current.busy).toBe(false);
       expect(result.current.message).toBe(copy.block.failed);
       expect(invalidate).not.toHaveBeenCalled();
+      expect(photos.forgetAllBy).not.toHaveBeenCalled();
       expect(push).not.toHaveBeenCalled();
       unmount();
     }

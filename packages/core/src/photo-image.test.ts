@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DISPLAY_MAX_EDGE,
   MASTER_MAX_EDGE,
+  FAMILY_IMAGE_SECONDS,
   FAMILY_IMAGE_VARIANTS,
-  PHOTO_IMAGE_IMMUTABLE_SECONDS,
   PHOTO_IMAGE_VARIANTS,
   THUMB_MAX_EDGE,
   sharedImagePath,
@@ -111,13 +111,13 @@ describe("the address a photograph copy loads from", () => {
       expect(photoImagePath(id, "thumb", bad)).toBe(`/api/v1/photos/${id}/image/thumb`);
     }
   });
-
-  it("lets a browser keep a versioned file for a year without asking again", () => {
-    expect(PHOTO_IMAGE_IMMUTABLE_SECONDS).toBe(365 * 24 * 60 * 60);
-  });
 });
 
 describe("the copies the family link may show", () => {
+  it("stay in a visitor's browser for an hour at most, so they do not long outlive the link", () => {
+    expect(FAMILY_IMAGE_SECONDS).toBe(60 * 60);
+  });
+
   it("are the thumbnail and the display file, never the original", () => {
     expect([...FAMILY_IMAGE_VARIANTS]).toEqual(["thumb", "display"]);
     expect(isFamilyImageVariant("thumb")).toBe(true);

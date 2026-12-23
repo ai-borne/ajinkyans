@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { memberImages } from "@/view-models/photo-images";
 import { ShareButton } from "./share-button";
 
 // The Share button and its sheet as a member uses them: the real view-model and the browser's own clipboard. Only the
@@ -11,6 +12,7 @@ import { ShareButton } from "./share-button";
 const origin = window.location.origin;
 const family = `${origin}/s/token-made-by-the-server`;
 const photoId = "7f9c2a52-1d6e-4c1b-9a51-2f3b8c0d4e11";
+const updatedAt = "2026-12-01T00:00:00Z";
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
@@ -71,14 +73,14 @@ describe("Share sheet", () => {
     const created = vi.fn(() => "blob:picture");
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-    const { user, sheet } = await openSheet(<ShareButton context={{ kind: "photo", photoId }} role="alumnus" />);
+    const { user, sheet } = await openSheet(<ShareButton context={{ kind: "photo", photoId, updatedAt }} role="alumnus" />);
     const send = within(sheet).getByRole("button", { name: copy.share.sendPhoto });
     expect(send).toHaveAccessibleDescription(copy.share.sendPhotoNote);
     expect(within(sheet).queryByRole("button", { name: copy.share.familyLink })).not.toBeInTheDocument();
     await user.click(send);
     await waitFor(() => expect(within(sheet).getByRole("status")).toHaveTextContent(copy.share.photoSaved));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`/api/v1/photos/${photoId}/image/display`);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(memberImages({ id: photoId, updated_at: updatedAt }).display);
     expect(click).toHaveBeenCalledTimes(1);
   });
 

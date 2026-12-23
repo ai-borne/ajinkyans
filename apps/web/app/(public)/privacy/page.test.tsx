@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, FAMILY_IMAGE_SECONDS } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { CONTACT_EMAIL, contactHref } from "@/content/contact";
 import { axe } from "@/screen-test/axe";
@@ -34,6 +35,16 @@ describe("privacy page", () => {
     expect(counter?.body).toMatch(/Cloudflare Web Analytics/);
     expect(counter?.body).toMatch(/no cookie/);
     expect(counter?.body).toMatch(/family link/);
+  });
+
+  it("says what is kept on the member's device, how much, for how long, and when it goes, with the numbers the app really uses", () => {
+    render(<Page />);
+    const kept = words.sections.find((section) => section.title === copy.settings.devicePhotos.title)?.body ?? "";
+    for (const limit of Object.values(DEVICE_PHOTO_LIMITS)) expect(kept).toContain(limit.toLocaleString("en-IN"));
+    expect(kept).toContain(`${DEVICE_PHOTO_DAYS} days`);
+    for (const goes of [/sign out/, /account is deleted/, /another member signs in/, /Settings/, /never the original/]) expect(kept).toMatch(goes);
+    expect(kept).toMatch(/family link.*at most an hour/);
+    expect(FAMILY_IMAGE_SECONDS).toBe(60 * 60);
   });
 
   it("offers the one contact address from content/contact.ts as a mailto: link", () => {

@@ -1,49 +1,50 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { FAMILY_IMAGE_VARIANTS, PHOTO_IMAGE_VARIANTS, photoImagePath, photoVersion } from "@ajinkyans/core";
+import { DEVICE_PHOTO_BY, DEVICE_PHOTO_FOR, FAMILY_IMAGE_VARIANTS, PHOTO_IMAGE_VARIANTS, photoImagePath, photoVersion, type PhotoImageVariant } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
-import { IMMUTABLE, get, id, keys, row, serve, setup, stored, version } from "./photo-image-fixtures.ts";
+import { NEVER_BY_THE_BROWSER, get, id, keys, memberId, row, serve, setup, stored, uploaderId, version } from "./photo-image-fixtures.ts";
 import { validImageRequest } from "./photo-image.ts";
 
-describe("versioned addresses and how long a browser keeps their files", () => {
-  const ask = (query: string, source = row) => {
-    const world = setup({ rows: { [id]: source }, objects: { [keys.display]: stored("d") } });
-    return serve(get(`${photoImagePath(id, "display")}${query}`), id, "display", world);
+describe("versioned addresses, and which pictures a member's device may keep", () => {
+  const ask = (query: string, source = row, variant: PhotoImageVariant = "display") => {
+    const world = setup({ rows: { [id]: source }, objects: { [keys[variant]]: stored("d") } });
+    return serve(get(`${photoImagePath(id, variant)}${query}`), id, variant, world);
   };
+  const marks = (response: Response) => [response.headers.get(DEVICE_PHOTO_FOR), response.headers.get(DEVICE_PHOTO_BY)];
 
-  it("lets a browser keep the file for a year when the address carries the photograph's current version", async () => {
-    const response = await ask(`?v=${version}`);
-    assert.equal(response.headers.get("cache-control"), IMMUTABLE);
+  it("marks a current thumbnail or screen-size copy as this member's to keep, with who added it so a block can forget it", async () => {
+    for (const variant of ["thumb", "display"] as const) assert.deepEqual(marks(await ask(`?v=${version}`, row, variant)), [memberId, uploaderId]);
   });
 
-  it("makes the browser ask again, with its tag, when the address has no version", async () => {
-    const response = await ask("");
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get("cache-control"), "private, no-cache");
-    assert.ok(response.headers.get("etag"));
+  it("never marks the original", async () => {
+    assert.deepEqual(marks(await ask(`?v=${version}`, row, "master")), [null, null]);
   });
 
-  it("makes the browser ask again when the version is not the photograph's current one, so a stale address heals", async () => {
-    for (const query of ["?v=1", `?v=${version}0`, `?v=${Number(version) - 1}`, "?v=", "?v=abc", "?v=%00", `?v=${version}&v=1`, "?v[]=1"]) {
-      assert.equal((await ask(query)).headers.get("cache-control"), "private, no-cache", query);
+  it("tells the browser's own cache to keep no member's photograph, whatever the address or the size", async () => {
+    for (const variant of PHOTO_IMAGE_VARIANTS) {
+      for (const query of ["", "?v=1", `?v=${version}`]) assert.equal((await ask(query, row, variant)).headers.get("cache-control"), NEVER_BY_THE_BROWSER, `${variant}${query}`);
     }
   });
 
-  it("never keeps a file for a year when the database has no version for the photograph", async () => {
-    const response = await ask(`?v=${version}`, { ...row, updated_at: null });
-    assert.equal(response.headers.get("cache-control"), "private, no-cache");
+  it("marks nothing when the address has no version, or one that is not the photograph's current one", async () => {
+    for (const query of ["", "?v=1", `?v=${version}0`, `?v=${Number(version) - 1}`, "?v=", "?v=abc", "?v=%00", `?v=${version}&v=1`, "?v[]=1"]) {
+      assert.deepEqual(marks(await ask(query)), [null, null], query);
+    }
   });
 
-  it("gives a photograph whose files changed a new address, and answers the old address with the new file", async () => {
+  it("marks nothing when the database has no version for the photograph", async () => {
+    assert.deepEqual(marks(await ask(`?v=${version}`, { ...row, updated_at: null })), [null, null]);
+  });
+
+  it("gives a photograph whose files changed a new address, and answers the old address with the new file, unmarked", async () => {
     const changed = "2026-12-19T09:15:00.000001+00:00";
     const newVersion = photoVersion(changed)!;
     assert.notEqual(newVersion, version);
     assert.notEqual(photoImagePath(id, "display", newVersion), photoImagePath(id, "display", version));
-    const current = await ask(`?v=${newVersion}`, { ...row, updated_at: changed });
-    assert.equal(current.headers.get("cache-control"), IMMUTABLE);
+    assert.equal(marks(await ask(`?v=${newVersion}`, { ...row, updated_at: changed }))[0], memberId);
     const stale = await ask(`?v=${version}`, { ...row, updated_at: changed });
     assert.equal(stale.status, 200);
-    assert.equal(stale.headers.get("cache-control"), "private, no-cache");
+    assert.deepEqual(marks(stale), [null, null]);
   });
 
   it("does not let the version choose a file or skip a check: the same checks run and the same file is read", async () => {

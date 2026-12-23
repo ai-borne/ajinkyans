@@ -12,8 +12,8 @@ const FALLBACK_RATIO = 4 / 3;
 // The picture size a tile states while its photograph's size is not known: as wide as the thumbnail, four to three.
 export const TILE_SIZE: Size = { width: THUMB_MAX_EDGE, height: THUMB_MAX_EDGE / FALLBACK_RATIO };
 
-// A signed-in member's archive. Each address holds the photograph's version, so the browser keeps each file until the
-// photograph's files change, and then loads the new ones from a new address.
+// A signed-in member's archive. Each address holds the photograph's version, so a copy kept on the device is shown until
+// the photograph's files change, and then the new ones load from a new address.
 export function memberImages(photo: ImagePhoto): PhotoImageUrls {
   const version = photoVersion(photo.updated_at);
   return { thumb: photoImagePath(photo.id, "thumb", version), display: photoImagePath(photo.id, "display", version) };

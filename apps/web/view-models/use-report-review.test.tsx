@@ -3,10 +3,14 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REPORT_REASONS, photoImagePath, photoVersion } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeSupabase, held, withProviders, type FakeAnswer } from "@/screen-test/fake-supabase";
 import { useReportReview } from "./use-report-review";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+
+let kept = fakeDevicePhotos();
+vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => kept }));
 
 const shown = "7d3f5a52-0c2e-4f6e-9a55-000000000001";
 const hidden = "7d3f5a52-0c2e-4f6e-9a55-000000000002";
@@ -30,6 +34,7 @@ function ready(resolve: FakeAnswer | (() => Promise<FakeAnswer>) = { data: 2 }, 
 }
 
 beforeEach(() => {
+  kept = fakeDevicePhotos();
   vi.mocked(toast.error).mockClear();
   vi.mocked(toast.success).mockClear();
 });
@@ -74,6 +79,7 @@ describe("useReportReview", () => {
     expect(toast.success).toHaveBeenCalledWith(copy.review.kept);
     expect(invalidate).toHaveBeenCalled();
     expect(result.current.busyId).toBeNull();
+    expect(kept.forget).not.toHaveBeenCalled();
   });
 
   it("removes only after the admin confirms, and a cancel sends nothing", async () => {
@@ -89,6 +95,7 @@ describe("useReportReview", () => {
     act(() => result.current.askRemove(hidden));
     await act(() => result.current.remove(hidden));
     expect(removals()).toEqual([["rpc", "resolve_photo_report", { p_photo_id: hidden, p_remove: true }]]);
+    expect(kept.forget.mock.calls).toEqual([[hidden]]);
     expect(toast.success).toHaveBeenCalledWith(copy.photo.removed);
     expect(result.current.confirmingRemove).toBeNull();
   });
@@ -101,6 +108,7 @@ describe("useReportReview", () => {
     act(() => result.current.askRemove(shown));
     await act(() => result.current.remove(shown));
     expect(toast.error).toHaveBeenLastCalledWith(copy.photo.removeFailed);
+    expect(kept.forget).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
   });
 });

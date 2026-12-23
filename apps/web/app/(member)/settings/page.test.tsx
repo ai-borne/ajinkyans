@@ -11,10 +11,11 @@ let role = "alumnus";
 let vouchingEnabled = false;
 
 vi.mock("@/lib/viewer", () => ({
-  requireVouched: async () => ({ profile: { role, school_number: "1204" }, vouchingEnabled }),
+  requireVouched: async () => ({ profile: { id: "member-1", role, school_number: "1204" }, vouchingEnabled }),
 }));
 vi.mock("@/components/profile-form", () => ({ ProfileForm: () => <p>profile form</p> }));
 vi.mock("@/components/theme-picker", () => ({ ThemePicker: () => <p>theme picker</p> }));
+vi.mock("@/components/device-photos-setting", () => ({ DevicePhotosSetting: ({ memberId }: { memberId: string }) => <p>{`device photos ${memberId}`}</p> }));
 vi.mock("@/components/share-links-list", () => ({ ShareLinksList: () => <p>family links list</p> }));
 vi.mock("@/components/blocked-list", () => ({ BlockedList: () => <p>blocked list</p> }));
 vi.mock("@/components/delete-account", () => ({
@@ -32,17 +33,19 @@ async function open() {
 }
 
 describe("Settings page", () => {
-  it("is titled from the content file and holds the profile form, the theme picker, the blocked list, the family links, the rules and Sign out, in that order", async () => {
+  it("is titled from the content file and holds the profile form, the theme picker, the photographs on this device, the blocked list, the family links, the rules and Sign out, in that order", async () => {
     await open();
     expect(screen.getByRole("heading", { level: 1, name: copy.nav.settings })).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.block.listTitle, copy.shared.linksTitle, copy.settings.help, copy.settings.account]);
+    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.settings.devicePhotos.title, copy.block.listTitle, copy.shared.linksTitle, copy.settings.help, copy.settings.account]);
     const links = screen.getByRole("heading", { level: 2, name: copy.shared.linksTitle }).closest("section")!;
     expect(within(links).getByText("family links list")).toBeInTheDocument();
     const blocked = screen.getByRole("heading", { level: 2, name: copy.block.listTitle }).closest("section")!;
     expect(within(blocked).getByText("blocked list")).toBeInTheDocument();
     expect(screen.getByText("profile form")).toBeInTheDocument();
     expect(screen.getByText("theme picker")).toBeInTheDocument();
+    const onDevice = screen.getByRole("heading", { level: 2, name: copy.settings.devicePhotos.title }).closest("section")!;
+    expect(within(onDevice).getByText("device photos member-1")).toBeInTheDocument();
     expect(screen.getByText(copy.profile.locked("1204"))).toBeInTheDocument();
     const signOut = screen.getByRole("button", { name: copy.signOut });
     expect(signOut.closest("form")).toHaveAttribute("action", "/auth/sign-out");
@@ -71,7 +74,7 @@ describe("Settings page", () => {
     role = "admin";
     await open();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.block.listTitle, copy.shared.linksTitle, copy.settings.help, copy.settings.account]);
+    expect(headings).toEqual([copy.settings.profile, copy.settings.appearance, copy.settings.devicePhotos.title, copy.block.listTitle, copy.shared.linksTitle, copy.settings.help, copy.settings.account]);
   });
 
   it("links to the Directory only while vouching is on", async () => {

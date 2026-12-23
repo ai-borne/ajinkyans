@@ -32,6 +32,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
       <PhotoFrame id={photo.id} width={photo.width} height={photo.height} updatedAt={photo.updated_at} alt={photoAlt(photo)} />
       <PhotoPageActions
         photoId={photo.id}
+        updatedAt={photo.updated_at ?? null}
         role={viewer.profile!.role}
         held={held}
         memberId={viewer.profile!.id}

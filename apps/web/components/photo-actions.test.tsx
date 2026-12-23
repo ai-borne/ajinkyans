@@ -29,7 +29,7 @@ function row({ held = false, tone = "page", own = false }: { held?: boolean; ton
   const { Providers } = withProviders(database.client);
   return render(
     <Providers>
-      <PhotoActions photoId={photoId} role="alumnus" held={held} likes={likes} tone={tone} memberId={member} uploader={own ? { ...uploader, id: member } : uploader} />
+      <PhotoActions photoId={photoId} updatedAt={null} role="alumnus" held={held} likes={likes} tone={tone} memberId={member} uploader={own ? { ...uploader, id: member } : uploader} />
     </Providers>,
   );
 }

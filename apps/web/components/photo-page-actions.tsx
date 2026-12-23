@@ -10,6 +10,7 @@ import { PhotoActions } from "./photo-actions";
 // is blocked this page can no longer show it, so the member goes to the Feed.
 export function PhotoPageActions({
   photoId,
+  updatedAt,
   role,
   held,
   memberId,
@@ -17,6 +18,7 @@ export function PhotoPageActions({
   likes: seed,
 }: {
   photoId: string;
+  updatedAt: string | null;
   role: string;
   held: boolean;
   memberId: string;
@@ -29,6 +31,15 @@ export function PhotoPageActions({
   );
   const likes = useLikes(shown);
   return (
-    <PhotoActions photoId={photoId} role={role} held={held} likes={likes} memberId={memberId} uploader={uploader} leaveTo={MEMBER_PATHS.feed} />
+    <PhotoActions
+      photoId={photoId}
+      updatedAt={updatedAt}
+      role={role}
+      held={held}
+      likes={likes}
+      memberId={memberId}
+      uploader={uploader}
+      leaveTo={MEMBER_PATHS.feed}
+    />
   );
 }

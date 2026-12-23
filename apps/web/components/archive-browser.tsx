@@ -97,6 +97,7 @@ export function ArchiveBrowser({
         actionRowFor={(photo) => (
           <PhotoActions
             photoId={photo.id}
+            updatedAt={photo.updated_at ?? null}
             role={role}
             held={photo.held === true}
             likes={archive.likes}

@@ -2,71 +2,22 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import vm from "node:vm";
+import { ORIGIN, fakeDevice, startWorker } from "../screen-test/fake-device.ts";
 import { PRIVATE_PREFIXES } from "./private-paths.ts";
 
-// Runs the real public/sw.js, unchanged, in a sandbox with an in-memory cache, and tries to make it keep or serve
-// something private. What matters most is what it must NEVER do: hold a member page, a photograph or an API answer.
+// Runs the real public/sw.js, unchanged, on a made-up phone. Here: the app's own public files, and everything the worker must
+// leave alone. The one private thing it may keep, a member's thumbnails and screen-size copies, is in service-worker-photos.test.ts.
 
 const root = join(import.meta.dirname, "..");
-const script = readFileSync(join(root, "public/sw.js"), "utf8");
-const ORIGIN = "https://ajinkyans.test";
+const files = () => startWorker().read<string[]>("PUBLIC_FILES");
+const photo = "0b0e8b2c-0000-4000-8000-000000000001";
 
-type Handler = (event: Record<string, unknown>) => void;
-
-function load() {
-  const handlers = new Map<string, Handler>();
-  const stores = new Map<string, Map<string, string>>();
-  const puts: string[] = [];
-  const network: string[] = [];
-  const cacheFor = (name: string) => {
-    if (!stores.has(name)) stores.set(name, new Map());
-    const store = stores.get(name) as Map<string, string>;
-    return {
-      addAll: async (urls: string[]) => urls.forEach((url) => store.set(new URL(url, ORIGIN).pathname, `cached:${url}`)),
-      put: async (request: { url: string }) => void puts.push(new URL(request.url).pathname),
-      match: async (request: { url: string }) => store.get(new URL(request.url).pathname),
-    };
-  };
-  const context = vm.createContext({
-    URL,
-    Promise,
-    self: { location: { origin: ORIGIN }, addEventListener: (type: string, handler: Handler) => handlers.set(type, handler), skipWaiting: () => undefined },
-    caches: {
-      open: async (name: string) => cacheFor(name),
-      keys: async () => [...stores.keys()],
-      delete: async (name: string) => stores.delete(name),
-      match: async (request: { url: string }) => {
-        for (const store of stores.values()) {
-          const hit = store.get(new URL(request.url).pathname);
-          if (hit) return hit;
-        }
-        return undefined;
-      },
-    },
-    fetch: async (request: { url: string }) => {
-      network.push(new URL(request.url).pathname);
-      return `network:${request.url}`;
-    },
-  });
-  vm.runInContext(script, context);
-  const read = <T>(name: string): T => vm.runInContext(name, context) as T;
-  const run = async (type: string, event: Record<string, unknown> = {}) => {
-    let waiting: Promise<unknown> = Promise.resolve();
-    handlers.get(type)?.({ ...event, waitUntil: (promise: Promise<unknown>) => (waiting = promise) });
-    await waiting;
-  };
-  const fetched = async (path: string, init: { method?: string; origin?: string } = {}) => {
-    let answer: Promise<unknown> | undefined;
-    const request = { url: `${init.origin ?? ORIGIN}${path}`, method: init.method ?? "GET", headers: new Map<string, string>() };
-    handlers.get("fetch")?.({ request, respondWith: (promise: Promise<unknown>) => (answer = promise) });
-    return answer === undefined ? "not handled" : await answer;
-  };
-  return { read, run, fetched, stores, puts, network, handlers };
+async function installed() {
+  const worker = startWorker();
+  await worker.run("install");
+  return worker;
 }
-
-const files = () => load().read<string[]>("PUBLIC_FILES");
-const cacheName = () => load().read<string>("CACHE");
+const publicStore = (worker: ReturnType<typeof startWorker>) => worker.device.stores.get(worker.read<string>("CACHE"))!;
 
 describe("the service worker's list of public files", () => {
   it("holds only files that exist in public/, so installing can never fail on a missing one", () => {
@@ -102,70 +53,80 @@ describe("the service worker's list of public files", () => {
 });
 
 describe("installing", () => {
-  it("stores exactly that list in one cache, named with a version", async () => {
-    const worker = load();
-    await worker.run("install");
+  it("stores exactly that list in one cache, named with a version, and opens no store for photographs", async () => {
+    const worker = await installed();
     assert.match(worker.read<string>("CACHE"), /^ajinkyans-public-v\d+$/);
-    const stored = worker.stores.get(worker.read<string>("CACHE")) as Map<string, string>;
-    assert.deepEqual([...stored.keys()].sort(), [...worker.read<string[]>("PUBLIC_FILES")].sort());
-    assert.equal(worker.stores.size, 1);
+    assert.deepEqual([...publicStore(worker).keys()].sort(), [...files()].map((file) => `${ORIGIN}${file}`).sort());
+    assert.equal(worker.device.stores.size, 1);
   });
 
   it("is versioned: the version is part of the cache's name, so changing it starts a fresh cache", () => {
-    assert.match(cacheName(), new RegExp(`${load().read<string>("VERSION")}$`));
+    const worker = startWorker();
+    assert.match(worker.read<string>("CACHE"), new RegExp(`${worker.read<string>("VERSION")}$`));
+  });
+
+  it("takes over from an older worker at once, which would let photographs through without keeping them", async () => {
+    const worker = await installed();
+    assert.equal(worker.took.over, true);
+    await worker.run("activate");
+    assert.equal(worker.took.clients, true);
   });
 });
 
 describe("activating", () => {
-  it("deletes every older cache of this app, including the old shell cache, and keeps the current one", async () => {
-    const worker = load();
-    await worker.run("install");
-    worker.stores.set("ajinkyans-shell-v1", new Map());
-    worker.stores.set("ajinkyans-public-v0", new Map());
+  it("deletes every older cache of this app, and keeps the current one and the member's photographs", async () => {
+    const worker = await installed();
+    const photos = `${worker.read<string>("PHOTO_CACHE_PREFIX")}someone`;
+    for (const name of ["ajinkyans-shell-v1", "ajinkyans-public-v0", photos, "another-app"]) worker.device.stores.set(name, new Map());
     await worker.run("activate");
-    assert.deepEqual([...worker.stores.keys()], [worker.read<string>("CACHE")]);
+    assert.deepEqual([...worker.device.stores.keys()], [worker.read<string>("CACHE"), photos, "another-app"]);
   });
 });
 
 describe("answering a request", () => {
   it("serves each public file from the cache, and goes to the network for it when it is not there", async () => {
-    const worker = load();
-    await worker.run("install");
-    assert.equal(await worker.fetched("/icon-192.png"), "cached:/icon-192.png");
-    (worker.stores.get(worker.read<string>("CACHE")) as Map<string, string>).delete("/icon-192.png");
-    assert.equal(await worker.fetched("/icon-192.png"), `network:${ORIGIN}/icon-192.png`);
+    const worker = await installed();
+    assert.equal(await (await worker.see("/icon-192.png"))?.text(), "cached:/icon-192.png");
+    publicStore(worker).delete(`${ORIGIN}/icon-192.png`);
+    assert.equal(await (await worker.see("/icon-192.png"))?.text(), "network:/icon-192.png");
   });
 
-  it("never answers for a member page, a photograph, an API address, the landing page or the sign-in page", async () => {
-    const worker = load();
+  it("never answers for a page, a list, an outline, the original of a photograph, a family link or any other private address", async () => {
+    const device = fakeDevice();
+    const worker = startWorker(device);
     await worker.run("install");
-    const paths = ["/", "/login", ...PRIVATE_PREFIXES.flatMap((prefix) => [prefix, `${prefix}/anything`])];
-    paths.push("/photo/0b0e8b2c/image", "/api/v1/photos/0b0e8b2c/image/display", "/g/family-token", "/archive?year=1998");
-    paths.push("/s/family-token", "/shared", "/api/v1/shared/photos", "/api/v1/shared/photos/0b0e8b2c/image/display");
-    for (const path of paths) assert.equal(await worker.fetched(path), "not handled", `${path} was answered by the service worker`);
-    assert.deepEqual(worker.network, [], "nothing should have been fetched on the page's behalf");
+    // A store is open, as it is for a signed-in member, so nothing below is let off because there is nowhere to keep it.
+    device.stores.set(`${worker.read<string>("PHOTO_CACHE_PREFIX")}someone`, new Map());
+    const paths = ["/", "/login", "/rules", ...PRIVATE_PREFIXES.flatMap((prefix) => [prefix, `${prefix}/anything`, `${prefix}?_rsc=abc`, `${prefix}.rsc`])];
+    paths.push(`/photo/${photo}`, "/archive?year=1998", "/api/v1/uploads", `/api/v1/photos/${photo}/delete`, `/api/v1/photos/${photo}/tags`);
+    paths.push(`/api/v1/photos/${photo}/image/master?v=1`, `/api/v1/photos/${photo}/image/original?v=1`, `/api/v1/photos/${photo}/image/thumb/more?v=1`);
+    for (const copy of ["thumb", "display"]) paths.push(`/api/v1/shared/photos/${photo}/image/${copy}?v=1`);
+    for (const path of paths) {
+      for (const destination of ["image", "document", ""]) assert.equal(worker.load(path, { destination }).answer, undefined, `${path} was answered by the service worker`);
+    }
+    assert.deepEqual(worker.asked, [], "nothing should have been fetched on the page's behalf");
+    assert.deepEqual(device.names(worker.read<string>("PHOTO_CACHE_PREFIX")), []);
   });
 
   it("does not serve a member's page even if something put it in the cache by another route", async () => {
-    const worker = load();
-    await worker.run("install");
-    (worker.stores.get(worker.read<string>("CACHE")) as Map<string, string>).set("/photo/abc", "a member's photograph");
-    assert.equal(await worker.fetched("/photo/abc"), "not handled");
+    const worker = await installed();
+    publicStore(worker).set(`${ORIGIN}/photo/abc`, new Response("a member's page"));
+    assert.equal(worker.load("/photo/abc").answer, undefined);
   });
 
-  it("never writes a response into the cache while answering, so nothing a visitor sees can end up kept", async () => {
-    const worker = load();
-    await worker.run("install");
-    for (const path of ["/icon.svg", "/archive", "/api/v1/photos", "/"]) await worker.fetched(path);
-    assert.deepEqual(worker.puts, []);
-    assert.doesNotMatch(script, /\.put\(|\.add\(/);
+  it("writes nothing into the public files' cache while answering", async () => {
+    const worker = await installed();
+    const before = [...publicStore(worker).keys()];
+    for (const path of ["/icon.svg", "/archive", "/api/v1/photos", "/"]) await worker.see(path);
+    assert.deepEqual([...publicStore(worker).keys()], before);
   });
 
   it("leaves alone anything that is not a GET for this site's own address", async () => {
-    const worker = load();
-    await worker.run("install");
-    assert.equal(await worker.fetched("/icon.svg", { method: "POST" }), "not handled");
-    assert.equal(await worker.fetched("/icon.svg", { origin: "https://elsewhere.test" }), "not handled");
+    const worker = await installed();
+    for (const path of ["/icon.svg", `/api/v1/photos/${photo}/image/thumb?v=1`]) {
+      assert.equal(worker.load(path, { method: "POST" }).answer, undefined);
+      assert.equal(worker.load(path, { origin: "https://elsewhere.test" }).answer, undefined);
+    }
   });
 });
 

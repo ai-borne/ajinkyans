@@ -4,6 +4,20 @@ export const settings = {
   profile: "Profile",
   appearance: "Appearance",
   account: "Account",
+  // The photographs kept on this device (lib/device-photos.ts). How long they are kept is passed in (DEVICE_PHOTO_DAYS in
+  // @ajinkyans/core). The four sentences that take turns as the status are each short enough for one line on a phone.
+  devicePhotos: {
+    title: "Photos on this device",
+    lede: (days: number) =>
+      `Photographs you have seen are kept on this device for up to ${days} days, so they open at once. Signing out removes them.`,
+    keep: "Keep photographs on this device",
+    checking: "Checking the space used…",
+    used: (count: number, megabytes: number) =>
+      `${count === 1 ? "1 photograph" : `${count.toLocaleString("en-IN")} photographs`}, ${megabytes < 1 ? "less than 1 MB" : `${megabytes} MB`}`,
+    none: "No photographs are kept here.",
+    unsupported: "This browser cannot keep photographs.",
+    remove: "Remove them now",
+  },
   // The name of the list of links to the pages a member's role opens (directory, review).
   places: "More places",
   // The rules, the privacy page and the contact address, for every member.

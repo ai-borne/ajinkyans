@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { useSupabase } from "@/components/providers";
+import { devicePhotos } from "@/lib/device-photos";
+import { memberFetch } from "@/lib/member-fetch";
 import { sessionHeaders as bearer } from "./session-headers";
 import { useListsChanged } from "./use-lists-changed";
 
@@ -20,7 +22,7 @@ export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
   async function remove() {
     setBusy(true);
     try {
-      const response = await fetch(`/api/v1/photos/${photoId}/delete`, {
+      const response = await memberFetch(`/api/v1/photos/${photoId}/delete`, {
         method: "POST",
         headers: await bearer(client),
       });
@@ -29,6 +31,7 @@ export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
         toast.error(payload.error ?? copy.photo.removeFailed);
         return;
       }
+      await devicePhotos().forget(photoId);
       toast.success(copy.photo.removed);
       listsChanged();
       if (onRemoved) {
@@ -57,7 +60,7 @@ export function useTagPhoto(photoId: string) {
     const schoolNumbers = String(new FormData(form).get("schoolNumbers") ?? "");
     setBusy(true);
     try {
-      const response = await fetch(`/api/v1/photos/${photoId}/tags`, {
+      const response = await memberFetch(`/api/v1/photos/${photoId}/tags`, {
         method: "POST",
         headers: { "content-type": "application/json", ...(await bearer(client)) },
         body: JSON.stringify({ schoolNumbers }),
