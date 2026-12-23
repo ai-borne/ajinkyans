@@ -141,8 +141,12 @@ describe("archive boundary", () => {
     assert.equal((hook.match(/usePhotos\(/g) ?? []).length, 2);
 
     assert.match(page, /enterPath\(viewer\)/);
-    assert.match(page, /passoutYear=\{viewer\.profile\.passout_year\}/);
-    assert.match(page, /role=\{viewer\.profile\.role\} memberId=\{viewer\.profile\.id\} canRemove=\{canDeletePhoto\(viewer\.profile\.role\)\}/);
+    // Page and layout draw the one screen, so what a member may do on it is worked out in one place.
+    const screen = readFileSync(join(root, "components/archive-screen.tsx"), "utf8");
+    assert.match(page, /<ArchiveScreen profile=\{viewer\.profile\} batchYear=\{null\} \/>/);
+    assert.match(batch, /<ArchiveScreen profile=\{viewer\.profile\} batchYear=\{yearNumber\} \/>/);
+    assert.match(screen, /passoutYear=\{profile\.passout_year\}/);
+    assert.match(screen, /role=\{profile\.role\}\s+memberId=\{profile\.id\}\s+canRemove=\{canDeletePhoto\(profile\.role\)\}/);
     assert.doesNotMatch(page + batch + browser, /canRotate/);
     assert.doesNotMatch(page, /FamilyLink/);
     assert.doesNotMatch(page, /usePhotos|from\("photos"\)/);

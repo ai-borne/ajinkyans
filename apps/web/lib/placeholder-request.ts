@@ -4,3 +4,10 @@
 const MARKER = { name: "x-vinext-rsc-render-mode", value: "prefetch-loading-shell" } as const;
 
 export const asksOnlyForPlaceholder = (asked: Pick<Headers, "get">): boolean => asked.get(MARKER.name) === MARKER.value;
+
+// A browser says so itself when it opens a page by its address, and a page's script cannot claim it. A tap inside the app is
+// not that: the app may still hold the list it wants, so the server does not read it again. An older browser that says
+// nothing is treated like a tap. This, too, may only ever leave something out.
+const WHOLE_PAGE = { name: "sec-fetch-dest", value: "document" } as const;
+
+export const asksForWholePage = (asked: Pick<Headers, "get">): boolean => asked.get(WHOLE_PAGE.name) === WHOLE_PAGE.value;

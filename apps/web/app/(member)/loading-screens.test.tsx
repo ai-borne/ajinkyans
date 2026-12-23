@@ -36,7 +36,7 @@ describe("the member screens' placeholders", () => {
   it("each have a layout beside them that checks first, so the server still answers with a real redirect or not-found", () => {
     for (const { page } of SCREENS) {
       const layout = readFileSync(join(import.meta.dirname, page, "layout.tsx"), "utf8");
-      expect(layout, page).toMatch(page === "batch/[year]" ? /notFound\(\)/ : /MemberGate|await gateMember\(/);
+      expect(layout, page).toMatch(page === "batch/[year]" ? /notFound\(\)/ : /MemberGate|await (Promise\.all\(\[)?gateMember\(/);
     }
     const withPlaceholder = filesUnder(import.meta.dirname, (name) => name === "loading.tsx").map((path) => relative(import.meta.dirname, dirname(path)));
     expect(withPlaceholder.sort()).toEqual(SCREENS.map(({ page }) => page).sort());

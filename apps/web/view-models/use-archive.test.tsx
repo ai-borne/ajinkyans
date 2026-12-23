@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
-import { PHOTO_PAGE_SIZE, type CoreClient } from "@ajinkyans/core/client";
+import { describe, expect, it, vi } from "vitest";
+import { LISTS_FRESH_MS } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, fetchPhotos, type CoreClient } from "@ajinkyans/core/client";
 import { SupabaseContext } from "@/components/providers-context";
 import { copy } from "@/content/copy";
+import { makeQueryClient } from "@/lib/query-client";
 import { useArchive } from "./use-archive";
 
 const idOf = (n: number) => `7d3f5a52-0c2e-4f6e-9a55-${String(n).padStart(12, "0")}`;
@@ -57,8 +59,7 @@ function fakeClient(pages: Record<string, ReturnType<typeof card>[]>, filtered: 
   return { client, calls };
 }
 
-function wrapper(client: CoreClient) {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function wrapper(client: CoreClient, queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queries}>
@@ -69,6 +70,72 @@ function wrapper(client: CoreClient) {
 }
 
 const ids = (tiles: { id: string }[]) => tiles.map((tile) => tile.id);
+
+// The first page as the server hands it over: the same cards the browser's own read makes.
+const handedOver = (from: number, count: number) => fetchPhotos(fakeClient({ first: cards(from, count) }).client, {});
+
+describe("useArchive with the first page in hand", () => {
+  it("shows the photographs from its very first drawing, with nothing asked for", async () => {
+    const database = fakeClient({ first: cards(0, 3) });
+    const first = await handedOver(0, 3);
+    const { result } = renderHook(() => useArchive(undefined, null, first), { wrapper: wrapper(database.client, makeQueryClient()) });
+    expect(ids(result.current.tiles)).toEqual(ids(cards(0, 3)));
+    expect(result.current.blocked).toBeNull();
+    expect(result.current.presentation.mode).toBe("browse");
+    await act(async () => undefined);
+    expect(database.calls).toEqual([]);
+  });
+
+  it("asks for the second page as usual, after the last photograph it was handed", async () => {
+    const last = idOf(PHOTO_PAGE_SIZE - 1);
+    const database = fakeClient({ [last]: cards(PHOTO_PAGE_SIZE, 2) });
+    const first = await handedOver(0, PHOTO_PAGE_SIZE);
+    const { result } = renderHook(() => useArchive(undefined, null, first), { wrapper: wrapper(database.client, makeQueryClient()) });
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 2));
+    expect(database.calls.map((call) => call.args.p_cursor_id)).toEqual([last]);
+  });
+
+  it("does not pass the first page off as the answer to a filter", async () => {
+    const database = fakeClient({}, cards(7, 1));
+    const first = await handedOver(0, 3);
+    const { result } = renderHook(() => useArchive(undefined, null, first), { wrapper: wrapper(database.client, makeQueryClient()) });
+    act(() => result.current.setHouse("tilak"));
+    expect(result.current.tiles).toEqual([]);
+    await waitFor(() => expect(ids(result.current.tiles)).toEqual([idOf(7)]));
+    act(() => result.current.clearFilters());
+    expect(ids(result.current.tiles)).toEqual(ids(cards(0, 3)));
+    expect(database.calls).toHaveLength(1);
+  });
+
+  // Telling "nothing matches" from "nothing at all" looks at the first page, which here was handed over and never asked for.
+  it("says that a filter matched nothing, and does not go on loading", async () => {
+    const database = fakeClient({}, []);
+    const first = await handedOver(0, 3);
+    const { result } = renderHook(() => useArchive(undefined, null, first), { wrapper: wrapper(database.client, makeQueryClient()) });
+    act(() => result.current.setHouse("tilak"));
+    await waitFor(() => expect(result.current.blocked).toBeNull());
+    expect(result.current.presentation.mode).toBe("filtered-empty");
+    expect(database.calls).toHaveLength(1);
+  });
+
+  it("invites the first photograph at once when the server found the archive empty", () => {
+    const { result } = renderHook(() => useArchive(undefined, null, []), { wrapper: wrapper(fakeClient({}).client, makeQueryClient()) });
+    expect(result.current.blocked).toBeNull();
+    expect(result.current.presentation.mode).toBe("invite");
+  });
+
+  it("counts the page's age from when it was opened, so one left open too long is read again", async () => {
+    const queries = makeQueryClient();
+    vi.spyOn(performance, "timeOrigin", "get").mockReturnValue(Date.now() - LISTS_FRESH_MS - 1);
+    const database = fakeClient({ first: cards(0, 4) });
+    const first = await handedOver(1, 3);
+    const { result } = renderHook(() => useArchive(undefined, null, first), { wrapper: wrapper(database.client, queries) });
+    expect(result.current.tiles).toHaveLength(3);
+    await waitFor(() => expect(result.current.tiles).toHaveLength(4));
+    expect(database.calls).toHaveLength(1);
+  });
+});
 
 describe("useArchive (the Feed)", () => {
   it("reads the Feed through feed_photos, newest posted first, in that one call and no other", async () => {

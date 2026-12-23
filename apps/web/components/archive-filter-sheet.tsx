@@ -1,9 +1,9 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
 import { copy } from "@/content/copy";
 import { useSheet } from "@/view-models/use-sheet";
 import { ArchiveFilters } from "./archive-filters";
+import { FilterFace } from "./archive-header";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
 
@@ -24,8 +24,7 @@ export function ArchiveFilterSheet({
         aria-label={activeFilters > 0 ? copy.archive.filterActive(activeFilters) : copy.archive.filter}
         onClick={sheet.show}
       >
-        <SlidersHorizontal aria-hidden="true" className="size-5" />
-        {copy.archive.filter}
+        <FilterFace />
         {activeFilters > 0 ? (
           <span
             aria-hidden="true"

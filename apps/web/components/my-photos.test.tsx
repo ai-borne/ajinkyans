@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoreClient } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
-import { screenWidth } from "@/screen-test/gallery-view";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
 
@@ -57,7 +56,6 @@ function me(rows: unknown[], startAdding = false, canRemove = false) {
 
 beforeEach(() => {
   window.history.replaceState(null, "");
-  screenWidth(390);
 });
 afterEach(() => vi.restoreAllMocks());
 

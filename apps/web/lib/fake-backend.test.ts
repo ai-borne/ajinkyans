@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhotos } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
-import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL } from "../e2e/fake-accounts.ts";
+import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL, UNREAD } from "../e2e/fake-data.ts";
 import { FAMILY_HASH, FAMILY_PHOTOS } from "../e2e/fake-screens.ts";
 import { FAKE_KEYS, secretNames, withoutSecrets } from "./e2e-env.ts";
@@ -144,6 +144,17 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.deepEqual((await fetchPhotos(client, { photoId: wanted })).map((card) => card.id), [wanted]);
   });
 
+  it("fails the server's own read of the photographs for one made-up member, and answers that member's browser", async () => {
+    const { client } = await signedIn(backend, UNLUCKY_EMAIL);
+    await assert.rejects(fetchPhotos(client, {}));
+    const fromPage = createClient<Database>(backend.address, FAKE_KEYS.anon, {
+      auth: { persistSession: false, autoRefreshToken: false, storageKey: backend.address },
+      global: { headers: { origin: "http://localhost" } },
+    });
+    await fromPage.auth.signInWithPassword({ email: UNLUCKY_EMAIL, password: "anything" });
+    assert.equal((await fetchPhotos(fromPage, {})).length, PHOTO_PAGE_SIZE);
+  });
+
   it("lists a blocked member for Settings", async () => {
     const { client } = await signedIn(backend);
     const answer = await fetchBlockedMembers(client);
@@ -186,6 +197,7 @@ describe("the fake database, asked by the app's own queries", () => {
     const { client } = await signedIn(backend);
     const unknown = await client.rpc("own_photo_ids");
     assert.equal(unknown.status, 501);
-    await assert.rejects(fetchPhotos(client, { house: "tilak" }));
+    await assert.rejects(fetchPhotos(client, { occasion: "sports" }));
+    assert.deepEqual(await fetchPhotos(client, { house: "tilak" }), []);
   });
 });

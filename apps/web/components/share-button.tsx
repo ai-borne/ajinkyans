@@ -1,9 +1,8 @@
 "use client";
 
-import { Share2 } from "lucide-react";
-import { copy } from "@/content/copy";
 import type { ShareContext } from "@/lib/share-targets";
 import { useShareSheet } from "@/view-models/use-share-sheet";
+import { ShareFace } from "./archive-header";
 import { ShareSheet } from "./share-sheet";
 import { Button } from "./ui/button";
 
@@ -21,8 +20,7 @@ export function ShareButton({
   return (
     <>
       <Button type="button" variant={variant} onClick={share.sheet.show}>
-        <Share2 aria-hidden="true" className="size-5" />
-        {copy.share.open}
+        <ShareFace />
       </Button>
       <ShareSheet
         open={share.sheet.open}

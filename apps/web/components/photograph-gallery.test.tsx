@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 import { sharedImagePath, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { GRID_GAP, squareGrid } from "@/lib/square-grid";
 import { axe } from "@/screen-test/axe";
-import { galleryProps, galleryView as gallery, screenWidth } from "@/screen-test/gallery-view";
+import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
 import { cardId, photoCard } from "@/screen-test/photo-card";
 import { sharedImages, memberImages } from "@/view-models/photo-images";
 import { PhotographGallery } from "./photograph-gallery";
@@ -24,9 +24,6 @@ const photos = [card(idA, updatedAt), card(idB, changedAt)];
 const sized = Array.from({ length: 8 }, (_, n) => card(cardId(n + 10), updatedAt, { width: 4000, height: 3000 }));
 const list = () => screen.getByRole("list");
 const items = () => screen.getAllByRole("listitem");
-
-beforeEach(() => screenWidth(390));
-afterEach(() => vi.restoreAllMocks());
 
 const sources = [
   ["a member's archive", memberImages, photoImagePath],
@@ -81,50 +78,31 @@ describe("PhotographGallery tile opening", () => {
 });
 
 describe("PhotographGallery square grid", () => {
-  it("sets three equal squares across a phone, with the thin gap, filling the width exactly", () => {
+  it("is set by the stylesheet alone, so it is the same in the server's HTML, before any script has measured anything", () => {
     render(gallery(sized));
-    const grid = squareGrid(sized.length, 390);
-    expect(grid.columns).toBe(3);
-    expect(list()).toHaveStyle({ gridTemplateColumns: `repeat(3, ${grid.side}px)`, gridAutoRows: `${grid.side}px`, gap: `${GRID_GAP}px` });
+    expect(list()).toHaveClass("photo-grid");
+    expect(list().parentElement).toHaveClass("photo-grid-room");
+    expect(renderToString(gallery(sized)).match(/data-photo-id/g)).toHaveLength(sized.length);
   });
 
-  it("puts each tile in the row and column the grid gave it, so the last row starts on the left", () => {
-    render(gallery(sized.slice(0, 7)));
-    const places = items().map((item) => [item.style.gridRowStart, item.style.gridColumnStart]);
-    expect(places).toEqual([
-      ["1", "1"], ["1", "2"], ["1", "3"],
-      ["2", "1"], ["2", "2"], ["2", "3"],
-      ["3", "1"],
-    ]);
-  });
-
-  it("sets more squares across a wider screen", () => {
-    screenWidth(1120);
-    render(gallery(sized));
-    expect(list().style.gridTemplateColumns).toBe(`repeat(${squareGrid(sized.length, 1120).columns}, ${squareGrid(sized.length, 1120).side}px)`);
-    expect(squareGrid(sized.length, 1120).columns).toBeGreaterThan(3);
+  it("puts the squares in the order of the list, and gives none a place or a size of its own", () => {
+    const { container } = render(gallery(sized));
+    expect(items().map((item) => item.querySelector("[data-photo-id]")?.getAttribute("data-photo-id"))).toEqual(sized.map((photo) => photo.id));
+    expect(container.querySelector("[style]")).toBeNull();
   });
 
   it("gives a photograph whose size is not known the same square as one whose size is", () => {
-    const { unmount } = render(gallery(sized.map((photo) => card(photo.id, updatedAt))));
-    const guessed = [list().getAttribute("style"), items().map((item) => item.getAttribute("style"))];
-    unmount();
-    render(gallery(sized));
-    expect([list().getAttribute("style"), items().map((item) => item.getAttribute("style"))]).toEqual(guessed);
+    render(gallery([sized[0]!, card(idA, updatedAt)]));
+    const [known, guessed] = items();
+    expect(guessed!.className).toBe(known!.className);
   });
 
-  it("keeps every square exactly where it was when the pictures arrive", () => {
-    render(gallery(sized));
-    const before = [list().getAttribute("style"), items().map((item) => item.getAttribute("style"))];
-    for (const image of screen.getAllByRole("img")) fireEvent.load(image);
-    expect([list().getAttribute("style"), items().map((item) => item.getAttribute("style"))]).toEqual(before);
-  });
-
-  it("keeps the squares already drawn where they were when more photographs are added below", () => {
+  it("keeps every square as it was when the pictures arrive and when more photographs are added below", () => {
     const { rerender } = render(gallery(sized.slice(0, 4)));
-    const before = items().map((item) => item.getAttribute("style"));
+    const before = items();
+    for (const image of screen.getAllByRole("img")) fireEvent.load(image);
     rerender(gallery(sized));
-    expect(items().slice(0, 4).map((item) => item.getAttribute("style"))).toEqual(before);
+    expect(items().slice(0, 4)).toEqual(before);
   });
 
   it("draws exactly the photographs it is given, no more and no fewer, in one list with no year headings", () => {

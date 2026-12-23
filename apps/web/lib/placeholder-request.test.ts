@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { asksOnlyForPlaceholder } from "./placeholder-request.ts";
+import { asksForWholePage, asksOnlyForPlaceholder } from "./placeholder-request.ts";
 import { APP_RSC_RENDER_MODE_PREFETCH_LOADING_SHELL } from "../node_modules/vinext/dist/server/app-rsc-render-mode.js";
 import { VINEXT_RSC_RENDER_MODE_HEADER } from "../node_modules/vinext/dist/server/headers.js";
 
@@ -18,6 +18,18 @@ describe("asksOnlyForPlaceholder", () => {
     assert.equal(asksOnlyForPlaceholder(new Headers()), false);
     assert.equal(asksOnlyForPlaceholder(new Headers({ [VINEXT_RSC_RENDER_MODE_HEADER]: "navigation" })), false);
     assert.equal(asksOnlyForPlaceholder(new Headers({ [VINEXT_RSC_RENDER_MODE_HEADER]: "prefetch-dynamic-shell" })), false);
+  });
+});
+
+describe("asksForWholePage", () => {
+  it("is true only when the browser itself says it is opening a page", () => {
+    assert.equal(asksForWholePage(new Headers({ "sec-fetch-dest": "document" })), true);
+  });
+
+  it("is false for a tap inside the app, an outline fetched ahead, a frame, and a browser that does not say", () => {
+    for (const sent of [{ "sec-fetch-dest": "empty" }, { "sec-fetch-dest": "iframe" }, {}] as Record<string, string>[]) {
+      assert.equal(asksForWholePage(new Headers(sent)), false);
+    }
   });
 });
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { CoreClient } from "@ajinkyans/core/client";
-import { readPhotoPage } from "./photo-read.ts";
+import { readFirstPhotos, readPhotoPage } from "./photo-read.ts";
 
 const photoId = "7d3f5a52-0c2e-4f6e-9a55-000000000001";
 const memberId = "11111111-1111-4111-8111-111111111111";
@@ -97,5 +97,30 @@ describe("readPhotoPage", () => {
   it("gives nothing if the database were to send a different photograph than the one asked for", async () => {
     const other = { ...row, id: "7d3f5a52-0c2e-4f6e-9a55-000000000099" };
     assert.equal(await readPhotoPage(fake({ data: [other] }).client, photoId, "alumnus"), null);
+  });
+});
+
+describe("readFirstPhotos", () => {
+  it("reads one page of the Feed, or of one batch, in the one call the browser would make", async () => {
+    for (const batchYear of [null, 2001]) {
+      const { client, calls } = fake({ data: [row] });
+      const photos = await readFirstPhotos(client, batchYear);
+      assert.deepEqual(photos?.map((photo) => photo.id), [photoId]);
+      assert.equal(calls.length, 1);
+      const args = calls[0]?.args as Record<string, unknown>;
+      assert.deepEqual([args.p_batch, args.p_cursor_id, args.p_limit], [batchYear, null, 24]);
+    }
+  });
+
+  it("tells an archive with nothing in it from a read that failed, so only the second is read again", async () => {
+    assert.deepEqual(await readFirstPhotos(fake({ data: [] }).client, null), []);
+    for (const answer of [{ error: { message: "denied" } }, "throws"] as const) {
+      assert.equal(await readFirstPhotos(fake(answer).client, null), null);
+    }
+  });
+
+  it("gives up on a read that takes too long, so a slow database never holds the page back", async () => {
+    const never = { rpc: () => new Promise(() => undefined) } as unknown as CoreClient;
+    assert.equal(await readFirstPhotos(never, null, 5), null);
   });
 });

@@ -16,7 +16,7 @@ const toneClass: Record<PlaceholderTone, string> = {
   "placeholder-5": "bg-placeholder-5",
 };
 
-// One square of the grid. The square's size and place come from the grid, so it is known before the picture arrives.
+// One square of the grid. The square's size and place come from the stylesheet, so they are known before the picture arrives.
 // The picture fills the square, cropped at the edges. No words sit on or under it: the details are in the viewer.
 export function ArchiveTile({
   photoId,
@@ -25,7 +25,6 @@ export function ArchiveTile({
   placeholder,
   alt,
   held = false,
-  place,
   onOpen,
 }: {
   // Lets the photo viewer give the focus back to this tile when it closes.
@@ -37,13 +36,11 @@ export function ArchiveTile({
   alt: string;
   // True while the photograph is held for review. The tile then shows a small clock badge, and its name says so.
   held?: boolean;
-  // The square's row and column in the grid, counted from 1.
-  place?: { row: number; column: number };
   onOpen: () => void;
 }) {
   const { visible, fades, watch, onLoad, onError } = useTileReveal(url);
   return (
-    <li className="aspect-square" style={place ? { gridRowStart: place.row, gridColumnStart: place.column } : undefined}>
+    <li className="aspect-square min-h-0 overflow-hidden">
       <button
         type="button"
         data-photo-id={photoId}

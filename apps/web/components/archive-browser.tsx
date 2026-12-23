@@ -1,12 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { FeedCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import type { ShareContext } from "@/lib/share-targets";
 import { photoAlt } from "@/view-models/photograph-caption";
 import { useArchive } from "@/view-models/use-archive";
 import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveFilterSheet } from "./archive-filter-sheet";
+import { ArchiveHeader } from "./archive-header";
 import { ArchiveSkeleton } from "./archive-skeleton";
 import { PhotoActions } from "./photo-actions";
 import { PhotoManage } from "./photo-manage";
@@ -22,6 +24,7 @@ export function ArchiveBrowser({
   role,
   memberId,
   canRemove = false,
+  firstPhotos,
 }: {
   title: string;
   presetBatch?: number;
@@ -32,18 +35,19 @@ export function ArchiveBrowser({
   memberId: string;
   // Whether the viewer may remove photographs from the viewer's details. The server checks again either way.
   canRemove?: boolean;
+  // The first page of photographs, when the server sent it with the screen.
+  firstPhotos?: readonly FeedCard[];
 }) {
-  const archive = useArchive(presetBatch, passoutYear);
+  const archive = useArchive(presetBatch, passoutYear, firstPhotos);
   const presentation = archive.presentation;
-  const ready = archive.client != null && archive.blocked == null;
+  // The header keeps its buttons while the photographs load, so the grid under it does not move when they arrive.
+  const offers = (button: boolean) => archive.client != null && (archive.blocked === "loading" || (archive.blocked == null && button));
   const shareContext: ShareContext = presetBatch != null ? { kind: "batch", year: presetBatch } : { kind: "archive" };
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-grid-2">
-      <h1 className="text-4xl text-heading">{title}</h1>
-      <div className="flex flex-wrap items-center gap-grid-2">
-        {ready && presentation.showShare ? <ShareButton context={shareContext} role={role} /> : null}
-        {ready && presentation.showFilters ? (
-          <ArchiveFilterSheet
+    <ArchiveHeader title={title} stacked={presetBatch != null}>
+      {offers(presentation.showShare) ? <ShareButton context={shareContext} role={role} /> : null}
+      {offers(presentation.showFilters) ? (
+        <ArchiveFilterSheet
           activeFilters={archive.activeFilters}
           decades={archive.decades}
           decade={archive.decade}
@@ -55,10 +59,9 @@ export function ArchiveBrowser({
           onOccasion={archive.setOccasion}
           onSchoolNumber={archive.setSchoolNumber}
           onClear={archive.clearFilters}
-          />
-        ) : null}
-      </div>
-    </div>
+        />
+      ) : null}
+    </ArchiveHeader>
   );
   const frame = (body: ReactNode) => (
     <div className="grid gap-6">

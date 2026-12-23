@@ -32,6 +32,9 @@ export const MEMBER: Profile = {
 const BATCHMATE = { id: uuid(1, 2), username: "Made Up Batchmate", school_number: "1188" };
 const OLDER_BATCH = 1975;
 
+// What a member might type to break out of the data a page carries.
+export const NOTE_WITH_A_SCRIPT = "</script><script>window.slippedIn = true</script><!--";
+
 // More than one page of the Feed (24), so a test can load the second.
 const PHOTO_COUNT = 30;
 // A wide picture, an upright one and a panorama, and one saved before sizes were kept.
@@ -58,7 +61,7 @@ function photo(index: number): FeedRow {
     batch_year: batch,
     house: null,
     occasion: OCCASIONS[index % OCCASIONS.length]!.value,
-    occasion_note: null,
+    occasion_note: index === 1 ? NOTE_WITH_A_SCRIPT : null,
     created_at: posted,
     tagged_usernames: own ? [BATCHMATE.username] : [],
     updated_at: posted,

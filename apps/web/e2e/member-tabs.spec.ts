@@ -3,7 +3,7 @@ import { copy } from "../content/copy/index.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
-import { expect, test } from "./member.ts";
+import { expect, feedReads, live, tab, test, tiles } from "./member.ts";
 
 // Moving between the four tabs in the real build. A tab must answer the tap itself, with the server still working, and a
 // list read a moment ago must not be read again.
@@ -20,7 +20,6 @@ const TABS = [
   { label: copy.nav.feed, path: MEMBER_PATHS.feed, title: copy.nav.feed },
 ] as const;
 
-const tab = (page: Page, name: string) => page.getByRole("navigation", { name: copy.nav.tabsLabel }).getByRole("link", { name, exact: true }).locator("visible=true");
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const bell = (page: Page) => page.getByRole("banner").locator(`a[href="${MEMBER_PATHS.notifications}"]`);
 const isPrefetch = (request: Request) => request.headers()["next-router-prefetch"] !== undefined;
@@ -28,7 +27,8 @@ const isPage = (request: Request) => new URL(request.url()).searchParams.has("_r
 
 async function openFeed(page: Page) {
   await page.goto(MEMBER_PATHS.feed);
-  await expect(page.locator("button[data-photo-id]").first()).toBeVisible();
+  await expect(tiles(page).first()).toBeVisible();
+  await live(page);
   // The tabs' placeholders are fetched as soon as the tabs are on screen.
   await page.waitForLoadState("networkidle");
 }
@@ -87,18 +87,20 @@ for (const { label, path, title } of TABS) {
 }
 
 test("coming back to Feed inside a minute shows its photographs without asking the database again", async ({ memberPage: page }) => {
-  const feedReads: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST" && request.url().endsWith("/rpc/feed_photos") && request.postDataJSON().p_uploader === null) feedReads.push(request.url());
-  });
+  const reads = feedReads(page);
+  const answers: Promise<string | null>[] = [];
   await openFeed(page);
-  expect(feedReads).toHaveLength(1);
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname === MEMBER_PATHS.feed) answers.push(response.headerValue("server-timing"));
+  });
   await tab(page, copy.nav.settings).click();
   await expect(page.getByText(copy.shared.linksEmpty)).toBeVisible();
   await tab(page, copy.nav.feed).click();
-  await expect(page.locator("button[data-photo-id]").first()).toBeVisible();
+  await expect(tiles(page).first()).toBeVisible();
   await page.waitForLoadState("networkidle");
-  expect(feedReads).toHaveLength(1);
+  // Neither the browser, which was given the first page with the Feed itself, nor the server on its behalf.
+  expect(reads).toEqual([]);
+  for (const answer of await Promise.all(answers)) expect(answer).not.toContain("rpc-feed_photos");
 });
 
 test("fetching the placeholders ahead asks the database nothing", async ({ memberPage: page }) => {
