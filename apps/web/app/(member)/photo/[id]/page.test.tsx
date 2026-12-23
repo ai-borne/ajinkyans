@@ -8,6 +8,7 @@ import PhotoPage from "./page";
 // (the picture and the actions) stood in for.
 const photoId = "7d3f5a52-0c2e-4f6e-9a55-000000000001";
 let detail: unknown;
+let role: string;
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -15,7 +16,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/viewer", () => ({
-  requireVouched: async () => ({ profile: { id: "u9", role: "alumnus" } }),
+  requireVouched: async () => ({ profile: { id: "u9", role } }),
 }));
 vi.mock("@/lib/photo-page", () => ({ loadPhoto: async () => detail }));
 vi.mock("@/components/photo-frame", () => ({ PhotoFrame: ({ alt }: { alt: string }) => <p>{`frame: ${alt}`}</p> }));
@@ -41,31 +42,29 @@ vi.mock("@/components/photo-page-actions", () => ({
 // The page's one read gives the card with the uploader's name, the tagged names and the likes already on it.
 function photoDetail(over: Record<string, unknown> = {}) {
   return {
-    photo: {
-      id: photoId,
-      uploader_id: "u1",
-      uploader_username: "Meera",
-      tagged_usernames: ["Vikram", "Asha"],
-      capture_on: "1998-06-21",
-      capture_year: 1998,
-      batch_year: 2001,
-      house: "karve",
-      occasion: "sports",
-      occasion_note: null,
-      held: false,
-      width: 4000,
-      height: 3000,
-      updated_at: null,
-      like_count: 3,
-      liked_by_me: true,
-      ...over,
-    },
-    canDelete: false,
+    id: photoId,
+    uploader_id: "u1",
+    uploader_username: "Meera",
+    tagged_usernames: ["Vikram", "Asha"],
+    capture_on: "1998-06-21",
+    capture_year: 1998,
+    batch_year: 2001,
+    house: "karve",
+    occasion: "sports",
+    occasion_note: null,
+    held: false,
+    width: 4000,
+    height: 3000,
+    updated_at: null,
+    like_count: 3,
+    liked_by_me: true,
+    ...over,
   };
 }
 
 beforeEach(() => {
   detail = photoDetail();
+  role = "alumnus";
 });
 
 async function open() {
@@ -90,11 +89,11 @@ describe("Photograph page", () => {
     expect(screen.getByText(`frame: ${copy.archive.alt("21 Jun 1998")}`)).toBeInTheDocument();
   });
 
-  it("shows the tag form, and the remove button only to someone who may remove the photograph", async () => {
+  it("shows the tag form, and the remove button only to an admin", async () => {
     const first = await open();
     expect(screen.getByText("tag only")).toBeInTheDocument();
     first.unmount();
-    detail = { ...photoDetail(), canDelete: true };
+    role = "admin";
     await open();
     expect(screen.getByText("tag and remove")).toBeInTheDocument();
   });

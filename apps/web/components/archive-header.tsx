@@ -1,5 +1,5 @@
-import { SlidersHorizontal, Share2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { Plus, SlidersHorizontal, Share2 } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
 import { copy } from "@/content/copy";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -10,7 +10,7 @@ type HeaderProps = {
   stacked?: boolean;
 };
 
-// The row above the grid on the Feed and a Batch page: the title, then the buttons. Whether they share a line on a phone must
+// The row above the grid on the Feed, a Batch page and Me: the title, then the buttons. Whether they share a line on a phone must
 // not hang on a pixel or two, or the grid jumps when the app's own font arrives: so a long title is stacked, and a short one
 // has room to spare from the closer buttons.
 export function ArchiveHeader({ title, stacked = false, children }: HeaderProps & { children: ReactNode }) {
@@ -40,11 +40,20 @@ export function FilterFace() {
   );
 }
 
+export function AddFace() {
+  return (
+    <>
+      <Plus aria-hidden="true" className="size-5" />
+      {copy.profile.addPhotograph}
+    </>
+  );
+}
+
 // The same row before the screen is here. The buttons' room is kept, unseen and unheard, so the grid below starts where it stays.
-export function ArchiveHeaderOutline({ title, stacked }: HeaderProps) {
+export function ArchiveHeaderOutline({ title, stacked, faces = [ShareFace, FilterFace] }: HeaderProps & { faces?: readonly ComponentType[] }) {
   return (
     <ArchiveHeader title={title} stacked={stacked}>
-      {[ShareFace, FilterFace].map((Face, index) => (
+      {faces.map((Face, index) => (
         <Button key={index} asChild variant="outline" className="invisible">
           <span aria-hidden="true">
             <Face />

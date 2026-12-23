@@ -32,9 +32,10 @@ async function memberFrame(): Promise<MemberFrame> {
 }
 
 // Everything a signed-in member needs and a visitor does not: the providers (Supabase client, query cache, toasts) and the
-// frame around the page. The pages in this group check the sign-in themselves.
+// frame around the page. The pages in this group check the sign-in themselves. The frame is handed on unfinished: waiting for
+// it here would hold back the page's own layout, and what that reads could not be read at the same time.
 export default async function MemberLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const frame = (await isPlaceholderRequest()) ? null : await memberFrame();
+  const frame = (await isPlaceholderRequest()) ? null : memberFrame();
   return (
     <AppProviders config={browserConfig(workerEnv())}>
       <MemberShell frame={frame}>{children}</MemberShell>

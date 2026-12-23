@@ -47,7 +47,7 @@ function fake(answer: { data?: unknown; error?: unknown } | "throws") {
 describe("readPhotoPage", () => {
   it("reads the photograph, its uploader's name, its tagged names and its likes in one call", async () => {
     const { client, calls } = fake({ data: [row] });
-    const page = await readPhotoPage(client, photoId, "alumnus");
+    const page = await readPhotoPage(client, photoId);
     assert.deepEqual(calls, [
       {
         fn: "feed_photos",
@@ -65,38 +65,33 @@ describe("readPhotoPage", () => {
         },
       },
     ]);
-    assert.equal(page?.photo.uploader_username, "Meera");
-    assert.deepEqual(page?.photo.tagged_usernames, ["Asha", "Vikram"]);
-    assert.equal(page?.photo.like_count, 2);
-    assert.equal(page?.photo.liked_by_me, true);
-    assert.equal(page?.photo.held, false);
+    assert.equal(page?.uploader_username, "Meera");
+    assert.deepEqual(page?.tagged_usernames, ["Asha", "Vikram"]);
+    assert.equal(page?.like_count, 2);
+    assert.equal(page?.liked_by_me, true);
+    assert.equal(page?.held, false);
   });
 
   it("makes the same one call for the member's own photograph, so there is no separate lookup of their name", async () => {
     const { client, calls } = fake({ data: [row] });
-    await readPhotoPage(client, photoId, "admin");
+    await readPhotoPage(client, photoId);
     assert.equal(calls.length, 1);
   });
 
-  it("says only an admin may remove it", async () => {
-    assert.equal((await readPhotoPage(fake({ data: [row] }).client, photoId, "admin"))?.canDelete, true);
-    assert.equal((await readPhotoPage(fake({ data: [row] }).client, photoId, "alumnus"))?.canDelete, false);
-  });
-
   it("marks a photograph that is still held", async () => {
-    const page = await readPhotoPage(fake({ data: [{ ...row, moderation_status: "pending" }] }).client, photoId, "alumnus");
-    assert.equal(page?.photo.held, true);
+    const page = await readPhotoPage(fake({ data: [{ ...row, moderation_status: "pending" }] }).client, photoId);
+    assert.equal(page?.held, true);
   });
 
   it("gives nothing for a photograph the member may not see or that does not exist, and when the call fails", async () => {
     for (const answer of [{ data: [] }, { data: null }, { error: { message: "denied" } }, "throws"] as const) {
-      assert.equal(await readPhotoPage(fake(answer).client, photoId, "alumnus"), null);
+      assert.equal(await readPhotoPage(fake(answer).client, photoId), null);
     }
   });
 
   it("gives nothing if the database were to send a different photograph than the one asked for", async () => {
     const other = { ...row, id: "7d3f5a52-0c2e-4f6e-9a55-000000000099" };
-    assert.equal(await readPhotoPage(fake({ data: [other] }).client, photoId, "alumnus"), null);
+    assert.equal(await readPhotoPage(fake({ data: [other] }).client, photoId), null);
   });
 });
 

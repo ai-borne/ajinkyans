@@ -16,11 +16,34 @@ Since this change, opening the Feed or a Batch page by its address brings the fi
 | Settings, tab tap | 3.3 ms | 3.4 ms | 4.2 KB, the same |
 | Home, signed out | 3.4 ms | 3.5 ms | 6.3 KB, the same |
 
-Me, Settings and Home did not change, so their 0.1 to 0.3 ms is the spread between runs, and the tab taps are inside it. The page asks the database for the photographs once, as before, but from the server and at the same time as the member's own facts.
+Me, Settings and Home did not change, so their 0.1 to 0.3 ms is the spread between runs, and the tab taps are inside it. The page asks the database for the photographs once, as before, but from the server.
+
+## Correction: the two reads ran one after the other
+
+This page first said that the server reads the photographs at the same time as the member's own facts. On the live site it did not. On a Pixel 9, in 6 loads of 6, the server's total was exactly the two reads added together:
+
+| | Middle of 6 |
+|---|---|
+| The member's own facts (`viewer_context`) | 167 ms |
+| The photographs (`feed_photos`) | 140 ms |
+| Server total | 326 ms |
+
+The layout around every member page waited for the member's facts before the page's own layout could begin. The tests only checked that each read happened once. A photograph's own page had the same fault.
+
+The layout no longer waits, so both reads start together on Feed, Batch and a photograph's own page. A browser test now signs in as a member whose two answers are given out only if the server asks for both at once, and it fails on the earlier version. The live saving, expected to be about the shorter of the two reads, is still to be measured.
 
 ## On the phone: the new baseline
 
-Not measured yet: it needs the live site. To measure it, as in [the first deploy's results](first-deploy-results.md) (a Pixel 9, mobile data, cache off, the median of 6 loads):
+On mobile data: not measured yet. On Wi-Fi, with the version before the correction above (Pixel 9, cache off, the middle of 6 loads, 8 photographs):
+
+| | Time |
+|---|---|
+| First byte | 678 ms |
+| First photograph asked for | 716 ms |
+| First paint | 966 ms |
+| First photograph here | 1,226 ms |
+
+To measure it, as in [the first deploy's results](first-deploy-results.md) (a Pixel 9, mobile data, cache off, the median of 6 loads):
 
 1. Connect the phone to the computer by USB, with USB debugging on, and open `https://ajinkyans.com/archive` in Chrome on the phone, signed in.
 2. In Chrome on the computer, open `chrome://inspect/#devices` and choose **inspect** under that page.

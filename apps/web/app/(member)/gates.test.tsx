@@ -24,14 +24,14 @@ const photo = () => PhotoLayout({ children: "the page", params: Promise.resolve(
 
 beforeEach(() => {
   asked.onlyForOutline = false;
-  loadPhoto.mockReset().mockResolvedValue({ photo: {}, canDelete: false });
+  loadPhoto.mockReset().mockResolvedValue({ id: "p1" });
   requireVouched.mockReset().mockResolvedValue(viewer("alumnus"));
 });
 
 describe("the check before a photograph's outline", () => {
   it("lets a photograph this member may see through", async () => {
     expect(await photo()).toBe("the page");
-    expect(loadPhoto).toHaveBeenCalledWith("p1", "alumnus");
+    expect(loadPhoto).toHaveBeenCalledWith("p1");
   });
 
   it("answers not-found itself when there is no such photograph", async () => {
@@ -39,10 +39,18 @@ describe("the check before a photograph's outline", () => {
     await expect(photo()).rejects.toThrow("not-found");
   });
 
-  it("looks for no photograph on behalf of somebody who may not be here", async () => {
-    requireVouched.mockRejectedValue(new Error("redirect /login"));
-    await expect(photo()).rejects.toThrow("redirect /login");
-    expect(loadPhoto).not.toHaveBeenCalled();
+  it("turns away somebody who may not be here, without a word on whether the photograph exists", async () => {
+    requireVouched.mockRejectedValue(new Error("redirect /waiting"));
+    for (const found of [{ id: "p1" }, null]) {
+      loadPhoto.mockResolvedValue(found);
+      await expect(photo()).rejects.toThrow("redirect /waiting");
+    }
+  });
+
+  it("looks the photograph up beside the member, and not after", async () => {
+    requireVouched.mockReturnValue(new Promise(() => undefined));
+    void photo();
+    await vi.waitFor(() => expect(loadPhoto).toHaveBeenCalled());
   });
 
   it("reads nothing at all for an outline fetched ahead", async () => {
