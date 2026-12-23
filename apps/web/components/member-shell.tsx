@@ -3,6 +3,10 @@
 import { type ReactNode, use, useState } from "react";
 import { PageShell } from "./page-shell";
 
+// The Feed and Batch layouts are part of their outlines, and this is the one script they need. Handed out from here, it comes
+// with the shell on every member page. From its own file it would be fetched after the first tap, and hold the outline back.
+export { FirstScreen } from "./first-screen";
+
 /** What stands around a member's page: the header, the tab bar, and the room left for it. */
 export type MemberFrame = { header: ReactNode; tabs: ReactNode; className?: string };
 

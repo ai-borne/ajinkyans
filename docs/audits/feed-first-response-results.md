@@ -82,6 +82,21 @@ To measure it again, as in [the first deploy's results](first-deploy-results.md)
 
 It reads only times. It does not read or show the sign-in.
 
-## Found on the way, not changed here
+## The first tap back
 
-The first tap back to the screen that was opened by its address shows nothing new until the server answers: 733 ms on mobile data and 464 ms on Wi-Fi. The other 22 of the 24 timed taps showed their title in 28 to 70 ms. In a separate check, one tap on Settings soon after Me was opened by its address took about a second; it was not looked into. The framework fetches the outlines of the other tabs ahead, but not the one for the screen already open. The build before this change does the same.
+The first tap back to the screen that was opened by its address showed nothing new until the server answered: 733 ms on mobile data and 464 ms on Wi-Fi. The other 22 of the 24 timed taps showed their title in 28 to 70 ms. In a separate check, one tap on Settings soon after Me was opened by its address took about a second. Both were older than this change. They were two faults, and both are fixed:
+
+- **No outline.** Each tab fetches the outline of its screen ahead, but the framework skips the tab of the screen already open, and does not make up for it later. The same happened to any screen after something was saved on it. The app now asks for that one outline itself (`apps/web/view-models/use-own-outline.ts`).
+- **An outline that could not be drawn yet.** Two small scripts (275 and 717 bytes) that the outlines use were fetched only after the tap, so the first tap in a fresh browser waited for them, even with the outline already there. One is not needed any more, and the other now comes with the page.
+
+On this computer, with a phone's size and a made-up slow network (400 ms for each answer), 3 taps each:
+
+| | Before | After |
+|---|---|---|
+| First tap back to Feed or Me | nothing until the server answered | 18 to 23 ms |
+| First tap on Settings, 0.6 s after Me opened | 430 to 432 ms | 17 to 19 ms |
+| First tap on Settings, the moment the page answers taps | not timed this way | 476 to 482 ms |
+
+The last row is a limit that is left. The outlines are asked for as soon as the tabs work, and a tap before they are here waits for the server. It lasts for about one answer from the server after the page opens. The slow Settings tap was seen once, so it cannot be said for certain which of the two it was: the missing scripts, or a tap this early.
+
+It costs one more small request for each page that is opened, with no database call and nothing about the member in the answer. A page left open asks for nothing.

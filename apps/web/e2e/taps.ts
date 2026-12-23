@@ -1,0 +1,74 @@
+import type { Locator, Page, Request } from "@playwright/test";
+import { copy } from "../content/copy/index.ts";
+import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import { MEMBER } from "./fake-data.ts";
+import { expect, tab } from "./member.ts";
+
+// For the tests that time how soon a tap shows something.
+
+// How soon a tap must show something, in the browser's own clock.
+export const RESPONDS_WITHIN_MS = 100;
+
+export const TABS = [
+  { label: copy.nav.me, path: MEMBER_PATHS.me, title: copy.profile.meTitle },
+  { label: copy.nav.settings, path: MEMBER_PATHS.settings, title: copy.nav.settings },
+  { label: copy.nav.batch, path: `/batch/${MEMBER.passout_year}`, title: copy.batch.title(MEMBER.passout_year) },
+  { label: copy.nav.feed, path: MEMBER_PATHS.feed, title: copy.nav.feed },
+] as const;
+
+export const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+export const bell = (page: Page) => page.getByRole("banner").locator(`a[href="${MEMBER_PATHS.notifications}"]`);
+
+/** Everywhere the frame around a member's page leads: the four tabs and the bell. */
+export const PLACES: readonly { path: string; title: string; link: (page: Page) => Locator }[] = [
+  ...TABS.map(({ label, path, title }) => ({ path, title, link: (page: Page) => tab(page, label) })),
+  { path: MEMBER_PATHS.notifications, title: copy.notices.title, link: bell },
+];
+
+/** A request for a screen's outline (loading.tsx), made ahead of a tap. */
+export const isPrefetch = (request: Request) => request.headers()["next-router-prefetch"] !== undefined;
+
+// Playwright's own "networkidle" is reached once for each whole page, so it does not wait for anything a tap or a refresh asks for.
+const QUIET_FOR_MS = 250;
+
+/** Counts what the browser is still waiting for, so a test can go on once it has been given everything it asked for. */
+export function untilQuiet(page: Page): () => Promise<void> {
+  const waiting = new Set<Request>();
+  let changed = Date.now();
+  page.on("request", (request) => {
+    waiting.add(request);
+    changed = Date.now();
+  });
+  for (const over of ["requestfinished", "requestfailed"] as const) {
+    page.on(over as "requestfinished", (request) => {
+      waiting.delete(request);
+      changed = Date.now();
+    });
+  }
+  return () => expect.poll(() => waiting.size === 0 && Date.now() - changed > QUIET_FOR_MS).toBe(true);
+}
+
+/** Milliseconds from the tap to the outline being in the page, timed inside the page so the test's own travel is not counted. */
+export async function timeToPlaceholder(page: Page, link: Locator): Promise<number> {
+  await page.evaluate(() => {
+    const store = window as unknown as { answered: Promise<number> };
+    store.answered = new Promise((resolve) => {
+      document.addEventListener(
+        "click",
+        (event) => {
+          const seen = () => document.querySelector("[data-loading-screen]") !== null;
+          const watcher = new MutationObserver(() => {
+            if (!seen()) return;
+            watcher.disconnect();
+            resolve(performance.now() - event.timeStamp);
+          });
+          watcher.observe(document.body, { childList: true, subtree: true });
+        },
+        { once: true, capture: true },
+      );
+    });
+  });
+  await link.click();
+  await expect(page.locator("[data-loading-screen]")).toBeVisible();
+  return page.evaluate(() => (window as unknown as { answered: Promise<number> }).answered);
+}

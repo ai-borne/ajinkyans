@@ -7,6 +7,7 @@ import type { PlaceholderTone } from "@/lib/photo-placeholder";
 import { cn } from "@/lib/utils";
 import { useAppHeader, type AppHeaderMember } from "@/view-models/use-app-header";
 import { useMemberTabs } from "@/view-models/use-member-tabs";
+import { useOwnOutline } from "@/view-models/use-own-outline";
 import { HeaderBar } from "./header-bar";
 import { tabIcons } from "./tab-icons";
 
@@ -27,6 +28,7 @@ const control =
 export function AppHeader({ member, unread }: { member: AppHeaderMember; unread: number }) {
   const tabs = useMemberTabs({ member: true, passoutYear: member.passoutYear });
   const { bell, avatar } = useAppHeader({ member, unread });
+  useOwnOutline([...tabs.map(({ href }) => href), bell.href]);
   return (
     <HeaderBar>
       <nav aria-label={copy.nav.tabsLabel} className="max-md:hidden">

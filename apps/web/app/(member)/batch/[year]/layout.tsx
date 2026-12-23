@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { ArchiveScreen } from "@/components/archive-screen";
-import { FirstScreen } from "@/components/first-screen";
+import { FirstScreen } from "@/components/member-shell";
 import { loadFirstPhotos } from "@/lib/first-photos";
 import { uploadBatchPrefill } from "@/lib/upload-batch";
 

@@ -15,6 +15,8 @@ async function openLive(page: Page) {
   await asked;
 }
 
+const ONE_FRAME_MS = 1000 / 60;
+
 const signIn = (page: Page) => page.locator("[data-home]").getByRole("button");
 
 test("home asks the database each of its two questions at most once, and not again on the next visit", async ({ request }) => {
@@ -37,7 +39,8 @@ test("home asks for the bot check only after it has painted", async ({ memberPag
     return { painted: performance.getEntriesByName("first-contentful-paint")[0]?.startTime, asked: script?.startTime };
   }, BOT_CHECK);
   expect(painted).toBeGreaterThan(0);
-  expect(asked).toBeGreaterThanOrEqual(painted!);
+  // The browser notes the time when the drawing reaches the glass, which can be a frame after the page is done with it.
+  expect(asked).toBeGreaterThanOrEqual(painted! - ONE_FRAME_MS);
 });
 
 test("a sign-in tapped before the bot check has loaded waits for it, then goes to Google and comes back signed in", async ({ memberPage: page, context, baseURL }) => {
