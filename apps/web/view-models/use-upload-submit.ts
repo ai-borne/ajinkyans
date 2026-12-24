@@ -9,6 +9,7 @@ import { applyProgressRow, canSubmit } from "@/lib/upload-selection";
 import { uploadKeyFor } from "@/lib/upload-key";
 import { captureDayOf } from "@/lib/capture-day";
 import { resizePhoto } from "@/lib/photo-resizer";
+import { noteSessionEnd } from "@/lib/member-fetch";
 import { sendWithProgress } from "@/lib/send-with-progress";
 import { uploadFormData, type UploadDetails } from "@/lib/upload-form-data";
 import { acceptedUploadDecision, finishedUpload, readUploadReply, type FinishedUpload, type UploadResult } from "@/lib/upload-outcome";
@@ -77,6 +78,7 @@ export function useUploadSubmit({
       headers,
       onProgress: (loaded) => transfer.report(id, loaded),
     });
+    noteSessionEnd(response.status);
     const payload = readUploadReply(response.payload);
     const decision = acceptedUploadDecision(payload);
     if (!response.ok || !decision) throw new Error(payload?.error || copy.upload.failed);

@@ -1,6 +1,7 @@
 import { AppProviders } from "@/components/providers";
 import { AppHeader } from "@/components/app-header";
 import { BottomTabs } from "@/components/bottom-tabs";
+import { DevicePhotosKeeper } from "@/components/device-photos-keeper";
 import { type MemberFrame, MemberShell } from "@/components/member-shell";
 import { SiteHeader } from "@/components/site-header";
 import { hasArchiveAccess } from "@ajinkyans/core";
@@ -12,7 +13,8 @@ import { getViewer } from "@/lib/viewer";
 export const dynamic = "force-dynamic";
 
 // The header (the app header with the bell and avatar for members, the next step for anyone else), and the tab bar with
-// room left under the page for it and the phone's bottom edge.
+// room left under the page for it and the phone's bottom edge. With the header comes the keeper of the photographs on the device,
+// so they always belong to the member the server just looked up.
 async function memberFrame(): Promise<MemberFrame> {
   const viewer = await getViewer();
   const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
@@ -21,12 +23,16 @@ async function memberFrame(): Promise<MemberFrame> {
   const passoutYear = profile?.passout_year ?? null;
   return {
     className: open ? "max-md:pb-tab-bar" : undefined,
-    header:
-      open && profile ? (
-        <AppHeader member={{ id: profile.id, username: profile.username, passoutYear }} unread={unread} />
-      ) : (
-        <SiteHeader signedIn={viewer.userId != null} hasProfile={profile != null} />
-      ),
+    header: (
+      <>
+        <DevicePhotosKeeper memberId={open ? viewer.userId : null} />
+        {open && profile ? (
+          <AppHeader member={{ id: profile.id, username: profile.username, passoutYear }} unread={unread} />
+        ) : (
+          <SiteHeader signedIn={viewer.userId != null} hasProfile={profile != null} />
+        )}
+      </>
+    ),
     tabs: <BottomTabs member={open} passoutYear={passoutYear} />,
   };
 }

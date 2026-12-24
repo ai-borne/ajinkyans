@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SHARE_LINK_HOURS } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { browserShare, type NativeShare, type PhotoShareResult, type ShareResult } from "@/lib/native-share";
-import { loadPhotoFile } from "@/lib/photo-file";
+import { loadPhotoFile, type PhotoToSend } from "@/lib/photo-file";
 import { requestShareLink, type ShareLinkAnswer } from "@/lib/share-link-request";
 import { shareTargets, type ShareContext, type ShareOption, type ShareOptionId } from "@/lib/share-targets";
 import { batchInviteLink } from "@/lib/whatsapp-share";
@@ -15,7 +15,7 @@ import { useSheet } from "./use-sheet";
 export type ShareSheetDeps = {
   native: NativeShare;
   request: (batchYear: number) => Promise<ShareLinkAnswer>;
-  loadPhoto: (photoId: string) => Promise<File | null>;
+  loadPhoto: (photo: PhotoToSend) => Promise<File | null>;
   open: ShareDeps["open"];
   origin: string;
 };
@@ -24,7 +24,7 @@ function withBrowser(given: Partial<ShareSheetDeps>): ShareSheetDeps {
   return {
     native: browserShare(),
     request: (batchYear) => requestShareLink(batchYear),
-    loadPhoto: (photoId) => loadPhotoFile(photoId),
+    loadPhoto: (photo) => loadPhotoFile(photo),
     open: (url, target, features) => void window.open(url, target, features),
     origin: window.location.origin,
     ...given,
@@ -84,7 +84,7 @@ export function useShareSheet(context: ShareContext, viewer: { role: string }, d
   const show = useCallback(() => {
     familyUrl.current = null;
     const send = targets.find((target) => target.id === "send-photo");
-    photoFile.current = send?.id === "send-photo" ? withBrowser(depsRef.current).loadPhoto(send.photoId) : null;
+    photoFile.current = send?.id === "send-photo" ? withBrowser(depsRef.current).loadPhoto(send.photo) : null;
     setMessage(null);
     setFallbackUrl(null);
     showSheet();
@@ -102,8 +102,8 @@ export function useShareSheet(context: ShareContext, viewer: { role: string }, d
         return;
       }
 
-      async function sendPhoto(photoId: string) {
-        const file = await (photoFile.current ?? loadPhoto(photoId));
+      async function sendPhoto(photo: PhotoToSend) {
+        const file = await (photoFile.current ?? loadPhoto(photo));
         if (!file) return setMessage(copy.share.photoFailed);
         setMessage(photoOutcome(await native.sharePhoto({ file, text: copy.share.photoText, joinUrl: `${origin}/` })));
       }
@@ -123,7 +123,7 @@ export function useShareSheet(context: ShareContext, viewer: { role: string }, d
 
       setBusy(option.id);
       try {
-        await (option.id === "send-photo" ? sendPhoto(option.photoId) : shareLink(option));
+        await (option.id === "send-photo" ? sendPhoto(option.photo) : shareLink(option));
       } finally {
         setBusy(null);
       }

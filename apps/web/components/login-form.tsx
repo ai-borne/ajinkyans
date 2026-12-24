@@ -5,6 +5,7 @@ import type { BrowserConfig } from "@/lib/browser-config";
 import { useLogin } from "@/view-models/use-login";
 import { TurnstileField } from "./turnstile-field";
 import { Button } from "./ui/button";
+import { WipeDevicePhotos } from "./wipe-device-photos";
 
 export function LoginForm({
   siteKey,
@@ -18,6 +19,7 @@ export function LoginForm({
   const login = useLogin(supabase);
   return (
     <div className="grid w-full max-w-md gap-4">
+      <WipeDevicePhotos />
       <TurnstileField
         siteKey={siteKey}
         action="login"

@@ -2,6 +2,7 @@ import { apiErrors } from "@/content/api";
 import { sharedPhotoShown } from "@ajinkyans/core";
 import type { FamilyDb } from "./family-service";
 import type { ImageViewer, PhotoKeyRow } from "./photo-image";
+import { familyKeeping } from "./photo-keeping";
 import { json } from "./responses";
 
 // A family link shows a photograph only if it is clear and not removed. The database is asked with the service client,
@@ -23,5 +24,8 @@ export async function findFamilyPhoto(service: FamilyDb, id: string): Promise<Ph
 // the database's one rule says the live link shows it (share_link_shows); otherwise it is not found and no file is read.
 export function sharedImageViewer(hash: string | null, service: FamilyDb): ImageViewer | Response {
   if (!hash) return json({ error: apiErrors.familyLinkDenied }, 401);
-  return { findPhoto: async (id) => ((await sharedPhotoShown(service, hash, id)) ? findFamilyPhoto(service, id) : null) };
+  return {
+    findPhoto: async (id) => ((await sharedPhotoShown(service, hash, id)) ? findFamilyPhoto(service, id) : null),
+    keeping: familyKeeping,
+  };
 }

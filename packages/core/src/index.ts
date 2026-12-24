@@ -6,6 +6,7 @@ export * from "./magic";
 export * from "./capture-year";
 export * from "./photograph-order";
 export * from "./photo-image";
+export * from "./device-photos";
 export * from "./image-sizes";
 export * from "./photo-files";
 export * from "./photo-resize";

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { requestAccountDeletion } from "@/lib/account-delete-request";
+import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeSupabase, held, withProviders, type FakeAnswer } from "@/screen-test/fake-supabase";
 import { useDeleteAccount } from "./use-delete-account";
 
@@ -9,6 +10,9 @@ vi.mock("@/lib/account-delete-request", async () => ({
   ...(await vi.importActual<typeof import("@/lib/account-delete-request")>("@/lib/account-delete-request")),
   requestAccountDeletion: vi.fn(),
 }));
+
+let photos = fakeDevicePhotos();
+vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
 
 const words = copy.settings.deleteAccount;
 const preview = (over: Record<string, unknown> = {}) => ({ data: [{ photographs: 3, likes: 12, links: 1, last_admin: false, ...over }] });
@@ -33,6 +37,7 @@ async function openWithToken(result: ReturnType<typeof ready>["result"]) {
 }
 
 beforeEach(() => {
+  photos = fakeDevicePhotos();
   vi.mocked(requestAccountDeletion).mockReset();
   vi.mocked(requestAccountDeletion).mockResolvedValue({ ok: true });
 });
@@ -96,6 +101,8 @@ describe("useDeleteAccount", () => {
       { onProgress: expect.any(Function) },
     );
     expect(leave).toHaveBeenCalledTimes(1);
+    expect(photos.wipe).toHaveBeenCalledTimes(1);
+    expect(photos.wipe.mock.invocationCallOrder[0]).toBeLessThan(leave.mock.invocationCallOrder[0]!);
   });
 
   it("shows the server's sentence when it refuses, and asks Turnstile again for a fresh token", async () => {

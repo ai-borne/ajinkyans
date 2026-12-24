@@ -1,7 +1,9 @@
+import { photoObjectKeys } from "@ajinkyans/core";
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
 import { UNLUCKY_ID, profileOf } from "./fake-accounts.ts";
 import { BLOCKED, FEED_PHOTOS, UNREAD, type FeedRow } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
+import { onePhoto } from "./fake-lookups.ts";
 import { FAMILY_HASH, FAMILY_HEADER, FAMILY_PHOTOS, HELD, NOTICES, PENDING, REPORTS } from "./fake-screens.ts";
 
 // The fake database: the calls the member screens make when they open, answered from e2e/fake-data.ts. Anything else gets
@@ -25,15 +27,22 @@ function feedPage(args: Record<string, unknown>): FakeAnswer | null {
   return answer(200, rows.slice(0, Number(p_limit)));
 }
 
-function photosById(query: URLSearchParams): FakeAnswer {
-  const wanted = query.get("id")?.replace(/^in\.\(|\)$/g, "").split(",") ?? [];
-  return answer(200, FEED_PHOTOS.filter((row) => wanted.includes(row.id)));
+function filesOf(id: string) {
+  const { display, thumb, master } = photoObjectKeys(id);
+  return { display_key: display, thumb_key: thumb, master_key: master };
+}
+
+function photosById(request: FakeRequest): FakeAnswer {
+  const one = onePhoto(request);
+  const wanted = one ? [one] : (request.query.get("id")?.replace(/^in\.\(|\)$/g, "").split(",") ?? []);
+  return answer(200, FEED_PHOTOS.filter((row) => wanted.includes(row.id)).map((row) => ({ ...row, ...filesOf(row.id) })));
 }
 
 // Family links are read by the server's own client, never by a member's session.
-const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_photos"];
+const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_photos", "POST /rest/v1/rpc/share_link_shows"];
 
-function familyAnswer(call: string, { query, body }: FakeRequest): FakeAnswer | null {
+function familyAnswer(call: string, request: FakeRequest): FakeAnswer | null {
+  const { body } = request;
   const live = body.p_token_hash === FAMILY_HASH;
   switch (call) {
     case "GET /rest/v1/share_links":
@@ -42,8 +51,10 @@ function familyAnswer(call: string, { query, body }: FakeRequest): FakeAnswer | 
       return answer(200, live ? FAMILY_HEADER : []);
     case "POST /rest/v1/rpc/shared_photos":
       return answer(200, live && body.p_cursor_id === null ? FAMILY_PHOTOS : []);
+    case "POST /rest/v1/rpc/share_link_shows":
+      return answer(200, live && FAMILY_PHOTOS.some(({ id }) => id === body.p_photo_id));
     case "GET /rest/v1/photos":
-      return photosById(query);
+      return photosById(request);
     default:
       return null;
   }
@@ -88,7 +99,7 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
     case "POST /rest/v1/rpc/notices_page":
       return answer(200, NOTICES);
     case "GET /rest/v1/photos":
-      return photosById(query);
+      return photosById(request);
     default:
       return null;
   }

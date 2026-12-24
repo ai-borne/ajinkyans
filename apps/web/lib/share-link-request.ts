@@ -1,5 +1,6 @@
 import { SHARE_KINDS, photoIdPattern, type ShareKind } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { memberFetch } from "./member-fetch";
 
 /** The server's family-link routes: make or list (one address), and revoke one link by its id. */
 export const SHARE_LINK_PATHS = {
@@ -13,7 +14,7 @@ export type OwnShareLinkRow = { id: string; kind: ShareKind; batchYear: number |
 type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
 
 /** Asks the server for a fresh family link for one batch, with the member's own session. */
-export async function requestShareLink(batchYear: number, fetcher: Fetch = fetch): Promise<ShareLinkAnswer> {
+export async function requestShareLink(batchYear: number, fetcher: Fetch = memberFetch): Promise<ShareLinkAnswer> {
   try {
     const response = await fetcher(SHARE_LINK_PATHS.make, {
       method: "POST",
@@ -43,7 +44,7 @@ function isOwnLink(row: unknown): row is OwnShareLinkRow {
 }
 
 /** The member's own live family links, as the server lists them. Throws the content file's sentence when it cannot. */
-export async function listShareLinks(fetcher: Fetch = fetch): Promise<OwnShareLinkRow[]> {
+export async function listShareLinks(fetcher: Fetch = memberFetch): Promise<OwnShareLinkRow[]> {
   try {
     const response = await fetcher(SHARE_LINK_PATHS.make, { credentials: "include" });
     const body = (await response.json()) as { links?: unknown };
@@ -55,7 +56,7 @@ export async function listShareLinks(fetcher: Fetch = fetch): Promise<OwnShareLi
 }
 
 /** Revokes one of the member's links. Nothing is asked for an id that is not an id. */
-export async function revokeShareLinkRequest(id: string, fetcher: Fetch = fetch): Promise<boolean> {
+export async function revokeShareLinkRequest(id: string, fetcher: Fetch = memberFetch): Promise<boolean> {
   if (!photoIdPattern.test(id)) return false;
   try {
     const response = await fetcher(SHARE_LINK_PATHS.revoke(id), { method: "POST", credentials: "include" });

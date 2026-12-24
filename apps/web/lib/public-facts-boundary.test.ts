@@ -17,12 +17,15 @@ const shipped = [
 const holding = (pattern: RegExp) => shipped.filter((path) => pattern.test(code(path))).map((path) => relative(root, path)).sort();
 
 const CACHE = "lib/public-fact-cache.ts";
+// The browser's own storage on one member's device, which gives nothing to work with on the server.
+const DEVICE = ["lib/device-photo-stores.ts", "lib/device-photos.ts"];
 const READER = "lib/public-facts-server.ts";
 const HOME = "app/(public)/page.tsx";
 
 describe("what may enter the cache every visitor shares", () => {
   it("is put there and read from there in one file", () => {
-    assert.deepEqual(holding(/\bcaches\b/), [CACHE]);
+    assert.deepEqual(holding(/\bcaches\b/), [...DEVICE, CACHE]);
+    assert.match(code(join(root, DEVICE[0]!)), /if \(typeof window === "undefined"[^;]*return null;/);
     // The other ways to ask Cloudflare, or the framework, to share an answer between visitors.
     assert.deepEqual(holding(/\bcacheEverything\b|\bcacheTtl\b|\bunstable_cache\b|["']use cache/), []);
   });

@@ -8,9 +8,9 @@ export type PhotoImageVariant = (typeof PHOTO_IMAGE_VARIANTS)[number];
 export const FAMILY_IMAGE_VARIANTS = ["thumb", "display"] as const satisfies readonly PhotoImageVariant[];
 export type FamilyImageVariant = (typeof FAMILY_IMAGE_VARIANTS)[number];
 
-// How long a browser keeps a copy whose address carries the photograph's current version. The version changes
-// whenever the files change, so a kept copy can never be out of date: a changed photograph has a new address.
-export const PHOTO_IMAGE_IMMUTABLE_SECONDS = 365 * 24 * 60 * 60;
+// How long a family visitor's browser keeps a copy whose address carries the photograph's current version. Short, because
+// the link itself ends and can be taken back. A member's photographs are kept another way (device-photos.ts).
+export const FAMILY_IMAGE_SECONDS = 60 * 60;
 
 export function isPhotoImageVariant(value: unknown): value is PhotoImageVariant {
   return typeof value === "string" && (PHOTO_IMAGE_VARIANTS as readonly string[]).includes(value);
@@ -59,8 +59,8 @@ function versioned(path: string, version: string | null | undefined): string {
   return version != null && photoVersionPattern.test(version) ? `${path}?v=${version}` : path;
 }
 
-// The address a copy loads from. It holds the id, the copy and the version, so a browser can keep the file for as
-// long as the version stands, and a changed photograph loads from a new address.
+// The address a copy loads from. It holds the id, the copy and the version, so a kept file is never out
+// of date: a changed photograph loads from a new address.
 export function photoImagePath(id: string, variant: PhotoImageVariant, version?: string | null): string {
   return versioned(`/api/v1/photos/${id}/image/${variant}`, version);
 }

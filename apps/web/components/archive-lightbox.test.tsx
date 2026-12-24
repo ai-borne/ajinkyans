@@ -45,7 +45,7 @@ describe("ArchiveLightbox screen", () => {
 
   it("puts the action row it is handed under the photograph, opens the Share sheet over the viewer, and closes only the sheet on Escape", async () => {
     const user = userEvent.setup();
-    render(<Page actionRow={<ShareButton context={{ kind: "photo", photoId: "7d3f5a52-0c2e-4f6e-9a55-000000000001" }} role="alumnus" variant="viewer" />} />);
+    render(<Page actionRow={<ShareButton context={{ kind: "photo", photoId: "7d3f5a52-0c2e-4f6e-9a55-000000000001", updatedAt: null }} role="alumnus" variant="viewer" />} />);
     await user.click(screen.getByRole("button", { name: "Tile 1" }));
     const share = within(screen.getByRole("dialog", { name: "Photograph 1" })).getByRole("button", { name: copy.share.open });
     expect(share).toHaveClass("min-h-11");

@@ -1,12 +1,13 @@
 import { SHARE_LINK_HOURS, photoIdSchema } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import type { PhotoToSend } from "./photo-file";
 import { MEMBER_PATHS } from "./member-nav";
 import { batchSharePath } from "./whatsapp-share";
 import { uploadBatchPrefill } from "./upload-batch";
 
 /** What the member is looking at when they press Share. */
 export type ShareContext =
-  | { kind: "photo"; photoId: string }
+  | ({ kind: "photo" } & PhotoToSend)
   | { kind: "batch"; year: number }
   | { kind: "mine" }
   | { kind: "archive" };
@@ -15,7 +16,7 @@ type Named = { label: string; note: string };
 
 /** One thing the Share sheet offers. Each note says who can open what is shared. */
 export type ShareOption =
-  | ({ id: "send-photo"; photoId: string } & Named)
+  | ({ id: "send-photo"; photo: PhotoToSend } & Named)
   | ({ id: "members-link"; path: string } & Named)
   | ({ id: "family-link"; year: number } & Named)
   | ({ id: "whatsapp-batch"; year: number } & Named);
@@ -53,8 +54,10 @@ function membersPath(context: ShareContext): string | null {
  */
 export function shareTargets(context: ShareContext, _viewer: { role: string }): ShareOption[] {
   const options: ShareOption[] = [];
-  const photoId = context.kind === "photo" ? validPhoto(context.photoId) : null;
-  if (photoId) options.push({ id: "send-photo", photoId, label: copy.share.sendPhoto, note: copy.share.sendPhotoNote });
+  if (context.kind === "photo" && validPhoto(context.photoId)) {
+    const photo = { photoId: context.photoId, updatedAt: context.updatedAt };
+    options.push({ id: "send-photo", photo, label: copy.share.sendPhoto, note: copy.share.sendPhotoNote });
+  }
   const path = membersPath(context);
   if (path) options.push({ id: "members-link", path, label: copy.share.membersLink, note: copy.share.membersNote });
   const year = context.kind === "batch" ? validYear(context.year) : null;

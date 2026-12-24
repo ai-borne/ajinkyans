@@ -1,4 +1,5 @@
 import { copy } from "@/content/copy";
+import { memberFetch } from "./member-fetch";
 
 /** The server's one address for deleting the signed-in member's own account, and where the browser goes after. */
 export const ACCOUNT_DELETE_PATH = "/api/v1/account/delete";
@@ -37,7 +38,7 @@ const isLeft = (value: unknown): value is number => typeof value === "number" &&
  */
 export async function requestAccountDeletion(
   input: { schoolNumber: string; turnstileToken: string },
-  { fetcher = fetch, onProgress }: { fetcher?: Fetch; onProgress?: (remaining: number) => void } = {},
+  { fetcher = memberFetch, onProgress }: { fetcher?: Fetch; onProgress?: (remaining: number) => void } = {},
 ): Promise<AccountDeletionAnswer> {
   let body: Record<string, string> = { schoolNumber: input.schoolNumber, turnstileToken: input.turnstileToken };
   let rounds = 0;

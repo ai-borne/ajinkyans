@@ -10,8 +10,9 @@ const SIZES = [
   { width: 1366, height: 768, touch: false, typical: true },
 ];
 
-// How soon a tap answers hangs on the browser and on whether the tabs are in the bottom bar or the header, not on the exact size.
-const TYPICAL_SIZES_ONLY = /member-first-tap\.spec\.ts/;
+// These hang on the browser, and on whether the tabs are in the bottom bar or the header, not on the exact size: how soon a tap
+// answers, and what is kept on the device.
+const TYPICAL_SIZES_ONLY = /member-(first-tap|device-photos)\.spec\.ts/;
 
 const ENGINES = { chromium: devices["Desktop Chrome"]!, webkit: devices["Desktop Safari"]! } as const;
 

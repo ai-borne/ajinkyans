@@ -1,13 +1,16 @@
-import { PHOTO_IMAGE_IMMUTABLE_SECONDS, photoVersion } from "@ajinkyans/core";
+import { photoVersion } from "@ajinkyans/core";
 import { servePhotoImage, type ImageViewer, type PhotoKeyRow } from "./photo-image.ts";
+import { memberKeeping } from "./photo-keeping.ts";
 import { photoObjectKeys, type StoredPhoto } from "./r2.ts";
 
 export const id = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
+export const memberId = "11111111-1111-4111-8111-111111111111";
+export const uploaderId = "22222222-2222-4222-8222-222222222222";
 export const keys = photoObjectKeys(id);
 export const updatedAt = "2026-12-18T10:00:00.123456+00:00";
 export const version = photoVersion(updatedAt)!;
-export const row: PhotoKeyRow = { display_key: keys.display, thumb_key: keys.thumb, master_key: keys.master, updated_at: updatedAt };
-export const IMMUTABLE = `private, max-age=${PHOTO_IMAGE_IMMUTABLE_SECONDS}, immutable`;
+export const row: PhotoKeyRow = { display_key: keys.display, thumb_key: keys.thumb, master_key: keys.master, updated_at: updatedAt, uploader_id: uploaderId };
+export const NEVER_BY_THE_BROWSER = "private, no-store";
 
 export function stored(text: string, etag = '"tag-1"'): StoredPhoto {
   return { body: new Response(text).body!, etag, size: text.length };
@@ -28,6 +31,7 @@ export function setup(options: {
       if (options.lookupError) throw new Error("database");
       return options.rows?.[photoId] ?? null;
     },
+    keeping: memberKeeping(memberId),
   };
   const read = async (key: string) => {
     calls.reads.push(key);

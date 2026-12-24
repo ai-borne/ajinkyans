@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { FAMILY_IMAGE_VARIANTS, PHOTO_IMAGE_IMMUTABLE_SECONDS, sharedImagePath, photoVersion } from "@ajinkyans/core";
+import { DEVICE_PHOTO_FOR, FAMILY_IMAGE_SECONDS, FAMILY_IMAGE_VARIANTS, sharedImagePath, photoVersion } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { findFamilyPhoto, sharedImageViewer } from "./shared-image.ts";
 import type { FamilyDb } from "./family-service.ts";
@@ -191,10 +191,11 @@ describe("what the family link's picture answers with", () => {
     assert.equal(response.headers.get("set-cookie"), null);
   });
 
-  it("is kept for a year when the address carries the current version", async () => {
+  it("is kept for an hour when the address carries the current version, and never marked for a device to keep", async () => {
     const path = sharedImagePath(shown, "thumb", version);
     const { response } = await serve(hash, shown, "thumb", path.slice(path.indexOf("?")));
-    assert.equal(response.headers.get("cache-control"), `private, max-age=${PHOTO_IMAGE_IMMUTABLE_SECONDS}, immutable`);
+    assert.equal(response.headers.get("cache-control"), `private, max-age=${FAMILY_IMAGE_SECONDS}, immutable`);
+    assert.equal(response.headers.get(DEVICE_PHOTO_FOR), null);
   });
 
   it("is checked again each time when the address has no version or the wrong one", async () => {

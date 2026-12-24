@@ -6,11 +6,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { blockMember } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
+import { devicePhotos } from "@/lib/device-photos";
 
 /**
  * Blocking one member, offered after a report: ask, confirm, then block. Only their id is sent; the database fills in
  * the blocker and hides their photographs and notices from this member alone. Once blocked, every list is read again,
- * so the Feed shows none of their photographs. A page that showed one of them (a photograph's own page) can no longer
+ * so the Feed shows none of their photographs, and the ones kept on this
+ * device go too. A page that showed one of them (a photograph's own page) can no longer
  * be shown, so it leaves for `leaveTo`.
  */
 export function useBlock(member: { id: string; name: string | null }, options: { leaveTo?: string } = {}) {
@@ -36,6 +38,7 @@ export function useBlock(member: { id: string; name: string | null }, options: {
         setMessage(copy.block.failed);
         return;
       }
+      await devicePhotos().forgetAllBy(member.id);
       setDone(true);
       setConfirming(false);
       setMessage(copy.block.blocked(name));

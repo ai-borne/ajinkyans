@@ -57,6 +57,7 @@ export function MyPhotos({
         actionRowFor={(photo) => (
           <PhotoActions
             photoId={photo.id}
+            updatedAt={photo.updated_at ?? null}
             role={role}
             held={photo.held === true}
             likes={photos.likes}

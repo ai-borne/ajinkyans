@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
@@ -28,11 +28,17 @@ async function sessionCookies(email: string): Promise<SessionCookie[]> {
   return kept;
 }
 
+/** Signs a browser in as a made-up member, in place of whoever was. */
+export async function signIn(context: BrowserContext, email: string): Promise<void> {
+  await context.addCookies((await sessionCookies(email)).map((cookie) => ({ ...cookie, url: E2E_ADDRESSES.member })));
+}
+
 const LOCAL = new Set<string>([E2E_ADDRESSES.member, E2E_ADDRESSES.backend]);
 // Members' and family links' addresses alike.
 const PICTURE = "**/photos/*/image/*";
 
-type Fixtures = { signedInAs: string; memberPage: Page };
+// "real": pictures come from the app's own server and its local storage (e2e/device-photos.ts fills it), service worker and all.
+type Fixtures = { signedInAs: string; pictures: "made-up" | "real"; memberPage: Page };
 type WorkerFixtures = { picture: Buffer };
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
@@ -48,13 +54,14 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     { scope: "worker" },
   ],
   signedInAs: [MEMBER_EMAIL, { option: true }],
-  memberPage: async ({ page, context, picture, signedInAs }, provide) => {
+  pictures: ["made-up", { option: true }],
+  memberPage: async ({ page, context, picture, pictures, signedInAs }, provide) => {
     const outside: string[] = [];
     const failed: string[] = [];
     page.on("response", (response) => {
       if (response.status() >= 500) failed.push(`${response.status()} ${response.url()}`);
     });
-    await context.addCookies((await sessionCookies(signedInAs)).map((cookie) => ({ ...cookie, url: E2E_ADDRESSES.member })));
+    await signIn(context, signedInAs);
     await context.route(
       (url) => url.protocol.startsWith("http") && !LOCAL.has(url.origin),
       (route) => {
@@ -64,7 +71,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
         return route.abort();
       },
     );
-    await context.route(PICTURE, (route) => route.fulfill({ contentType: "image/jpeg", body: picture }));
+    if (pictures === "made-up") await context.route(PICTURE, (route) => route.fulfill({ contentType: "image/jpeg", body: picture }));
     await provide(page);
     expect(outside, "requests that left this computer").toEqual([]);
     expect(failed, "answers that were server errors").toEqual([]);

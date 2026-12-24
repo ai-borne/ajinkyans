@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { FAKE_KEYS, assertNoSecrets, localAddress } from "../lib/e2e-env.ts";
 import { fakeAuth, type FakeAuth } from "./fake-auth.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
+import { lookups, type Lookups } from "./fake-lookups.ts";
 import { fakeRest } from "./fake-rest.ts";
 import { together, type Together } from "./fake-together.ts";
 
@@ -26,16 +27,16 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
   return text ? (JSON.parse(text) as Record<string, unknown>) : {};
 }
 
-function respond(auth: FakeAuth, request: FakeRequest, key: unknown): FakeAnswer {
+function respond(auth: FakeAuth, noted: Lookups, request: FakeRequest, key: unknown): FakeAnswer {
   if (!KEYS.includes(key)) return answer(401, { message: "Not one of the made-up keys" });
-  const known = request.path.startsWith("/auth/") ? auth.handle(request) : fakeRest(request, auth.memberOf(request.token));
+  const known = noted(request) ?? (request.path.startsWith("/auth/") ? auth.handle(request) : fakeRest(request, auth.memberOf(request.token)));
   if (known) return known;
   const call = `${request.method} ${request.path}`;
   console.error(`The fake backend does not know ${call}`);
   return answer(501, { message: `The fake backend does not know ${call}` });
 }
 
-async function serve(auth: FakeAuth, asTogether: Together, incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
+async function serve(auth: FakeAuth, noted: Lookups, asTogether: Together, incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
   let reply = answer(200, null);
   if (incoming.method !== "OPTIONS") {
     const url = new URL(incoming.url ?? "/", "http://fake");
@@ -43,7 +44,7 @@ async function serve(auth: FakeAuth, asTogether: Together, incoming: IncomingMes
     const fromPage = incoming.headers.origin !== undefined;
     const request = { method: incoming.method ?? "", path: url.pathname, query: url.searchParams, body: await readBody(incoming), token, fromPage };
     const met = await asTogether(request, auth.memberOf(token));
-    reply = met ? respond(auth, request, incoming.headers.apikey) : answer(503, { message: "Asked for on its own" });
+    reply = met ? respond(auth, noted, request, incoming.headers.apikey) : answer(503, { message: "Asked for on its own" });
   }
   outgoing.writeHead(reply.status, { ...CROSS_ORIGIN, "content-type": "application/json" });
   outgoing.end(reply.body === null ? undefined : JSON.stringify(reply.body));
@@ -58,9 +59,10 @@ export async function startFakeBackend(options: {
   const { hostname, port } = localAddress(options.address);
   assertNoSecrets(options.env, options.names);
   const auth = fakeAuth();
+  const noted = lookups();
   const asTogether = together();
   const server = createServer((incoming, outgoing) => {
-    serve(auth, asTogether, incoming, outgoing).catch(() => outgoing.writeHead(500, CROSS_ORIGIN).end());
+    serve(auth, noted, asTogether, incoming, outgoing).catch(() => outgoing.writeHead(500, CROSS_ORIGIN).end());
   });
   await new Promise<void>((resolve, reject) => server.once("error", reject).listen(Number(port), hostname, resolve));
   return {

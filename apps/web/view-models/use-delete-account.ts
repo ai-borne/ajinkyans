@@ -9,6 +9,7 @@ import { AFTER_ACCOUNT_DELETE_PATH, requestAccountDeletion } from "@/lib/account
 import { deletionLines } from "./account-deletion-lines";
 import type { TurnstileWidget } from "./upload-token";
 import { useSheet } from "./use-sheet";
+import { wipeBeforeLeaving } from "./wipe-before-leaving";
 
 const words = copy.settings.deleteAccount;
 
@@ -76,6 +77,7 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
       { onProgress: setLeft },
     );
     if ("ok" in answer) {
+      await wipeBeforeLeaving();
       leave();
       return;
     }

@@ -34,7 +34,8 @@ export type Sent = { name: string; key: string; token: string; batchYear: string
 type Progress = { lengthComputable: boolean; loaded: number; total: number };
 
 // Stands in for the browser's address maker and for the upload route. `revoked` and `sent` fill as the hook works.
-// A photograph whose name starts with "held" is answered as held for review. While `hold()` is on, a send waits
+// A photograph whose name starts with "held" is answered as held for review, and one that fails and starts with "signed-out" as a
+// session that has ended. While `hold()` is on, a send waits
 // until `release()`, and `progress(name, bytes)` reports bytes sent for it in the meantime.
 export function stubUploadEnvironment(failNames: () => string[]) {
   const sent: Sent[] = [];
@@ -73,7 +74,7 @@ export function stubUploadEnvironment(failNames: () => string[]) {
         this.upload.onprogress?.({ lengthComputable: true, loaded: file.size, total: file.size });
         const failed = failNames().includes(file.name);
         const moderation = file.name.startsWith("held") ? "quarantined" : "clear";
-        this.status = failed ? 400 : 200;
+        this.status = !failed ? 200 : file.name.startsWith("signed-out") ? 401 : 400;
         this.responseText = JSON.stringify(failed ? { error: "Upload failed" } : { id: `saved-${file.name}`, moderation });
         this.onload?.();
       };

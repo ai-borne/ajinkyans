@@ -14,6 +14,7 @@ const nonAdmins = [...profileRoles.filter((value) => value !== "admin"), "founde
 
 describe("settings sections", () => {
   const blocked: SettingsSection = { kind: "blocked", id: "blocked", title: copy.block.listTitle };
+  const devicePhotos: SettingsSection = { kind: "device-photos", id: "device-photos", title: copy.settings.devicePhotos.title };
   const familyLinks: SettingsSection = { kind: "family-links", id: "family-links", title: copy.shared.linksTitle };
   const help: SettingsSection = {
     kind: "help",
@@ -26,10 +27,11 @@ describe("settings sections", () => {
     contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
   };
 
-  it("gives every member Profile, Appearance, Blocked members, Family links, Rules and privacy, and Account, with words from the content files", () => {
+  it("gives every member Profile, Appearance, Photos on this device, Blocked members, Family links, Rules and privacy, and Account, with words from the content files", () => {
     assert.deepEqual(settingsSections(alumnus), [
       { kind: "profile", id: "profile", title: copy.settings.profile },
       { kind: "appearance", id: "appearance", title: copy.settings.appearance },
+      devicePhotos,
       blocked,
       familyLinks,
       help,
@@ -41,6 +43,7 @@ describe("settings sections", () => {
     for (const role of [...nonAdmins, "admin"]) {
       for (const vouchingEnabled of [false, true]) {
         const sections = settingsSections({ role, vouchingEnabled });
+        assert.deepEqual(sections.find((section) => section.id === "device-photos"), devicePhotos);
         assert.deepEqual(sections.find((section) => section.id === "blocked"), blocked);
         assert.deepEqual(sections.find((section) => section.id === "family-links"), familyLinks);
         assert.deepEqual(sections.find((section) => section.id === "help"), help);
@@ -49,7 +52,7 @@ describe("settings sections", () => {
   });
 
   it("adds Directory only while vouching is on", () => {
-    assert.deepEqual(ids({ ...alumnus, vouchingEnabled: true }), ["profile", "appearance", "blocked", "family-links", "directory", "help", "account"]);
+    assert.deepEqual(ids({ ...alumnus, vouchingEnabled: true }), ["profile", "appearance", "device-photos", "blocked", "family-links", "directory", "help", "account"]);
     const directory = settingsSections({ ...alumnus, vouchingEnabled: true }).find((section) => section.id === "directory");
     assert.deepEqual(directory, { kind: "link", id: "directory", title: copy.nav.directory, href: "/directory" });
     assert.equal(ids(alumnus).includes("directory"), false);
@@ -59,7 +62,7 @@ describe("settings sections", () => {
     const sections = settingsSections({ ...alumnus, role: "admin" });
     assert.deepEqual(
       sections.map((section) => section.id),
-      ["profile", "appearance", "blocked", "family-links", "review", "help", "account"],
+      ["profile", "appearance", "device-photos", "blocked", "family-links", "review", "help", "account"],
     );
     assert.deepEqual(sections.find((section) => section.id === "review"), { kind: "link", id: "review", title: copy.nav.review, href: MEMBER_PATHS.review });
   });
@@ -103,7 +106,7 @@ describe("settings blocks, what the page draws", () => {
     const blocks = settingsBlocks({ role: "admin", vouchingEnabled: true });
     assert.deepEqual(
       blocks.map((block) => block.kind),
-      ["profile", "appearance", "blocked", "family-links", "places", "help", "account"],
+      ["profile", "appearance", "device-photos", "blocked", "family-links", "places", "help", "account"],
     );
     const places = blocks.find((block) => block.kind === "places");
     assert.deepEqual(places, {
@@ -120,7 +123,7 @@ describe("settings blocks, what the page draws", () => {
   it("has no list of places for a member whose role opens none", () => {
     assert.deepEqual(
       settingsBlocks(alumnus).map((block) => block.kind),
-      ["profile", "appearance", "blocked", "family-links", "help", "account"],
+      ["profile", "appearance", "device-photos", "blocked", "family-links", "help", "account"],
     );
   });
 });

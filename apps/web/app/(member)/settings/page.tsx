@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BlockedList } from "@/components/blocked-list";
 import { ContactLine } from "@/components/contact-line";
+import { DevicePhotosSetting } from "@/components/device-photos-setting";
 import { DeleteAccount } from "@/components/delete-account";
 import { ProfileForm } from "@/components/profile-form";
 import { ShareLinksList } from "@/components/share-links-list";
@@ -15,7 +16,7 @@ export const metadata = { title: copy.nav.settings, robots: { index: false, foll
 
 const heading = "text-2xl text-heading";
 
-// The Settings tab: the profile form, the theme, the members they have blocked, their own family links, the pages the
+// The Settings tab: the profile form, the theme, the photographs kept on this device, the members they have blocked, their own family links, the pages the
 // member's role opens, the rules, privacy and contact, and last the account: Sign out, then Delete my account. Which sections
 // show is decided in lib/settings-sections.ts; the pages it links to check the member again on the server.
 export default async function SettingsPage() {
@@ -40,6 +41,13 @@ export default async function SettingsPage() {
               <section key={section.id} className="grid gap-grid-2">
                 <h2 className={heading}>{section.title}</h2>
                 <ThemePicker />
+              </section>
+            );
+          case "device-photos":
+            return (
+              <section key={section.id} className="grid gap-grid-2">
+                <h2 className={heading}>{section.title}</h2>
+                <DevicePhotosSetting memberId={profile.id} />
               </section>
             );
           case "blocked":

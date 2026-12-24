@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, type Database } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, photoObjectKeys, sharedPhotoShown, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhotos } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
 import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL, UNREAD } from "../e2e/fake-data.ts";
+import { LOOKUPS_PATH, photoLookups } from "../e2e/fake-lookups.ts";
 import { FAMILY_HASH, FAMILY_PHOTOS } from "../e2e/fake-screens.ts";
 import { FAKE_KEYS, secretNames, withoutSecrets } from "./e2e-env.ts";
 import { SHOWN_NOTICE_KINDS } from "./notice-kinds.ts";
@@ -132,6 +133,19 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.deepEqual([...first, ...second].map((card) => card.id), FEED_PHOTOS.map((row) => row.id));
   });
 
+  it("finds one photograph's files for a signed-in member, and tells a test which were looked up, in order", async () => {
+    const { client } = await signedIn(backend);
+    const before = (await photoLookups(backend.address)).length;
+    const [first, second] = [FEED_PHOTOS[1]!, FEED_PHOTOS[2]!];
+    for (const { id, uploader_id, updated_at } of [first, second, first]) {
+      const { data } = await client.from("photos").select("display_key, thumb_key, master_key, updated_at, uploader_id").eq("id", id).maybeSingle();
+      const { display, thumb, master } = photoObjectKeys(id);
+      assert.deepEqual([data?.display_key, data?.thumb_key, data?.master_key, data?.updated_at, data?.uploader_id], [display, thumb, master, updated_at, uploader_id]);
+    }
+    assert.deepEqual((await photoLookups(backend.address)).slice(before), [first.id, second.id, first.id]);
+    assert.equal((await fetch(`${backend.address}${LOOKUPS_PATH}`)).status, 401);
+  });
+
   it("narrows to a batch, a member and one photograph", async () => {
     const { client } = await signedIn(backend);
     const batch = await fetchPhotos(client, { batchYear: MEMBER.passout_year });
@@ -185,6 +199,10 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.equal((await fetchShareHeader(server, FAMILY_HASH)).ok, true);
     assert.deepEqual(await fetchSharedPhotos(server, FAMILY_HASH, null), { ok: true, photos: FAMILY_PHOTOS });
     assert.deepEqual(await fetchShareHeader(server, "b".repeat(64)), { ok: false, reason: "not_found" });
+    const [shown, waiting] = [FAMILY_PHOTOS[0]!.id, FEED_PHOTOS[0]!.id];
+    assert.equal(await sharedPhotoShown(server, FAMILY_HASH, shown), true);
+    assert.equal(await sharedPhotoShown(server, FAMILY_HASH, waiting), false);
+    assert.equal(await sharedPhotoShown(server, "b".repeat(64), shown), false);
     const { client } = await signedIn(backend);
     assert.deepEqual(await fetchShareHeader(client, FAMILY_HASH), { ok: false, reason: "failed" });
   });

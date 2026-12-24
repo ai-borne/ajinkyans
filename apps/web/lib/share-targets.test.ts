@@ -5,6 +5,7 @@ import { copy } from "@/content/copy";
 import { shareTargets, type ShareContext, type ShareOption } from "./share-targets.ts";
 
 const photoId = "7f9c2a52-1d6e-4c1b-9a51-2f3b8c0d4e11";
+const updatedAt = "2026-12-01T00:00:00Z";
 const roles = [...profileRoles, "", "founder"];
 const ids = (options: ShareOption[]) => options.map((option) => option.id);
 const membersPath = (options: ShareOption[]) => options.find((option) => option.id === "members-link")?.path;
@@ -13,11 +14,11 @@ const membersPath = (options: ShareOption[]) => options.find((option) => option.
 // family link for the whole archive or for a member's own photographs.
 describe("share targets", () => {
   it("sends a photograph itself first, then offers its members page; no family link", () => {
-    const options = shareTargets({ kind: "photo", photoId }, { role: "alumnus" });
+    const options = shareTargets({ kind: "photo", photoId, updatedAt }, { role: "alumnus" });
     assert.deepEqual(ids(options), ["send-photo", "members-link"]);
     assert.equal(membersPath(options), `/photo/${photoId}`);
     const send = options.find((option) => option.id === "send-photo");
-    assert.equal(send?.id === "send-photo" ? send.photoId : null, photoId);
+    assert.deepEqual(send?.id === "send-photo" ? send.photo : null, { photoId, updatedAt });
   });
 
   it("offers a batch's members page, its family link and telling the batch on WhatsApp, each for that year", () => {
@@ -45,7 +46,7 @@ describe("share targets", () => {
 
   it("offers nothing for a photograph id that is not a real id", () => {
     for (const bad of ["", "abc", "../admin", `${photoId}/../../me`, `${photoId}?x=1`]) {
-      assert.deepEqual(ids(shareTargets({ kind: "photo", photoId: bad }, { role: "alumnus" })), [], bad);
+      assert.deepEqual(ids(shareTargets({ kind: "photo", photoId: bad, updatedAt }, { role: "alumnus" })), [], bad);
     }
   });
 
@@ -59,12 +60,12 @@ describe("share targets", () => {
         [copy.share.whatsappBatch, copy.share.whatsappNote],
       ],
     );
-    const photo = shareTargets({ kind: "photo", photoId }, { role: "alumnus" });
+    const photo = shareTargets({ kind: "photo", photoId, updatedAt }, { role: "alumnus" });
     assert.deepEqual(photo[0] && [photo[0].label, photo[0].note], [copy.share.sendPhoto, copy.share.sendPhotoNote]);
   });
 
   it("gives every role the same options and never offers replacing or extending a link", () => {
-    const contexts: ShareContext[] = [{ kind: "photo", photoId }, { kind: "batch", year: 1978 }, { kind: "mine" }, { kind: "archive" }];
+    const contexts: ShareContext[] = [{ kind: "photo", photoId, updatedAt }, { kind: "batch", year: 1978 }, { kind: "mine" }, { kind: "archive" }];
     for (const context of contexts) {
       const first = shareTargets(context, { role: "alumnus" });
       for (const role of roles) {
@@ -76,7 +77,7 @@ describe("share targets", () => {
   });
 
   it("links members only to pages that check sign-in, never a family link's own address or the API", () => {
-    const contexts: ShareContext[] = [{ kind: "photo", photoId }, { kind: "batch", year: 1978 }, { kind: "mine" }, { kind: "archive" }];
+    const contexts: ShareContext[] = [{ kind: "photo", photoId, updatedAt }, { kind: "batch", year: 1978 }, { kind: "mine" }, { kind: "archive" }];
     for (const context of contexts) {
       const path = membersPath(shareTargets(context, { role: "admin" })) ?? "";
       assert.match(path, /^\/(photo\/[0-9a-f-]{36}|batch\/\d{4}|archive)$/);

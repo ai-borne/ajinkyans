@@ -7,6 +7,7 @@ import { fetchOpenReports, fetchReportedPhotos, resolvePhotoReports, type Report
 import type { CoreClient } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
+import { devicePhotos } from "@/lib/device-photos";
 import { memberImages } from "./photo-images";
 import { photoAlt } from "./photograph-caption";
 import { useConfirm } from "./use-confirm";
@@ -65,6 +66,7 @@ export function useReportReview() {
         toast.error(failed);
         return;
       }
+      if (decision === "remove") await devicePhotos().forget(photoId);
       toast.success(succeeded);
       await queries.invalidateQueries();
     } finally {

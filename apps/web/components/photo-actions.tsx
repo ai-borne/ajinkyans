@@ -11,6 +11,7 @@ import { ShareButton } from "./share-button";
 // never draws one. Which items show is decided in view-models/photo-action-items.ts.
 export function PhotoActions({
   photoId,
+  updatedAt,
   role,
   held,
   likes,
@@ -20,6 +21,8 @@ export function PhotoActions({
   tone = "page",
 }: {
   photoId: string;
+  // When its files last changed, so Share sends the copy this member is already looking at.
+  updatedAt: string | null;
   // The member's role, for the Share sheet. The server checks again whatever is shared.
   role: string;
   held: boolean;
@@ -36,7 +39,7 @@ export function PhotoActions({
   const like = likes.viewOf(photoId);
   const draw: Record<PhotoActionId, () => ReactNode> = {
     like: () => <LikeButton liked={like.liked} count={like.count} tone={tone} onToggle={() => void likes.toggle(photoId)} />,
-    share: () => <ShareButton context={{ kind: "photo", photoId }} role={role} variant={tone === "viewer" ? "viewer" : "outline"} />,
+    share: () => <ShareButton context={{ kind: "photo", photoId, updatedAt }} role={role} variant={tone === "viewer" ? "viewer" : "outline"} />,
     report: () => <ReportButton photoId={photoId} uploader={uploader} tone={tone} leaveTo={leaveTo} />,
   };
   return (

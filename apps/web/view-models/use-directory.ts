@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { schoolNumberSchema } from "@ajinkyans/core";
 import { usePendingProfiles } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
+import { memberFetch } from "@/lib/member-fetch";
 import { useSupabase } from "@/components/providers";
 
 export function useDirectory() {
@@ -22,7 +23,7 @@ export function useDirectory() {
     setBusyId(subjectId);
     try {
       const { data } = await client.auth.getSession();
-      const response = await fetch("/api/v1/vouches", {
+      const response = await memberFetch("/api/v1/vouches", {
         method: "POST",
         headers: {
           "content-type": "application/json",

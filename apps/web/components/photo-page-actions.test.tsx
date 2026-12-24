@@ -36,6 +36,7 @@ function page(held = false) {
       <SupabaseContext.Provider value={client()}>
         <PhotoPageActions
           photoId={photoId}
+          updatedAt={null}
           role="alumnus"
           held={held}
           memberId="member-1"
