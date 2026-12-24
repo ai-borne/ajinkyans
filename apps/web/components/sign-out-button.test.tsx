@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SIGN_OUT_WAITS_MS, withinSignOutWait } from "@/lib/sign-out-wait";
 import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { held } from "@/screen-test/fake-supabase";
-import { WIPE_WAITS_MS } from "@/view-models/wipe-before-leaving";
 import { SignOutButton } from "./sign-out-button";
 
 let photos = fakeDevicePhotos();
@@ -29,12 +29,12 @@ describe("signing out", () => {
 
   it("wipes the photographs kept on the device first, and signs out only once they are gone", async () => {
     const wiping = held<undefined>();
-    photos.wipe.mockReturnValue(wiping.promise);
+    photos.clearOnSignOut.mockReturnValue(wiping.promise);
     render(<SignOutButton label="Out" />);
     press();
     press();
     await act(async () => undefined);
-    expect(photos.wipe).toHaveBeenCalledTimes(1);
+    expect(photos.clearOnSignOut).toHaveBeenCalledTimes(1);
     expect(submit).not.toHaveBeenCalled();
     await act(async () => wiping.release(undefined));
     expect(submit).toHaveBeenCalledTimes(1);
@@ -42,10 +42,10 @@ describe("signing out", () => {
 
   it("signs out all the same when the device will not answer; the home page wipes again", async () => {
     vi.useFakeTimers();
-    photos.wipe.mockReturnValue(new Promise(() => undefined));
+    photos.clearOnSignOut.mockReturnValue(withinSignOutWait(new Promise(() => undefined)));
     render(<SignOutButton label="Out" />);
     press();
-    await act(() => vi.advanceTimersByTimeAsync(WIPE_WAITS_MS - 1));
+    await act(() => vi.advanceTimersByTimeAsync(SIGN_OUT_WAITS_MS - 1));
     expect(submit).not.toHaveBeenCalled();
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(submit).toHaveBeenCalledTimes(1);

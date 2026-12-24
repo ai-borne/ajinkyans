@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { registerServiceWorker } from "@/lib/register-service-worker";
 
 export function ServiceWorkerRegister() {
-  useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-  }, []);
+  useEffect(registerServiceWorker, []);
   return null;
 }

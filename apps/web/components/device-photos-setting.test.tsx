@@ -49,15 +49,15 @@ describe("Photos on this device, in Settings", () => {
     const user = userEvent.setup();
     await open();
     await user.click(remove());
-    expect(photos.wipe).toHaveBeenCalledTimes(1);
+    expect(photos.clear).toHaveBeenCalledTimes(1);
     expect(photos.openFor).toHaveBeenCalledWith(memberId);
-    expect(photos.wipe.mock.invocationCallOrder[0]).toBeLessThan(photos.openFor.mock.invocationCallOrder[0]!);
+    expect(photos.clear.mock.invocationCallOrder[0]).toBeLessThan(photos.openFor.mock.invocationCallOrder[0]!);
     expect(screen.getByRole("status")).toHaveTextContent(words.none);
     expect(theSwitch()).toBeChecked();
   });
 
   it("says so if the browser would not remove them, instead of claiming they are gone", async () => {
-    photos.wipe.mockResolvedValue(undefined);
+    photos.clear.mockResolvedValue(undefined);
     await open();
     await userEvent.setup().click(remove());
     expect(screen.getByRole("status")).toHaveTextContent(words.used(1234, 42));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, type FormEvent } from "react";
-import { wipeBeforeLeaving } from "./wipe-before-leaving";
+import { devicePhotos } from "@/lib/device-photos";
 
 /** Signing out: the photographs kept on the device go first, then the form is sent as it would have been. */
 export function useSignOut() {
@@ -12,7 +12,7 @@ export function useSignOut() {
     if (leaving.current) return;
     leaving.current = true;
     const form = event.currentTarget;
-    await wipeBeforeLeaving();
+    await devicePhotos().clearOnSignOut();
     form.submit();
     leaving.current = false;
   }, []);

@@ -83,7 +83,7 @@ describe("useBlock", () => {
       await blocking;
     });
     expect(result.current.done).toBe(true);
-    expect(photos.wipe).not.toHaveBeenCalled();
+    expect(photos.clear).not.toHaveBeenCalled();
   });
 
   it("leaves a page that can no longer be shown for the place it is told to", async () => {

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
-import { PHOTO_LAYOUT_COOKIE } from "@/lib/photo-layout";
+import { PHOTO_LAYOUT_COOKIE } from "@/lib/photo-layout-cookie";
 import { axe } from "@/screen-test/axe";
 import { laidOut } from "@/screen-test/photo-layout";
 import { PhotoLayoutSwitch } from "./photo-layout-switch";

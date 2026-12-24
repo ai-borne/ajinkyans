@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import { ArchiveLightbox } from "@/components/archive-lightbox";
 import { useLightbox } from "@/view-models/use-lightbox";
 import { cardDetails, photoDetailRows } from "@/view-models/photo-details";
@@ -54,4 +57,20 @@ export function ViewerPage({
       ) : null}
     </>
   );
+}
+
+export const shown = () => screen.getByRole("img", { name: /Photograph/ });
+
+/** Puts back what a viewer test changes: the history entry, the page's scrolling, and pictures fetched ahead of time. */
+export function freshPage() {
+  window.history.replaceState(null, "");
+  document.body.style.overflow = "";
+  vi.stubGlobal("Image", class { decoding = ""; src = ""; });
+}
+
+export async function openFirst(props: ComponentProps<typeof ViewerPage> = {}) {
+  const user = userEvent.setup();
+  const view = render(<ViewerPage {...props} />);
+  await user.click(screen.getByRole("button", { name: "Tile 1" }));
+  return { user, ...view };
 }

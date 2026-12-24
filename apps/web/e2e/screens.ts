@@ -2,7 +2,7 @@ import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { SHARE_COOKIE } from "../lib/family-cookie.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout.ts";
+import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { PUBLIC_PATHS } from "../lib/public-paths.ts";
 import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";

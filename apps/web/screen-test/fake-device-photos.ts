@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { DevicePhoto } from "@ajinkyans/core";
 import type { DevicePhotos, KeptPhotos } from "@/lib/device-photos";
 
 /** The photographs kept on a made-up device, for hook and screen tests: each call is a spy, and the switch really switches. */
@@ -14,9 +15,12 @@ export function fakeDevicePhotos({ on = true, supported = true, kept = { photogr
       await empty();
     }),
     openFor: vi.fn(async (_memberId: string) => undefined),
+    save: vi.fn(async (_photo: DevicePhoto) => undefined),
+    get: vi.fn(async (_photo: DevicePhoto) => null),
     forget: vi.fn(async (_photoId: string) => undefined),
     forgetAllBy: vi.fn(async (_uploaderId: string) => undefined),
     used: vi.fn(async () => state.kept),
-    wipe: vi.fn(empty),
+    clear: vi.fn(empty),
+    clearOnSignOut: vi.fn<() => Promise<void>>(empty),
   } satisfies DevicePhotos;
 }

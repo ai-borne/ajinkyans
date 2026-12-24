@@ -6,10 +6,10 @@ import { fetchDeletionPreview } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 import { AFTER_ACCOUNT_DELETE_PATH, requestAccountDeletion } from "@/lib/account-delete-request";
+import { devicePhotos } from "@/lib/device-photos";
 import { deletionLines } from "./account-deletion-lines";
 import type { TurnstileWidget } from "./upload-token";
 import { useSheet } from "./use-sheet";
-import { wipeBeforeLeaving } from "./wipe-before-leaving";
 
 const words = copy.settings.deleteAccount;
 
@@ -77,7 +77,7 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
       { onProgress: setLeft },
     );
     if ("ok" in answer) {
-      await wipeBeforeLeaving();
+      await devicePhotos().clearOnSignOut();
       leave();
       return;
     }

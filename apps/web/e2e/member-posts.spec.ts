@@ -3,7 +3,7 @@ import { FEED_PARAMS, FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
 import { SHARE_COOKIE } from "../lib/family-cookie.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout.ts";
+import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { accessibilityProblems } from "./axe.ts";
 import { FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FEED_POSTS, TOGETHER_CAPTION, TOGETHER_COUNT, TOGETHER_COVER, TOGETHER_IDS } from "./fake-posts.ts";

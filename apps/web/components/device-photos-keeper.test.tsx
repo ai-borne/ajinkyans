@@ -9,8 +9,8 @@ import { LoginForm } from "./login-form";
 let photos = fakeDevicePhotos();
 const clearOldCopies = vi.fn(async () => undefined);
 vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
-const wipeDevicePhotos = vi.fn(async () => undefined);
-vi.mock("@/lib/device-photo-stores", () => ({ wipeDevicePhotos: () => wipeDevicePhotos() }));
+const clearDevicePhotos = vi.fn(async () => undefined);
+vi.mock("@/lib/clear-device-photos", () => ({ clearDevicePhotos: () => clearDevicePhotos() }));
 vi.mock("@/lib/old-copies", () => ({ clearOldCopies: () => clearOldCopies() }));
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -39,14 +39,14 @@ describe("the photographs kept on the device, on every member page", () => {
     page.rerender(<DevicePhotosKeeper memberId={A} />);
     page.rerender(<DevicePhotosKeeper memberId={B} />);
     expect(photos.openFor.mock.calls).toEqual([[A], [B]]);
-    expect(photos.wipe).not.toHaveBeenCalled();
+    expect(photos.clear).not.toHaveBeenCalled();
     expect(page.container).toBeEmptyDOMElement();
   });
 
   it("are wiped where nobody who may see photographs is signed in", () => {
     const { Providers } = withProviders(signInNews().client);
     render(<DevicePhotosKeeper memberId={null} />, { wrapper: Providers });
-    expect(photos.wipe).toHaveBeenCalledTimes(1);
+    expect(photos.clear).toHaveBeenCalledTimes(1);
     expect(photos.openFor).not.toHaveBeenCalled();
   });
 
@@ -55,9 +55,9 @@ describe("the photographs kept on the device, on every member page", () => {
     const { Providers } = withProviders(news.client);
     const page = render(<DevicePhotosKeeper memberId={A} />, { wrapper: Providers });
     for (const event of ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"]) act(() => news.tell(event));
-    expect(photos.wipe).not.toHaveBeenCalled();
+    expect(photos.clear).not.toHaveBeenCalled();
     act(() => news.tell("SIGNED_OUT"));
-    expect(photos.wipe).toHaveBeenCalledTimes(1);
+    expect(photos.clear).toHaveBeenCalledTimes(1);
     page.unmount();
     expect(news.unsubscribe).toHaveBeenCalledTimes(1);
   });
@@ -71,7 +71,7 @@ describe("the photographs kept on the device, on every member page", () => {
 describe("the photographs kept on the device, on the home and sign-in pages, which hold the sign-in form", () => {
   it("are wiped as it opens, with any older copies", () => {
     render(<LoginForm siteKey="" supabase={null} />);
-    expect(wipeDevicePhotos).toHaveBeenCalledTimes(1);
+    expect(clearDevicePhotos).toHaveBeenCalledTimes(1);
     expect(clearOldCopies).toHaveBeenCalledTimes(1);
   });
 });

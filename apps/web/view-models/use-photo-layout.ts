@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DEFAULT_PHOTO_LAYOUT, savePhotoLayout, type PhotoLayout } from "@/lib/photo-layout";
+import { DEFAULT_PHOTO_LAYOUT, type PhotoLayout } from "@/lib/photo-layout";
+import { photoLayoutStore } from "@/lib/photo-layout-store";
 import { placeKeeper, type PlaceKeeper } from "@/lib/photo-place";
 
 export type PhotoLayoutChoice = { layout: PhotoLayout; choose: (layout: PhotoLayout) => void };
@@ -22,7 +23,7 @@ export function usePhotoLayoutChoice(first: PhotoLayout): PhotoLayoutChoice {
 
   // Safari forgets a cookie that a script has set after seven days, so each visit starts those days again.
   useEffect(() => {
-    if (first !== DEFAULT_PHOTO_LAYOUT) savePhotoLayout(first);
+    if (first !== DEFAULT_PHOTO_LAYOUT) void photoLayoutStore().write(first);
   }, [first]);
 
   // Before the browser draws the new layout, so nothing is seen to jump.
@@ -37,7 +38,7 @@ export function usePhotoLayoutChoice(first: PhotoLayout): PhotoLayoutChoice {
       if (next === layout) return;
       (place.current ??= placeKeeper()).note();
       moving.current = true;
-      savePhotoLayout(next);
+      void photoLayoutStore().write(next);
       setLayout(next);
     },
     [layout],
