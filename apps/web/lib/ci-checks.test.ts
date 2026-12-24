@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { LOOPBACK } from "./e2e-env.ts";
 
 const repo = join(import.meta.dirname, "../../..");
 const workflow = readFileSync(join(repo, ".github/workflows/ci.yml"), "utf8");
@@ -98,6 +99,13 @@ describe("automatic checks", () => {
     const installed = JSON.parse(readFileSync(join(import.meta.dirname, "../node_modules/@playwright/test/package.json"), "utf8")) as { version: string };
     assert.equal(image?.[1], installed.version, "after a Playwright update, change the image's version and digest in ci.yml too");
     assert.doesNotMatch(workflow, /playwright install|apt-get/);
+  });
+
+  // A machine may take "localhost" as ::1 for the server and as 127.0.0.1 for a test that calls it, which is then refused.
+  it("starts the test servers on this computer's one named address, not on whichever localhost means there", () => {
+    const config = readFileSync(join(import.meta.dirname, "../playwright.config.ts"), "utf8");
+    assert.match(config, /vite \$\{command\} --host \$\{LOOPBACK\} --port/);
+    assert.equal(LOOPBACK, "127.0.0.1", "never an address other computers can reach");
   });
 
   it("splits the browser tests by the number of machines there are, and lets each one finish", () => {

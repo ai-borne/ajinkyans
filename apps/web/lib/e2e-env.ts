@@ -27,7 +27,7 @@ export const E2E_ADDRESSES = {
 export const FAKE_KEYS = { anon: "made-up-anon-key", service: "made-up-service-key" } as const;
 const FAKE_LINK_SECRET = "made-up-link-secret";
 
-const LOOPBACK = "127.0.0.1";
+export const LOOPBACK = "127.0.0.1";
 
 // The secret names come from the example file that lists them, so a secret added later is emptied here too.
 export function secretNames(example: string): string[] {

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { MEMBER_SPECS, memberProjects } from "./e2e/member-projects.ts";
-import { E2E_ADDRESSES, e2eMemberEnv, e2eServerEnv, secretNames, withoutSecrets } from "./lib/e2e-env.ts";
+import { E2E_ADDRESSES, LOOPBACK, e2eMemberEnv, e2eServerEnv, secretNames, withoutSecrets } from "./lib/e2e-env.ts";
 
 // Browser tests. They run against the production build (pnpm --filter web build first), served twice by
 // vite.e2e.config.ts with Turnstile's test keys and every real secret empty: once with no database, for the signed-out
@@ -13,7 +13,7 @@ const names = secretNames(readFileSync(join(import.meta.dirname, ".dev.vars.exam
 const DEV_SPEC = /dev-server\.spec\.ts/;
 
 const site = (address: string, env: Record<string, string>, command = "preview --config vite.e2e.config.ts") => ({
-  command: `pnpm exec vite ${command} --port ${new URL(address).port} --strictPort`,
+  command: `pnpm exec vite ${command} --host ${LOOPBACK} --port ${new URL(address).port} --strictPort`,
   url: address,
   // Never adopt a server that is already running: it could be a dev server holding real secrets.
   reuseExistingServer: false,
