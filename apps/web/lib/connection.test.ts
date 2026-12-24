@@ -17,10 +17,15 @@ describe("what the device says of its connection", () => {
     assert.equal(ahead({ onLine: true, connection: { effectiveType: "a-later-kind" } }), true);
   });
 
+  // The browser goes by the time a round trip takes, and the site is far from India. A Pixel 9 on good Wi-Fi was called "3g".
+  it("lets it load early on what the browser calls 3g, which is most often a good line a long way from the server", () => {
+    assert.equal(ahead({ onLine: true, connection: { saveData: false, effectiveType: "3g" } }), true);
+  });
+
   it("does not when the member is offline, saving data or on a slow line, or where there is no browser at all", () => {
     assert.equal(ahead({ onLine: false, connection: { effectiveType: "4g" } }), false);
     assert.equal(ahead({ onLine: true, connection: { saveData: true, effectiveType: "4g" } }), false);
-    for (const effectiveType of ["slow-2g", "2g", "3g"]) assert.equal(ahead({ onLine: true, connection: { effectiveType } }), false, effectiveType);
+    for (const effectiveType of ["slow-2g", "2g"]) assert.equal(ahead({ onLine: true, connection: { effectiveType } }), false, effectiveType);
     assert.equal(ahead(null), false);
   });
 });

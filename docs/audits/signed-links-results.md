@@ -30,7 +30,7 @@ Three of the 9 thumbnails were over the aim: 62.1, 71.6 and 75.7 KB.
 
 - **Signed links.** The Feed, a Batch page and Me read their pages from `/api/v1/feed`. The database decides what is in a page, and each card then gets a link signed for that member, photograph and version, which works for 10 to 15 minutes. It opens the thumbnail and the screen copy, never the original. With any other address the database is asked, as before, so an old link still shows its photograph to a member who may see it.
 - **Copies at the edge.** A thumbnail or screen copy that one member was sent is kept in that Cloudflare data centre for up to a day and sent to the next member from there. Its name is its size, photograph and version, with no member and no link in it. It is looked for only after a good link or the database's yes.
-- **Reading ahead.** Only the next page's cards are read, not their pictures, and only one page ahead. It does not happen offline, with data-saver on, or on a line the browser calls 3G or slower. Safari does not report the last two.
+- **Reading ahead.** Only the next page's cards are read, not their pictures, and only one page ahead. It does not happen offline, with data-saver on, or on a line the browser calls 2G. Safari does not report the last two. What the browser calls "3g" is not counted as slow: Chrome goes by the time a round trip takes, and called a Pixel 9 on ordinary Wi-Fi in India "3g" in 3 loads of 6.
 
 ## Checked on this computer
 
@@ -42,9 +42,27 @@ The real build on the made-up database, in the engines of Chrome and Safari:
 
 **The cost.** The Feed's page grows from 10.4 to 12.8 KB compressed, for the links of 24 photographs. Opening the Feed with a full first page now makes one more small request, for the next page.
 
-## On the phone: to be measured
+## Where the time went before, on the phone
+
+The live site on 24 December 2026, before this change. Pixel 9, Chrome, **Wi-Fi**, cache off and the photographs on the phone bypassed, 6 loads of the Feed, 10 pictures each. "Middle" is the middle of the 6 loads, and for one picture it is the middle picture of each load.
+
+| | Middle of 6 |
+|---|---|
+| First byte | 470 ms |
+| First paint | 806 ms |
+| First photograph here | 1,053 ms |
+| Last of the 10 photographs here | 1,615 ms |
+| One picture, on the server | 375 ms |
+| of which asking the database | 124 ms |
+| of which reading from storage | 247 ms |
+
+Nearly all of a picture's time on the server is the two steps this change can leave out: a good link leaves out the first, a copy at the edge the second.
+
+## On the phone: to be measured after the deploy
 
 The baseline is in [the Feed's results](feed-first-response-results.md): a Pixel 9 on mobile data (LTE), the middle of 6 loads.
+
+On mobile data:
 
 | | Before | After |
 |---|---|---|
@@ -53,7 +71,7 @@ The baseline is in [the Feed's results](feed-first-response-results.md): a Pixel
 | First photograph here | 2,222 ms | not measured yet |
 | Pictures from the edge | none, there was no such store | not measured yet |
 
-To measure it, with the phone on mobile data:
+On Wi-Fi, compare with the table above. To measure it, with the phone on mobile data for the one and Wi-Fi for the other:
 
 1. Connect the phone by USB, with USB debugging on, and open `https://ajinkyans.com/archive` in Chrome on the phone, signed in.
 2. In Chrome on the computer, open `chrome://inspect/#devices` and choose **inspect** under that page.

@@ -7,8 +7,9 @@ export type Connection = { offline: boolean; savesData: boolean; slow: boolean }
 /** What is read of the browser. Safari has no `connection`, so there only being offline can be known. */
 export type ConnectionNavigator = { onLine: boolean; connection?: { saveData?: boolean; effectiveType?: string } };
 
-// The browser's own names for lines where one more request holds back the pictures already on their way.
-const SLOW: readonly string[] = ["slow-2g", "2g", "3g"];
+// The browser's own names for lines where one more request holds back the pictures already on their way. "3g" is not one: the
+// browser goes by the time a round trip takes, so it says that of good Wi-Fi too when the server is far away.
+const SLOW: readonly string[] = ["slow-2g", "2g"];
 
 const browserNavigator = (): ConnectionNavigator | null => (typeof navigator === "undefined" ? null : navigator);
 
