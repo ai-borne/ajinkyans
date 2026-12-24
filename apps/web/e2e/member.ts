@@ -38,8 +38,9 @@ const LOCAL = new Set<string>([E2E_ADDRESSES.member, E2E_ADDRESSES.backend]);
 // Members' and family links' addresses alike.
 const PICTURE = "**/photos/*/image/*";
 
+// signedInAs: null is a visitor who is not signed in.
 // "real": pictures come from the app's own server and its local storage (e2e/device-photos.ts fills it), service worker and all.
-type Fixtures = { signedInAs: string; pictures: "made-up" | "real"; memberPage: Page };
+type Fixtures = { signedInAs: string | null; pictures: "made-up" | "real"; memberPage: Page };
 type WorkerFixtures = { picture: Buffer };
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
@@ -62,7 +63,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     page.on("response", (response) => {
       if (response.status() >= 500) failed.push(`${response.status()} ${response.url()}`);
     });
-    await signIn(context, signedInAs);
+    if (signedInAs) await signIn(context, signedInAs);
     await context.route(
       (url) => url.protocol.startsWith("http") && !LOCAL.has(url.origin),
       (route) => {

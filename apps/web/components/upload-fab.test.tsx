@@ -31,7 +31,7 @@ describe("UploadFab screen", () => {
     }
   });
 
-  it("floats above the tab bar and the home indicator on a phone, in the Add button's own colours, at 44px or more", () => {
+  it("floats above the tab bar and the home indicator on a phone, in the Add button's own colours, bigger than a finger needs", () => {
     pathname = "/archive";
     render(<UploadFab batchYear={null} />);
     expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveClass(

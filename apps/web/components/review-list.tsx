@@ -7,6 +7,7 @@ import { useReportReview } from "@/view-models/use-report-review";
 import { heldCaption, useReview } from "@/view-models/use-review";
 import { ConfirmRemove } from "./confirm-remove";
 import { Button } from "./ui/button";
+import { SectionTitle } from "./ui/section-title";
 
 const card = "grid gap-3 rounded-md bg-surface-sunken p-4";
 const picture = "max-h-80 w-full rounded-md bg-surface-sunken object-contain";
@@ -14,8 +15,8 @@ const picture = "max-h-80 w-full rounded-md bg-surface-sunken object-contain";
 function Part({ title, lede, children }: { title: string; lede?: string; children: ReactNode }) {
   return (
     <section className="grid gap-grid-2">
-      <h2 className="text-2xl text-heading">{title}</h2>
-      {lede ? <p className="max-w-xl text-text-muted">{lede}</p> : null}
+      <SectionTitle>{title}</SectionTitle>
+      {lede ? <p className="max-w-reading text-text-muted">{lede}</p> : null}
       {children}
     </section>
   );

@@ -79,3 +79,11 @@ export const FEED_PHOTOS: readonly FeedRow[] = Array.from({ length: PHOTO_COUNT 
 export const BLOCKED: Functions["blocked_members"]["Returns"] = [
   { member_id: uuid(1, 3), blocked_at: new Date(FIRST_DAY).toISOString(), username: "Made Up Stranger" },
 ];
+
+/** What deleting the member's account would take with it. */
+export const DELETION: Functions["account_deletion_preview"]["Returns"][number] = {
+  photographs: FEED_PHOTOS.filter((row) => row.uploader_id === MEMBER.id).length,
+  likes: 2,
+  links: 0,
+  last_admin: false,
+};

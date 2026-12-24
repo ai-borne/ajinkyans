@@ -10,15 +10,15 @@ export function SiteHeader({ signedIn, hasProfile }: { signedIn: boolean; hasPro
     <HeaderBar>
       <nav className="flex flex-wrap items-center justify-end gap-2 text-base">
         {hasProfile ? (
-          <Link className="inline-flex min-h-touch items-center" href="/waiting">
+          <Link className="touch-target" href="/waiting">
             {copy.nav.waiting}
           </Link>
         ) : signedIn ? (
-          <Link className="inline-flex min-h-touch items-center" href="/onboarding">
+          <Link className="touch-target" href="/onboarding">
             {copy.home.finish}
           </Link>
         ) : (
-          <Link className="inline-flex min-h-touch items-center" href="/login">
+          <Link className="touch-target" href="/login">
             {copy.signIn}
           </Link>
         )}

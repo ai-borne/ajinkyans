@@ -60,7 +60,7 @@ export function ArchiveLightbox({
         }}
       >
         <div className="flex justify-end p-grid-1">
-          <Button type="button" variant="viewer" aria-label={copy.archive.close} className="min-w-11 px-0" onClick={onClose}>
+          <Button type="button" variant="viewer" aria-label={copy.archive.close} className="px-0" onClick={onClose}>
             <X aria-hidden="true" className="size-6" />
           </Button>
         </div>
@@ -74,13 +74,13 @@ export function ArchiveLightbox({
           onNext={onNext}
           onDoubleTap={onLike}
         />
-        {actionRow ? <div className="flex justify-center px-grid-2 pt-grid-2">{actionRow}</div> : null}
-        <div className="flex items-center justify-between gap-grid-2 p-grid-2 pb-[max(var(--spacing-grid-2),env(safe-area-inset-bottom))]">
+        {actionRow ? <div className="flex justify-center px-gutter pt-grid-2">{actionRow}</div> : null}
+        <div className="flex items-center justify-between gap-grid-1 px-gutter pt-grid-2 pb-[max(var(--spacing-grid-2),env(safe-area-inset-bottom))]">
           <Button
             type="button"
             variant="viewer"
             aria-label={copy.archive.previous}
-            className="min-w-11 px-0"
+            className="px-0"
             onClick={onPrevious}
             disabled={!hasPrevious}
           >
@@ -94,7 +94,7 @@ export function ArchiveLightbox({
             type="button"
             variant="viewer"
             aria-label={copy.archive.next}
-            className="min-w-11 px-0"
+            className="px-0"
             onClick={onNext}
             disabled={!hasNext}
           >

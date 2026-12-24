@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import { BackToFeed } from "@/components/back-to-feed";
 import { PhotoManage } from "@/components/photo-manage";
 import { PhotoDetailsList } from "@/components/photo-details-list";
 import { PhotoFrame } from "@/components/photo-frame";
 import { PhotoPageActions } from "@/components/photo-page-actions";
+import { PhotoPageTop } from "@/components/photo-page-top";
 import { PhotoReviewNote } from "@/components/photo-review-note";
 import { copy } from "@/content/copy";
 import { canDeletePhoto } from "@/lib/photo-access";
@@ -11,6 +11,7 @@ import { loadPhoto } from "@/lib/photo-page";
 import { requireVouched } from "@/lib/viewer";
 import { photoPageRows } from "@/view-models/photo-details";
 import { photoAlt } from "@/view-models/photograph-caption";
+import { SectionTitle } from "@/components/ui/section-title";
 
 export const metadata = { title: copy.meta.photo, robots: { index: false, follow: false } };
 
@@ -27,7 +28,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
   const held = photo.held === true;
   return (
     <main className="grid gap-6">
-      <BackToFeed />
+      <PhotoPageTop />
       <PhotoReviewNote held={held} />
       <PhotoFrame id={photo.id} width={photo.width} height={photo.height} updatedAt={photo.updated_at} alt={photoAlt(photo)} />
       <PhotoPageActions
@@ -40,9 +41,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
         likes={{ count: photo.like_count ?? null, liked: photo.liked_by_me === true }}
       />
       <section aria-labelledby={DETAILS_HEADING} className="grid gap-grid-2">
-        <h2 id={DETAILS_HEADING} className="text-2xl text-heading">
-          {copy.photo.details}
-        </h2>
+        <SectionTitle id={DETAILS_HEADING}>{copy.photo.details}</SectionTitle>
         <PhotoDetailsList rows={photoPageRows(photo)} />
       </section>
       <div className="grid gap-grid-2">

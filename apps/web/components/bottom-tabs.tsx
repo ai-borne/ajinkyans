@@ -14,7 +14,7 @@ export function BottomTabs({ member, passoutYear }: { member: boolean; passoutYe
   return (
     <nav
       aria-label={copy.nav.tabsLabel}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface-raised pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface-raised pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden"
     >
       <ul className="flex">
         {tabs.map((tab) => {
@@ -25,7 +25,7 @@ export function BottomTabs({ member, passoutYear }: { member: boolean; passoutYe
                 href={tab.href}
                 aria-current={tab.current ? "page" : undefined}
                 className={cn(
-                  "flex min-h-tabs min-w-touch flex-1 flex-col items-center justify-center gap-1 border-t-2 text-small focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
+                  "flex min-h-tabs min-w-touch flex-1 flex-col items-center justify-center gap-1 border-t-2 tab-label focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
                   tab.current ? "border-action font-medium text-action" : "border-transparent text-text-muted",
                 )}
               >

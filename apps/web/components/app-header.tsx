@@ -21,7 +21,7 @@ const toneClass: Record<PlaceholderTone, string> = {
 };
 
 const control =
-  "inline-flex min-h-touch min-w-touch items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus";
+  "touch-target justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus";
 
 // A member's header: the brand, the four tabs on a wide screen (a phone has them at the bottom), the bell with the
 // unread count, and the avatar that opens Settings.
@@ -32,7 +32,7 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
   return (
     <HeaderBar>
       <nav aria-label={copy.nav.tabsLabel} className="max-md:hidden">
-        <ul className="flex items-center gap-1">
+        <ul className="flex flex-wrap items-center gap-1">
           {tabs.map((tab) => {
             const Icon = tabIcons[tab.id];
             return (
@@ -41,7 +41,7 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
                   href={tab.href}
                   aria-current={tab.current ? "page" : undefined}
                   className={cn(
-                    "inline-flex min-h-touch items-center gap-2 rounded-md px-3 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus",
+                    "touch-target gap-2 rounded-md px-3 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus",
                     tab.current ? "font-medium text-action" : "text-text-muted",
                   )}
                 >
@@ -53,8 +53,8 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
           })}
         </ul>
       </nav>
-      <div className="flex shrink-0 items-center gap-2">
-        <Link href={bell.href} aria-label={bell.label} className={cn(control, "relative text-text")}>
+      <div className="flex shrink-0 items-center gap-2 max-md:ml-auto">
+        <Link href={bell.href} aria-label={bell.label} className={cn(control, "relative p-3 text-text")}>
           <Bell aria-hidden="true" className="size-6" />
           {bell.badge ? (
             <span

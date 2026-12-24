@@ -14,7 +14,7 @@ export { useOptionalSupabase, useSupabase } from "./providers-context";
 const toastStyle = {
   "--normal-bg": "var(--color-surface-raised)",
   "--normal-text": "var(--color-text)",
-  "--normal-border": "var(--color-border)",
+  "--normal-border": "var(--color-border-subtle)",
 } as CSSProperties;
 
 // Member pages only: the Supabase client, the query cache and the toasts. The public pages never load this file.

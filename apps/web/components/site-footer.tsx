@@ -5,23 +5,23 @@ import { PUBLIC_PATHS } from "@/lib/public-paths";
 // Neither page has a placeholder, so fetching them ahead would cost the server two requests a visit and gain nothing.
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-brass/40 peer-has-[[data-home]]:mt-4">
-      <div className="mx-auto grid max-w-6xl gap-grid-1 px-4 py-8">
+    <footer className="mt-16 border-t border-border-subtle peer-has-[[data-home]]:mt-4">
+      <div className="mx-auto grid max-w-6xl gap-grid-1 px-gutter py-8">
         <nav aria-label={copy.footer.label}>
           <ul className="flex flex-wrap gap-x-grid-3">
             <li>
-              <Link prefetch={false} className="inline-flex min-h-touch items-center text-small text-action" href={PUBLIC_PATHS.rules}>
+              <Link prefetch={false} className="touch-target text-small text-action" href={PUBLIC_PATHS.rules}>
                 {copy.footer.rules}
               </Link>
             </li>
             <li>
-              <Link prefetch={false} className="inline-flex min-h-touch items-center text-small text-action" href={PUBLIC_PATHS.privacy}>
+              <Link prefetch={false} className="touch-target text-small text-action" href={PUBLIC_PATHS.privacy}>
                 {copy.footer.privacy}
               </Link>
             </li>
           </ul>
         </nav>
-        <p className="text-small leading-6 text-text-muted">{DISCLAIMER}</p>
+        <p className="max-w-reading text-small text-text-muted">{DISCLAIMER}</p>
       </div>
     </footer>
   );

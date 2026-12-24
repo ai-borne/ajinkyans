@@ -6,6 +6,7 @@ import { copy } from "@/content/copy";
 import { readShareCookie } from "@/lib/family-cookie-server";
 import { familyService } from "@/lib/family-service";
 import { sharedClosedCopy, sharedHeader } from "@/lib/shared-header";
+import { PageTitle } from "@/components/ui/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ function JoinLine() {
   return (
     <p className="text-base text-text">
       {copy.shared.joinAsk}{" "}
-      <Link className="inline-flex min-h-touch items-center text-action" href="/">
+      <Link className="touch-target text-action" href="/">
         {copy.shared.join}
       </Link>
     </p>
@@ -43,7 +44,7 @@ export default async function SharedPage({ searchParams }: { searchParams: Promi
   return (
     <main className="grid gap-6">
       <header className="grid gap-grid-1">
-        <h1 className="text-4xl text-heading">{words.title}</h1>
+        <PageTitle>{words.title}</PageTitle>
         <p className="text-base text-text-muted">{words.byline}</p>
       </header>
       <SharedGallery />

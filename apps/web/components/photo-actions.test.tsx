@@ -37,11 +37,11 @@ function row({ held = false, tone = "page", own = false }: { held?: boolean; ton
 const buttonsIn = (group: HTMLElement) => within(group).getAllByRole("button").map((button) => button.textContent);
 
 describe("PhotoActions screen", () => {
-  it("is one group, named from the content file, holding exactly Like, Share and Report in that order, each at least 44px tall", () => {
+  it("is one group, named from the content file, holding exactly Like, Share and Report in that order, each with room for a finger", () => {
     row();
     const group = screen.getByRole("group", { name: copy.likes.actions });
     expect(buttonsIn(group)).toEqual([copy.likes.like, copy.share.open, copy.report.open]);
-    for (const button of within(group).getAllByRole("button")) expect(button).toHaveClass("min-h-11");
+    for (const button of within(group).getAllByRole("button")) expect(button).toHaveClass("touch-target");
   });
 
   it("has no Report on the member's own photograph", () => {

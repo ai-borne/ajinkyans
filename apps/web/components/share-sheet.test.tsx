@@ -38,12 +38,12 @@ describe("Share sheet", () => {
     expect(sheet).toHaveAttribute("aria-modal", "true");
   });
 
-  it("names every option from the content file, explains who can open it, and makes it at least 44px tall", async () => {
+  it("names every option from the content file, explains who can open it, and gives it room for a finger", async () => {
     const { sheet } = await openSheet();
     const notes = [copy.share.membersNote, copy.share.familyNote(SHARE_LINK_HOURS), copy.share.whatsappNote];
     [copy.share.membersLink, copy.share.familyLink, copy.share.whatsappBatch].forEach((label, index) => {
       const option = within(sheet).getByRole("button", { name: label });
-      expect(option).toHaveClass("min-h-11");
+      expect(option).toHaveClass("touch-target");
       expect(option).toHaveAccessibleDescription(notes[index]);
     });
   });

@@ -16,10 +16,10 @@ function field(Control: typeof Input | typeof Textarea) {
 }
 
 describe("Input screen", () => {
-  it("is at least 44px tall, with a visible border and a focus ring", () => {
+  it("has room for a finger, with a visible border and a focus ring", () => {
     render(<Input aria-label="School number" />);
     const input = screen.getByRole("textbox", { name: "School number" });
-    expect(input).toHaveClass("min-h-11");
+    expect(input).toHaveClass("min-h-touch");
     expect(input).toHaveClass("border-border", "bg-surface-raised", "text-text");
     expect(input).toHaveClass("focus-visible:ring-2", "focus-visible:ring-focus", "focus-visible:ring-offset-2");
   });

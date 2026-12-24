@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isThemed, parseTokens, resolveToken } from "./css-tokens.ts";
+import { isThemed, parseTokens, pixels, resolveToken } from "./css-tokens.ts";
 
 const css = `
 @import "tailwindcss";
@@ -82,5 +82,46 @@ describe("resolveToken with a theme", () => {
   it("rejects a light-dark() that does not have exactly two sides", () => {
     assert.throws(() => resolveToken({ "--x": "light-dark(#000000)" }, "--x"), /two/i);
     assert.throws(() => resolveToken({ "--x": "light-dark(#000, #111, #222)" }, "--x"), /two/i);
+  });
+});
+
+const wider = `
+@theme { --spacing-edge: 16px; --text-top: 1rem; --text-big: 2rem; }
+@utility lift { @media (width >= 48rem) { bottom: 0; } }
+@layer base {
+  @media (width >= 48rem) {
+    :root { --spacing-edge: 24px; --text-top: var(--text-big); }
+  }
+  @media (width >= 64rem) {
+    :root { --spacing-edge: 32px; }
+  }
+}
+`;
+
+describe("parseTokens at a width", () => {
+  const edge = (width?: number) => resolveToken(parseTokens(wider, width), "--spacing-edge");
+
+  it("gives a phone's value unless told how wide the screen is", () => {
+    assert.equal(edge(), "16px");
+    assert.equal(edge(767), "16px");
+  });
+
+  it("gives the value of the widest step the screen reaches, from its first pixel on", () => {
+    assert.equal(edge(768), "24px");
+    assert.equal(edge(1023), "24px");
+    assert.equal(edge(1024), "32px");
+  });
+
+  it("follows a reference made at that width, and keeps a narrower step's value where no wider one changes it", () => {
+    assert.equal(resolveToken(parseTokens(wider, 1366), "--text-top"), "2rem");
+    assert.equal(resolveToken(parseTokens(wider, 360), "--text-top"), "1rem");
+  });
+});
+
+describe("pixels", () => {
+  it("reads px and rem, and fails loudly on anything else", () => {
+    assert.equal(pixels("48px"), 48);
+    assert.equal(pixels("1.625rem"), 26);
+    assert.throws(() => pixels("50%"), /50%/);
   });
 });

@@ -27,9 +27,9 @@ export function NotificationList({ userId }: { userId: string }) {
       {notices.rows.map((line) => (
         <li key={line.id} className="rounded-lg border border-border-subtle bg-surface-raised p-4">
           <p>{sentence(line)}</p>
-          <div className="mt-3 flex gap-3">
+          <div className="mt-3 flex flex-wrap gap-3">
             {line.href ? (
-              <Link className="text-base text-accent" href={line.href}>
+              <Link className="touch-target text-base text-accent" href={line.href}>
                 {isReportNotice(line.kind) ? copy.notices.openReview : copy.notices.open}
               </Link>
             ) : null}

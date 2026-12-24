@@ -15,7 +15,7 @@ describe("the page an old link lands on", () => {
     render(<LinkEndedPage />);
     const home = screen.getByRole("link", { name: copy.retired.home });
     expect(home).toHaveAttribute("href", "/");
-    expect(home.className).toContain("min-h-touch");
+    expect(home).toHaveClass("touch-target");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 

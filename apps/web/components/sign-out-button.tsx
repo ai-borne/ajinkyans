@@ -9,7 +9,7 @@ export function SignOutButton({ label, className }: { label: string; className?:
   const { onSubmit } = useSignOut();
   return (
     <form action="/auth/sign-out" method="post" onSubmit={(event) => void onSubmit(event)}>
-      <button className={cn("inline-flex min-h-touch items-center text-base text-action", className)} type="submit">
+      <button className={cn("touch-target text-base text-action", className)} type="submit">
         {label}
       </button>
     </form>

@@ -17,9 +17,9 @@ describe("PublicHeader screen", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("keeps both links at least 44px tall, for a thumb", () => {
+  it("gives both links room for a thumb", () => {
     render(<PublicHeader />);
-    for (const link of screen.getAllByRole("link")) expect(link).toHaveClass("min-h-touch");
+    for (const link of screen.getAllByRole("link")) expect(link).toHaveClass("touch-target");
   });
 
   it("passes the accessibility check", async () => {

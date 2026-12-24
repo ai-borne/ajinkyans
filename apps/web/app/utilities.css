@@ -1,0 +1,67 @@
+/* The utilities the app adds to Tailwind's own. Every size and colour in them comes from a token in globals.css. */
+
+/* Room for a finger, with what is in it centred top to bottom. Every link and button that is not a field has it. */
+@utility touch-target {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--spacing-touch);
+  min-height: var(--spacing-touch);
+}
+
+/* Room under the page for the phone's tab bar, plus the phone's own bottom edge. */
+@utility pb-tab-bar {
+  padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+}
+
+/* A tab's label grows with large letters until it fills its quarter of the bar, as in a phone's own apps. */
+@utility tab-label {
+  font-size: min(var(--text-small), 5.5vw);
+  line-height: var(--text-small--line-height);
+}
+
+/* The floating Add button sits above the tab bar and the phone's bottom edge; on a wide screen there is no tab bar. */
+@utility fab-offset {
+  bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap));
+  right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap));
+  @media (width >= 48rem) {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) * 2);
+    right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap) * 2);
+  }
+}
+
+/* The photograph grid runs edge to edge on a phone: out past the page's side padding by exactly that padding. */
+@utility bleed-x {
+  @media (width < 48rem) {
+    margin-inline: calc(-1 * var(--spacing-gutter));
+  }
+}
+
+/* The photograph grid: equal squares, edge to edge, with a thin gap. Three across a phone, more as its room widens. It is all
+   here, so every square has its place before any script has run or any picture has come. */
+@utility photo-grid-room {
+  container-type: inline-size;
+}
+
+@utility photo-grid {
+  display: grid;
+  gap: var(--spacing-photo-gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  @container (width >= 600px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @container (width >= 1024px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* A sheet's own bottom padding, so its last control is never under the home indicator. */
+@utility pb-sheet-safe {
+  padding-bottom: calc(var(--spacing-grid-3) + env(safe-area-inset-bottom, 0px));
+}
+
+/* One heading style, for h1 to h3 and for the brand name in the header. */
+@utility type-heading {
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+}

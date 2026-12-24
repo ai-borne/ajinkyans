@@ -7,8 +7,27 @@ export type Tokens = Record<string, string>;
 export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export function parseTokens(css: string): Tokens {
-  const source = css.replace(/\/\*[\s\S]*?\*\//g, "");
+const REM = 16;
+const WIDER = /@media \(width >= ([\d.]+)rem\)\s*{/;
+
+// Leaves out every "@media (width >= 48rem) { ... }" block that a screen this wide does not reach. Later steps come later in
+// the file, so what is left reads as the browser would.
+function reachedAt(css: string, width: number): string {
+  let reached = "";
+  let rest = css;
+  for (let step = WIDER.exec(rest); step; step = WIDER.exec(rest)) {
+    const inside = step.index + step[0].length;
+    let end = inside;
+    for (let depth = 1; depth > 0 && end < rest.length; end += 1) depth += rest[end] === "{" ? 1 : rest[end] === "}" ? -1 : 0;
+    reached += rest.slice(0, step.index) + (Number(step[1]) * REM <= width ? rest.slice(inside, end - 1) : "");
+    rest = rest.slice(end);
+  }
+  return reached + rest;
+}
+
+/** Every token as a screen `width` pixels wide has it. With no width it is a phone's: the first value, before any wider step. */
+export function parseTokens(css: string, width = 0): Tokens {
+  const source = reachedAt(css.replace(/\/\*[\s\S]*?\*\//g, ""), width);
   const tokens: Tokens = {};
   for (const match of source.matchAll(/(--[\w*-]+)\s*:\s*([^;{}]+);/g)) {
     tokens[match[1] as string] = (match[2] as string).trim();
@@ -50,4 +69,11 @@ export function resolveToken(tokens: Tokens, name: string, theme: Theme = "light
 // True when a token comes out differently in the two themes, however many var() steps lie between.
 export function isThemed(tokens: Tokens, name: string): boolean {
   return resolveToken(tokens, name, "light") !== resolveToken(tokens, name, "dark");
+}
+
+/** A size token's value in pixels, at the browser's usual letter size. */
+export function pixels(value: string): number {
+  const match = /^([\d.]+)(rem|px)$/.exec(value);
+  if (!match) throw new Error(`"${value}" is not a size in rem or px`);
+  return Number(match[1]) * (match[2] === "rem" ? REM : 1);
 }

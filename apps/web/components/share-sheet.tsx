@@ -14,7 +14,7 @@ const optionIcons: Record<ShareOptionId, LucideIcon> = {
   "whatsapp-batch": MessageCircle,
 };
 
-// The one Share sheet, on the one bottom sheet. Each option is a full-width 44px button named by its label, with a
+// The one Share sheet, on the one bottom sheet. Each option is a full-width button named by its label, with a
 // note under it saying who can open what is shared. What the options do is in view-models/use-share-sheet.ts.
 export function ShareSheet({
   open,

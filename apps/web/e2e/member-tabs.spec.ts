@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { copy } from "../content/copy/index.ts";
+import { copy, DISCLAIMER } from "../content/copy/index.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
@@ -115,8 +115,13 @@ test("a member who is not an admin is sent from Review to the Feed by the server
 test("a photograph that does not exist is a real not-found answer, and one that does is not", async ({ memberPage: page }) => {
   for (const id of [NO_SUCH_PHOTO, "not-an-id"]) {
     expect((await page.goto(`/photo/${id}`))?.status(), id).toBe(404);
-    await expect(page.getByText(copy.notFound)).toBeVisible();
+    await expect(heading(page, copy.notFound)).toBeVisible();
   }
+  // A batch that cannot be is refused by the same page, inside the same frame.
+  expect((await page.goto("/batch/not-a-year"))?.status()).toBe(404);
+  await expect(heading(page, copy.notFound)).toBeVisible();
+  await expect(page.getByRole("banner")).toHaveCount(1);
+  await expect(page.getByText(DISCLAIMER)).toHaveCount(1);
   expect((await page.goto(`/photo/${FEED_PHOTOS[1]!.id}`))?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: copy.photo.details })).toBeVisible();
 });

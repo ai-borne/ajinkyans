@@ -72,7 +72,7 @@ export function UploadPicker({
                 alt=""
                 className={cn(
                   "aspect-square w-full rounded-md object-cover",
-                  item.status === "error" ? "border-2 border-progress-failed" : "border border-border",
+                  item.status === "error" ? "border-2 border-progress-failed" : "border border-border-subtle",
                 )}
               />
               <div className="flex items-center gap-grid-1">
@@ -80,7 +80,7 @@ export function UploadPicker({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="min-w-11 shrink-0 px-0"
+                  className="shrink-0 px-0"
                   disabled={!item.canRemove}
                   aria-label={copy.upload.removePhoto(index + 1)}
                   onClick={() => onRemove(item.id)}

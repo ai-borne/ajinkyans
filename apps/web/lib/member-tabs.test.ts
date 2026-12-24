@@ -81,6 +81,6 @@ describe("tab bar boundary", () => {
     const layout = read("app/(member)/layout.tsx");
     assert.match(layout, /<BottomTabs member=\{open\}/);
     assert.match(layout, /pb-tab-bar/);
-    assert.match(read("app/globals.css"), /@utility pb-tab-bar\s*\{[^}]*var\(--spacing-tabs\)[^}]*env\(safe-area-inset-bottom/);
+    assert.match(read("app/utilities.css"), /@utility pb-tab-bar\s*\{[^}]*var\(--spacing-tabs\)[^}]*env\(safe-area-inset-bottom/);
   });
 });

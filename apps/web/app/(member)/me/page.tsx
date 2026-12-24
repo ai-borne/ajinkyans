@@ -23,7 +23,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<Q
       startAdding={add.open}
       canRemove={canDeletePhoto(profile.role)}
     >
-      <p className="max-w-xl text-text-muted">{copy.upload.lede}</p>
+      <p className="max-w-reading text-text-muted">{copy.upload.lede}</p>
       <UploadForm siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} batchYear={add.batchYear} />
     </MyPhotos>
   );

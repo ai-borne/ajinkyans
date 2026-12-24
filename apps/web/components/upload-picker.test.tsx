@@ -37,11 +37,10 @@ describe("UploadPicker screen", () => {
     }
   });
 
-  it("keeps the remove button small to look at and 44 pixels to touch", () => {
+  it("keeps the remove button small to look at, with room for a finger", () => {
     draw({ previews: three });
     const button = screen.getByRole("button", { name: copy.upload.removePhoto(3) });
-    expect(button).toHaveClass("min-h-11");
-    expect(button).toHaveClass("min-w-11");
+    expect(button).toHaveClass("touch-target");
     expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 

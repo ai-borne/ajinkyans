@@ -17,7 +17,7 @@ const roles = Object.entries(tokens)
   .filter(([name, value]) => name.startsWith("--color-") && !/^#[0-9a-f]{3,8}$/i.test(value))
   .map(([name]) => name.slice("--color-".length));
 const isViewerRole = (role: string) => /^(on-)?viewer(-|$)/.test(role);
-// Colours that carry no text and no control edge: a card's soft outline, the dimmed page behind a sheet, and the tint a
+// Colours that carry no text and no control edge: the soft divider between areas, the dimmed page behind a sheet, and the tint a
 // photograph shows while it loads.
 const decorative = new Set(["border-subtle", "scrim", "placeholder-1", "placeholder-2", "placeholder-3", "placeholder-4", "placeholder-5"]);
 
@@ -111,6 +111,31 @@ describe("the app shell's colours", () => {
 
   it("dim the page behind a sheet with a dark scrim in both themes", () => {
     for (const theme of THEMES) assert.ok(relativeLuminance(color("scrim", theme)) < 0.05, `${theme} scrim is ${color("scrim", theme)}`);
+  });
+});
+
+describe("the two lines", () => {
+  // A line that parts areas is a hint, so it need not reach 3 to 1; but it must be there to see.
+  const SEEN = 1.2;
+  const surfaces = ["surface", "surface-raised", "sheet"];
+
+  it("can both be seen wherever they are drawn, in both themes", () => {
+    for (const theme of THEMES) {
+      for (const surface of surfaces) {
+        const ratio = contrastRatio(color("border-subtle", theme), color(surface, theme));
+        assert.ok(ratio >= SEEN, `${theme}: the soft divider on ${surface} is ${ratio.toFixed(2)}`);
+        assert.ok(nonTextPairs.some(([line, behind]) => line === "border" && behind === surface), `border on ${surface} is not checked`);
+      }
+    }
+  });
+
+  it("are told apart: a control's line stands out from the page at least twice as much as the divider between areas", () => {
+    for (const theme of THEMES) {
+      for (const surface of surfaces) {
+        const [soft, dark] = ["border-subtle", "border"].map((line) => contrastRatio(color(line, theme), color(surface, theme))) as [number, number];
+        assert.ok(dark >= soft * 2, `${theme} on ${surface}: ${dark.toFixed(2)} against ${soft.toFixed(2)}`);
+      }
+    }
   });
 });
 

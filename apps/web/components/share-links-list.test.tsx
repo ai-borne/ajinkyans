@@ -40,7 +40,7 @@ describe("ShareLinksList screen", () => {
     expect(within(items[0]!).getByText(first.ends)).toBeInTheDocument();
     const button = screen.getByRole("button", { name: copy.shared.revokeNamed(first.name) });
     expect(button).toHaveTextContent(copy.shared.revoke);
-    expect(button).toHaveClass("min-h-11");
+    expect(button).toHaveClass("touch-target");
     await userEvent.setup().click(button);
     expect(revoke).toHaveBeenCalledWith(first.id);
   });

@@ -30,7 +30,8 @@ describe("the stylesheet", () => {
     assert.doesNotMatch(css, /@media\s*\(prefers-color-scheme/);
     const tokens = parseTokens(css);
     const duplicated = Object.keys(tokens).filter((name) => css.split(`${name}:`).length > 2);
-    assert.deepEqual(duplicated, []);
+    // Only these sizes step up with the screen's width. No colour is ever written twice.
+    assert.deepEqual(duplicated.sort(), ["--spacing-gutter", "--text-front", "--text-section", "--text-title"]);
   });
 });
 

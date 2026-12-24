@@ -89,11 +89,8 @@ describe("homepage boundary", () => {
     assert.match(login, /w-full/);
   });
 
-  it("fails when a view uses brass text and still allows the footer border", () => {
+  it("fails when a view uses brass text", () => {
     const offenders = filesUnder(root, (name) => name.endsWith(".tsx")).filter((path) => /text-(?:gold-500|brass)/.test(readFileSync(path, "utf8")));
     assert.deepEqual(offenders, []);
-    const footer = readFileSync(join(root, "components/site-footer.tsx"), "utf8");
-    assert.match(footer, /border-brass/);
-    assert.doesNotMatch(footer, /text-gold-500|text-brass/);
   });
 });

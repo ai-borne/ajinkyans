@@ -4,7 +4,7 @@ export function ContactLine({ label, address, href }: { label: string; address: 
   return (
     <p className="text-base text-text">
       {label}{" "}
-      <a className="text-action underline underline-offset-2" href={href}>
+      <a className="touch-target text-action underline underline-offset-2" href={href}>
         {address}
       </a>
     </p>
