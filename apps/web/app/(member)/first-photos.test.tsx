@@ -1,14 +1,19 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { photoImagePath, photoVersion } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { loadFirstPhotos } from "@/lib/first-photos";
+import { readPhotoLink } from "@/lib/photo-link";
+import { cardId, photoCard } from "@/screen-test/photo-card";
 import { openFromServer } from "@/screen-test/open-from-server";
 import ArchiveLayout from "./archive/layout";
 import BatchLayout from "./batch/[year]/layout";
 
 // The layouts of the Feed and a Batch page put the first photographs into the server's own answer. They are the real ones;
 // only who is asking, what the browser asks for and the database's answer are made up.
-const { asked, memberSession, readFirstPhotos, viewer } = vi.hoisted(() => ({
+const { asked, env, memberSession, readFirstPhotos, viewer } = vi.hoisted(() => ({
   asked: { wholePage: true },
+  env: { PHOTO_LINK_SECRET: undefined as string | undefined },
   memberSession: vi.fn(),
   readFirstPhotos: vi.fn(),
   viewer: { now: null as unknown },
@@ -32,6 +37,7 @@ vi.mock("@/lib/viewer", () => ({
     return viewer.now;
   },
 }));
+vi.mock("@/lib/env", () => ({ workerEnv: () => env }));
 vi.mock("@/lib/photo-read", () => ({ readFirstPhotos }));
 // Stands in for the screen itself, and says what it was handed.
 vi.mock("@/components/archive-browser", () => ({
@@ -79,6 +85,29 @@ describe("the first photographs, in the server's own answer", () => {
       expect(readFirstPhotos).not.toHaveBeenCalled();
     });
   }
+});
+
+describe("the links of the first photographs", () => {
+  const me = "11111111-1111-4111-8111-111111111111";
+  const uploader = "22222222-2222-4222-8222-222222222222";
+  const card = photoCard(cardId(1), { uploader_id: uploader });
+
+  it("are signed for the member who asked, so their pictures need no second look at the database", async () => {
+    env.PHOTO_LINK_SECRET = "made-up-link-secret-for-this-test-only";
+    memberSession.mockResolvedValue({ supabase: client, identity: { userId: me } });
+    readFirstPhotos.mockResolvedValue([card]);
+    const [first] = (await loadFirstPhotos(null))!.photos;
+    const url = new URL(photoImagePath(card.id, "thumb", photoVersion(card.updated_at), first!.link), "https://ajinkyans.test").href;
+    const ask = { secret: env.PHOTO_LINK_SECRET, id: card.id, variant: "thumb", url, now: Date.now() };
+    expect(await readPhotoLink({ ...ask, memberId: me })).toEqual({ version: photoVersion(card.updated_at), uploaderId: uploader });
+    expect(await readPhotoLink({ ...ask, memberId: uploader })).toBeNull();
+  });
+
+  it("are left out when there is no secret, and the photographs still come", async () => {
+    env.PHOTO_LINK_SECRET = undefined;
+    readFirstPhotos.mockResolvedValue([card]);
+    expect((await loadFirstPhotos(null))!.photos).toEqual([card]);
+  });
 });
 
 describe("the first photographs and who may see them", () => {

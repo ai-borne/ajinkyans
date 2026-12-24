@@ -6,6 +6,8 @@ import { appSourceFiles, filesUnder, isTestFile } from "./source-files.ts";
 
 // Cloudflare's cache is shared by everyone who visits, so only what everyone may see goes in it: how many members and
 // batches there are, and whether vouching is on. This fails if anything about a photograph or a member could reach it.
+// The one exception has a cache of its own: small copies of photographs, which only the members' image route can look in, and
+// only for a member it has already allowed to see that very photograph (lib/edge-photos.ts, lib/photo-image-linked.test.ts).
 const root = join(import.meta.dirname, "..");
 const core = join(root, "../../packages/core/src");
 const code = (path: string) => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
@@ -19,12 +21,13 @@ const holding = (pattern: RegExp) => shipped.filter((path) => pattern.test(code(
 const CACHE = "lib/public-fact-cache.ts";
 // The browser's own storage on one member's device, which gives nothing to work with on the server.
 const DEVICE = ["lib/device-photo-stores.ts", "lib/device-photos.ts"];
+const EDGE = "lib/edge-photos.ts";
 const READER = "lib/public-facts-server.ts";
 const HOME = "app/(public)/page.tsx";
 
 describe("what may enter the cache every visitor shares", () => {
   it("is put there and read from there in one file", () => {
-    assert.deepEqual(holding(/\bcaches\b/), [...DEVICE, CACHE]);
+    assert.deepEqual(holding(/\bcaches\b/), [...DEVICE, EDGE, CACHE]);
     assert.match(code(join(root, DEVICE[0]!)), /if \(typeof window === "undefined"[^;]*return null;/);
     // The other ways to ask Cloudflare, or the framework, to share an answer between visitors.
     assert.deepEqual(holding(/\bcacheEverything\b|\bcacheTtl\b|\bunstable_cache\b|["']use cache/), []);
@@ -33,6 +36,12 @@ describe("what may enter the cache every visitor shares", () => {
   it("is used by the public facts' reader alone, and the reader by the home page alone", () => {
     assert.deepEqual(holding(/["'(][^"']*\/public-fact-cache["']/), [READER]);
     assert.deepEqual(holding(/["'(][^"']*\/public-facts-server["']/), [HOME]);
+  });
+
+  it("keeps photographs apart, behind the one route that checks each member, never the family link's", () => {
+    assert.deepEqual(holding(/\bmemberEdgePhotos\b/), ["app/api/v1/photos/[id]/image/[variant]/route.ts", EDGE]);
+    const names = [EDGE, CACHE].map((path) => /const (?:CACHE_)?NAME = "([^"]+)"/.exec(code(join(root, path)))?.[1]);
+    assert.ok(names.every(Boolean) && names[0] !== names[1], String(names));
   });
 
   it("is the two public facts and no third", () => {

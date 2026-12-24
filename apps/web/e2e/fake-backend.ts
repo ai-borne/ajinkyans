@@ -6,6 +6,7 @@ import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { lookups, type Lookups } from "./fake-lookups.ts";
 import { fakeRest } from "./fake-rest.ts";
 import { together, type Together } from "./fake-together.ts";
+import { unlucky, type Unlucky } from "./fake-unlucky.ts";
 
 // A stand-in for Supabase, used only by tests: made-up members and photographs, a sign-in of its own, and nothing kept.
 // It answers on this computer alone, and refuses to start if it is given a real address or finds one of the app's secrets.
@@ -36,15 +37,16 @@ function respond(auth: FakeAuth, noted: Lookups, request: FakeRequest, key: unkn
   return answer(501, { message: `The fake backend does not know ${call}` });
 }
 
-async function serve(auth: FakeAuth, noted: Lookups, asTogether: Together, incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
+async function serve(auth: FakeAuth, noted: Lookups, asTogether: Together, mustFail: Unlucky, incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
   let reply = answer(200, null);
   if (incoming.method !== "OPTIONS") {
     const url = new URL(incoming.url ?? "/", "http://fake");
     const token = /^bearer (.+)$/i.exec(incoming.headers.authorization ?? "")?.[1] ?? null;
-    const fromPage = incoming.headers.origin !== undefined;
-    const request = { method: incoming.method ?? "", path: url.pathname, query: url.searchParams, body: await readBody(incoming), token, fromPage };
-    const met = await asTogether(request, auth.memberOf(token));
-    reply = met ? respond(auth, noted, request, incoming.headers.apikey) : answer(503, { message: "Asked for on its own" });
+    const request = { method: incoming.method ?? "", path: url.pathname, query: url.searchParams, body: await readBody(incoming), token };
+    const memberId = auth.memberOf(token);
+    if (mustFail(request, memberId)) reply = answer(503, { message: "Made-up failure" });
+    else if (!(await asTogether(request, memberId))) reply = answer(503, { message: "Asked for on its own" });
+    else reply = respond(auth, noted, request, incoming.headers.apikey);
   }
   outgoing.writeHead(reply.status, { ...CROSS_ORIGIN, "content-type": "application/json" });
   outgoing.end(reply.body === null ? undefined : JSON.stringify(reply.body));
@@ -61,8 +63,9 @@ export async function startFakeBackend(options: {
   const auth = fakeAuth();
   const noted = lookups();
   const asTogether = together();
+  const mustFail = unlucky();
   const server = createServer((incoming, outgoing) => {
-    serve(auth, noted, asTogether, incoming, outgoing).catch(() => outgoing.writeHead(500, CROSS_ORIGIN).end());
+    serve(auth, noted, asTogether, mustFail, incoming, outgoing).catch(() => outgoing.writeHead(500, CROSS_ORIGIN).end());
   });
   await new Promise<void>((resolve, reject) => server.once("error", reject).listen(Number(port), hostname, resolve));
   return {

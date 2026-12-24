@@ -69,6 +69,10 @@ describe("the environment the member tests give their server", () => {
     assert.equal(env.SUPABASE_SERVICE_ROLE_KEY, FAKE_KEYS.service);
   });
 
+  it("can sign photograph links, with a made-up secret, so the tests use the way members do", () => {
+    assert.ok(env.PHOTO_LINK_SECRET);
+  });
+
   it("lets no real secret through", () => {
     for (const [name, value] of Object.entries(env)) assert.doesNotMatch(value, /^real-/, `${name} leaked into the test server`);
   });

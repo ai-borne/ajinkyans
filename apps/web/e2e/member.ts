@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { BrowserContext, Page } from "@playwright/test";
+import { FEED_PARAMS, FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
 import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
@@ -92,11 +93,12 @@ export async function live(page: Page): Promise<void> {
   });
 }
 
-/** The times this browser itself asks the database for the Feed or a batch. */
+/** The times this browser itself asks for the first page of the Feed or a batch. The next page, read ahead, is not one of them. */
 export function feedReads(page: Page): string[] {
   const reads: string[] = [];
   page.on("request", (request) => {
-    if (request.method() === "POST" && request.url().endsWith("/rpc/feed_photos") && request.postDataJSON().p_uploader === null) reads.push(request.url());
+    const { pathname, searchParams } = new URL(request.url());
+    if (pathname === FEED_PATH && !searchParams.has(FEED_PARAMS.mine) && !searchParams.has(FEED_PARAMS.id)) reads.push(request.url());
   });
   return reads;
 }

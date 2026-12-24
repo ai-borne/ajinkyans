@@ -77,5 +77,6 @@ export function e2eMemberEnv(parent: Record<string, string | undefined>, names: 
     SUPABASE_ANON_KEY: FAKE_KEYS.anon,
     SUPABASE_SERVICE_ROLE_KEY: FAKE_KEYS.service,
     GLANCE_TOKEN_SECRET: FAKE_LINK_SECRET,
+    PHOTO_LINK_SECRET: FAKE_LINK_SECRET,
   };
 }

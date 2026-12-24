@@ -1,9 +1,8 @@
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 
-// Every picture the app's server sends begins with looking up that one photograph. The fake backend writes each down, so a test
-// can tell a picture that came from the device from one that was asked for. A browser cannot be asked: Safari's engine does not
-// show what a service worker fetches.
+// Without a signed link, a picture begins with the app's server looking up that one photograph. The fake backend writes each
+// down, so a test can tell whether the database was asked.
 
 export const LOOKUPS_PATH = "/made-up/photo-lookups";
 

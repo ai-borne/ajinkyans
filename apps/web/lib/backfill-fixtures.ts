@@ -74,5 +74,5 @@ export function world(initial: BackfillPhoto[], overrides: Partial<BackfillDeps>
     },
     ...overrides,
   };
-  return { deps, rows, objects, log, saved, formats };
+  return { deps, rows, objects, sizes, log, saved, formats };
 }

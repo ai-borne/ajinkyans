@@ -1,6 +1,7 @@
 import type { DatabaseFunctions } from "./database-functions";
 import type { ReportReason, ReportResolution, ShareKind } from "./constants";
 import type { FamilyLinkTables } from "./database-family-links";
+import type { PhotoLink } from "./photo-image";
 
 export type ProfileStatus = "pending" | "vouched";
 // Mirrors the profile_role enum. A retired value stays listed because the enum keeps it; a check stops any profile using it.
@@ -67,6 +68,8 @@ export type PhotoCard = {
   // the family views'. A screen shows a count only when it is a number.
   like_count?: number | null;
   liked_by_me?: boolean | null;
+  // The server's proof that this member may load the photograph's small copies, on cards that came through the app's own server.
+  link?: PhotoLink | null;
 };
 
 export type HeldPhoto = {

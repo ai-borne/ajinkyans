@@ -4,7 +4,7 @@ import type { ModerationStatus, NotificationRow, PhotoCard, Profile } from "./da
 // row exactly as the database returns it; the modules next to the screens turn them into what a screen holds.
 
 // feed_photos: a photograph card with everything it needs, so no second call is made for its files, size or likes.
-export type FeedRow = Omit<PhotoCard, "updated_at" | "width" | "height" | "held" | "like_count" | "liked_by_me"> & {
+export type FeedRow = Omit<PhotoCard, "updated_at" | "width" | "height" | "held" | "like_count" | "liked_by_me" | "link"> & {
   updated_at: string;
   width: number | null;
   height: number | null;

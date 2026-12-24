@@ -38,6 +38,10 @@ export const UPLOAD_COPY_TYPE = "image/jpeg";
 export const MASTER_EDGES = [MASTER_MAX_EDGE, 3200, 2400, DISPLAY_MAX_EDGE] as const;
 export const MASTER_QUALITIES = [MASTER_JPEG_QUALITY, 87, 82, 72] as const;
 export const DERIVED_QUALITIES = [DERIVED_JPEG_QUALITY, 70, 60] as const;
+// A thumbnail is one of 24 or more on a screen, so it is made as light as this wherever the qualities below allow. It is an
+// aim and not a limit: the lightest one is sent all the same, and the server's own limit stays MAX_COPY_BYTES.
+export const THUMB_TARGET_BYTES = 50 * 1024;
+export const THUMB_QUALITIES = [...DERIVED_QUALITIES, 50] as const;
 export const MAX_TAGS_PER_PHOTO = 20;
 export const OCCASION_NOTE_MAX = 160;
 export const PROFILE_TEXT_MAX = 80;

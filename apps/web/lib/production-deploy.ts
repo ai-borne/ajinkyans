@@ -24,6 +24,7 @@ const CHECKS: Readonly<Record<string, (value: string) => string | null>> = {
   TURNSTILE_SITE_KEY: isTestKey,
   IP_HASH_SALT: tooShort,
   GLANCE_TOKEN_SECRET: tooShort,
+  PHOTO_LINK_SECRET: tooShort,
 };
 
 export function secretNamesOf(env: Readonly<Record<string, { type: string }>>): string[] {

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LISTS_FRESH_MS } from "@ajinkyans/core";
 import { SupabaseContext } from "@/components/providers-context";
 import { makeQueryClient, queryClient } from "@/lib/query-client";
+import { FEED_PATH } from "@ajinkyans/core/client";
+import { fakeFeed } from "@/screen-test/fake-feed";
 import { fakeSupabase } from "@/screen-test/fake-supabase";
 import { useArchive } from "./use-archive";
 import { useDeletePhoto } from "./use-photo-actions";
@@ -21,7 +23,10 @@ const PROFILE = { id: "m1", username: "Asha", school_number: "1204" } as never;
 
 let queries: QueryClient;
 let database: ReturnType<typeof fakeSupabase>;
-const reads = () => database.asked.filter(([kind, name]) => kind === "rpc" && name === "feed_photos").length;
+let feed: ReturnType<typeof fakeFeed>;
+const reads = () => feed.asked.length;
+// The Feed's own requests go on being answered as before; any other call to the server gets this.
+const serverSays = (init?: ResponseInit) => vi.stubGlobal("fetch", (path: string) => (path.startsWith(FEED_PATH) ? feed.fetched(path) : Promise.resolve(Response.json({}, init))));
 
 function Providers({ children }: { children: ReactNode }) {
   return (
@@ -33,16 +38,17 @@ function Providers({ children }: { children: ReactNode }) {
 
 // Opens the Feed, waits for its list, and leaves again, as a member going from tab to tab does.
 async function visitFeed() {
-  const feed = renderHook(() => useArchive(undefined, null), { wrapper: Providers });
-  await waitFor(() => expect(feed.result.current.blocked).toBeNull());
+  const screen = renderHook(() => useArchive(undefined, null), { wrapper: Providers });
+  await waitFor(() => expect(screen.result.current.blocked).toBeNull());
   await waitFor(() => expect(queries.isFetching()).toBe(0));
-  feed.unmount();
+  screen.unmount();
 }
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   queries = makeQueryClient();
-  database = fakeSupabase({}, { feed_photos: { data: [] } });
+  database = fakeSupabase();
+  feed = fakeFeed(() => []);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -62,7 +68,7 @@ describe("lists kept in memory", () => {
   });
 
   it("are read again after a photograph is removed", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({})));
+    serverSays();
     await visitFeed();
     const { result } = renderHook(() => useDeletePhoto(PHOTO, vi.fn()), { wrapper: Providers });
     await act(() => result.current.remove());
@@ -71,7 +77,7 @@ describe("lists kept in memory", () => {
   });
 
   it("are left alone when the removal is refused", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({}, { status: 403 })));
+    serverSays({ status: 403 });
     await visitFeed();
     const { result } = renderHook(() => useDeletePhoto(PHOTO, vi.fn()), { wrapper: Providers });
     await act(() => result.current.remove());

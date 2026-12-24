@@ -158,15 +158,12 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.deepEqual((await fetchPhotos(client, { photoId: wanted })).map((card) => card.id), [wanted]);
   });
 
-  it("fails the server's own read of the photographs for one made-up member, and answers that member's browser", async () => {
-    const { client } = await signedIn(backend, UNLUCKY_EMAIL);
-    await assert.rejects(fetchPhotos(client, {}));
-    const fromPage = createClient<Database>(backend.address, FAKE_KEYS.anon, {
-      auth: { persistSession: false, autoRefreshToken: false, storageKey: backend.address },
-      global: { headers: { origin: "http://localhost" } },
-    });
-    await fromPage.auth.signInWithPassword({ email: UNLUCKY_EMAIL, password: "anything" });
-    assert.equal((await fetchPhotos(fromPage, {})).length, PHOTO_PAGE_SIZE);
+  it("fails one made-up member's first reading of the photographs after each sign-in, and answers the next", async () => {
+    for (let visit = 1; visit <= 2; visit += 1) {
+      const { client } = await signedIn(backend, UNLUCKY_EMAIL);
+      await assert.rejects(fetchPhotos(client, {}));
+      assert.equal((await fetchPhotos(client, {})).length, PHOTO_PAGE_SIZE);
+    }
   });
 
   it("lists a blocked member for Settings", async () => {
@@ -218,6 +215,7 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.equal(viewer.profile?.username, "Made Up Together");
     assert.equal(photos.length, PHOTO_PAGE_SIZE);
     await assert.rejects(fetchPhotos(client, {}));
+    assert.ok((await fetchPhotos(client, { cursor: feedCursorFrom(photos.at(-1)!) })).length > 0, "a later page is asked for on its own");
   });
 
   it("fails loudly on a call or a filter it does not know, so a screen is never tested against a wrong answer", async () => {

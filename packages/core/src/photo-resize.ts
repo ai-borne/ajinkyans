@@ -1,4 +1,4 @@
-import { DERIVED_QUALITIES, MASTER_EDGES, MASTER_MAX_PIXELS, MASTER_QUALITIES, MAX_COPY_BYTES } from "./constants";
+import { DERIVED_QUALITIES, MASTER_EDGES, MASTER_MAX_PIXELS, MASTER_QUALITIES, MAX_COPY_BYTES, THUMB_QUALITIES, THUMB_TARGET_BYTES } from "./constants";
 import { derivedSizes, fittedSize, type Size } from "./image-sizes";
 import type { PhotoCopies } from "./photo-copies";
 
@@ -73,7 +73,9 @@ async function copiesAt<Picture, File extends { size: number }>(
     const display = await encodeWithin(tools, displayPicture, DERIVED_QUALITIES, MAX_COPY_BYTES.display);
     if (!display) return null;
     const thumbPicture = await resized(displayPicture, sizes.thumb);
-    const thumb = await encodeWithin(tools, thumbPicture, DERIVED_QUALITIES, MAX_COPY_BYTES.thumb);
+    const thumb =
+      (await encodeWithin(tools, thumbPicture, THUMB_QUALITIES, THUMB_TARGET_BYTES)) ??
+      (await encodeWithin(tools, thumbPicture, THUMB_QUALITIES.slice(-1), MAX_COPY_BYTES.thumb));
     return thumb && { master, display, thumb };
   } catch {
     return null;

@@ -176,6 +176,10 @@ describe("how the route file is wired", () => {
     assert.doesNotMatch(route, /redirect|signedGetUrl|X-Amz/i);
   });
 
+  it("checks a link against the signed-in member, never one named by the address", () => {
+    assert.match(route, /readPhotoLink\(\{[^}]*memberId: auth\.userId[^}]*\}\)/);
+  });
+
   it("takes the id and copy from the address only, and exports only GET", () => {
     assert.match(route, /const \{ id, variant \} = await context\.params/);
     assert.match(route, /export async function GET/);

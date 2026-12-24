@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoreClient } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { fakeFeed } from "@/screen-test/fake-feed";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
 
@@ -34,18 +35,17 @@ function row(index: number, status: string) {
   };
 }
 
-// Answers feed_photos with the rows it was given: the screen draws only what it is handed.
-function clientWith(rows: unknown[]): CoreClient {
-  return { rpc: async () => ({ data: rows, error: null }) } as unknown as CoreClient;
-}
+// Signed in, with nothing to read: the photographs come from the app's own server.
+const signedIn = {} as CoreClient;
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 function me(rows: unknown[], startAdding = false, canRemove = false) {
+  fakeFeed(() => rows);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queries}>
-      <SupabaseContext.Provider value={clientWith(rows)}>
+      <SupabaseContext.Provider value={signedIn}>
         <MyPhotos owner={owner} role="alumnus" startAdding={startAdding} canRemove={canRemove}>
           <p>{copy.upload.lede}</p>
         </MyPhotos>
@@ -57,7 +57,10 @@ function me(rows: unknown[], startAdding = false, canRemove = false) {
 beforeEach(() => {
   window.history.replaceState(null, "");
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("Me screen", () => {
   it("is titled from the content file and lists the member's own photographs, with no year headings", async () => {

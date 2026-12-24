@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS, MEMBER } from "./fake-data.ts";
@@ -19,9 +20,9 @@ const SCREENS = [
   { path: MEMBER_PATHS.me, label: copy.nav.me, standIn: LIKE_A_PHONE },
 ] as const;
 
-/** Every call to the database from the page takes long enough for each step (outline, page, photographs) to be on screen. */
+/** Every page of photographs the browser asks for takes long enough for each step (outline, page, photographs) to be on screen. */
 async function slowDatabase(page: Page): Promise<void> {
-  await page.route("**/rpc/feed_photos", async (route) => {
+  await page.route(`**${FEED_PATH}**`, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     await route.fallback();
   });

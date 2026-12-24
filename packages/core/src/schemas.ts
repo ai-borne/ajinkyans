@@ -28,11 +28,11 @@ const seniorValues = SENIOR_HOUSES.map((house) => house.value) as [
   SeniorValue,
   ...SeniorValue[],
 ];
-const photoHouseValues = PHOTO_HOUSES.map((house) => house.value) as [
+export const photoHouseValues = PHOTO_HOUSES.map((house) => house.value) as [
   PhotoHouseValue,
   ...PhotoHouseValue[],
 ];
-const occasionValues = OCCASIONS.map((occasion) => occasion.value) as [
+export const occasionValues = OCCASIONS.map((occasion) => occasion.value) as [
   OccasionValue,
   ...OccasionValue[],
 ];

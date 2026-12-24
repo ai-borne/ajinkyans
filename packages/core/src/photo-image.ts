@@ -56,13 +56,29 @@ export function photoVersion(updatedAt: string | null | undefined): string | nul
 }
 
 function versioned(path: string, version: string | null | undefined): string {
-  return version != null && photoVersionPattern.test(version) ? `${path}?v=${version}` : path;
+  return version != null && photoVersionPattern.test(version) ? `${path}?${PHOTO_LINK_PARAMS.version}=${version}` : path;
 }
 
+/**
+ * The server's proof, sent with a photograph's card, that this member may load its two small copies until a set time (seconds
+ * since 1970). It is signed for one member, so it opens nothing for anybody else. `by` is who added the photograph.
+ */
+export type PhotoLink = { by: string; until: number; signature: string };
+/** What the version, and each part of the proof, is called in an address. */
+export const PHOTO_LINK_PARAMS = { version: "v", by: "by", until: "until", signature: "sig" } as const;
+
 // The address a copy loads from. It holds the id, the copy and the version, so a kept file is never out
-// of date: a changed photograph loads from a new address.
-export function photoImagePath(id: string, variant: PhotoImageVariant, version?: string | null): string {
-  return versioned(`/api/v1/photos/${id}/image/${variant}`, version);
+// of date: a changed photograph loads from a new address. A proof may follow, but never for the original.
+export function photoImagePath(id: string, variant: PhotoImageVariant, version?: string | null, link?: PhotoLink | null): string {
+  const path = `/api/v1/photos/${id}/image/${variant}`;
+  const address = versioned(path, version);
+  if (!link || address === path || variant === "master") return address;
+  const proof = new URLSearchParams({
+    [PHOTO_LINK_PARAMS.by]: link.by,
+    [PHOTO_LINK_PARAMS.until]: String(link.until),
+    [PHOTO_LINK_PARAMS.signature]: link.signature,
+  });
+  return `${address}&${proof}`;
 }
 
 // The same, for a batch family link (Phase 11), checked by that link's own cookie.
