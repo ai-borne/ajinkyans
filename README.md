@@ -111,6 +111,10 @@ The browser tests serve the build with `vite.e2e.config.ts`, which reads no env 
 
 The member screens get a second server, pointed at a fake backend (`e2e/fake-backend.ts`) that Playwright starts with it: a made-up member, made-up photographs (`e2e/fake-data.ts`) and a sign-in whose signing key is made fresh for each run. It answers on this computer only, and refuses to start with any other address or with one of the app's secrets set. A screen that asks it for something it does not know gets a 501 and the test fails; add the call to `e2e/fake-rest.ts`.
 
+## Checks on every pull request
+
+`.github/workflows/ci.yml` runs every check on every pull request and on `main`, side by side on separate machines. The browser tests are split over several. The last job, "Lint, types, tests, and build", is the one check `main` requires. It fails unless every other job passed and `scripts/check-browser-tests.ts` finds that the machines together ran every browser test in the unsplit list, once each. To use more or fewer machines, change the `shard` list and nothing else. The measurements, and what was left out and why, are in `docs/audits/ci-speed-results.md`.
+
 ## Later phases
 
 Phase 1 is operational: invite 8–10 alumni from the 1970s through the 2010s, load 200–300 photographs, and share `/batch/YYYY` with anniversary batches. Move on after about 500–1,000 verified alumni and 3,000 tagged photographs.

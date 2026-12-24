@@ -108,18 +108,6 @@ jobs:
       - name: Build the web app
         run: pnpm --filter web build
 
-      - name: Read the exact Playwright version and system
-        id: playwright
-        run: |
-          echo "version=$(pnpm --filter web exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
-          echo "system=${ImageOS:?}-${RUNNER_ARCH:?}" >> "$GITHUB_OUTPUT"
-
-      - name: Keep the browsers between runs, for this Playwright version and system only
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ steps.playwright.outputs.system }}-${{ steps.playwright.outputs.version }}
-
       - name: Install Chromium and WebKit, and the system packages they need
         run: pnpm --filter web exec playwright install --with-deps chromium webkit
 
