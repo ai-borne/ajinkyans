@@ -15,9 +15,12 @@ type Place = (typeof PLACES)[number];
 
 async function open(page: Page, { path, title }: Place): Promise<() => Promise<void>> {
   const quiet = untilQuiet(page);
+  // On a slow machine the page is quiet for a moment before the frame asks for its outlines, so quiet only counts after that.
+  const outlinesAsked = PLACES.map((each) => page.waitForRequest((request) => isPrefetch(request) && new URL(request.url()).pathname === each.path));
   await page.goto(path);
   await expect(heading(page, title)).toBeVisible();
   await live(page);
+  await Promise.all(outlinesAsked);
   await quiet();
   return quiet;
 }
