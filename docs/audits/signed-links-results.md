@@ -30,7 +30,7 @@ Three of the 9 thumbnails were over the aim: 62.1, 71.6 and 75.7 KB.
 
 - **Signed links.** The Feed, a Batch page and Me read their pages from `/api/v1/feed`. The database decides what is in a page, and each card then gets a link signed for that member, photograph and version, which works for 10 to 15 minutes. It opens the thumbnail and the screen copy, never the original. With any other address the database is asked, as before, so an old link still shows its photograph to a member who may see it.
 - **Copies at the edge.** A thumbnail or screen copy that one member was sent is kept in that Cloudflare data centre for up to a day and sent to the next member from there. Its name is its size, photograph and version, with no member and no link in it. It is looked for only after a good link or the database's yes.
-- **Reading ahead.** Only the next page's cards are read, not their pictures, and only one page ahead. It does not happen offline, with data-saver on, or on a line the browser calls 2G. Safari does not report the last two. What the browser calls "3g" is not counted as slow: Chrome goes by the time a round trip takes, and called a Pixel 9 on ordinary Wi-Fi in India "3g" in 3 loads of 6.
+- **Reading ahead.** Only the next page's cards are read, not their pictures, and only one page ahead. It does not happen offline, with data-saver on, or on a line the browser calls 2G. Safari does not report the last two. What the browser calls "3g" is not counted as slow: Chrome goes by the time a round trip takes, and called a Pixel 9 in India "3g" in 3 loads of 6 on ordinary Wi-Fi and in 5 of 6 on mobile data.
 
 ## Checked on this computer
 
@@ -44,34 +44,33 @@ The real build on the made-up database, in the engines of Chrome and Safari:
 
 ## Where the time went before, on the phone
 
-The live site on 24 December 2026, before this change. Pixel 9, Chrome, **Wi-Fi**, cache off and the photographs on the phone bypassed, 6 loads of the Feed, 10 pictures each. "Middle" is the middle of the 6 loads, and for one picture it is the middle picture of each load.
+The live site on 24 December 2026, before this change. Pixel 9, Chrome, cache off and the photographs on the phone bypassed, 6 loads of the Feed on each network, 10 pictures each. "Middle" is the middle of the 6 loads, and for one picture it is the middle picture of each load.
 
-| | Middle of 6 |
-|---|---|
-| First byte | 470 ms |
-| First paint | 806 ms |
-| First photograph here | 1,053 ms |
-| Last of the 10 photographs here | 1,615 ms |
-| One picture, on the server | 375 ms |
-| of which asking the database | 124 ms |
-| of which reading from storage | 247 ms |
+| Middle of 6 | Wi-Fi | Mobile data |
+|---|---|---|
+| First byte | 470 ms | 600 ms |
+| First paint | 806 ms | 980 ms |
+| First photograph here | 1,053 ms | 1,267 ms |
+| Last of the 10 photographs here | 1,615 ms | 1,766 ms |
+| One picture, on the server | 375 ms | 373 ms |
+| of which asking the database | 124 ms | 119 ms |
+| of which reading from storage | 247 ms | 247 ms |
 
 Nearly all of a picture's time on the server is the two steps this change can leave out: a good link leaves out the first, a copy at the edge the second.
 
 ## On the phone: to be measured after the deploy
 
-The baseline is in [the Feed's results](feed-first-response-results.md): a Pixel 9 on mobile data (LTE), the middle of 6 loads.
+**Compare with the table above, not with the older baseline.** [That one](feed-first-response-results.md), from 23 December, also on this phone on mobile data, was 919 ms, 1,714 ms and 2,222 ms. One day later, with nothing of this change live, the same phone was already 955 ms faster to its first photograph. That is the network, and counting it as a gain would be wrong.
 
-On mobile data:
-
-| | Before | After |
+| Mobile data, middle of 6 | Before (24 December) | After |
 |---|---|---|
-| First byte | 919 ms | not measured yet |
-| First paint | 1,714 ms | not measured yet |
-| First photograph here | 2,222 ms | not measured yet |
+| First byte | 600 ms | not measured yet |
+| First paint | 980 ms | not measured yet |
+| First photograph here | 1,267 ms | not measured yet |
+| One picture, on the server | 373 ms | not measured yet |
 | Pictures from the edge | none, there was no such store | not measured yet |
 
-On Wi-Fi, compare with the table above. To measure it, with the phone on mobile data for the one and Wi-Fi for the other:
+To measure it, with the phone on mobile data:
 
 1. Connect the phone by USB, with USB debugging on, and open `https://ajinkyans.com/archive` in Chrome on the phone, signed in.
 2. In Chrome on the computer, open `chrome://inspect/#devices` and choose **inspect** under that page.
@@ -102,4 +101,4 @@ It reads only times and names of steps. It does not read or show the sign-in or 
 
 `withoutTheDatabase` should equal `pictures`. If it is 0, the links are not being made: check that `PHOTO_LINK_SECRET` was sent with the deploy.
 
-**How to judge it.** The mobile network varies a great deal (the baseline's first photograph took from 1,495 to 3,109 ms), so compare the middle of 6 loads, and look at `serverPerPicture` as well, which leaves the network out.
+**How to judge it.** The mobile network varies a great deal from day to day, so `serverPerPicture` is the surest sign: it leaves the phone's network out. It was 373 ms. Then compare the middle of 6 loads.
