@@ -148,7 +148,6 @@ export type Database = {
           batch_year: number | null;
           house: PhotoHouse | null;
           occasion: Occasion | null;
-          occasion_note: string | null;
           moderation_status: ModerationStatus;
           upload_key: string | null;
           deleted_at: string | null;
@@ -176,7 +175,6 @@ export type Database = {
           batch_year?: number | null;
           house?: PhotoHouse | null;
           occasion?: Occasion | null;
-          occasion_note?: string | null;
           moderation_status?: ModerationStatus;
         };
         Update: {

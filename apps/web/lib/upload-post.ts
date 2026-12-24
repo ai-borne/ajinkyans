@@ -5,10 +5,10 @@ import { savedUploadError } from "./upload-gate";
 
 type Refused = { ok: false; status: 400 | 429; error: string };
 
-/** The post an upload says it is in. None at all is allowed, so a page opened before posts still uploads; half of one is not. */
-export function readUploadPost(form: FormData): { ok: true; post: UploadPost | null } | { ok: false } {
+/** The post an upload says it is in. A page opened before posts names none, and gets one of its own by `ownKey`; half of one is refused. */
+export function readUploadPost(form: FormData, ownKey: string): { ok: true; post: UploadPost } | { ok: false } {
   const [postKey, position] = [form.get("postKey"), form.get("position")];
-  if (postKey === null && position === null) return { ok: true, post: null };
+  if (postKey === null && position === null) return { ok: true, post: { postKey: ownKey, position: 0 } };
   const parsed = uploadPostSchema.safeParse({ postKey, position });
   return parsed.success ? { ok: true, post: parsed.data } : { ok: false };
 }

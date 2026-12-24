@@ -6,7 +6,7 @@ import { FREE_PLAN_SUBREQUESTS } from "./account-delete.ts";
 import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
 import { R2_ATTEMPTS } from "./r2.ts";
 import { uploadPhoto } from "./upload-photo.ts";
-import { fullTags, goodCopies, memberId, postId, postKey, savedId, setup, uploadRequest, type Scenario } from "./upload-photo-fixtures.ts";
+import { fullTags, goodCopies, memberId, postId, postKey, savedId, setup, uploadKey, uploadRequest, type Scenario } from "./upload-photo-fixtures.ts";
 
 // Integration: the real upload steps and the real pieces they use, over a made-up internet and bucket (upload-photo-fixtures.ts).
 
@@ -64,13 +64,22 @@ describe("the post a photograph goes in", () => {
     const { status, joined, inserted, log } = await send({}, uploadRequest({ fields: { ...words, position: "3" } }));
     assert.equal(status, 200);
     assert.deepEqual(joined, [{ p_post_key: postKey, p_caption: "Sports day", p_batch_year: 2002, p_house: "karve", p_occasion: "reunion" }]);
-    assert.deepEqual([inserted[0]!.post_id, inserted[0]!.position, inserted[0]!.occasion_note], [postId, 3, null]);
+    assert.deepEqual([inserted[0]!.post_id, inserted[0]!.position], [postId, 3]);
+    assert.ok(!("occasion_note" in inserted[0]!), "the caption is the post's: the photograph's old column is about to go");
     assert.ok(log.findIndex((line) => line.endsWith("/join_post")) < log.findIndex((line) => line.startsWith("R2 put")));
   });
 
-  it("is left to the database for a page opened before posts, which sends no key: the photograph then carries its caption", async () => {
+  it("is the photograph's own for a page opened before posts, which sends no key: the caption is kept and a retry finds the same post", async () => {
     const { status, joined, inserted } = await send({}, uploadRequest({ fields: { ...words, postKey: null, position: null } }));
-    assert.deepEqual([status, joined.length, inserted[0]!.occasion_note, "post_id" in inserted[0]!], [200, 0, "Sports day", false]);
+    assert.equal(status, 200);
+    assert.deepEqual(joined.map((post) => [post.p_post_key, post.p_caption]), [[uploadKey, "Sports day"]]);
+    assert.deepEqual([inserted[0]!.post_id, inserted[0]!.position, "occasion_note" in inserted[0]!], [postId, 0, false]);
+  });
+
+  it("is still one of its own when the page sends no key of any kind", async () => {
+    const { status, joined, inserted } = await send({}, uploadRequest({ fields: { ...words, uploadKey: null, postKey: null, position: null } }));
+    assert.deepEqual([status, joined.length, inserted[0]!.post_id, inserted[0]!.upload_key], [200, 1, postId, null]);
+    assert.match(String(joined[0]!.p_post_key), /^[0-9a-f-]{36}$/);
   });
 
   it("refuses the photograph, and stores nothing, when the post has been removed or too many were started", async () => {

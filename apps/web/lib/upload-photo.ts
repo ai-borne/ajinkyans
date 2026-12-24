@@ -44,8 +44,9 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
 
   // A retry of a photograph that is already saved gets that photograph back. It stores nothing and sends nothing again.
   const key = readUploadKey(form.get("uploadKey"));
-  const place = readUploadPost(form);
-  if (!key.ok || !place.ok) return refuse(400, apiErrors.badUploadKey);
+  if (!key.ok) return refuse(400, apiErrors.badUploadKey);
+  const place = readUploadPost(form, key.key ?? crypto.randomUUID());
+  if (!place.ok) return refuse(400, apiErrors.badUploadKey);
   if (key.key) {
     const saved = await findSavedUpload(auth.client, auth.userId, key.key);
     if (saved) return json(replayResult(saved));
@@ -71,9 +72,9 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
   if (!assessed.ok) return refuse(assessed.status, assessed.error);
   const { fields, copies, width, height } = assessed;
 
-  // Before anything is stored, so a post that is gone leaves no files behind. Without one the database gives the photograph its own.
-  const joined = place.post ? await joinPost(auth.client, place.post, fields) : null;
-  if (joined && !joined.ok) return refuse(joined.status, joined.error);
+  // Before anything is stored, so a post that is gone leaves no files behind. The caption is saved there, once.
+  const joined = await joinPost(auth.client, place.post, fields);
+  if (!joined.ok) return refuse(joined.status, joined.error);
 
   const id = crypto.randomUUID();
   const keys = photoObjectKeys(id);
@@ -93,8 +94,8 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
     batch_year: fields.batchYear,
     house: fields.house,
     occasion: fields.occasion,
-    // The caption is the post's, said once there.
-    ...(joined && place.post ? { post_id: joined.postId, position: place.post.position, occasion_note: null } : { occasion_note: fields.occasionNote }),
+    post_id: joined.postId,
+    position: place.post.position,
     moderation_status: "pending",
   });
   if (error) {

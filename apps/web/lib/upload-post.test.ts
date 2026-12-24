@@ -4,10 +4,11 @@ import { apiErrors } from "@/content/api";
 import { joinPost, readUploadPost } from "./upload-post.ts";
 
 const postKey = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
+const ownKey = "5b0c9a1e-3d47-4c58-8f0b-2f6f0d1c7a02";
 const read = (fields: Record<string, string>) => {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  return readUploadPost(form);
+  return readUploadPost(form, ownKey);
 };
 
 describe("the post an upload says it is in", () => {
@@ -15,8 +16,8 @@ describe("the post an upload says it is in", () => {
     assert.deepEqual(read({ postKey, position: "4" }), { ok: true, post: { postKey, position: 4 } });
   });
 
-  it("can be left out altogether, so a page opened before there were posts still uploads", () => {
-    assert.deepEqual(read({}), { ok: true, post: null });
+  it("is one of the photograph's own when a page opened before there were posts names none, and the same one on a retry", () => {
+    assert.deepEqual(read({}), { ok: true, post: { postKey: ownKey, position: 0 } });
   });
 
   it("is refused when half of it is missing or any of it is not what the phone writes", () => {
