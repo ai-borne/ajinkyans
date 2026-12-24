@@ -24,7 +24,7 @@ vi.mock("@/components/providers", () => ({
 vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
 vi.mock("./upload-token", () => ({
   createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
-  tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn(), appearance: undefined }],
+  tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn() }],
 }));
 
 let env: ReturnType<typeof stubUploadEnvironment>;

@@ -29,17 +29,20 @@ export function UploadForm({
       />
       <UploadDetails batchYear={batchYear} />
       {upload.progress ? <UploadProgressBar {...upload.progress} /> : null}
-      {upload.turnstileSlots.map((slot, index) => (
-        <TurnstileField
-          key={index}
-          siteKey={siteKey}
-          action="upload"
-          execution="execute"
-          appearance={slot.appearance}
-          onToken={slot.onToken}
-          onReady={slot.onReady}
-        />
-      ))}
+      {/* The bot checks run when the photographs are sent. Until Cloudflare has something to ask, there is nothing to see. */}
+      <div>
+        {upload.turnstileSlots.map((slot, index) => (
+          <TurnstileField
+            key={index}
+            siteKey={siteKey}
+            action="upload"
+            execution="execute"
+            appearance="interaction-only"
+            onToken={slot.onToken}
+            onReady={slot.onReady}
+          />
+        ))}
+      </div>
       <Button className="w-full sm:w-fit" disabled={!upload.submitEnabled} type="submit">
         {upload.submitLabel}
       </Button>

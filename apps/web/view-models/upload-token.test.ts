@@ -198,12 +198,7 @@ describe("token slots", () => {
     pool.end();
   });
 
-  it("shows the first widget as before and keeps the others out of sight", () => {
-    const pool = createTokenPool({ failed: copy.upload.failed });
-    const slots = tokenSlots(pool, 3);
-    assert.equal(slots.length, 3);
-    assert.equal(slots[0]?.appearance, undefined);
-    assert.equal(slots[1]?.appearance, "interaction-only");
-    assert.equal(slots[2]?.appearance, "interaction-only");
+  it("gives the form one widget for each check the pool can run at once", () => {
+    assert.equal(tokenSlots(createTokenPool({ failed: copy.upload.failed })).length, TOKEN_POOL_SIZE);
   });
 });

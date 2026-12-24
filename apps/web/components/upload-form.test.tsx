@@ -17,7 +17,13 @@ vi.mock("@/view-models/use-upload", () => ({
     return fake;
   },
 }));
-vi.mock("./turnstile-field", () => ({ TurnstileField: () => null }));
+const checks: Record<string, unknown>[] = [];
+vi.mock("./turnstile-field", () => ({
+  TurnstileField: (props: Record<string, unknown>) => {
+    checks.push(props);
+    return <div data-check="" />;
+  },
+}));
 
 function model(over: Partial<Upload> = {}): Upload {
   return {
@@ -59,6 +65,7 @@ function draw() {
 beforeEach(() => {
   fake = model();
   asked.length = 0;
+  checks.length = 0;
 });
 
 describe("UploadForm screen", () => {
@@ -76,6 +83,16 @@ describe("UploadForm screen", () => {
     expect(people).toHaveAttribute("open");
     expect(details).not.toHaveAttribute("open");
     expect(people).toContainElement(screen.getByRole("textbox", { name: copy.upload.tags }));
+  });
+
+  it("keeps every bot check out of sight until Cloudflare has something to ask, and gives them one place between them", () => {
+    const slot = () => ({ onToken: vi.fn(), onReady: vi.fn() });
+    fake = model({ turnstileSlots: [slot(), slot(), slot()] });
+    const { container } = draw();
+    // Left to its own look, a check that has not run yet is an empty grey box.
+    expect(checks.map(({ execution, appearance }) => ({ execution, appearance }))).toEqual(Array(3).fill({ execution: "execute", appearance: "interaction-only" }));
+    expect(new Set([...container.querySelectorAll("[data-check]")].map((check) => check.parentElement)).size).toBe(1);
+    expect(container.querySelector("form > [data-check]")).toBeNull();
   });
 
   it("shows no progress bar and no finished state before anything is sent", () => {
