@@ -1,3 +1,4 @@
+import { THUMB_TARGET_BYTES } from "@ajinkyans/core";
 import type { EncodedPhoto } from "./image-encode";
 import type { Orientation } from "./image-orientation";
 import { checkFix, encodeMarker, sha256Hex } from "./orientation-fix-marker";
@@ -46,6 +47,7 @@ export type BackfillResult = {
   orientation?: Orientation;
   oldWidth?: number | null;
   oldHeight?: number | null;
+  oldThumbBytes?: number | null;
   thumbBytes?: number;
   oldDisplayBytes?: number | null;
   newDisplayBytes?: number;
@@ -83,6 +85,8 @@ const REFRESH_FAILED =
 
 const ALREADY_TURNED = "already turned by an earlier fix (its marker is stored); nothing was changed";
 
+const AS_LIGHT_AS_IT_GETS = "its thumbnail cannot be made lighter";
+
 const ALL_COPIES: BackfillCopy[] = ["master", "display", "thumbnail"];
 
 function plannedCopies(photo: BackfillPhoto, keys: ReturnType<typeof photoObjectKeys>): BackfillCopy[] {
@@ -92,11 +96,20 @@ function plannedCopies(photo: BackfillPhoto, keys: ReturnType<typeof photoObject
   return copies;
 }
 
+// The stored thumbnail's weight when it is over the one aimed for, otherwise nothing.
+async function heavierThanAimed(photo: BackfillPhoto, thumbKey: string, deps: BackfillDeps): Promise<number | null> {
+  const bytes = photo.thumb_key === thumbKey ? await deps.objectSize(thumbKey) : null;
+  return bytes != null && bytes > THUMB_TARGET_BYTES ? bytes : null;
+}
+
 async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: BackfillOptions): Promise<BackfillResult> {
   const keys = photoObjectKeys(photo.id);
   const orientation = options.fixOrientation?.[photo.id];
   // A photograph being turned is always remade, even when it has every file. Any other is remade only if one is missing.
   const copies = orientation ? ALL_COPIES : plannedCopies(photo, keys);
+  // One that has every file is still remade if its thumbnail is heavier than a new upload's would be.
+  const heavyThumb = copies.length === 0 ? await heavierThanAimed(photo, keys.thumb, deps) : null;
+  if (heavyThumb != null) copies.push("thumbnail");
   if (copies.length === 0) return { id: photo.id, status: "skipped" };
   // Only keys built from the photograph's own id are read or written.
   const masterKey = storedMasterKey(photo.id, photo.master_key);
@@ -116,10 +129,12 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
     }
     const turned = orientation ? deps.reorient(master, orientation, masterFormat) : null;
     const made = turned ?? deps.encodeCopies(master);
+    if (heavyThumb != null && made.thumb.byteLength >= heavyThumb) return { id: photo.id, status: "skipped", reason: AS_LIGHT_AS_IT_GETS };
     const detail = {
       copies,
       width: made.width,
       height: made.height,
+      ...(heavyThumb != null ? { oldThumbBytes: heavyThumb } : {}),
       thumbBytes: made.thumb.byteLength,
       oldDisplayBytes: await deps.objectSize(photo.display_key),
       newDisplayBytes: made.display.byteLength,
@@ -163,7 +178,9 @@ async function backfillOne(photo: BackfillPhoto, deps: BackfillDeps, options: Ba
 export async function backfillThumbnails(deps: BackfillDeps, options: BackfillOptions): Promise<BackfillOutcome> {
   const photos = await deps.listPhotos();
   const results: BackfillResult[] = [];
-  for (const photo of photos) results.push(await backfillOne(photo, deps, options));
+  for (const photo of photos) {
+    results.push(await backfillOne(photo, deps, options).catch((error: unknown) => ({ id: photo.id, status: "failed" as const, reason: safeReason(error) })));
+  }
   // A photograph named to be turned that is not in the database is a typo to report, not to ignore.
   const known = new Set(photos.map((photo) => photo.id));
   for (const id of Object.keys(options.fixOrientation ?? {})) {
@@ -191,8 +208,8 @@ function sizeChange(result: BackfillResult): string {
   return result.orientation && result.oldWidth != null ? `${result.oldWidth}x${result.oldHeight} -> ${now}` : now;
 }
 
-function displayChange(oldBytes: number | null | undefined, newBytes: number): string {
-  return `display ${kilobytes(oldBytes)} -> ${kilobytes(newBytes)}`;
+function weightChange(copy: "display" | "thumbnail", oldBytes: number | null | undefined, newBytes: number): string {
+  return `${copy} ${kilobytes(oldBytes)} -> ${kilobytes(newBytes)}`;
 }
 
 // The display files that are (or would be) replaced, with a known old size: the total shows what the change is worth.
@@ -212,9 +229,11 @@ export function formatBackfillReport(outcome: BackfillOutcome, options: { apply:
   for (const result of outcome.results) {
     const parts: string[] = [result.id, result.status];
     if (result.copies) parts.push(result.copies.join(", "));
-    if (result.thumbBytes != null) parts.push(`thumbnail ${kilobytes(result.thumbBytes)}`);
+    if (result.thumbBytes != null) {
+      parts.push(result.oldThumbBytes != null ? weightChange("thumbnail", result.oldThumbBytes, result.thumbBytes) : `thumbnail ${kilobytes(result.thumbBytes)}`);
+    }
     if (result.copies?.includes("display") && result.newDisplayBytes != null) {
-      parts.push(displayChange(result.oldDisplayBytes, result.newDisplayBytes));
+      parts.push(weightChange("display", result.oldDisplayBytes, result.newDisplayBytes));
     }
     if (result.orientation) parts.push(`fix orientation ${result.orientation}`);
     if (result.width != null) parts.push(sizeChange(result));

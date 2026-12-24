@@ -1,4 +1,4 @@
-import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY, dimensionsAllowed, outputSizes, type Size } from "@ajinkyans/core";
+import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY, THUMB_QUALITIES, THUMB_TARGET_BYTES, dimensionsAllowed, outputSizes, type Size } from "@ajinkyans/core";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon";
 import { orientPixels, type Orientation } from "./image-orientation";
 import type { MasterFormat } from "./r2";
@@ -20,6 +20,16 @@ function resized(source: PhotonImage, size: Size): PhotonImage {
   return resize(source, size.width, size.height, SamplingFilter.Lanczos3);
 }
 
+// The best quality that is light enough for a grid, or the lightest there is.
+function thumbnailJpeg(image: PhotonImage): Uint8Array {
+  let jpeg = new Uint8Array();
+  for (const quality of THUMB_QUALITIES) {
+    jpeg = new Uint8Array(image.get_bytes_jpeg(quality));
+    if (jpeg.byteLength <= THUMB_TARGET_BYTES) break;
+  }
+  return jpeg;
+}
+
 type DerivedCopies = { display: Uint8Array; thumb: Uint8Array };
 
 // The display JPEG, and the thumbnail cut from the display picture, which is cheaper than cutting it from the source.
@@ -27,7 +37,7 @@ type DerivedCopies = { display: Uint8Array; thumb: Uint8Array };
 function derivedCopies(source: PhotonImage, sizes: ReturnType<typeof outputSizes>): DerivedCopies {
   const display = resized(source, sizes.display);
   try {
-    const thumb = encodeWith(display, sizes.thumb, (image) => image.get_bytes_jpeg(DERIVED_JPEG_QUALITY));
+    const thumb = encodeWith(display, sizes.thumb, thumbnailJpeg);
     return { display: display.get_bytes_jpeg(DERIVED_JPEG_QUALITY), thumb };
   } finally {
     display.free();

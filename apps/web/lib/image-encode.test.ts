@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PhotonImage, SamplingFilter, resize } from "@cf-wasm/photon/node";
-import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY, outputSizes } from "@ajinkyans/core";
+import { DERIVED_JPEG_QUALITY, MASTER_JPEG_QUALITY, THUMB_TARGET_BYTES, outputSizes } from "@ajinkyans/core";
 import { sampleSpecs, samplePhotonImage, samplePng } from "./image-fixtures.ts";
 import { encodeDerivedCopies, reorientPhoto } from "./image-encode.ts";
 import { loadBudget } from "./performance-budget.ts";
@@ -149,6 +149,23 @@ describe("making the display and thumbnail copies again from a stored master", (
       });
     });
   }
+
+  it("lowers the quality of a thumbnail that is too heavy, as the phone does, and keeps its size and type", () => {
+    // Nothing but noise, the heaviest picture there is of its size.
+    const noise = new Uint8Array(480 * 360 * 4).map((_, at) => (at % 4 === 3 ? 255 : (at * 7919 + ((at * at) % 104729)) % 256));
+    const image = new PhotonImage(noise, 480, 360);
+    const [master, atFullQuality] = [image.get_bytes(), image.get_bytes_jpeg(DERIVED_JPEG_QUALITY).byteLength];
+    image.free();
+    const { thumb } = encodeDerivedCopies(master);
+    assert.ok(atFullQuality > THUMB_TARGET_BYTES, "the picture is not heavy enough to prove anything");
+    assert.ok(thumb.byteLength < atFullQuality);
+    assert.ok(isJpeg(thumb));
+    assert.deepEqual(sizeOf(thumb), { width: 480, height: 360 });
+  });
+
+  it("holds a tile picture to the one size the phone aims for", () => {
+    assert.equal(THUMB_LIMIT, THUMB_TARGET_BYTES);
+  });
 
   it("does not enlarge a small master", () => {
     const { master } = encode(samplePng({ width: 320, height: 240, seed: 2 }));

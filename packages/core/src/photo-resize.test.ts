@@ -9,6 +9,8 @@ import {
   MASTER_QUALITIES,
   DERIVED_JPEG_QUALITY,
   MAX_COPY_BYTES,
+  THUMB_QUALITIES,
+  THUMB_TARGET_BYTES,
 } from "./constants";
 import { plainJpeg } from "./jpeg-fixtures";
 import { checkPhotoCopies } from "./photo-copies";
@@ -79,7 +81,8 @@ describe("the sizes tried for the master", () => {
   it("starts each quality ladder at the quality the server used, best first", () => {
     expect(MASTER_QUALITIES[0]).toBe(MASTER_JPEG_QUALITY);
     expect(DERIVED_QUALITIES[0]).toBe(DERIVED_JPEG_QUALITY);
-    for (const ladder of [MASTER_QUALITIES, DERIVED_QUALITIES]) expect([...ladder]).toEqual([...ladder].sort((a, b) => b - a));
+    expect(THUMB_QUALITIES[0]).toBe(DERIVED_JPEG_QUALITY);
+    for (const ladder of [MASTER_QUALITIES, DERIVED_QUALITIES, THUMB_QUALITIES]) expect([...ladder]).toEqual([...ladder].sort((a, b) => b - a));
   });
 });
 
@@ -144,5 +147,22 @@ describe("making the three copies on the phone", () => {
     await makePhotoCopies(given, tools);
     expect([...open]).toEqual([given]);
     expect(most()).toBe(4);
+  });
+
+  it("lowers a heavy thumbnail's quality until it is as light as a grid of them should be, and nothing else's", async () => {
+    const byQuality = (picture: Picture, quality: number) => (picture.width === 480 ? quality * 1000 : 1000);
+    const made = await makePhotoCopies(source(4000, 3000), phone(byQuality).tools);
+    expect(THUMB_TARGET_BYTES).toBe(50 * 1024);
+    expect(made?.copies.thumb.quality).toBe(THUMB_QUALITIES.find((quality) => quality * 1000 <= THUMB_TARGET_BYTES));
+    expect(made?.copies.display.quality).toBe(DERIVED_JPEG_QUALITY);
+    expect(made?.width).toBe(4000);
+  });
+
+  it("sends the lightest thumbnail it could make when none is that light, and never one the server refuses", async () => {
+    const heavy = (bytes: number) => phone((picture, quality) => (picture.width === 480 ? bytes + quality : 1000));
+    const made = await makePhotoCopies(source(4000, 3000), heavy(THUMB_TARGET_BYTES + 1).tools);
+    expect(made?.copies.thumb.quality).toBe(THUMB_QUALITIES.at(-1));
+    expect(made?.width).toBe(4000);
+    expect(await makePhotoCopies(source(4000, 3000), heavy(MAX_COPY_BYTES.thumb).tools)).toBeNull();
   });
 });
