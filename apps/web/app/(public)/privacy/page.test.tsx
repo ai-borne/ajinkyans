@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { EDGE_PHOTO_SECONDS } from "@/lib/edge-photos";
 import { DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, FAMILY_IMAGE_SECONDS } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { CONTACT_EMAIL, contactHref } from "@/content/contact";
@@ -35,6 +36,13 @@ describe("privacy page", () => {
     expect(counter?.body).toMatch(/Cloudflare Web Analytics/);
     expect(counter?.body).toMatch(/no cookie/);
     expect(counter?.body).toMatch(/family link/);
+  });
+
+  it("says that Cloudflare may keep a copy of a viewed photograph, for as long as the app really asks it to", () => {
+    expect(EDGE_PHOTO_SECONDS).toBe(24 * 60 * 60);
+    const photographs = words.sections.find((section) => section.title === "Photographs")?.body ?? "";
+    expect(photographs).toContain("Cloudflare may keep a copy of a photograph for up to a day after it is viewed");
+    expect(photographs).toContain("only ever sent to a signed-in member");
   });
 
   it("says what is kept on the member's device, how much, for how long, and when it goes, with the numbers the app really uses", () => {
