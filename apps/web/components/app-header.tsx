@@ -32,7 +32,7 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
   return (
     <HeaderBar>
       <nav aria-label={copy.nav.tabsLabel} className="max-md:hidden">
-        <ul className="flex items-center gap-1">
+        <ul className="flex flex-wrap items-center gap-1">
           {tabs.map((tab) => {
             const Icon = tabIcons[tab.id];
             return (

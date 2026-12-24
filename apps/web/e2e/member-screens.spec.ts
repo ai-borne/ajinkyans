@@ -49,6 +49,7 @@ for (const screen of SCREENS) {
       const seen = await measure(page);
       expect(seen.clashes).toEqual([]);
       expect(seen.sideways, "sideways scrolling").toBeLessThanOrEqual(0);
+      expect(seen.pastHeaderMargin, "the header keeps to its side margin").toBe(0);
     });
   });
 }

@@ -35,12 +35,16 @@ export type Measured = {
   widestLine: number;
   /** The left edge of the site's name, the page and the footer, where the screen has them. */
   leftEdges: number[];
+  /** How far what the header holds runs into its right side margin. */
+  pastHeaderMargin: number;
   /** The line under the header, above the footer and above the tab bar, where the screen has them. */
   dividers: string[];
   titles: number[];
 };
 
-export function measure(page: Page): Promise<Measured> {
+export async function measure(page: Page): Promise<Measured> {
+  // A sheet slides up as it opens. It is measured where it comes to rest, not on its way there.
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
   return page.evaluate((screenWidth) => {
     // Letters stand a little taller than the line they are set on, so this much is not a clash.
     const LEEWAY = 3;
@@ -136,6 +140,9 @@ export function measure(page: Page): Promise<Measured> {
     const banner = document.querySelector("header:not(main header)");
     const footer = document.querySelector("footer");
     const tabBar = [...document.querySelectorAll("nav")].find((nav) => shown(nav) && getComputedStyle(nav).position === "fixed");
+    const bar = banner?.firstElementChild;
+    const margin = bar ? bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight) : 0;
+    const pastMargin = Math.max(0, ...[...(bar?.querySelectorAll("a, button") ?? [])].filter(shown).map((held) => held.getBoundingClientRect().right - margin));
     const edges = [banner?.querySelector("a"), document.querySelector("main"), footer?.querySelector("nav")];
     return {
       controls: [...targets].map(([element, name]) => {
@@ -146,6 +153,7 @@ export function measure(page: Page): Promise<Measured> {
       sideways: Math.max(document.documentElement.scrollWidth - screenWidth, ...scrolls.map((element) => element.scrollWidth - element.clientWidth)),
       widestLine: Math.round(widestLine),
       leftEdges: edges.flatMap((element) => (element ? [Math.round(element.getBoundingClientRect().left)] : [])),
+      pastHeaderMargin: Math.round(pastMargin),
       dividers: [
         ...(banner ? [getComputedStyle(banner).borderBottomColor] : []),
         ...(footer ? [getComputedStyle(footer).borderTopColor] : []),
