@@ -171,14 +171,12 @@ export type TokenPool = ReturnType<typeof createTokenPool>;
 export type TokenSlot = {
   onToken: (token: string) => void;
   onReady: (widget: TurnstileWidget) => void;
-  appearance: "interaction-only" | undefined;
 };
 
-// One entry per widget the form renders. The first keeps its normal look. The extra ones stay out of sight.
+// One entry per widget the form renders.
 export function tokenSlots(pool: TokenPool, count: number = TOKEN_POOL_SIZE): TokenSlot[] {
   return Array.from({ length: count }, (_, index) => ({
     onToken: (token: string) => pool.onToken(index, token),
     onReady: (widget: TurnstileWidget) => pool.onReady(index, widget),
-    appearance: index === 0 ? undefined : "interaction-only",
   }));
 }

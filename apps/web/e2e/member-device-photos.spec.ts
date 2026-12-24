@@ -173,8 +173,10 @@ test("the browser's own cache holds no member photograph, and is emptied once of
   const context = await playwright[browserName].launchPersistentContext(testInfo.outputPath("profile"), { baseURL, serviceWorkers: "allow" });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
-    // The cache is looked into from a plain file, which has no script and no service worker to answer in its place.
+    // The cache is looked into from a plain file, which has no script and no service worker to answer in its place. The worker is
+    // sent away from there too: a page of the app that is still starting would bring it straight back.
     const lookFromOutside = async () => {
+      await page.goto("/icon.svg");
       await page.evaluate(async () => void (await (await navigator.serviceWorker.getRegistration())?.unregister()));
       await page.goto("/icon.svg");
       expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
