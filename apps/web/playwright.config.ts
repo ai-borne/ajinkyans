@@ -21,6 +21,10 @@ const site = (address: string, env: Record<string, string>, command = "preview -
   env,
 });
 
+// vinext refuses a second development server in one folder, to tell a person that theirs is already running. Nothing is shared:
+// each part of a split run, and anyone's own server, has its own address, storage and prepared packages.
+const devServerEnv = { ...e2eMemberEnv(process.env, names, E2E_ADDRESSES.backend), VINEXT_NO_DEV_LOCK: "1" };
+
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: Boolean(process.env.CI),
@@ -42,6 +46,6 @@ export default defineConfig({
       env: withoutSecrets(process.env, names),
     },
     site(E2E_ADDRESSES.member, e2eMemberEnv(process.env, names, E2E_ADDRESSES.backend)),
-    site(E2E_ADDRESSES.devServer, e2eMemberEnv(process.env, names, E2E_ADDRESSES.backend), "dev --config vite.e2e-dev.config.ts"),
+    site(E2E_ADDRESSES.devServer, devServerEnv, "dev --config vite.e2e-dev.config.ts"),
   ],
 });

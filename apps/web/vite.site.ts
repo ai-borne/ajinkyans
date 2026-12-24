@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cloudflare } from "@cloudflare/vite-plugin";
+import { cloudflare, type PluginConfig } from "@cloudflare/vite-plugin";
 import type { Plugin, UserConfig } from "vite";
 import vinext from "vinext";
 
@@ -20,7 +20,7 @@ const siteAddresses: Plugin = {
   load: (id) => (id === SITE_ADDRESSES ? readFileSync(SITE_ADDRESSES, "utf8") : null),
 };
 
-export function siteConfig({ remoteBindings }: { remoteBindings: boolean }): UserConfig {
+export function siteConfig(server: Pick<PluginConfig, "remoteBindings" | "persistState" | "inspectorPort">): UserConfig {
   return {
     environments: { rsc: sharedPackages, ssr: sharedPackages },
     resolve: {
@@ -30,7 +30,7 @@ export function siteConfig({ remoteBindings }: { remoteBindings: boolean }): Use
       siteAddresses,
       vinext(),
       cloudflare({
-        remoteBindings,
+        ...server,
         viteEnvironment: {
           name: "rsc",
           childEnvironments: ["ssr"],

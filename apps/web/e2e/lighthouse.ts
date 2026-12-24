@@ -1,20 +1,9 @@
-import { createServer } from "node:net";
 import { chromium } from "@playwright/test";
 import lighthouse from "lighthouse";
+import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import type { Scheme } from "./schemes.ts";
 
 const SCORE_SCALE = 100;
-
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      server.close(() => (typeof address === "object" && address ? resolve(address.port) : reject(new Error("no port"))));
-    });
-  });
-}
 
 // Chromium reads its own light/dark setting from this switch (0 is dark, 1 is light: Blink's enum lists dark first),
 // so a page measured with it draws exactly what a phone set to that mode would. e2e/theme.spec.ts proves each value.
@@ -23,7 +12,7 @@ export const launchArgs = (scheme: Scheme, extra: string[] = []): string[] => [.
 
 // Lighthouse's accessibility score (0 to 100) for a page, measured in Playwright's own Chromium set to light or dark.
 export async function accessibilityScore(url: string, scheme: Scheme): Promise<number> {
-  const port = await freePort();
+  const port = Number(new URL(E2E_ADDRESSES.lighthouse).port);
   const browser = await chromium.launch({ args: launchArgs(scheme, [`--remote-debugging-port=${port}`]) });
   try {
     const result = await lighthouse(url, { port, output: "json", logLevel: "error", onlyCategories: ["accessibility"] });

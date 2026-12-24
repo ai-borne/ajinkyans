@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { memberProjects } from "../e2e/member-projects.ts";
-import { E2E_ADDRESSES, E2E_HOSTS, FAKE_KEYS, TURNSTILE_TEST_KEYS, e2eMemberEnv, e2eServerEnv, secretNames, withoutSecrets } from "./e2e-env.ts";
+import {
+  E2E_ADDRESSES, E2E_HOSTS, E2E_PART, FAKE_KEYS, MAX_PARTS, TURNSTILE_TEST_KEYS, e2eAddresses, e2eFolders, e2eMemberEnv, e2ePart, e2eServerEnv, secretNames,
+  withoutSecrets,
+} from "./e2e-env.ts";
 
 const root = join(import.meta.dirname, "..");
 const example = readFileSync(join(root, ".dev.vars.example"), "utf8");
@@ -53,6 +57,10 @@ describe("the environment the browser tests give the local server", () => {
     assert.equal(env.HOME, "/home/me");
   });
 
+  it("keeps no trace of each request, whose constant writing to disk held up the tests that wait for the disk", () => {
+    assert.equal(env.X_LOCAL_OBSERVABILITY, "false");
+  });
+
   it("is the same when no secret was set in the shell", () => {
     assert.deepEqual(e2eServerEnv({ PATH: "/usr/bin", HOME: "/home/me" }, names), env);
   });
@@ -91,6 +99,53 @@ describe("the environment the member tests give their server", () => {
     const own = withoutSecrets({ ...loud, PATH: "/usr/bin" }, names);
     for (const name of names) assert.equal(own[name], "", name);
     assert.equal(own.PATH, "/usr/bin");
+  });
+});
+
+// scripts/run-browser-tests.ts runs the browser tests in parts, side by side. One part's sign-ins, counts and stored pictures
+// must never be another's.
+describe("the parts of a run split on one computer", () => {
+  const parts = Array.from({ length: MAX_PARTS }, (_, index) => index + 1);
+  const portsOf = (part: number) => Object.values(e2eAddresses(part)).map((address) => Number(new URL(address).port));
+
+  it("share no port and no folder", () => {
+    const ports = parts.flatMap(portsOf);
+    const folders = parts.flatMap((part) => Object.values(e2eFolders(part)));
+    assert.equal(new Set(ports).size, ports.length);
+    assert.equal(new Set(folders).size, folders.length);
+  });
+
+  it("use no port that browsers refuse to open", () => {
+    // From https://fetch.spec.whatwg.org/#port-blocking, those above 4000.
+    const refused = [4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080];
+    for (const port of parts.flatMap(portsOf)) assert.ok(!refused.includes(port), String(port));
+  });
+
+  it("are the first part when none is named, as on CI's machines, and never one that does not exist", () => {
+    assert.equal(e2ePart({}), 1);
+    assert.equal(e2ePart({ [E2E_PART]: "3" }), 3);
+    for (const wrong of ["", "0", "-1", "1.5", "two", String(MAX_PARTS + 1)]) assert.throws(() => e2ePart({ [E2E_PART]: wrong }), /part/, wrong);
+  });
+
+  it("each start all four of their servers at their own addresses", () => {
+    const print = 'import config from "./playwright.config.ts"; console.log(JSON.stringify(config.webServer.map(({ url, port, env }) => [url ?? port, env.SUPABASE_URL, env.VINEXT_NO_DEV_LOCK])))';
+    for (const part of [1, 2]) {
+      const said = execFileSync(process.execPath, ["--input-type=module", "-e", print], { cwd: root, encoding: "utf8", env: { ...process.env, [E2E_PART]: String(part) } });
+      const { signedOut, member, backend, devServer } = e2eAddresses(part);
+      // vinext lets one development server run in a folder unless it is told otherwise.
+      const servers = [[signedOut, "", null], [Number(new URL(backend).port), "", null], [member, backend, null], [devServer, backend, "1"]];
+      assert.deepEqual(JSON.parse(said), servers);
+    }
+  });
+
+  it("keep their stored pictures and prepared packages in their own folders, and look for no spare port", () => {
+    for (const path of ["vite.e2e.config.ts", "vite.e2e-dev.config.ts"]) {
+      const config = readFileSync(join(root, path), "utf8");
+      assert.match(config, /persistState: \{ path: E2E_FOLDERS\.storage \}/, path);
+      assert.match(config, /inspectorPort: false/, path);
+    }
+    assert.match(readFileSync(join(root, "vite.e2e-dev.config.ts"), "utf8"), /cacheDir: E2E_FOLDERS\.devCache/);
+    assert.doesNotMatch(readFileSync(join(root, "e2e/lighthouse.ts"), "utf8"), /createServer/);
   });
 });
 
