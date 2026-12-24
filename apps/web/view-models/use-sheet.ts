@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { stepBack, steppingBack } from "@/lib/step-back";
 
 // The one thing a sheet writes into the browser's history: a marker that a sheet is open. Nothing about what is in it.
 export const SHEET_HISTORY_KEY = "sheet";
@@ -51,7 +52,7 @@ export function useSheet({ initiallyOpen = false }: { initiallyOpen?: boolean } 
   const close = useCallback(() => {
     if (!openRef.current) return;
     // Going back closes the sheet through the popstate below. With no entry of ours to leave, close it directly.
-    if (isSheetState(window.history.state)) window.history.back();
+    if (isSheetState(window.history.state)) stepBack();
     else setOpen(false);
   }, []);
 
@@ -77,6 +78,8 @@ export function useSheet({ initiallyOpen = false }: { initiallyOpen?: boolean } 
     function onKeyDown(event: KeyboardEvent) {
       const sheet = dialogRef.current;
       if (event.key === "Escape") {
+        // Already closing: this press is for whatever the sheet was over, such as the photo viewer.
+        if (steppingBack()) return;
         event.preventDefault();
         close();
         return;

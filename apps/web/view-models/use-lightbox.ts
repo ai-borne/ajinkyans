@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { afterStepBack, stepBack } from "@/lib/step-back";
 import { sheetOnTop } from "./use-sheet";
 import {
   closeInHistory,
@@ -70,7 +71,7 @@ export function useLightbox({ ids, urlAt }: { ids: readonly (string | null)[]; u
   const close = useCallback(() => {
     if (openRef.current == null) return;
     // Going back closes the viewer through the popstate above. With no entry of ours to leave, close it directly.
-    if (!closeInHistory(window.history)) setOpenId(null);
+    if (!closeInHistory({ state: window.history.state, back: stepBack })) setOpenId(null);
   }, []);
 
   const move = useCallback((key: string) => {
@@ -85,7 +86,11 @@ export function useLightbox({ ids, urlAt }: { ids: readonly (string | null)[]; u
     if (index == null) return;
     function onKey(event: KeyboardEvent) {
       // A sheet over the viewer (its details) takes Escape and the arrows for itself.
-      if (sheetOnTop()) return;
+      if (sheetOnTop()) {
+        // Unless it is already closing: a second Escape is for the viewer, which closes once the sheet has.
+        if (event.key === "Escape" && !event.defaultPrevented && afterStepBack(close)) event.preventDefault();
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         close();

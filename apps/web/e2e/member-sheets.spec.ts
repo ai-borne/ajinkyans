@@ -1,7 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
+import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { doubleTheLetters, measure, settled } from "./look.ts";
-import { expect, test } from "./member.ts";
+import { expect, live, tab, test, tiles } from "./member.ts";
 import { SCREENS } from "./screens.ts";
 
 // How the sheets behave under a finger, at every size in e2e/member-projects.ts. How each one looks at rest is in
@@ -22,6 +23,41 @@ async function openSheet(page: Page, name: string, title: string, picture: Buffe
 }
 
 const box = async (element: Locator) => (await element.boundingBox())!;
+
+/** Escape twice before the page can answer the first, as a slow phone or a quick hand has it. */
+const escapeTwice = (page: Page) =>
+  page.evaluate(() => {
+    for (let press = 0; press < 2; press += 1) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  });
+
+test.describe("closing twice at once", () => {
+  test("closes a photograph's details and the photograph under them", async ({ memberPage: page }) => {
+    await page.goto(MEMBER_PATHS.feed);
+    await live(page);
+    await tiles(page).first().click();
+    await page.getByRole("button", { name: copy.photo.details }).click();
+    await expect(page.getByRole("dialog", { name: copy.photo.details })).toBeVisible();
+    await escapeTwice(page);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${MEMBER_PATHS.feed}$`));
+  });
+
+  test("closes a sheet and goes no further: the member stays on the screen it was opened from", async ({ memberPage: page }) => {
+    await page.goto(MEMBER_PATHS.me);
+    await live(page);
+    await tab(page, copy.nav.feed).click();
+    await expect(page).toHaveURL(new RegExp(`${MEMBER_PATHS.feed}$`));
+    await page.getByRole("button", { name: copy.archive.filter, exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: copy.archive.filtersTitle });
+    await expect(sheet).toBeVisible();
+    await escapeTwice(page);
+    await expect(sheet).toHaveCount(0);
+    // Long enough for a second step back to have shown itself: the tab still says where the member is.
+    await expect(tab(page, copy.nav.feed)).toHaveAttribute("aria-current", "page");
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    await expect(page).toHaveURL(new RegExp(`${MEMBER_PATHS.feed}$`));
+  });
+});
 
 test.describe("Add sheet", () => {
   test("keeps its title and close button in view while its content scrolls", async ({ memberPage: page, picture }) => {

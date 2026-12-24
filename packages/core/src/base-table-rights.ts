@@ -111,11 +111,13 @@ const AS_MIGRATED: Audit = { columns: COLUMNS, needed: NEEDED_RIGHTS };
 // What a photograph has gained since: its post, and its place in it (Phase 8b, 20261224120000_posts.sql).
 const POST_PLACE = ["post_id", "position"] as const;
 const members = NEEDED_RIGHTS.photos.authenticated!;
-/** The same audit with everything later migrations added, for the database as every migration so far leaves it. */
+// What it has lost: its caption is its post's (20261224200000_remove_photo_captions.sql).
+const asNow = (columns: readonly string[]) => [...columns.filter((column) => column !== "occasion_note"), ...POST_PLACE];
+/** The same audit with everything later migrations changed, for the database as every migration so far leaves it. */
 export const AUDIT_NOW = {
   columns: {
     ...COLUMNS,
-    photos: [...COLUMNS.photos, ...POST_PLACE],
+    photos: asNow(COLUMNS.photos),
     posts: ["id", "uploader_id", "post_key", "caption", "batch_year", "house", "occasion", "created_at", "deleted_at", "deleted_by"],
   },
   needed: {
@@ -123,7 +125,7 @@ export const AUDIT_NOW = {
     // Members: a photograph is saved with its post and place, and lists read both. The server needs neither.
     photos: {
       ...NEEDED_RIGHTS.photos,
-      authenticated: { ...members, select: [...members.select!, ...POST_PLACE], insert: [...members.insert!, ...POST_PLACE] },
+      authenticated: { ...members, select: asNow(members.select!), insert: asNow(members.insert!) },
     },
     // Members: feed_posts reads these as the caller. Never the phone's key or who removed a post, and nobody writes a post
     // directly: join_post, remove_post and the two triggers do, as the owner. The server reads posts only through shared_posts.
