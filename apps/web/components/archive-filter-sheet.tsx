@@ -36,7 +36,8 @@ export function ArchiveFilterSheet({
       </Button>
       <Sheet open={sheet.open} onClose={sheet.close} dialogRef={sheet.dialogRef} title={copy.archive.filtersTitle}>
         <ArchiveFilters {...choices} />
-        <div className="flex flex-wrap justify-end gap-grid-2">
+        {/* On a phone each button takes half the width, or a row of its own once large letters make a word too long for half. */}
+        <div className="flex flex-wrap justify-end gap-grid-2 max-md:*:min-w-min max-md:*:grow max-md:*:basis-[calc(50%_-_var(--spacing-grid-2)/2)] max-md:*:px-grid-1">
           <Button type="button" variant="outline" disabled={activeFilters === 0} onClick={onClear}>
             {copy.archive.clearFilters}
           </Button>

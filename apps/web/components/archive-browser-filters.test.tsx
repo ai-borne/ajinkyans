@@ -106,6 +106,13 @@ describe("ArchiveBrowser Filter sheet", () => {
     expect(filterButton()).toHaveFocus();
   });
 
+  it("shares the width between its two buttons on a phone, and gives each a row of its own when a word no longer fits", async () => {
+    await openSheet();
+    const [clear, show] = [copy.archive.clearFilters, copy.archive.showPhotographs].map((name) => within(sheet()).getByRole("button", { name }));
+    expect(clear!.parentElement).toBe(show!.parentElement);
+    expect(clear!.parentElement).toHaveClass("flex-wrap", "max-md:*:grow", "max-md:*:min-w-min");
+  });
+
   it("has no accessibility violations while open", async () => {
     await openSheet();
     expect(await axe(sheet())).toHaveNoViolations();

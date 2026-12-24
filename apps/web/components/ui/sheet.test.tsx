@@ -79,8 +79,26 @@ describe("Sheet screen", () => {
   it("slides up from the bottom edge on a phone, sits in the middle on a wide screen, and clears the home indicator", async () => {
     const { dialog } = await opened();
     const panel = dialog.querySelector("[data-sheet-panel]");
-    expect(panel).toHaveClass("max-md:bottom-0", "md:top-1/2", "pb-sheet-safe", "bg-sheet", "text-text");
+    expect(panel).toHaveClass("max-md:bottom-0", "md:top-1/2", "bg-sheet", "text-text");
+    expect(dialog.querySelector("[data-sheet-body]")).toHaveClass("pb-sheet-safe");
     expect(dialog.querySelector("[data-sheet-scrim]")).toHaveClass("bg-scrim/60");
+  });
+
+  it("scrolls only what it is given, so its title and close button stay where they are", async () => {
+    const { dialog } = await opened();
+    const scrolls = [...dialog.querySelectorAll("*")].filter((element) => element.classList.contains("overflow-y-auto"));
+    expect(scrolls).toEqual([dialog.querySelector("[data-sheet-body]")]);
+    expect(scrolls[0], "a full sheet scrolls instead of squashing what it holds").toHaveClass("auto-rows-max");
+    expect(scrolls[0]).toContainElement(screen.getByText(body));
+    expect(scrolls[0]).not.toContainElement(screen.getByRole("heading", { name: title }));
+    expect(scrolls[0]).not.toContainElement(screen.getByRole("button", { name: copy.nav.closeSheet }));
+  });
+
+  it("lets a keyboard reach the part that scrolls, straight after the close button, even when it holds only words", async () => {
+    const { user } = await opened();
+    await waitFor(() => expect(screen.getByRole("button", { name: copy.nav.closeSheet })).toHaveFocus());
+    await user.tab();
+    expect(screen.getByRole("region", { name: title })).toHaveFocus();
   });
 
   it("passes the accessibility check", async () => {
