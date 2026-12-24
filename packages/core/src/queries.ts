@@ -1,7 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, replaceEqualDeep, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Occasion, PhotoHouse } from "./database";
 import { cardFromFeedRow, cardsFromHeldRows, type FeedCard } from "./feed-card";
+import { fetchFeedPage, keepLinks, type AskServer } from "./feed-page";
 import { feedArgs, type FeedCursor } from "./feed-query";
 import { fetchNotices } from "./notices";
 
@@ -21,6 +22,9 @@ export type PhotoFilters = {
   photoId?: string | null;
 };
 
+/** The filters a screen may ask the server for. */
+export type FeedFilters = Omit<PhotoFilters, "uploaderId" | "photoId">;
+
 export function photoFiltersKey(filters: PhotoFilters) {
   return [
     "photos",
@@ -37,27 +41,32 @@ export function photoFiltersKey(filters: PhotoFilters) {
 }
 
 // One page of the Feed (or of a Batch page, which is the Feed filtered to one year, or Me, which is it filtered to one
-// member), newest posted first. One call: each row already carries its files' time, its size and its likes.
+// member), newest posted first. One call: each row already carries its files' time, its size and its likes. The server calls it;
+// a screen asks the server (feed-page.ts).
 export async function fetchPhotos(client: CoreClient, filters: PhotoFilters) {
   const { data, error } = await client.rpc("feed_photos", feedArgs(filters));
   if (error) throw error;
   return (data ?? []).map(cardFromFeedRow);
 }
 
-export function photosQueryOptions(client: CoreClient, filters: PhotoFilters) {
+/** What every list of cards does with a page read again: whatever did not change stays the very same object, addresses included. */
+export const cardsReadAgain = (before: unknown, now: unknown) => replaceEqualDeep(before, keepLinks(before as FeedCard[] | undefined, now as FeedCard[]));
+
+export function photosQueryOptions(ask: AskServer, filters: FeedFilters) {
   return queryOptions({
     queryKey: photoFiltersKey(filters),
-    queryFn: () => fetchPhotos(client, filters),
+    queryFn: () => fetchFeedPage(ask, filters),
+    structuralSharing: cardsReadAgain,
   });
 }
 
 /** A page of photographs somebody has already read, and when. While it is fresh it is shown without asking again. */
 export type PhotosInHand = { photos: readonly FeedCard[]; readAt: number };
 
-export function usePhotos(client: CoreClient | null, filters: PhotoFilters, inHand?: PhotosInHand) {
+export function usePhotos(ask: AskServer | null, filters: FeedFilters, inHand?: PhotosInHand) {
   return useQuery({
-    ...photosQueryOptions(client as CoreClient, filters),
-    enabled: Boolean(client),
+    ...photosQueryOptions(ask as AskServer, filters),
+    enabled: Boolean(ask),
     ...(inHand ? { initialData: [...inHand.photos], initialDataUpdatedAt: inHand.readAt } : {}),
   });
 }

@@ -4,8 +4,8 @@ import { copy } from "../content/copy/index.ts";
 import { DEVICE_PHOTO_CACHES, DEVICE_PHOTO_LOCK } from "../lib/device-photo-stores.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
-import { photoLookups } from "./fake-lookups.ts";
 import { expect, live, tiles } from "./member.ts";
+import { picturesAsked } from "./picture-counter.ts";
 
 // For the tests of the photographs kept on the device: pictures in the preview server's own local storage, which is a folder on
 // this computer and never the real one, and a look at everything the browser keeps.
@@ -40,11 +40,11 @@ export async function photosKept(page: Page): Promise<Record<string, string[]>> 
   return Object.fromEntries(all.map(([name, kept]) => [name.slice(DEVICE_PHOTO_CACHES.length), kept]));
 }
 
-/** The photographs the app's server was asked for while something was done. */
+/** The photographs whose pictures the app's server was asked for while something was done. */
 export async function askedFor(work: () => Promise<void>): Promise<string[]> {
-  const before = (await photoLookups(E2E_ADDRESSES.backend)).length;
+  const before = (await picturesAsked(E2E_ADDRESSES.member)).length;
   await work();
-  return (await photoLookups(E2E_ADDRESSES.backend)).slice(before);
+  return (await picturesAsked(E2E_ADDRESSES.member)).slice(before);
 }
 
 /** Waits until the service worker answers for this page. On a browser's very first visit it takes over part-way through. */

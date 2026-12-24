@@ -134,3 +134,20 @@ describe("the copies the family link may show", () => {
     expect(sharedImagePath(id, "display", null)).toBe(`/api/v1/shared/photos/${id}/image/display`);
   });
 });
+
+describe("an address with the server's proof in it", () => {
+  const link = { by: "22222222-2222-4222-8222-222222222222", until: 1797588900, signature: "f".repeat(64) };
+  const proof = `&by=${link.by}&until=${link.until}&sig=${link.signature}`;
+
+  it("is the same address with the proof after it, for the thumbnail and the screen copy", () => {
+    for (const variant of ["thumb", "display"] as const) {
+      expect(photoImagePath(id, variant, "17", link)).toBe(`${photoImagePath(id, variant, "17")}${proof}`);
+    }
+  });
+
+  it("never carries the proof for the original, or without the version the proof is about", () => {
+    expect(photoImagePath(id, "master", "17", link)).toBe(photoImagePath(id, "master", "17"));
+    expect(photoImagePath(id, "thumb", null, link)).toBe(photoImagePath(id, "thumb"));
+    expect(photoImagePath(id, "thumb", "17", null)).toBe(photoImagePath(id, "thumb", "17"));
+  });
+});

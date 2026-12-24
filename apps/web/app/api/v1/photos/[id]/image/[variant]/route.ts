@@ -1,8 +1,10 @@
 import { copy } from "@/content/copy";
-import { workerEnv } from "@/lib/env";
+import { memberEdgePhotos } from "@/lib/edge-photos";
+import { afterResponse, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
 import { servePhotoImage, type ImageViewer } from "@/lib/photo-image";
 import { memberKeeping } from "@/lib/photo-keeping";
+import { readPhotoLink, type LinkedPhoto } from "@/lib/photo-link";
 import { getPhotoObject } from "@/lib/r2";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string; variant: string }> }) {
@@ -10,6 +12,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   // A read of one picture, so it checks the session on this server instead of asking the sign-in service each time.
   const auth = await authedClient(request, { check: "local" });
   let viewer: ImageViewer | Response;
+  let link: LinkedPhoto | null = null;
   if ("error" in auth) {
     viewer = auth.error;
   } else if (!auth.userId) {
@@ -28,6 +31,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       },
       keeping: memberKeeping(auth.userId),
     };
+    link = await readPhotoLink({ secret: workerEnv().PHOTO_LINK_SECRET, memberId: auth.userId, id, variant, url: request.url, now: Date.now() });
   }
-  return servePhotoImage({ request, id, variant, viewer, read: (key) => getPhotoObject(workerEnv(), key) });
+  return servePhotoImage({ request, id, variant, viewer, read: (key) => getPhotoObject(workerEnv(), key), link, edge: memberEdgePhotos(afterResponse) });
 }

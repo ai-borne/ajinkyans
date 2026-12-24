@@ -40,10 +40,18 @@ describe("the pictures a member's archive loads", () => {
     }
   });
 
-  it("puts nothing but the version in the address, so no token or expiry can ride along", () => {
-    const images = memberImages({ id, updated_at: updatedAt });
-    assert.doesNotMatch(`${images.thumb}${images.display}`, /X-Amz|token|expires|signature/i);
-    assert.match(images.thumb ?? "", /\?v=\d+$/);
+  it("puts nothing but the version in the address of a photograph that came without a link", () => {
+    assert.match(memberImages({ id, updated_at: updatedAt }).thumb ?? "", /\?v=\d+$/);
+  });
+
+  it("carries the server's link to both small copies when the card has one, and never to the original or the family link", () => {
+    const link = { by: "22222222-2222-4222-8222-222222222222", until: 1797588900, signature: "a".repeat(64) };
+    const photo = { id, updated_at: updatedAt, link };
+    assert.deepEqual(memberImages(photo), {
+      thumb: photoImagePath(id, "thumb", version, link),
+      display: photoImagePath(id, "display", version, link),
+    });
+    assert.doesNotMatch(JSON.stringify([sharedImages(photo), photoFrameModel({ ...photo, width: 1, height: 1 }).original]), /sig=/);
   });
 });
 

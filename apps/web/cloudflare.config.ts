@@ -43,6 +43,7 @@ export default defineConfig({
       RESEND_FROM: bindings.secret(),
       SITE_URL: bindings.secret(),
       GLANCE_TOKEN_SECRET: bindings.secret(),
+      PHOTO_LINK_SECRET: bindings.secret(),
       SERVER_TIMING: bindings.secret(),
     },
   }),

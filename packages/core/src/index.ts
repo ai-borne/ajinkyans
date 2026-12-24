@@ -2,6 +2,7 @@ export * from "./constants";
 export * from "./access";
 export * from "./schema-messages";
 export * from "./schemas";
+export * from "./feed-request";
 export * from "./magic";
 export * from "./capture-year";
 export * from "./photograph-order";

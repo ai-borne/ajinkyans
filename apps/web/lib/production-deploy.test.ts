@@ -38,10 +38,11 @@ describe("the secrets a production deploy sends", () => {
   });
 
   it("stop the deploy when one is missing, naming it", () => {
-    const plan = planned({ SUPABASE_ANON_KEY: " ", FOUNDER_EMAILS: undefined });
+    const plan = planned({ SUPABASE_ANON_KEY: " ", FOUNDER_EMAILS: undefined, PHOTO_LINK_SECRET: undefined });
     assert.ok(!plan.ok);
     assert.match(plan.problems.join("\n"), /SUPABASE_ANON_KEY/);
     assert.match(plan.problems.join("\n"), /FOUNDER_EMAILS/);
+    assert.match(plan.problems.join("\n"), /PHOTO_LINK_SECRET/);
   });
 
   it("may leave email out, which the app treats as switched off, and say so", () => {
@@ -66,6 +67,7 @@ describe("the secrets a production deploy sends", () => {
       ["TURNSTILE_SITE_KEY", "3x00000000000000000000FF"],
       ["IP_HASH_SALT", "short"],
       ["GLANCE_TOKEN_SECRET", "short"],
+      ["PHOTO_LINK_SECRET", "short"],
       ["SUPABASE_URL", "http://127.0.0.1:54321"],
     ] as const) {
       const plan = planned({ [name]: value });

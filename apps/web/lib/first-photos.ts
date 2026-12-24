@@ -1,5 +1,7 @@
 import { hasArchiveAccess, type Profile } from "@ajinkyans/core";
 import type { FeedCard } from "@ajinkyans/core/client";
+import { workerEnv } from "./env";
+import { withPhotoLinks } from "./photo-link";
 import { readFirstPhotos } from "./photo-read";
 import { isWholePageRequest } from "./placeholder-request-server";
 import { getViewer, memberSession } from "./viewer";
@@ -17,5 +19,6 @@ export async function loadFirstPhotos(batchYear: number | null): Promise<FirstPh
   if (!session?.identity) return null;
   const [viewer, photos] = await Promise.all([getViewer(), readFirstPhotos(session.supabase, batchYear)]);
   const { profile, vouchingEnabled } = viewer;
-  return photos && profile && hasArchiveAccess(profile.status, vouchingEnabled) ? { profile, photos } : null;
+  if (!photos || !profile || !hasArchiveAccess(profile.status, vouchingEnabled)) return null;
+  return { profile, photos: await withPhotoLinks(workerEnv().PHOTO_LINK_SECRET, session.identity.userId, photos, Date.now()) };
 }

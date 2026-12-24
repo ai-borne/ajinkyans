@@ -69,8 +69,11 @@ describe("a photograph seen once", () => {
 
   it("is kept by its size, id and version alone, so a signed address that changes finds the same copy", async () => {
     const worker = await ready();
-    await worker.see(`${address()}&sig=abc&until=1`);
-    await worker.see(`${address()}&sig=xyz&until=2`);
+    const signed = (until: number, signature: string) => photoImagePath(id(1), "thumb", VERSION, { by: UPLOADER, until, signature });
+    assert.match(signed(1, "abc"), /sig=abc/);
+    await worker.see(signed(1, "abc"));
+    await worker.see(signed(2, "xyz"));
+    await worker.see(address());
     assert.equal(network(worker), 1);
     assert.deepEqual(kept(worker), [name()]);
   });

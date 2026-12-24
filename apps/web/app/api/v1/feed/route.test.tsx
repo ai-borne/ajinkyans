@@ -1,0 +1,110 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { photoImagePath, photoVersion } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, feedPagePath, type FeedPageRequest } from "@ajinkyans/core/client";
+import { apiErrors } from "@/content/api";
+import { readPhotoLink } from "@/lib/photo-link";
+import { fakeService, type FakeQuery, type FakeReply } from "@/screen-test/fake-service";
+import { cardId, photoCard } from "@/screen-test/photo-card";
+import { GET } from "./route";
+
+// Integration: the route with the real reading, checking and signing code. Only the session and the database are made up.
+const ME = "11111111-1111-4111-8111-111111111111";
+const UPLOADER = "22222222-2222-4222-8222-222222222222";
+const SECRET = "made-up-link-secret-for-this-test-only";
+
+const world = vi.hoisted(() => ({ env: {} as Record<string, unknown>, auth: null as unknown, checks: [] as unknown[] }));
+vi.mock("@/lib/env", () => ({ workerEnv: () => world.env }));
+vi.mock("@/lib/http", async () => ({
+  json: (await import("@/lib/responses")).json,
+  authedClient: async (_request: Request, options: unknown) => (world.checks.push(options), world.auth),
+}));
+
+const row = { ...photoCard(cardId(1), { uploader_id: UPLOADER }), like_count: 2, liked_by_me: true, moderation_status: "clear" };
+let queries: FakeQuery[];
+
+function database(reply: FakeReply) {
+  const fake = fakeService(() => reply);
+  queries = fake.queries;
+  world.auth = { client: fake.client, userId: ME, email: null };
+}
+
+const ask = (path: string) => GET(new Request(`https://ajinkyans.test${path}`));
+const page = (request: FeedPageRequest = {}) => ask(feedPagePath(request));
+
+beforeEach(() => {
+  world.env = { PHOTO_LINK_SECRET: SECRET };
+  world.checks = [];
+  database({ data: [row] });
+});
+
+describe("a page of photographs", () => {
+  it("is read through the member's own session in one call, a page of the fixed size", async () => {
+    const response = await page();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const { photos } = (await response.json()) as { photos: { id: string }[] };
+    expect(photos.map(({ id }) => id)).toEqual([row.id]);
+    expect(queries.map(({ rpc }) => rpc)).toEqual(["feed_photos"]);
+    expect(queries[0]!.args).toMatchObject({ p_limit: PHOTO_PAGE_SIZE });
+    expect(world.checks).toEqual([{ check: "local" }]);
+  });
+
+  it("gives each photograph a link that works for this member and nobody else", async () => {
+    const { photos } = (await (await page()).json()) as { photos: Parameters<typeof photoImagePath>[3] extends infer L ? { link: L }[] : never };
+    const url = new URL(photoImagePath(row.id, "display", photoVersion(row.updated_at), photos[0]!.link), "https://ajinkyans.test").href;
+    const link = { secret: SECRET, id: row.id, variant: "display", url, now: Date.now() };
+    expect(await readPhotoLink({ ...link, memberId: ME })).toEqual({ version: photoVersion(row.updated_at), uploaderId: UPLOADER });
+    expect(await readPhotoLink({ ...link, memberId: UPLOADER })).toBeNull();
+  });
+
+  it("still comes, without links, while the secret is not set", async () => {
+    world.env = {};
+    const { photos } = (await (await page()).json()) as { photos: object[] };
+    expect(photos).toHaveLength(1);
+    expect(photos[0]).not.toHaveProperty("link");
+  });
+
+  it("carries every filter and the place to go on from to the database", async () => {
+    await page({ batchYear: 1998, decade: 1990, house: "karve", occasion: "sports", schoolNumber: "1204", cursor: { createdAt: row.created_at, id: row.id } });
+    expect(queries[0]!.args).toMatchObject({
+      p_batch: 1998, p_decade: 1990, p_house: "karve", p_occasion: "sports", p_school_number: "1204",
+      p_cursor_created_at: row.created_at, p_cursor_id: row.id,
+    });
+  });
+
+  it("is the member's own when they ask for theirs, by the sign-in and never by a name in the address", async () => {
+    await page({ mine: true });
+    expect(queries[0]!.args).toMatchObject({ p_uploader: ME });
+    await page();
+    expect(queries[1]!.args).toMatchObject({ p_uploader: null });
+    expect((await ask(`/api/v1/feed?uploader=${UPLOADER}`)).status).toBe(400);
+    expect(queries).toHaveLength(2);
+  });
+});
+
+describe("a page of photographs that is refused", () => {
+  it("asks the database nothing for a filter or a page size the server does not know", async () => {
+    for (const query of ["batch=19", "batch=1998&batch=1999", "decade=1995", "house=x", "limit=500", "p_limit=500", "createdAt=2021-01-01T00:00:00Z", "id=1&createdAt=x", "schoolNumber=1%3B"]) {
+      const response = await ask(`/api/v1/feed?${query}`);
+      expect(response.status, query).toBe(400);
+      expect(await response.json()).toEqual({ error: apiErrors.badFeedRequest });
+    }
+    expect(queries).toEqual([]);
+  });
+
+  it("is refused to somebody who is not signed in", async () => {
+    world.auth = { error: Response.json({}, { status: 401 }) };
+    expect((await page()).status).toBe(401);
+    expect(queries).toEqual([]);
+  });
+
+  it("says only that it failed when the database fails, so a failure is never an empty archive", async () => {
+    for (const reply of [{ error: { message: "secret detail" } }, "throws"] as const) {
+      database(reply);
+      const response = await page();
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error: apiErrors.feedFailed });
+    }
+  });
+});

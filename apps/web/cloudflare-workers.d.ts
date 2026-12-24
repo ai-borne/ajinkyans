@@ -13,6 +13,7 @@ type CloudflareEnv = {
   RESEND_FROM: string;
   SITE_URL: string;
   GLANCE_TOKEN_SECRET: string;
+  PHOTO_LINK_SECRET?: string;
   SERVER_TIMING?: string;
   AI?: {
     run: (model: "@cf/cloudflare/clef-flash", input: Record<string, unknown>) => Promise<unknown>;

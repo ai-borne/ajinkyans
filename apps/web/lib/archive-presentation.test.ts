@@ -133,7 +133,7 @@ describe("archive boundary", () => {
     assert.match(hook, /archiveFiltersActive\(/);
     assert.match(hook, /sheetFilterCount\(/);
     assert.match(hook, /const filtersActive = archiveEmpty \? false : filtered;/);
-    assert.match(hook, /usePhotos\(needCensus \? client : null, /);
+    assert.match(hook, /usePhotos\(needCensus \? ask : null, /);
     assert.match(hook, /copy\.archive\.loadFailed/);
     assert.doesNotMatch(hook, /schoolNumberSchema/);
     assert.doesNotMatch(hook, /error\.message/);

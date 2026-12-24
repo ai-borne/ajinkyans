@@ -1,4 +1,6 @@
-import { photoVersion } from "@ajinkyans/core";
+import { devicePhotoName, photoVersion } from "@ajinkyans/core";
+import type { EdgePhotos } from "./edge-photos.ts";
+import type { LinkedPhoto } from "./photo-link.ts";
 import { servePhotoImage, type ImageViewer, type PhotoKeyRow } from "./photo-image.ts";
 import { memberKeeping } from "./photo-keeping.ts";
 import { photoObjectKeys, type StoredPhoto } from "./r2.ts";
@@ -41,6 +43,26 @@ export function setup(options: {
   return { calls, viewer, read };
 }
 
+/** An edge store in memory. `looked` is every name it was asked for, and `kept` what is in it now. */
+export function edgeStore() {
+  const kept = new Map<string, { text: string; etag: string; type: string }>();
+  const looked: string[] = [];
+  const edge: EdgePhotos = {
+    find: async (photo) => {
+      looked.push(devicePhotoName(photo));
+      const copy = kept.get(devicePhotoName(photo));
+      return copy ? { ...stored(copy.text, copy.etag), type: copy.type } : null;
+    },
+    keep: (photo, copy) => {
+      const [sent, own] = copy.body.tee();
+      kept.set(devicePhotoName(photo), { text: "", etag: copy.etag, type: copy.type });
+      void new Response(own).text().then((text) => kept.set(devicePhotoName(photo), { text, etag: copy.etag, type: copy.type }));
+      return { ...copy, body: sent };
+    },
+  };
+  return { edge, kept, looked };
+}
+
 export function get(path: string, headers: Record<string, string> = {}) {
   return new Request(`https://example.test${path}`, { headers });
 }
@@ -52,7 +74,8 @@ export async function serve(
   world: ReturnType<typeof setup>,
   viewer: ImageViewer | Response = world.viewer,
   allowed?: readonly string[],
+  shortcuts: { link?: LinkedPhoto | null; edge?: EdgePhotos } = {},
 ) {
-  return servePhotoImage({ request, id: photoId, variant, viewer, read: world.read, ...(allowed ? { allowed } : {}) });
+  return servePhotoImage({ request, id: photoId, variant, viewer, read: world.read, ...(allowed ? { allowed } : {}), ...shortcuts });
 }
 

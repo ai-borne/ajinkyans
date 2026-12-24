@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { pictureCounter } from "./e2e/picture-counter.ts";
 import { ALIAS_HOSTS } from "./lib/site-origin.ts";
 
 // Serves the production build for the browser tests (playwright.config.ts starts it with `vite preview`). It differs
@@ -10,5 +11,5 @@ export default defineConfig({
   envDir: false,
   // The site's other names, so a test can ask for one and see the worker send it on.
   preview: { allowedHosts: [...ALIAS_HOSTS] },
-  plugins: [cloudflare({ remoteBindings: false })],
+  plugins: [pictureCounter(), cloudflare({ remoteBindings: false })],
 });

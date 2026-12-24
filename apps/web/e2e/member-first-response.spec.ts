@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { PHOTO_PAGE_SIZE } from "@ajinkyans/core";
+import { FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { TOGETHER_EMAIL, UNLUCKY_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
@@ -112,7 +113,7 @@ test("a tap on Batch reads its photographs from the browser alone, and the grid 
     if (new URL(response.url()).pathname === BATCH) answers.push(response.headerValue("server-timing"));
   });
   // Long enough for each step (outline, page, photographs) to be on screen.
-  await page.route("**/rpc/feed_photos", async (route) => {
+  await page.route(`**${FEED_PATH}**`, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     await route.fallback();
   });
@@ -152,7 +153,7 @@ test("Back to the Feed much later shows what the database says now, and not the 
   await page.clock.fastForward("10:00");
   let answer: () => void = () => undefined;
   const held = new Promise<void>((resolve) => (answer = resolve));
-  await page.route("**/rpc/feed_photos", async (route) => {
+  await page.route(`**${FEED_PATH}**`, async (route) => {
     await held;
     await route.fallback();
   });

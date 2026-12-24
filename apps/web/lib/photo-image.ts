@@ -1,12 +1,17 @@
 import {
   PHOTO_IMAGE_VARIANTS,
+  PHOTO_LINK_PARAMS,
+  isDevicePhotoVariant,
   photoIdPattern,
   photoVersion,
   photoVersionPattern,
+  type DevicePhoto,
   type PhotoImageVariant,
 } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
+import type { EdgePhotos, PhotoCopy } from "./edge-photos";
 import type { PhotoKeeping } from "./photo-keeping";
+import type { LinkedPhoto } from "./photo-link";
 import { imageContentType, photoObjectKeys, storedDisplayKey, storedMasterKey, type StoredPhoto } from "./r2";
 import { json } from "./responses";
 
@@ -59,16 +64,42 @@ export function validImageRequest(id: string, variant: string, allowed: readonly
 
 // The version the address carries: exactly one ?v=, digits only. Anything else counts as no version.
 function requestedVersion(request: Request): string | null {
-  const given = new URL(request.url).searchParams.getAll("v");
+  const given = new URL(request.url).searchParams.getAll(PHOTO_LINK_PARAMS.version);
   return given.length === 1 && photoVersionPattern.test(given[0]!) ? given[0]! : null;
 }
 
 // Whether the address names the photograph's CURRENT version and this is that version's own file. Only then can the file at
 // that address never go out of date, because changing the files changes the version, which changes the address. No version,
 // an old or invented one, a photograph with no version and a stand-in are all not current.
-function isCurrent(request: Request, row: PhotoKeyRow, standIn: boolean): boolean {
+function isCurrent(request: Request, version: string | null, standIn: boolean): boolean {
   const asked = requestedVersion(request);
-  return !standIn && asked != null && asked === photoVersion(row.updated_at);
+  return !standIn && asked != null && asked === version;
+}
+
+// One picture this member may see: its file, and what the answer says about it.
+type Allowed = { key: string; type: string; standIn: boolean; version: string | null; uploaderId: string | null };
+
+// What an accepted link opens: the copy under its usual key, and never the original.
+function allowedByLink(id: string, variant: PhotoImageVariant, link: LinkedPhoto | null): Allowed | null {
+  if (!link || !isDevicePhotoVariant(variant)) return null;
+  const key = photoObjectKeys(id)[variant];
+  const type = imageContentType(key);
+  return type ? { key, type, standIn: false, ...link } : null;
+}
+
+// What the database says this person may see.
+async function allowedByDatabase(id: string, variant: PhotoImageVariant, viewer: ImageViewer): Promise<Allowed | null> {
+  const row = await viewer.findPhoto(id);
+  const resolved = row ? resolveImageKey(id, variant, row) : null;
+  const type = resolved ? imageContentType(resolved.key) : null;
+  if (!row || !resolved || !type) return null;
+  return { ...resolved, type, version: photoVersion(row.updated_at), uploaderId: row.uploader_id ?? null };
+}
+
+// The name a picture may be shared under at the edge. The version is the signed one or the database's, never one an address
+// made up. The original, a stand-in and a photograph with no version have no name, so they always come from storage.
+function edgeName(id: string, variant: PhotoImageVariant, { version, standIn }: Allowed): DevicePhoto | null {
+  return isDevicePhotoVariant(variant) && !standIn && version ? { variant, id, version } : null;
 }
 
 function notFound() {
@@ -84,32 +115,44 @@ export async function servePhotoImage(input: {
   read: (key: string) => Promise<StoredPhoto | null>;
   // The copies this route serves. The member route serves all of them, the family link's only some.
   allowed?: readonly string[];
+  // The member route's two short cuts, which the family link does not have: a link already checked against the signed-in
+  // member (lib/photo-link.ts), and the copies shared between members (lib/edge-photos.ts).
+  link?: LinkedPhoto | null;
+  edge?: EdgePhotos;
 }): Promise<Response> {
-  const { request, id, variant, viewer, read, allowed = PHOTO_IMAGE_VARIANTS } = input;
+  const { request, id, variant, viewer, read, allowed = PHOTO_IMAGE_VARIANTS, link = null, edge } = input;
   if (viewer instanceof Response) return viewer;
   if (!validImageRequest(id, variant, allowed)) return json({ error: apiErrors.badPhotoRequest }, 400);
+
+  const load = async (photo: Allowed | null) => {
+    if (!photo) return null;
+    const name = edge ? edgeName(id, variant, photo) : null;
+    const shared = name && edge ? await edge.find(name) : null;
+    if (shared) return { photo, copy: shared, keep: null };
+    const object = await read(photo.key);
+    const keep = name && edge ? (copy: PhotoCopy) => edge.keep(name, copy) : null;
+    return object ? { photo, copy: { ...object, type: photo.type }, keep } : null;
+  };
+
   try {
-    const row = await viewer.findPhoto(id);
-    if (!row) return notFound();
-    const resolved = resolveImageKey(id, variant, row);
-    const type = resolved ? imageContentType(resolved.key) : null;
-    if (!resolved || !type) return notFound();
-    const object = await read(resolved.key);
-    if (!object) return notFound();
+    // An older photograph may have no file under the usual key, and then only the database knows what it has.
+    const found = (await load(allowedByLink(id, variant, link))) ?? (await load(await allowedByDatabase(id, variant, viewer)));
+    if (!found) return notFound();
+    const { photo, copy, keep } = found;
 
     const headers = new Headers({
-      ...viewer.keeping({ variant, current: isCurrent(request, row, resolved.standIn), uploaderId: row.uploader_id ?? null }),
+      ...viewer.keeping({ variant, current: isCurrent(request, photo.version, photo.standIn), uploaderId: photo.uploaderId }),
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, noimageindex, noarchive",
     });
-    if (object.etag) headers.set("ETag", quoted(object.etag));
-    if (object.etag && etagMatches(request.headers.get("if-none-match"), object.etag)) {
-      await object.body.cancel().catch(() => undefined);
+    if (copy.etag) headers.set("ETag", quoted(copy.etag));
+    if (copy.etag && etagMatches(request.headers.get("if-none-match"), copy.etag)) {
+      await copy.body.cancel().catch(() => undefined);
       return new Response(null, { status: 304, headers });
     }
-    headers.set("Content-Type", type);
-    if (object.size != null) headers.set("Content-Length", String(object.size));
-    return new Response(object.body, { status: 200, headers });
+    headers.set("Content-Type", copy.type);
+    if (copy.size != null) headers.set("Content-Length", String(copy.size));
+    return new Response((keep ? keep(copy) : copy).body, { status: 200, headers });
   } catch {
     return json({ error: apiErrors.imageFailed }, 503);
   }

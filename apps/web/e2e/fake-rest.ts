@@ -1,6 +1,6 @@
 import { photoObjectKeys } from "@ajinkyans/core";
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
-import { UNLUCKY_ID, profileOf } from "./fake-accounts.ts";
+import { profileOf } from "./fake-accounts.ts";
 import { BLOCKED, FEED_PHOTOS, UNREAD, type FeedRow } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { onePhoto } from "./fake-lookups.ts";
@@ -91,7 +91,7 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
     case "POST /rest/v1/rpc/viewer_context":
       return answer(200, [{ profile, vouching: true, unread: UNREAD }]);
     case "POST /rest/v1/rpc/feed_photos":
-      return memberId === UNLUCKY_ID && !request.fromPage ? answer(503, { message: "Made-up failure" }) : feedPage(body);
+      return feedPage(body);
     case "POST /rest/v1/rpc/blocked_members":
       return answer(200, BLOCKED);
     case "GET /rest/v1/profiles":

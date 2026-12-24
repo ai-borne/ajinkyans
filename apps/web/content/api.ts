@@ -22,6 +22,8 @@ export const apiErrors = {
   cannotAllow: "You cannot allow this photograph",
   notFound: "Not found",
   badPhotoRequest: "Choose photographs from the archive",
+  badFeedRequest: "Those filters are not ones the archive has",
+  feedFailed: "Could not load the photographs",
   imageFailed: "Could not load that photograph",
   notFounder: "Not a founder",
   serviceRole: "Service role is not configured",

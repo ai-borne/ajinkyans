@@ -33,8 +33,8 @@ describe("photo viewer and tabs: tokens and words", () => {
       assert.doesNotMatch(code(read(file)), /\/api\/|\/image\/|master/, file);
     }
     const images = read("view-models/photo-images.ts");
-    assert.match(images, /photoImagePath\(photo\.id, "display", version\)/);
-    assert.match(images, /photoImagePath\(photo\.id, "thumb", version\)/);
+    assert.match(images, /photoImagePath\(photo\.id, "display", version, photo\.link\)/);
+    assert.match(images, /photoImagePath\(photo\.id, "thumb", version, photo\.link\)/);
     assert.match(read("view-models/use-photo-lightbox.ts"), /imagesFor\(photo\)\.display/);
   });
 

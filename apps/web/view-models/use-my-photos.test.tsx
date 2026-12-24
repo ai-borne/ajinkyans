@@ -1,9 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PHOTO_PAGE_SIZE, type CoreClient } from "@ajinkyans/core/client";
 import { SupabaseContext } from "@/components/providers-context";
+import { makeQueryClient } from "@/lib/query-client";
+import { fakeFeed } from "@/screen-test/fake-feed";
 import { useMyPhotos } from "./use-my-photos";
 
 const owner = { id: "11111111-1111-4111-8111-111111111111" };
@@ -34,26 +36,13 @@ function row(index: number, status = "clear") {
   };
 }
 
-// Answers each call to feed_photos with the next page it was given, and keeps the arguments each call was sent. Reading a
-// table, or calling any other function, fails the test: Me is one call.
-function fakeClient(pages: unknown[][]) {
-  const asked: Record<string, unknown>[] = [];
-  let read = 0;
-  const client = {
-    rpc: (fn: string, args: Record<string, unknown>) => {
-      if (fn !== "feed_photos") return Promise.reject(new Error(`Me must not call ${fn}`));
-      asked.push(args);
-      return Promise.resolve({ data: pages[read++] ?? [], error: null });
-    },
-    from: () => {
-      throw new Error("Me reads no table");
-    },
-  } as unknown as CoreClient;
-  return { client, asked, reads: () => read };
-}
+// Answers each request with the next page it was given, and keeps what was asked.
+const fakeServer = (pages: unknown[][]) => fakeFeed((_, turn) => pages[turn] ?? []);
+// Signed in, with nothing to read: Me comes from the app's own server, so a call to the database fails the test.
+const signedIn = {} as CoreClient;
 
 function wrapper(client: CoreClient | null) {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queries = makeQueryClient();
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queries}>
@@ -63,11 +52,12 @@ function wrapper(client: CoreClient | null) {
   };
 }
 
+afterEach(() => vi.unstubAllGlobals());
 
 describe("useMyPhotos", () => {
   it("loads the member's own photographs, newest first, as one list of tiles", async () => {
-    const database = fakeClient([[row(0), row(1)]]);
-    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
+    fakeServer([[row(0), row(1)]]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn) });
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.tiles).toHaveLength(2);
@@ -78,61 +68,61 @@ describe("useMyPhotos", () => {
 
   it("shows each photograph's likes and tags from the same call, and asks for nothing else", async () => {
     const liked = { ...row(0), like_count: 4, liked_by_me: true, tagged_usernames: ["Asha"] };
-    const database = fakeClient([[liked, row(1)]]);
-    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
+    const server = fakeServer([[liked, row(1)]]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn) });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.likes.viewOf(liked.id)).toEqual({ liked: true, count: 4 });
     expect(result.current.tiles[0]?.photo.tagged_usernames).toEqual(["Asha"]);
-    expect(database.reads()).toBe(1);
+    expect(server.asked).toHaveLength(1);
   });
 
   it("marks held photographs, and only those", async () => {
-    const database = fakeClient([[row(0, "pending"), row(1), row(2, "quarantined")]]);
-    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
+    fakeServer([[row(0, "pending"), row(1), row(2, "quarantined")]]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn) });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.tiles.map((tile) => tile.held)).toEqual([true, false, true]);
   });
 
   it("offers more only after a full page, and pages from the last card it holds", async () => {
     const first = Array.from({ length: PHOTO_PAGE_SIZE }, (_, index) => row(index));
-    const database = fakeClient([first, [row(PHOTO_PAGE_SIZE)]]);
-    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
+    const server = fakeServer([first, [row(PHOTO_PAGE_SIZE)]]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn) });
     await waitFor(() => expect(result.current.canLoadMore).toBe(true));
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 1));
     const last = first.at(-1)!;
-    expect(database.asked.map((args) => [args.p_uploader, args.p_cursor_created_at, args.p_cursor_id])).toEqual([
-      [owner.id, null, null],
-      [owner.id, last.created_at, last.id],
+    expect(server.asked.map(({ mine, cursor }) => [mine, cursor])).toEqual([
+      [true, null],
+      [true, { createdAt: last.created_at, id: last.id }],
     ]);
     expect(result.current.canLoadMore).toBe(false);
   });
 
   it("says when the member has no photographs yet", async () => {
-    const database = fakeClient([[]]);
-    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
+    fakeServer([[]]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn) });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.empty).toBe(true);
     expect(result.current.tiles).toEqual([]);
   });
 
   it("returns nothing, and reads nothing, without a session", () => {
-    const database = fakeClient([[row(0)]]);
+    const server = fakeServer([[row(0)]]);
     for (const [client, member] of [
       [null, owner],
-      [database.client, null],
+      [signedIn, null],
     ] as const) {
       const { result } = renderHook(() => useMyPhotos(member), { wrapper: wrapper(client) });
       expect(result.current.tiles).toEqual([]);
       expect(result.current.loading).toBe(false);
       expect(result.current.canLoadMore).toBe(false);
     }
-    expect(database.reads()).toBe(0);
+    expect(server.asked).toHaveLength(0);
   });
 
   it("opens a photograph in the viewer by its id, and starts over from the newest after a refresh", async () => {
-    const database = fakeClient([[row(0), row(1)], [row(5), row(0), row(1)]]);
-    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(database.client) });
+    fakeServer([[row(0), row(1)], [row(5), row(0), row(1)]]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn) });
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.openPhotograph(row(1).id));
     expect(result.current.openPhoto?.id).toBe(row(1).id);
@@ -141,5 +131,16 @@ describe("useMyPhotos", () => {
       await result.current.refresh();
     });
     await waitFor(() => expect(result.current.tiles.map((tile) => tile.id)).toEqual([row(5).id, row(0).id, row(1).id]));
+  });
+
+  it("has its next page fetched ahead, still the member's own, so Load more shows it at once", async () => {
+    const page = (from: number) => Array.from({ length: PHOTO_PAGE_SIZE }, (_, index) => row(from + index));
+    const server = fakeServer([page(0), page(PHOTO_PAGE_SIZE).slice(0, 3)]);
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn) });
+    await waitFor(() => expect(server.asked).toHaveLength(2));
+    expect(server.asked[1]).toMatchObject({ mine: true, cursor: { id: row(PHOTO_PAGE_SIZE - 1).id } });
+    await act(async () => undefined);
+    act(() => result.current.loadMore());
+    expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 3);
   });
 });
