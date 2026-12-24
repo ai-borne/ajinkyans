@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PHOTO_PAGE_MAX, PHOTO_PAGE_SIZE, SHARE_KINDS } from "./constants";
 import { fakeCoreClient as fake, plainFailures } from "./fake-core-client";
-import { fetchShareHeader, fetchSharedPhotos, shareLinkRow, sharedPhotosArgs } from "./share-links";
+import { fetchShareHeader, fetchSharedPosts, shareLinkRow, sharedPostsArgs } from "./share-links";
+import { photoRow, sharedRow } from "./feed-post-fixture";
+import { postFromSharedRow } from "./feed-post";
 import { SHARE_HASH_PATTERN } from "./share-token";
 
 const hash = "ab".repeat(32);
@@ -99,36 +101,32 @@ describe("fetchShareHeader", () => {
   });
 });
 
-describe("fetchSharedPhotos", () => {
-  const card = {
-    id: photo, uploader_username: "Ravi", capture_year: 1998, capture_on: null, decade: 1990, batch_year: 1998,
-    house: null, occasion: null, occasion_note: null, created_at: "2026-12-20T10:00:00Z", tagged_usernames: [],
-  };
+describe("fetchSharedPosts", () => {
+  const row = sharedRow([photoRow(photo)]);
+  const cursor = { createdAt: row.created_at, id: row.id };
 
-  it("asks for one page, newest posted first, with the hash and the cursor", () => {
-    expect(sharedPhotosArgs(hash, null)).toEqual({
-      p_token_hash: hash, p_cursor_created_at: null, p_cursor_id: null, p_limit: PHOTO_PAGE_SIZE,
-    });
-    expect(sharedPhotosArgs(hash, { createdAt: card.created_at, id: photo })).toEqual({
-      p_token_hash: hash, p_cursor_created_at: card.created_at, p_cursor_id: photo, p_limit: PHOTO_PAGE_SIZE,
-    });
+  it("asks for one page, newest first, or for one post, with the hash", () => {
+    const first = { p_token_hash: hash, p_cursor_created_at: null, p_cursor_id: null, p_limit: PHOTO_PAGE_SIZE, p_post_id: null };
+    expect(sharedPostsArgs(hash, {})).toEqual(first);
+    expect(sharedPostsArgs(hash, { cursor })).toEqual({ ...first, p_cursor_created_at: row.created_at, p_cursor_id: row.id });
+    expect(sharedPostsArgs(hash, { postId: row.id })).toEqual({ ...first, p_post_id: row.id });
   });
 
-  it("returns the page the database gives", async () => {
-    const database = fake({ data: [card] });
-    expect(await fetchSharedPhotos(database.client, hash, null)).toEqual({ ok: true, photos: [card] });
-    expect(database.asked).toEqual([["rpc", "shared_photos", sharedPhotosArgs(hash, null)]]);
+  it("returns the page the database gives, as posts, in one call", async () => {
+    const database = fake({ data: [row] });
+    expect(await fetchSharedPosts(database.client, hash, {})).toEqual({ ok: true, posts: [postFromSharedRow(row)] });
+    expect(database.asked).toEqual([["rpc", "shared_posts", sharedPostsArgs(hash, {})]]);
   });
 
   it("lists nothing, without asking, for something that is not a hash", async () => {
-    const database = fake({ data: [card] });
-    expect(await fetchSharedPhotos(database.client, "nope", null)).toEqual({ ok: true, photos: [] });
+    const database = fake({ data: [row] });
+    expect(await fetchSharedPosts(database.client, "nope", {})).toEqual({ ok: true, posts: [] });
     expect(database.asked).toEqual([]);
   });
 
   it("has failed when the database refuses, throws, or answers with something odd", async () => {
     for (const answer of [...plainFailures, { data: null }, { data: "odd" }]) {
-      expect(await fetchSharedPhotos(fake(answer).client, hash, null)).toEqual({ ok: false, reason: "failed" });
+      expect(await fetchSharedPosts(fake(answer).client, hash, {})).toEqual({ ok: false, reason: "failed" });
     }
   });
 });

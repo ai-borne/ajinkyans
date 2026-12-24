@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BASE_TABLES, COLUMNS, expectedRights } from "./base-table-rights";
+import { AUDIT_NOW, BASE_TABLES, BASE_TABLES_NOW, expectedRights } from "./base-table-rights";
 import {
   SEQUENCE_TODAY,
   TABLE_WIDE_TODAY,
@@ -60,17 +60,17 @@ describe("the rollback, run twice", () => {
 });
 
 // Every migration in the folder, this one and any later one: a later migration that adds a column to one of the five
-// tables, or changes who may use it, must update the audit too, or this fails. That keeps select * working for members.
+// tables, or changes who may use it, must update AUDIT_NOW too, or this fails. That keeps select * working for members.
 describe("every migration so far", () => {
-  it.each(BASE_TABLES)("%s has exactly the audit's columns", async (table) => {
+  it.each(BASE_TABLES_NOW)("%s has exactly the audit's columns", async (table) => {
     const { rows } = await latest.query<{ name: string }>(
       `select attname as name from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped order by attnum`,
       [`public.${table}`],
     );
-    expect(rows.map((row) => row.name).sort()).toEqual([...COLUMNS[table]].sort());
+    expect(rows.map((row) => row.name).sort()).toEqual([...AUDIT_NOW.columns[table]].sort());
   });
 
-  it.each(BASE_TABLES)("%s still shows exactly the rights the audit lists", async (table) => {
-    expect(await rightsOn(latest, table)).toBe(expectedRights(table));
+  it.each(BASE_TABLES_NOW)("%s still shows exactly the rights the audit lists", async (table) => {
+    expect(await rightsOn(latest, table)).toBe(expectedRights(table, AUDIT_NOW));
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeCoreClient as fake, plainFailures as failures } from "./fake-core-client";
+import { feedPost, photoRow } from "./feed-post-fixture";
 import { CARD_LIST_ROOTS, likePhoto, likeViewOf, unlikePhoto, withLikeView } from "./likes";
 import { myPhotosOwnerKey } from "./my-photos";
 import { photoFiltersKey } from "./queries";
@@ -22,25 +23,23 @@ describe("likeViewOf", () => {
 });
 
 describe("withLikeView", () => {
-  const cards = [
-    { id: a, like_count: 1, liked_by_me: false, other: "kept" },
-    { id: b, like_count: 4, liked_by_me: true },
-  ];
+  const posts = [feedPost([photoRow("first"), photoRow(a, { like_count: 1 })]), feedPost([photoRow(b, { like_count: 4, liked_by_me: true })], { id: "other" })];
 
-  it("puts the view on that one card and leaves every other card, and the list it was given, as they were", () => {
-    const changed = withLikeView(cards, a, { liked: true, count: 2 });
-    expect(changed).toEqual([{ id: a, like_count: 2, liked_by_me: true, other: "kept" }, cards[1]]);
-    expect(changed[1]).toBe(cards[1]);
-    expect(cards[0]).toEqual({ id: a, like_count: 1, liked_by_me: false, other: "kept" });
+  it("puts the view on that one photograph and leaves its neighbours, every other post and the list it was given as they were", () => {
+    const changed = withLikeView(posts, a, { liked: true, count: 2 });
+    expect(changed[0]!.photos.map((photo) => [photo.id, photo.like_count, photo.liked_by_me])).toEqual([["first", 0, false], [a, 2, true]]);
+    expect(changed[1]).toBe(posts[1]);
+    expect(posts[0]!.photos[1]).toMatchObject({ like_count: 1, liked_by_me: false });
   });
 
-  it("gives the same list back when the photograph is not on it", () => {
-    expect(withLikeView(cards, "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9eff", { liked: true, count: 1 })).toBe(cards);
+  it("gives the same list back when the photograph is not in it", () => {
+    expect(withLikeView(posts, "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9eff", { liked: true, count: 1 })).toBe(posts);
   });
 
-  it("leaves a card that carries no count alone, because there is nothing to correct it from", () => {
-    const bare = [{ id: a }];
-    expect(withLikeView(bare, a, { liked: true, count: null })).toBe(bare);
+  it("leaves a photograph that carries no count alone, because there is nothing to correct it from", () => {
+    const bare = [feedPost([photoRow(a, { like_count: null as never })])];
+    expect(withLikeView(bare, a, { liked: true, count: 1 })).toBe(bare);
+    expect(withLikeView(posts, a, { liked: true, count: null })).toBe(posts);
   });
 });
 

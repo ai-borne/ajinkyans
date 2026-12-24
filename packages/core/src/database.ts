@@ -45,18 +45,16 @@ export type PhotoCard = {
   id: string;
   uploader_id: string;
   uploader_username: string;
-  uploader_school_number: string;
   capture_year: number | null;
   capture_on: string | null;
-  decade: number | null;
   batch_year: number | null;
   house: PhotoHouse | null;
   occasion: Occasion | null;
   occasion_note: string | null;
   created_at: string;
   tagged_usernames: string[];
-  // When the photograph's row last changed, which is when its files last changed. It is added to the card after the
-  // list is fetched (see withPhotoVersions) and is null when it could not be read. The image address is versioned by it.
+  // When the photograph's row last changed, which is when its files last changed. It is null when it could not be read
+  // (photo-versions.ts). The image address is versioned by it.
   updated_at?: string | null;
   // The master's size in pixels, added with updated_at. Both are null when not known (older photographs, or a failed read).
   width?: number | null;
@@ -158,10 +156,15 @@ export type Database = {
           created_at: string;
           // Moved by the database on every change to the row. A value a client sends is overwritten by the trigger.
           updated_at: string;
+          // The post it is in, and its place there (Phase 8b).
+          post_id: string | null;
+          position: number;
         };
         Insert: {
           id: string;
           uploader_id: string;
+          post_id?: string;
+          position?: number;
           display_key: string;
           master_key: string;
           thumb_key?: string | null;

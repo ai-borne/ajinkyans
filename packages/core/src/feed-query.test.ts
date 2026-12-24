@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PHOTO_PAGE_SIZE } from "./constants";
 import { feedArgs, feedCursorFrom } from "./feed-query";
-import { fetchPhotos, photoFiltersKey, type CoreClient } from "./queries";
+import { photoRow, postRow } from "./feed-post-fixture";
+import { fetchPhoto, fetchPosts, photoFiltersKey, type CoreClient } from "./queries";
 
 const last = {
   id: "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01",
@@ -51,14 +52,14 @@ describe("feedArgs", () => {
       p_cursor_id: last.id,
       p_limit: PHOTO_PAGE_SIZE,
       p_uploader: null,
-      p_photo_id: null,
+      p_post_id: null,
     });
   });
 
-  it("asks for one member's photographs, or for one photograph with a page of one", () => {
+  it("asks for one member's posts, or for one post", () => {
     const member = "11111111-1111-4111-8111-111111111111";
-    expect(feedArgs({ uploaderId: member })).toMatchObject({ p_uploader: member, p_photo_id: null, p_limit: PHOTO_PAGE_SIZE });
-    expect(feedArgs({ photoId: last.id })).toMatchObject({ p_photo_id: last.id, p_uploader: null, p_limit: 1 });
+    expect(feedArgs({ uploaderId: member })).toMatchObject({ p_uploader: member, p_post_id: null, p_limit: PHOTO_PAGE_SIZE });
+    expect(feedArgs({ postId: last.id })).toMatchObject({ p_post_id: last.id, p_uploader: null });
   });
 
   it("sends nulls for the first page with no filters", () => {
@@ -72,35 +73,44 @@ describe("feedArgs", () => {
       p_cursor_id: null,
       p_limit: PHOTO_PAGE_SIZE,
       p_uploader: null,
-      p_photo_id: null,
+      p_post_id: null,
     });
   });
 });
 
-describe("fetchPhotos", () => {
-  it("reads the Feed through feed_photos with exactly those arguments, and in that one call only", async () => {
+describe("fetchPosts", () => {
+  it("reads the Feed through feed_posts with exactly those arguments, and in that one call only", async () => {
     const { client, calls } = fake({ data: [] });
     const filters = { batchYear: 2004, cursor: feedCursorFrom(last) };
-    expect(await fetchPhotos(client, filters)).toEqual([]);
-    expect(calls).toEqual([{ fn: "feed_photos", args: feedArgs(filters) }]);
+    expect(await fetchPosts(client, filters)).toEqual([]);
+    expect(calls).toEqual([{ fn: "feed_posts", args: feedArgs(filters) }]);
   });
 
-  it("turns each row into a card with its files' time, size, held flag and likes, without asking again", async () => {
-    const row = {
-      id: last.id, uploader_id: "u", uploader_username: "Ravi", uploader_school_number: "1", capture_year: null, capture_on: null,
-      decade: null, batch_year: null, house: null, occasion: null, occasion_note: null, created_at: last.created_at,
-      tagged_usernames: [], updated_at: "2026-12-18T10:05:00+00:00", width: 10, height: 20, moderation_status: "pending",
-      like_count: 2, liked_by_me: false,
-    };
-    const { client, calls } = fake({ data: [row] });
-    const [card] = await fetchPhotos(client, {});
-    expect(card).toMatchObject({ id: last.id, updated_at: row.updated_at, width: 10, height: 20, held: true, like_count: 2, liked_by_me: false });
+  it("turns each row into a post whose photographs carry their files' time, size, held flag and likes, without asking again", async () => {
+    const { client, calls } = fake({ data: [postRow([photoRow(last.id, { width: 10, height: 20, moderation_status: "pending", like_count: 2 })])] });
+    const [post] = await fetchPosts(client, {});
+    expect(post!.photos).toEqual([expect.objectContaining({ id: last.id, updated_at: "2026-12-18T10:05:00+00:00", width: 10, height: 20, held: true, like_count: 2 })]);
     expect(calls).toHaveLength(1);
   });
 
   it("throws the database's error", async () => {
     const { client } = fake({ error: new Error("denied") });
-    await expect(fetchPhotos(client, {})).rejects.toThrow("denied");
+    await expect(fetchPosts(client, {})).rejects.toThrow("denied");
+  });
+});
+
+describe("fetchPhoto", () => {
+  const row = { id: last.id, uploader_username: "Ravi", uploader_school_number: "1204", decade: 1990, moderation_status: "clear", updated_at: "t" };
+
+  it("asks for that one photograph, for its own page", async () => {
+    const { client, calls } = fake({ data: [row] });
+    expect(await fetchPhoto(client, last.id)).toMatchObject({ id: last.id, uploader_username: "Ravi", held: false });
+    expect(calls).toEqual([{ fn: "feed_photos", args: { p_photo_id: last.id, p_limit: 1 } }]);
+  });
+
+  it("is nothing when the member may not see it, or another came back, and throws the database's error", async () => {
+    for (const data of [[], null, [{ ...row, id: "other" }]]) expect(await fetchPhoto(fake({ data }).client, last.id)).toBeNull();
+    await expect(fetchPhoto(fake({ error: new Error("denied") }).client, last.id)).rejects.toThrow("denied");
   });
 });
 

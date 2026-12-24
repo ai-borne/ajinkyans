@@ -16,6 +16,7 @@ export * from "./photo-copies";
 export * from "./photo-keys";
 export * from "./photo-versions";
 export * from "./caption";
+export * from "./feed-post";
 export * from "./remove-photo";
 export * from "./likes";
 export * from "./reports";

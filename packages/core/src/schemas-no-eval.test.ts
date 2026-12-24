@@ -15,9 +15,9 @@ it("checks a form without ever trying to turn text into code", async () => {
     }),
   );
   try {
-    const { sharedCursorSchema } = await import("./schemas");
-    expect(sharedCursorSchema.safeParse({ createdAt: null, id: null }).success).toBe(true);
-    expect(sharedCursorSchema.safeParse({ createdAt: 5 }).success).toBe(false);
+    const { shareRequestSchema } = await import("./schemas");
+    expect(shareRequestSchema.safeParse({ kind: "batch", batchYear: 1998 }).success).toBe(true);
+    expect(shareRequestSchema.safeParse({ kind: 5 }).success).toBe(false);
     expect(made).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();

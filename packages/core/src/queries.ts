@@ -2,6 +2,7 @@ import { queryOptions, replaceEqualDeep, useQuery } from "@tanstack/react-query"
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Occasion, PhotoHouse } from "./database";
 import { cardFromFeedRow, cardsFromHeldRows, type FeedCard } from "./feed-card";
+import { postFromRow, type FeedPost } from "./feed-post";
 import { fetchFeedPage, keepLinks, type AskServer } from "./feed-page";
 import { feedArgs, type FeedCursor } from "./feed-query";
 import { fetchNotices } from "./notices";
@@ -17,13 +18,13 @@ export type PhotoFilters = {
   occasion?: Occasion | null;
   schoolNumber?: string | null;
   cursor?: FeedCursor | null;
-  // Only that member's photographs (Me), or only that photograph (its own page). The database still decides who may see it.
+  // Only that member's posts (Me), or only that post, with all its photographs. The database still decides who may see it.
   uploaderId?: string | null;
-  photoId?: string | null;
+  postId?: string | null;
 };
 
 /** The filters a screen may ask the server for. */
-export type FeedFilters = Omit<PhotoFilters, "uploaderId" | "photoId">;
+export type FeedFilters = Omit<PhotoFilters, "uploaderId">;
 
 export function photoFiltersKey(filters: PhotoFilters) {
   return [
@@ -36,38 +37,46 @@ export function photoFiltersKey(filters: PhotoFilters) {
     filters.cursor?.createdAt ?? null,
     filters.cursor?.id ?? null,
     filters.uploaderId ?? null,
-    filters.photoId ?? null,
+    filters.postId ?? null,
   ] as const;
 }
 
 // One page of the Feed (or of a Batch page, which is the Feed filtered to one year, or Me, which is it filtered to one
-// member), newest posted first. One call: each row already carries its files' time, its size and its likes. The server calls it;
-// a screen asks the server (feed-page.ts).
-export async function fetchPhotos(client: CoreClient, filters: PhotoFilters) {
-  const { data, error } = await client.rpc("feed_photos", feedArgs(filters));
+// member), newest posted first. One call: each photograph already carries its files' time, its size and its likes. The server
+// calls it; a screen asks the server (feed-page.ts).
+export async function fetchPosts(client: CoreClient, filters: PhotoFilters): Promise<FeedPost[]> {
+  const { data, error } = await client.rpc("feed_posts", feedArgs(filters));
   if (error) throw error;
-  return (data ?? []).map(cardFromFeedRow);
+  return (data ?? []).map(postFromRow);
 }
 
-/** What every list of cards does with a page read again: whatever did not change stays the very same object, addresses included. */
-export const cardsReadAgain = (before: unknown, now: unknown) => replaceEqualDeep(before, keepLinks(before as FeedCard[] | undefined, now as FeedCard[]));
+/** One photograph, for its own page. Null when the member may not see it or it does not exist. */
+export async function fetchPhoto(client: CoreClient, id: string): Promise<FeedCard | null> {
+  const { data, error } = await client.rpc("feed_photos", { p_photo_id: id, p_limit: 1 });
+  if (error) throw error;
+  const row = (data ?? []).find((each) => each.id === id);
+  return row ? cardFromFeedRow(row) : null;
+}
 
-export function photosQueryOptions(ask: AskServer, filters: FeedFilters) {
+/** What every list of posts does with a page read again: whatever did not change stays the very same object, addresses included. */
+export const postsReadAgain = (before: unknown, now: unknown) => replaceEqualDeep(before, keepLinks(before as FeedPost[] | undefined, now as FeedPost[]));
+
+export function postsQueryOptions(ask: AskServer, filters: FeedFilters) {
   return queryOptions({
     queryKey: photoFiltersKey(filters),
     queryFn: () => fetchFeedPage(ask, filters),
-    structuralSharing: cardsReadAgain,
+    structuralSharing: postsReadAgain,
   });
 }
 
-/** A page of photographs somebody has already read, and when. While it is fresh it is shown without asking again. */
-export type PhotosInHand = { photos: readonly FeedCard[]; readAt: number };
+/** A page of posts somebody has already read, and when. While it is fresh it is shown without asking again. */
+export type PostsInHand = { posts: readonly FeedPost[]; readAt: number };
 
-export function usePhotos(ask: AskServer | null, filters: FeedFilters, inHand?: PhotosInHand) {
+export function usePosts(ask: AskServer | null, filters: FeedFilters, inHand?: PostsInHand) {
   return useQuery({
-    ...photosQueryOptions(ask as AskServer, filters),
+    ...postsQueryOptions(ask as AskServer, filters),
     enabled: Boolean(ask),
-    ...(inHand ? { initialData: [...inHand.photos], initialDataUpdatedAt: inHand.readAt } : {}),
+    ...(inHand ? { initialData: [...inHand.posts], initialDataUpdatedAt: inHand.readAt } : {}),
   });
 }
 
