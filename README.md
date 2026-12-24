@@ -113,7 +113,7 @@ The member screens get a second server, pointed at a fake backend (`e2e/fake-bac
 
 ## Checks on every pull request
 
-`.github/workflows/ci.yml` runs every check on every pull request and on `main`, side by side on separate machines. The browser tests are split over several. The last job, "Lint, types, tests, and build", is the one check `main` requires. It fails unless every other job passed and `scripts/check-browser-tests.ts` finds that the machines together ran every browser test in the unsplit list, once each. To use more or fewer machines, change the `shard` list and nothing else. The measurements, and what was left out and why, are in `docs/audits/ci-speed-results.md`.
+`.github/workflows/ci.yml` runs every check on every pull request and on `main`, side by side on separate machines. The browser tests are split over several. The last job, "Lint, types, tests, and build", is the one check `main` requires. It fails unless every other job passed and `scripts/check-browser-tests.ts` finds that the machines together ran every browser test in the unsplit list, once each. To use more or fewer machines, change the `shard` list and nothing else. The browser machines start from Playwright's own image, so after a Playwright update change its version and digest there too (a test says so). The measurements, and what was left out and why, are in `docs/audits/ci-speed-results.md`.
 
 ## Later phases
 
