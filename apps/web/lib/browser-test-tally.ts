@@ -8,6 +8,9 @@ type Spec = { title: string; file: string; line: number; tests: Array<{ projectN
 type Suite = { title: string; specs?: Spec[]; suites?: Suite[] };
 type Report = { suites: Suite[]; errors?: Array<{ message?: string }> };
 
+/** The file that holds the unsplit list, beside the machines' own reports. */
+export const LISTED_REPORT = "listed.json";
+
 // Playwright's word for a test that did what it should at the first try. A retry that passed is "flaky".
 const PASSED = "expected";
 

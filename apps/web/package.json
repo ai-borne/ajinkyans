@@ -58,6 +58,7 @@
     "test:screens": "vitest run",
     "test:budget": "node --import ./test-register.mjs --experimental-strip-types --test lib/performance-budget.test.ts lib/landing-bundle.test.ts lib/fonts.test.ts lib/image-encode.test.ts",
     "test:e2e": "playwright test",
+    "test:e2e:all": "node scripts/run-browser-tests.ts",
     "backfill:thumbnails": "node --env-file-if-exists=.dev.vars --import ./test-register.mjs --experimental-strip-types scripts/backfill-thumbnails.ts",
     "brand:images": "node --import ./test-register.mjs --experimental-strip-types scripts/brand-images.ts"
   }
