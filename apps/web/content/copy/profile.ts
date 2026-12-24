@@ -21,6 +21,8 @@ export const profile = {
   passoutExample: "The year you left, such as 1978.",
   numberLocks: "The school number locks once you save it.",
   addPhotograph: "Add a photograph",
+  // The same button where there is room for one word only.
+  add: "Add",
   numberTaken: "That school number already belongs to a profile.",
   nameTaken: "That name is already taken. Change it slightly so batchmates can tell you apart.",
   meTitle: "Your photographs",

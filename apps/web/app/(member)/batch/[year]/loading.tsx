@@ -6,7 +6,7 @@ import { copy } from "@/content/copy";
 export default function Loading() {
   return (
     <LoadingScreen>
-      <ArchiveHeaderOutline title={copy.nav.batch} stacked />
+      <ArchiveHeaderOutline title={copy.nav.batch} />
       <ArchiveSkeleton />
     </LoadingScreen>
   );

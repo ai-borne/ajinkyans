@@ -45,6 +45,13 @@ describe("UploadFab screen", () => {
     );
   });
 
+  it("leaves room at the end of the list, so it never lies over the last photograph's buttons", () => {
+    pathname = "/archive";
+    const { container } = render(<UploadFab batchYear={null} />);
+    expect(container.querySelector("[data-fab-room]")).toHaveClass("h-fab");
+    expect(container.querySelector("[data-fab-room]")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("passes the accessibility check", async () => {
     pathname = "/archive";
     const { container } = render(<UploadFab batchYear={null} />);

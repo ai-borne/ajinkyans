@@ -3,22 +3,13 @@
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { copy } from "@/content/copy";
-import type { PlaceholderTone } from "@/lib/photo-placeholder";
 import { cn } from "@/lib/utils";
 import { useAppHeader, type AppHeaderMember } from "@/view-models/use-app-header";
 import { useMemberTabs } from "@/view-models/use-member-tabs";
 import { useOwnOutline } from "@/view-models/use-own-outline";
 import { HeaderBar } from "./header-bar";
+import { placeholderClass } from "./placeholder-class";
 import { tabIcons } from "./tab-icons";
-
-// Tailwind finds a class only when it is written out in full, so each tone is spelled out here.
-const toneClass: Record<PlaceholderTone, string> = {
-  "placeholder-1": "bg-placeholder-1",
-  "placeholder-2": "bg-placeholder-2",
-  "placeholder-3": "bg-placeholder-3",
-  "placeholder-4": "bg-placeholder-4",
-  "placeholder-5": "bg-placeholder-5",
-};
 
 const control =
   "touch-target justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus";
@@ -70,7 +61,7 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
           <span
             data-avatar=""
             aria-hidden="true"
-            className={cn("inline-flex size-avatar items-center justify-center rounded-full text-small font-medium text-text", toneClass[avatar.tone])}
+            className={cn("inline-flex size-avatar items-center justify-center rounded-full text-small font-medium text-text", placeholderClass[avatar.tone])}
           >
             {avatar.initials}
           </span>

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { YEAR_MIN, yearMax } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { archiveBatchYear, archiveFiltersActive, archivePresentation, sheetFilterCount } from "./archive-presentation.ts";
+import { archiveBatchYear, archivePresentation, sheetFilterCount } from "./archive-presentation.ts";
 import { batchGateCopy } from "./batch-gate.ts";
 import { uploadBatchPrefill } from "./upload-batch.ts";
 
@@ -17,7 +17,7 @@ const CLOSED = "Photographs from Batch 1978 are visible to vouched alumni.";
 describe("archive presentation", () => {
   it("invites an upload when nothing is in the archive and no filter is active", () => {
     const presentation = archivePresentation(
-      { photoCount: 0, passoutYear: 1978, filtersActive: false },
+      { photoCount: 0, passoutYear: 1978, batchYear: null, filtersActive: false },
       now,
     );
     assert.equal(presentation.mode, "invite");
@@ -36,7 +36,7 @@ describe("archive presentation", () => {
 
   it("keeps the filter empty sentence when a filter matched nothing", () => {
     const presentation = archivePresentation(
-      { photoCount: 0, passoutYear: 1978, filtersActive: true },
+      { photoCount: 0, passoutYear: 1978, batchYear: null, filtersActive: true },
       now,
     );
     assert.equal(presentation.mode, "filtered-empty");
@@ -48,9 +48,29 @@ describe("archive presentation", () => {
     assert.equal(presentation.addLabel, null);
   });
 
+  it("invites the first photograph of an empty batch, for that batch and not for the member's own", () => {
+    const presentation = archivePresentation({ photoCount: 0, passoutYear: 1998, batchYear: 1978, filtersActive: false }, now);
+    assert.equal(presentation.mode, "invite");
+    assert.equal(presentation.invite, "No photographs from 1978 yet. Yours could be the first.");
+    assert.equal(presentation.invite, copy.archive.batchInvite(1978));
+    assert.equal(presentation.addLabel, copy.profile.addPhotograph);
+    assert.equal(presentation.uploadHref, "/me?add=1&batch=1978");
+    assert.equal(presentation.showFilters, false);
+  });
+
+  it("offers to clear a filter that matched nothing, in a batch too, rather than inviting", () => {
+    for (const batchYear of [null, 1978]) {
+      const presentation = archivePresentation({ photoCount: 0, passoutYear: 1978, batchYear, filtersActive: true }, now);
+      assert.equal(presentation.mode, "filtered-empty");
+      assert.equal(presentation.clearLabel, copy.archive.clearFilters);
+      assert.equal(presentation.invite, null);
+    }
+    assert.equal(archivePresentation({ photoCount: 3, passoutYear: 1978, batchYear: null, filtersActive: true }, now).clearLabel, null);
+  });
+
   it("offers an upload for the viewer's pass-out year when the archive has photographs", () => {
     const presentation = archivePresentation(
-      { photoCount: 3, passoutYear: 1978, filtersActive: true },
+      { photoCount: 3, passoutYear: 1978, batchYear: null, filtersActive: true },
       now,
     );
     assert.equal(presentation.mode, "browse");
@@ -67,21 +87,11 @@ describe("archive presentation", () => {
     assert.equal(archiveBatchYear(YEAR_MIN - 1, now), null);
     assert.equal(archiveBatchYear(yearMax(now) + 1, now), null);
     const presentation = archivePresentation(
-      { photoCount: 4, passoutYear: 1800, filtersActive: false },
+      { photoCount: 4, passoutYear: 1800, batchYear: null, filtersActive: false },
       now,
     );
     assert.equal(presentation.mode, "browse");
     assert.equal(presentation.uploadHref, "/me?add=1");
-  });
-
-  it("treats a batch, decade, house, occasion, or school number as an active filter", () => {
-    const clear = { batch: "", decade: "", house: "", occasion: "", schoolNumber: "" };
-    assert.equal(archiveFiltersActive(clear), false);
-    assert.equal(archiveFiltersActive({ ...clear, batch: "1978" }), true);
-    assert.equal(archiveFiltersActive({ ...clear, decade: "1970" }), true);
-    assert.equal(archiveFiltersActive({ ...clear, house: "karve" }), true);
-    assert.equal(archiveFiltersActive({ ...clear, occasion: "reunion" }), true);
-    assert.equal(archiveFiltersActive({ ...clear, schoolNumber: "12ab" }), true);
   });
 
   it("counts the Filter sheet's own choices, and not the batch a page is fixed to", () => {
@@ -130,9 +140,7 @@ describe("archive boundary", () => {
     assert.match(filters, /schoolNumberSchema/);
     assert.match(hook, /toPhotoFilters\(/);
     assert.match(hook, /archivePresentation\(/);
-    assert.match(hook, /archiveFiltersActive\(/);
     assert.match(hook, /sheetFilterCount\(/);
-    assert.match(hook, /const filtersActive = archiveEmpty \? false : filtered;/);
     assert.match(hook, /usePhotos\(needCensus \? ask : null, /);
     assert.match(hook, /copy\.archive\.loadFailed/);
     assert.doesNotMatch(hook, /schoolNumberSchema/);
@@ -157,6 +165,7 @@ describe("archive boundary", () => {
     assert.match(browser, /presentation\.uploadHref/);
     assert.match(browser, /<UploadFab batchYear=\{archive\.batchYear\}/);
     assert.match(browser, /presentation\.empty/);
+    assert.match(browser, /presentation\.clearLabel/);
     assert.doesNotMatch(browser, /admin/);
 
     assert.match(batch, /batchGateCopy\(/);

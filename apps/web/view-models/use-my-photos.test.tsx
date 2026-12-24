@@ -41,8 +41,7 @@ const fakeServer = (pages: unknown[][]) => fakeFeed((_, turn) => pages[turn] ?? 
 // Signed in, with nothing to read: Me comes from the app's own server, so a call to the database fails the test.
 const signedIn = {} as CoreClient;
 
-function wrapper(client: CoreClient | null) {
-  const queries = makeQueryClient();
+function wrapper(client: CoreClient | null, queries = makeQueryClient()) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queries}>
@@ -142,5 +141,23 @@ describe("useMyPhotos", () => {
     await act(async () => undefined);
     act(() => result.current.loadMore());
     expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 3);
+  });
+
+  it("keeps the photographs shown when the next page fails, and asks for that page again when pressed", async () => {
+    const first = Array.from({ length: PHOTO_PAGE_SIZE }, (_, index) => row(index));
+    let down = true;
+    const server = fakeFeed(({ cursor }) => (!cursor ? first : down ? "fails" : [row(PHOTO_PAGE_SIZE)]));
+    const queries = makeQueryClient();
+    queries.setDefaultOptions({ queries: { ...queries.getDefaultOptions().queries, retry: false } });
+    const { result } = renderHook(() => useMyPhotos(owner), { wrapper: wrapper(signedIn, queries) });
+    await waitFor(() => expect(result.current.canLoadMore).toBe(true));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.moreFailed).toBe(true));
+    expect(result.current).toMatchObject({ error: null, empty: false, canLoadMore: true });
+    expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE);
+    down = false;
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 1));
+    expect(server.asked.at(-1)?.cursor?.id).toBe(first.at(-1)!.id);
   });
 });

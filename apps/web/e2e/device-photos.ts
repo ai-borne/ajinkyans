@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { photoObjectKeys } from "@ajinkyans/core";
-import { copy } from "../content/copy/index.ts";
 import { DEVICE_PHOTO_CACHES, DEVICE_PHOTO_LOCK } from "../lib/device-photo-stores.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
-import { expect, live, tiles } from "./member.ts";
+import { expect, live, readOn, tiles } from "./member.ts";
 import { picturesAsked } from "./picture-counter.ts";
 
 // For the tests of the photographs kept on the device: pictures in the preview server's own local storage, which is a folder on
@@ -55,8 +54,7 @@ export async function seeAll(page: Page, path: string, count = FEED_PHOTOS.lengt
   await page.goto(path);
   await live(page);
   await workerReady(page);
-  await page.getByRole("button", { name: copy.archive.loadMore }).click();
-  await expect(tiles(page)).toHaveCount(count);
+  await readOn(page, count);
   for (const tile of await tiles(page).all()) {
     await tile.scrollIntoViewIfNeeded();
     await expect.poll(() => tile.locator("img").evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);

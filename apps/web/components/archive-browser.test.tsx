@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { archivePhotos as photos, fakeArchive as archive, fakePresentation as presentation, type Archive } from "@/screen-test/fake-archive";
+import { laidOut } from "@/screen-test/photo-layout";
 import { cardId as idOf } from "@/screen-test/photo-card";
 import { archiveTiles } from "@/view-models/archive-tiles";
 import { memberImages } from "@/view-models/photo-images";
@@ -54,6 +55,16 @@ describe("ArchiveBrowser grid", () => {
     expect(fake.openPhotograph).toHaveBeenCalledWith(idOf(1));
   });
 
+  it("puts Like and Share under every photograph shown whole but a held one, and hands a tap on Like over", async () => {
+    fake = archive({ tiles: archiveTiles([{ ...photos[0]!, held: true }, ...photos.slice(1)], memberImages) });
+    render(laidOut("single", <ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />));
+    expect(screen.getAllByRole("group", { name: copy.likes.actions })).toHaveLength(photos.length - 1);
+    await userEvent.setup().click(screen.getAllByRole("button", { name: copy.likes.likeWithCount(3) })[0]!);
+    expect(fake.likes.toggle).toHaveBeenCalledWith(idOf(2));
+    // Report is in the viewer, one tap away.
+    expect(screen.queryByRole("button", { name: copy.report.open })).not.toBeInTheDocument();
+  });
+
   it("offers more photographs when there are more", async () => {
     fake = archive({ canLoadMore: true });
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
@@ -79,15 +90,18 @@ describe("ArchiveBrowser empty states", () => {
     expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveAttribute("href", "/me?add=1&batch=2001");
     expect(screen.queryByRole("button", { name: copy.archive.filter })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
-  it("keeps the filters, so they can be changed back, when a filter matches nothing", () => {
+  it("keeps the filters, so they can be changed back, when a filter matches nothing, and offers to clear them there and then", async () => {
     fake = archive({
       tiles: [],
-      presentation: presentation({ mode: "filtered-empty", empty: copy.archive.empty }),
+      presentation: presentation({ mode: "filtered-empty", empty: copy.archive.empty, clearLabel: copy.archive.clearFilters }),
     });
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     expect(screen.getByText(copy.archive.empty)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: copy.archive.clearFilters }));
+    expect(fake.clearFilters).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: copy.archive.filter })).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
@@ -194,7 +208,7 @@ describe("ArchiveBrowser accessibility", () => {
           presentation: presentation({ mode: "invite", showFilters: false, invite: copy.archive.invite, addLabel: copy.profile.addPhotograph }),
         }),
     ],
-    ["with a filter that matches nothing", () => archive({ tiles: [], presentation: presentation({ mode: "filtered-empty", empty: copy.archive.empty }) })],
+    ["with a filter that matches nothing", () => archive({ tiles: [], presentation: presentation({ mode: "filtered-empty", empty: copy.archive.empty, clearLabel: copy.archive.clearFilters }) })],
     ["after a failed load", () => archive({ blocked: "error", error: copy.archive.loadFailed, tiles: [] })],
   ];
 

@@ -2,6 +2,8 @@ export const photo = {
   loading: "Loading the photograph…",
   back: "Back to the archive",
   anonymous: "an alumnus",
+  // Who posted a photograph, its batch and its occasion, in one line under it.
+  byline: (parts: readonly string[]) => parts.join(" · "),
   // The details sheet in the viewer and the details on the photograph's own page. Names only, never school numbers.
   details: "Details",
   detailLabels: {

@@ -1,13 +1,16 @@
 import { Fragment, type ReactNode } from "react";
 import { copy } from "@/content/copy";
+import { cn } from "@/lib/utils";
 import { photoActionItems, type PhotoActionId } from "@/view-models/photo-action-items";
 import type { LikesModel } from "@/view-models/use-likes";
+import type { ActionTone } from "./action-tone";
 import { LikeButton } from "./like-button";
 import { ReportButton } from "./report-button";
 import { ShareButton } from "./share-button";
 
-// The one action row under a photograph, in the viewer and on its own page: Like (with its count), Share and Report,
-// each with room for a finger. The member's own photograph has no Report. A held photograph shows no row; the family view
+// The one action row under a photograph, in the viewer, on its own page and in the list of whole photographs: Like (with its
+// count), Share and Report, each with room for a finger. In the list it steps out by its buttons' own padding, so the heart
+// stands under the words. The member's own photograph has no Report. A held photograph shows no row; the family view
 // never draws one. Which items show is decided in view-models/photo-action-items.ts.
 export function PhotoActions({
   photoId,
@@ -32,18 +35,18 @@ export function PhotoActions({
   uploader: { id: string; name: string | null };
   // Where to go once the uploader is blocked, when this page can no longer show their photograph.
   leaveTo?: string;
-  tone?: "page" | "viewer";
+  tone?: ActionTone;
 }) {
-  const items = photoActionItems({ held, own: uploader.id === memberId });
+  const items = photoActionItems({ held, own: uploader.id === memberId, inList: tone === "card" });
   if (items.length === 0) return null;
   const like = likes.viewOf(photoId);
   const draw: Record<PhotoActionId, () => ReactNode> = {
     like: () => <LikeButton liked={like.liked} count={like.count} tone={tone} onToggle={() => void likes.toggle(photoId)} />,
-    share: () => <ShareButton context={{ kind: "photo", photoId, updatedAt }} role={role} variant={tone === "viewer" ? "viewer" : "outline"} />,
+    share: () => <ShareButton context={{ kind: "photo", photoId, updatedAt }} role={role} tone={tone} />,
     report: () => <ReportButton photoId={photoId} uploader={uploader} tone={tone} leaveTo={leaveTo} />,
   };
   return (
-    <div role="group" aria-label={copy.likes.actions} className="flex flex-wrap items-center gap-grid-2">
+    <div role="group" aria-label={copy.likes.actions} className={cn("flex flex-wrap items-center", tone === "card" ? "flush-buttons gap-grid-1" : "gap-grid-2")}>
       {items.map((item) => (
         <Fragment key={item}>{draw[item]()}</Fragment>
       ))}

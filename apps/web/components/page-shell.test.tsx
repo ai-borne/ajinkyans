@@ -32,6 +32,16 @@ describe("PageShell screen", () => {
     expect(screen.queryByText("tab bar")).not.toBeInTheDocument();
   });
 
+  it("leaves the notice out where a screen has it elsewhere, as a member's does in Settings", () => {
+    render(
+      <PageShell footer={false}>
+        <main>the page</main>
+      </PageShell>,
+    );
+    expect(screen.queryByText(DISCLAIMER)).not.toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+  });
+
   it("puts the page in the container that the home page's tighter spacing hooks into", () => {
     render(
       <PageShell>

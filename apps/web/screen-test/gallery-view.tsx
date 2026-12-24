@@ -5,6 +5,7 @@ import { PhotographGallery } from "@/components/photograph-gallery";
 import { copy } from "@/content/copy";
 import { archiveTiles } from "@/view-models/archive-tiles";
 import { memberImages } from "@/view-models/photo-images";
+import { memberPhotoWords } from "@/view-models/photo-words";
 import { photoAlt } from "@/view-models/photograph-caption";
 
 type GalleryProps = React.ComponentProps<typeof PhotographGallery>;
@@ -18,6 +19,8 @@ export function galleryProps(photos: readonly PhotoCard[], imagesFor: typeof mem
     error: null,
     empty: copy.archive.empty,
     canLoadMore: false,
+    moreFailed: false,
+    wordsFor: memberPhotoWords,
     openPhoto: null,
     detailHref: null,
     hasPrevious: false,

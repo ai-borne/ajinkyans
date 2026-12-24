@@ -6,6 +6,7 @@ import { sharedImagePath, photoImagePath, photoVersion, type PhotoCard } from "@
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
+import { laidOut } from "@/screen-test/photo-layout";
 import { cardId, photoCard } from "@/screen-test/photo-card";
 import { sharedImages, memberImages } from "@/view-models/photo-images";
 import { PhotographGallery } from "./photograph-gallery";
@@ -153,6 +154,20 @@ describe("PhotographGallery loading", () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
+  it("offers more under a few photographs just as it does under many", async () => {
+    const onLoadMore = vi.fn();
+    render(view({ tiles: galleryProps(sized.slice(0, 1)).tiles, canLoadMore: true, onLoadMore }));
+    await userEvent.click(screen.getByRole("button", { name: copy.archive.loadMore }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that more could not load, below the photographs, beside the button that tries again", () => {
+    render(view({ tiles: galleryProps(sized).tiles, canLoadMore: true, moreFailed: true }));
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.archive.loadMoreFailed);
+    expect(screen.getByRole("button", { name: copy.archive.loadMore })).toBeInTheDocument();
+    expect(screen.getAllByRole("img")).toHaveLength(sized.length);
+  });
+
   it("has no accessibility violations while loading, when empty, or with photographs", async () => {
     const loading = render(view({ loading: true }));
     expect(await axe(loading.container)).toHaveNoViolations();
@@ -162,5 +177,36 @@ describe("PhotographGallery loading", () => {
     empty.unmount();
     const filled = render(gallery(sized));
     expect(await axe(filled.container)).toHaveNoViolations();
+  });
+});
+
+describe("PhotographGallery one photograph at a time", () => {
+  const single = (props: Partial<React.ComponentProps<typeof PhotographGallery>> = {}) => laidOut("single", view({ tiles: galleryProps(sized).tiles, ...props }));
+
+  it("shows each photograph whole, in the list's order, from its screen-size copy", () => {
+    render(single());
+    expect(screen.getAllByRole("img").map((image) => image.getAttribute("src"))).toEqual(sized.map((photo) => memberImages(photo).display));
+    expect(document.querySelector(".photo-grid")).toBeNull();
+    expect(items().map((item) => item.querySelector("[data-photo-id]")?.getAttribute("data-photo-id"))).toEqual(sized.map((photo) => photo.id));
+  });
+
+  it("is the same in the server's HTML, so the squares are never seen first", () => {
+    const html = renderToString(single());
+    expect(html).not.toContain("photo-grid");
+    expect(html.match(/data-photo-id/g)).toHaveLength(sized.length);
+  });
+
+  it("opens the photograph that was tapped, and draws the actions the screen gives each one", async () => {
+    const onOpen = vi.fn();
+    render(single({ onOpen, cardActionsFor: (photo) => <span>{`actions for ${photo.id}`}</span> }));
+    await userEvent.click(screen.getAllByRole("button")[1]!);
+    expect(onOpen).toHaveBeenCalledWith(sized[1]!.id);
+    for (const { id } of sized) expect(screen.getByText(`actions for ${id}`)).toBeInTheDocument();
+  });
+
+  it("keeps the photographs above still while more load, and passes the accessibility check", async () => {
+    const { container } = render(single({ loading: true }));
+    expect(container.querySelector("ul")!.compareDocumentPosition(screen.getByRole("status")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

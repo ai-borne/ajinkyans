@@ -38,6 +38,13 @@ function photosById(request: FakeRequest): FakeAnswer {
   return answer(200, FEED_PHOTOS.filter((row) => wanted.includes(row.id)).map((row) => ({ ...row, ...filesOf(row.id) })));
 }
 
+// A like names a photograph and nothing else: whose like it is comes from the session, as the real table's rights have it.
+// Nothing is kept, so every test starts from the same counts.
+function likeAnswer(body: Record<string, unknown>): FakeAnswer {
+  const own = Object.keys(body).join() === "photo_id" && FEED_PHOTOS.some(({ id }) => id === body.photo_id);
+  return own ? answer(201, null) : answer(403, { message: "denied" });
+}
+
 // Family links are read by the server's own client, never by a member's session.
 const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_photos", "POST /rest/v1/rpc/share_link_shows"];
 
@@ -98,6 +105,10 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return answer(200, [DELETION]);
     case "GET /rest/v1/profiles":
       return profilesAnswer(query, memberId);
+    case "POST /rest/v1/photo_likes":
+      return likeAnswer(body);
+    case "DELETE /rest/v1/photo_likes":
+      return answer(200, null);
     case "POST /rest/v1/rpc/notices_page":
       return answer(200, NOTICES);
     case "GET /rest/v1/photos":

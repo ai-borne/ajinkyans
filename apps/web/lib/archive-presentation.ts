@@ -17,6 +17,8 @@ export type ArchivePresentation = {
   empty: string | null;
   invite: string | null;
   addLabel: string | null;
+  // The way out of filters that match nothing.
+  clearLabel: string | null;
   uploadHref: string;
 };
 
@@ -30,27 +32,27 @@ export function sheetFilterCount(fields: ArchiveFilterFields): number {
   return [fields.decade, fields.house, fields.occasion, fields.schoolNumber].filter((value) => value !== "").length;
 }
 
-export function archiveFiltersActive(fields: ArchiveFilterFields): boolean {
-  return fields.batch !== "" || sheetFilterCount(fields) > 0;
-}
-
 export function archivePresentation(
   input: {
     photoCount: number;
     passoutYear: number | null;
+    // The batch the page is fixed to, or null for the Feed.
+    batchYear: number | null;
+    // The Filter sheet's choices only: a batch page with none of them on is not a filter to clear.
     filtersActive: boolean;
   },
   now = new Date(),
 ): ArchivePresentation {
-  const uploadHref = uploadEntryHref(archiveBatchYear(input.passoutYear, now), now);
+  const uploadHref = uploadEntryHref(input.batchYear ?? archiveBatchYear(input.passoutYear, now), now);
   if (input.photoCount === 0 && !input.filtersActive) {
     return {
       mode: "invite",
       showFilters: false,
       showShare: false,
       empty: null,
-      invite: copy.archive.invite,
+      invite: input.batchYear == null ? copy.archive.invite : copy.archive.batchInvite(input.batchYear),
       addLabel: copy.profile.addPhotograph,
+      clearLabel: null,
       uploadHref,
     };
   }
@@ -62,6 +64,7 @@ export function archivePresentation(
       empty: copy.archive.empty,
       invite: null,
       addLabel: null,
+      clearLabel: copy.archive.clearFilters,
       uploadHref,
     };
   }
@@ -72,6 +75,7 @@ export function archivePresentation(
     empty: null,
     invite: null,
     addLabel: null,
+    clearLabel: null,
     uploadHref,
   };
 }

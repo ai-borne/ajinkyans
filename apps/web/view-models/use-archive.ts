@@ -1,20 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { feedCursorFrom, photosQueryOptions, usePhotos, type FeedCard, type FeedCursor, type PhotoCard } from "@ajinkyans/core/client";
+import { feedCursorFrom, photosQueryOptions, usePhotos, type FeedCard } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
-import { archiveFiltersActive, archivePresentation, sheetFilterCount } from "@/lib/archive-presentation";
+import { archivePresentation, sheetFilterCount } from "@/lib/archive-presentation";
 import { memberFetch } from "@/lib/member-fetch";
 import { pageOpenedAt } from "@/lib/page-opened";
-import { joinPages, lastBeforeMore } from "./join-pages";
 import { memberImages } from "./photo-images";
 import { useFetchAhead } from "./use-fetch-ahead";
 import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
+import { usePagePlace, usePhotoPages } from "./use-photo-pages";
 
-const noPhotos: PhotoCard[] = [];
 // A page that was handed over is an answer too, though this browser never fetched it.
 const answered = (page: { isFetched: boolean; data: unknown }) => page.isFetched || page.data !== undefined;
 
@@ -28,46 +27,40 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const [house, setHouse] = useState("");
   const [occasion, setOccasion] = useState("");
   const [schoolNumber, setSchoolNumber] = useState("");
-  const [cursor, setCursor] = useState<FeedCursor | null>(null);
-  const [earlier, setEarlier] = useState<readonly PhotoCard[]>([]);
+  const place = usePagePlace();
+  const { cursor } = place;
   const decades = useMemo(() => decadeOptions(), []);
   const batch = presetBatch != null ? String(presetBatch) : "";
   const fields = { batch, decade, house, occasion, schoolNumber };
-  const inHand = firstPhotos && cursor == null && sheetFilterCount(fields) === 0 ? { photos: firstPhotos, readAt: pageOpenedAt() } : undefined;
+  const filtered = sheetFilterCount(fields) > 0;
+  const inHand = firstPhotos && cursor == null && !filtered ? { photos: firstPhotos, readAt: pageOpenedAt() } : undefined;
   const query = usePhotos(ask, toPhotoFilters({ ...fields, cursor }), inHand);
-  const page = query.data ?? noPhotos;
-  const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
-  const last = lastBeforeMore(page);
+  const { page, photos, last, canLoadMore, moreFailed, loadMore } = usePhotoPages(place, query);
   const next = useMemo(
     () => (ask && last ? photosQueryOptions(ask, toPhotoFilters({ batch, decade, house, occasion, schoolNumber, cursor: feedCursorFrom(last) })) : null),
     [ask, last, batch, decade, house, occasion, schoolNumber],
   );
   const dropIfChanged = useFetchAhead(next);
-  // An empty page means one of two things: the archive has nothing, or the filters match nothing. Only a filtered first page
-  // that came back empty needs telling apart, so only then is the unfiltered Feed asked for (the same page the Feed holds).
-  const filtered = archiveFiltersActive(fields);
+  // Nothing shown means one of two things: there is nothing here yet, or the filters match nothing. Only a filtered first page
+  // that came back empty needs telling apart, so only then is this screen's unfiltered list looked at, which it most often holds.
   const needCensus = filtered && cursor == null && query.isSuccess && page.length === 0;
-  const census = usePhotos(needCensus ? ask : null, toPhotoFilters({ batch: "", decade: "", house: "", occasion: "", schoolNumber: "", cursor: null }));
-  const known = query.isSuccess && (!needCensus || census.isSuccess);
-  const archiveEmpty = known && (needCensus ? (census.data?.length ?? 0) === 0 : !filtered && photos.length === 0);
-  const filtersActive = archiveEmpty ? false : filtered;
+  const census = usePhotos(needCensus ? ask : null, toPhotoFilters({ batch, decade: "", house: "", occasion: "", schoolNumber: "", cursor: null }));
+  const nothingYet = needCensus && census.data?.length === 0;
   const presentation = archivePresentation({
-    photoCount: known ? photos.length : 0,
+    photoCount: photos.length,
     passoutYear,
-    filtersActive: known ? filtersActive : false,
+    batchYear: presetBatch ?? null,
+    filtersActive: filtered && !nothingYet,
   });
   const { photos: shown, ...grid } = usePhotoGrid(photos, memberImages);
   const likes = useLikes(shown);
-  const blocked: "loading" | "error" | null =
-    !answered(query) || (needCensus && !answered(census))
-      ? "loading"
-      : (query.isError && photos.length === 0) || (needCensus && census.isError)
-        ? "error"
-        : null;
+  // With photographs on the screen nothing takes their place: the next page's own waiting or failure shows below them.
+  const waiting = !answered(query) || (needCensus && !answered(census));
+  const failed = query.isError || (needCensus && census.isError);
+  const blocked: "loading" | "error" | null = photos.length > 0 ? null : waiting ? "loading" : failed ? "error" : null;
 
   function clearPage() {
-    setCursor(null);
-    setEarlier([]);
+    place.startOver();
     grid.closePhotograph();
   }
 
@@ -81,13 +74,6 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   function clearFilters() {
     for (const set of [setDecade, setHouse, setOccasion, setSchoolNumber]) set("");
     clearPage();
-  }
-
-  function loadMore() {
-    if (!last) return;
-    dropIfChanged();
-    setEarlier(photos);
-    setCursor(feedCursorFrom(last));
   }
 
   return {
@@ -105,13 +91,14 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     imagesFor: memberImages,
     loading: query.isLoading,
     error: blocked === "error" ? copy.archive.loadFailed : null,
-    canLoadMore: last != null,
+    canLoadMore,
+    moreFailed,
     setDecade: choose(setDecade),
     setHouse: choose(setHouse),
     setOccasion: choose(setOccasion),
     setSchoolNumber: choose(setSchoolNumber),
     clearFilters,
-    loadMore,
+    loadMore: () => loadMore(dropIfChanged),
     likes,
     ...grid,
   };

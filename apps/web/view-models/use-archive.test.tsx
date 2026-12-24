@@ -194,26 +194,34 @@ describe("useArchive (the Feed)", () => {
     expect(result.current.presentation.mode).toBe("browse");
   });
 
-  it("tells an empty Batch page from an empty archive with one more call, made only because the page was empty", async () => {
+  it("invites the first photograph to an empty Batch page after that one call, whatever the rest of the archive holds", async () => {
     const server = fakeServer({ first: cards(0, 2) }, []);
-    const { result } = renderHook(() => useArchive(1980, null), { wrapper: wrapper() });
+    const { result } = renderHook(() => useArchive(1980, 1998), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.blocked).toBeNull());
+    expect(result.current.presentation).toMatchObject({ mode: "invite", invite: copy.archive.batchInvite(1980), uploadHref: "/me?add=1&batch=1980" });
+    expect(server.asked.map((page) => page.batchYear)).toEqual([1980]);
+  });
+
+  it("offers to clear a filter that matches nothing in a batch, which it knows from the page it already had", async () => {
+    const server = fakeFeed(({ house }) => (house ? [] : cards(0, 2)));
+    const { result } = renderHook(() => useArchive(1980, null), { wrapper: wrapper(signedIn, makeQueryClient()) });
+    await waitFor(() => expect(result.current.blocked).toBeNull());
+    act(() => result.current.setHouse("tilak"));
     await waitFor(() => expect(result.current.blocked).toBeNull());
     expect(result.current.presentation.mode).toBe("filtered-empty");
-    expect(server.asked.map((page) => page.batchYear)).toEqual([1980, null]);
+    expect(server.asked.map(({ batchYear, house }) => [batchYear, house])).toEqual([[1980, null], [1980, "tilak"]]);
+    act(() => result.current.clearFilters());
+    expect(result.current.presentation.mode).toBe("browse");
+    expect(result.current.tiles).toHaveLength(2);
   });
 
-  it("is the invitation when the Batch page is empty because the whole archive is", async () => {
+  it("waits, without showing an empty page, until it knows whether the archive or only the filter is empty", async () => {
     fakeServer({ first: [] }, []);
-    const { result } = renderHook(() => useArchive(1980, null), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.blocked).toBeNull());
-    expect(result.current.presentation.mode).toBe("invite");
-  });
-
-  it("waits, without showing an empty page, until it knows which kind of empty a filtered page is", async () => {
-    fakeServer({ first: cards(0, 2) }, []);
-    const { result } = renderHook(() => useArchive(1980, null), { wrapper: wrapper() });
+    const { result } = renderHook(() => useArchive(undefined, null), { wrapper: wrapper() });
+    act(() => result.current.setHouse("tilak"));
     expect(result.current.blocked).toBe("loading");
     await waitFor(() => expect(result.current.blocked).toBeNull());
+    expect(result.current.presentation.mode).toBe("invite");
   });
 
   it("says the Feed could not be read when the call fails, with the content file's words", async () => {
@@ -221,6 +229,34 @@ describe("useArchive (the Feed)", () => {
     const { result } = renderHook(() => useArchive(1980, null), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.blocked).toBe("error"));
     expect(result.current.error).toBe(copy.archive.loadFailed);
+  });
+});
+
+describe("the Feed's next page, slow or failed", () => {
+  const first = cards(0, PHOTO_PAGE_SIZE);
+
+  it("leaves the photographs already shown where they are, with their screen, while it is on its way and if it does not come", async () => {
+    let answer: (value: Response) => void = () => undefined;
+    const answers = [Response.json({ photos: toCards(first) }), new Promise<Response>((resolve) => (answer = resolve))];
+    vi.stubGlobal("fetch", vi.fn(async () => answers.shift() ?? Response.json({ photos: toCards(cards(PHOTO_PAGE_SIZE, 2)) })));
+    const world = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const { result } = renderHook(() => useArchive(undefined, null), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.canLoadMore).toBe(true));
+    world.mockRestore();
+    act(() => result.current.loadMore());
+    expect(result.current).toMatchObject({ blocked: null, loading: true, canLoadMore: false, moreFailed: false });
+    expect(result.current.presentation.mode).toBe("browse");
+    expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE);
+
+    await act(async () => answer(Response.json({}, { status: 503 })));
+    await waitFor(() => expect(result.current.moreFailed).toBe(true));
+    expect(result.current).toMatchObject({ blocked: null, loading: false, canLoadMore: true, error: null });
+    expect(result.current.presentation.mode).toBe("browse");
+    expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE);
+
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.tiles).toHaveLength(PHOTO_PAGE_SIZE + 2));
+    expect(result.current).toMatchObject({ moreFailed: false, canLoadMore: false });
   });
 });
 

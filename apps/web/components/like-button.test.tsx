@@ -50,10 +50,26 @@ describe("LikeButton screen", () => {
     expect(heart()).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("is only the heart with its number beside it in the list, with no box round it, and says the number in its name", () => {
+    const { rerender } = render(<LikeButton liked={false} count={12} tone="card" onToggle={() => undefined} />);
+    const button = screen.getByRole("button", { name: copy.likes.likeWithCount(12) });
+    expect(button).toHaveTextContent(/^12$/);
+    expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(button).toHaveClass("touch-target");
+    expect(button.className.split(" ")).not.toContain("border");
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    rerender(<LikeButton liked count={1} tone="card" onToggle={() => undefined} />);
+    expect(screen.getByRole("button", { name: "Like, 1 like", pressed: true }).querySelector("svg")).toHaveClass("fill-liked", "text-liked");
+    rerender(<LikeButton liked={false} count={null} tone="card" onToggle={() => undefined} />);
+    expect(screen.getByRole("button", { name: copy.likes.like })).toHaveTextContent(/^$/);
+  });
+
   it("has no accessibility violations, liked or not", async () => {
     const { container, rerender } = render(<LikeButton liked={false} count={2} onToggle={() => undefined} />);
     expect(await axe(container)).toHaveNoViolations();
     rerender(<LikeButton liked count={3} tone="viewer" onToggle={() => undefined} />);
+    expect(await axe(container)).toHaveNoViolations();
+    rerender(<LikeButton liked count={3} tone="card" onToggle={() => undefined} />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -1,5 +1,5 @@
 import { isAdmin } from "@ajinkyans/core";
-import { copy } from "@/content/copy";
+import { copy, DISCLAIMER } from "@/content/copy";
 import { CONTACT_EMAIL, contactHref } from "@/content/contact";
 import { MEMBER_PATHS } from "./member-nav";
 import { PUBLIC_PATHS } from "./public-paths";
@@ -19,6 +19,8 @@ export type SettingsSection =
       title: string;
       links: HelpLink[];
       contact: { label: string; address: string; href: string };
+      // The independence notice, which every page that has a footer says there.
+      notice: string;
     }
   | { kind: "account"; id: "account"; title: string; signOut: string };
 
@@ -35,6 +37,7 @@ const help: SettingsSection = {
     { id: "privacy", title: copy.privacy.title, href: PUBLIC_PATHS.privacy },
   ],
   contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
+  notice: DISCLAIMER,
 };
 
 /**

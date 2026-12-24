@@ -1,6 +1,8 @@
+import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
+import { clientCode } from "@/lib/import-graph";
 import { axe } from "@/screen-test/axe";
 import { ArchiveSkeleton } from "./archive-skeleton";
 
@@ -43,5 +45,23 @@ describe("ArchiveSkeleton screen", () => {
   it("has no accessibility violations", async () => {
     const { container } = render(<ArchiveSkeleton />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("ArchiveSkeleton one photograph at a time", () => {
+  // The outline may have been fetched before the member chose, and must show before its script has come: so both are in it, and
+  // the stylesheet alone shows the one the page around it asks for.
+  it("holds both layouts, and shows by the style alone the one that is chosen", () => {
+    const { container } = render(<ArchiveSkeleton />);
+    const squares = container.querySelector(".photo-grid-room")!;
+    const whole = container.querySelector("[data-skeleton-card]")!.parentElement!;
+    expect(squares).toHaveClass("in-data-[photo-layout=single]:hidden");
+    expect(whole).toHaveClass("hidden", "in-data-[photo-layout=single]:grid");
+    expect(whole.closest("[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("needs no script: neither it nor what it is made of is the browser's code", () => {
+    const { files } = clientCode([join(import.meta.dirname, "archive-skeleton.tsx")], join(import.meta.dirname, ".."));
+    expect([...files]).toEqual([]);
   });
 });
