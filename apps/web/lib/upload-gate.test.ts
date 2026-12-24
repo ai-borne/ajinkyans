@@ -75,6 +75,7 @@ describe("upload gate", () => {
     assert.deepEqual(saved, { status: 400, error: apiErrors.saveFailed });
     assert.equal(saved.error.includes("secret"), false);
     assert.deepEqual(savedUploadError("P4290", "upload burst limit reached"), { status: 429, error: apiErrors.burst });
+    assert.deepEqual(savedUploadError("P4291", "post is full"), { status: 400, error: apiErrors.postFull });
   });
 
   it("tells a member in plain words when a photograph has too many tags or a caption that is too long", () => {

@@ -75,7 +75,7 @@ function photo(index: number): FeedRow {
   };
 }
 
-/** Every photograph the member may see, newest posted first, as feed_photos returns them. */
+/** The first photograph of every post the member may see, newest first, as feed_photos returns them. e2e/fake-posts.ts makes the posts. */
 export const FEED_PHOTOS: readonly FeedRow[] = Array.from({ length: PHOTO_COUNT }, (_, index) => photo(index));
 
 export const BLOCKED: Functions["blocked_members"]["Returns"] = [

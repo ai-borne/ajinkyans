@@ -6,6 +6,7 @@ import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { ADMIN_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
+import { FEED_POSTS } from "./fake-posts.ts";
 import { photoLookups } from "./fake-lookups.ts";
 import { emptyStorage, fillStorage } from "./device-photos.ts";
 import { expect, firstPageShown, live, readOn, signIn, test, tiles } from "./member.ts";
@@ -96,7 +97,7 @@ test.describe("the next page", () => {
     await openFeed(page);
     await expect.poll(() => reads.length).toBe(1);
     await page.waitForLoadState("networkidle");
-    expect(new URLSearchParams(reads[0]).get("id")).toBe(FEED_PHOTOS[PHOTO_PAGE_SIZE - 1]!.id);
+    expect(new URLSearchParams(reads[0]).get("id")).toBe(FEED_POSTS[PHOTO_PAGE_SIZE - 1]!.id);
     await page.route(`**${FEED_PATH}**`, () => new Promise(() => undefined));
     await readOn(page, FEED_PHOTOS.length);
     expect(reads).toHaveLength(1);

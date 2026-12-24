@@ -104,6 +104,17 @@ function assertOneCallOnlyAsksReadRule(sql: string, name: string) {
   assert.match(held, /and p\.moderation_status <> 'clear'\s+and \(select public\.is_vouched\(\)\)\s+and \(select public\.is_admin\(\)\)/, name);
 }
 
+// Posts (Phase 8b). A post is seen when the one read rule shows one of its photographs, or it is the member's own; a family link's posts hold
+// clear photographs only. It asks the rule and never redefines it, and touches no row rule of the photographs themselves.
+function assertPostsOnlyAskReadRule(sql: string, name: string) {
+  assert.doesNotMatch(sql, /function public\.can_read_photo|photos_select|alter policy|set moderation_status/i, name);
+  assert.deepEqual(sql.match(/create policy \w+/gi), ["create policy posts_select"], name);
+  assert.ok(sql.split("can_read_photo(p.uploader_id, p.moderation_status, p.deleted_at)").length > 1, name);
+  assert.equal(sql.match(/can_read_photo/gi)!.length, sql.split("can_read_photo(p.uploader_id, p.moderation_status, p.deleted_at)").length - 1, name);
+  const family = sql.slice(sql.indexOf("function public.shared_posts("), sql.indexOf("revoke all on function public.shared_posts("));
+  assert.equal(family.match(/p\.deleted_at is null and p\.moderation_status = 'clear'/g)?.length, 2, name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -112,7 +123,7 @@ describe("held photographs boundary", () => {
     assert.match(sql, /and can_read_photo\(p\.uploader_id, p\.batch_year, uploader\.passout_year, p\.moderation_status, p\.deleted_at\)/);
   });
 
-  it("changes no visibility rule after the photo versions, except Phases 4 and 8, which only narrow it, Phases 10 and 11 list clear only, the rights migration only grants, and the tidy-up only narrows", () => {
+  it("changes no visibility rule after the photo versions, except Phases 4 and 8, which only narrow it, Phases 10 and 11 list clear only, posts ask the one rule, the rights migration only grants, and the tidy-up only narrows", () => {
     const later = readdirSync(join(root, "../../supabase/migrations")).filter((name) => name > "20261218180000_photo_versions.sql");
     // Phase 4's migration, named by its timestamp: the retired-role guard in lib keeps that role's name out of the app.
     const narrowing = later.find((name) => name.startsWith("20261219120000_")) ?? "";
@@ -138,6 +149,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261221180000_")) assertTidyOnlyNarrows(sql, name);
       else if (name.startsWith("20261222120000_")) assertOneCallOnlyAsksReadRule(sql, name);
       else if (name.startsWith("20261224090000_")) assertRemovalOnlyClear(sql, name);
+      else if (name.startsWith("20261224120000_")) assertPostsOnlyAskReadRule(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.
@@ -161,7 +173,9 @@ describe("held photographs boundary", () => {
   });
 
   it("never marks a photograph held from a guess: the badge needs held to be exactly true", () => {
-    assert.match(read("view-models/archive-tiles.ts"), /held: photo\.held === true/);
+    assert.match(read("view-models/archive-tiles.ts"), /held: post\.held === true/);
+    assert.match(read("view-models/post-card.ts"), /held: photo\.held === true/);
+    assert.match(read("../../packages/core/src/feed-post.ts"), /held: row\.held === true/);
     assert.match(read("view-models/photo-details.ts"), /held: photo\.held === true/);
   });
 });

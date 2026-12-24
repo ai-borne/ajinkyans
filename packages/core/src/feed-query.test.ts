@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PHOTO_PAGE_SIZE } from "./constants";
 import { feedArgs, feedCursorFrom } from "./feed-query";
-import { photoRow, postRow } from "./feed-post-fixture";
+import { photoRow, postRow } from "./feed-post-rows";
 import { fetchPhoto, fetchPosts, photoFiltersKey, type CoreClient } from "./queries";
 
 const last = {

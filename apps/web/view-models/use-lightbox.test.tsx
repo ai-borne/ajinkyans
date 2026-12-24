@@ -25,8 +25,8 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function lightbox(list: readonly string[] = ids) {
-  return renderHook(() => useLightbox({ ids: list, urlAt }));
+function lightbox(list: readonly (string | null)[] = ids) {
+  return renderHook(({ shown }) => useLightbox({ ids: shown, urlAt }), { initialProps: { shown: list } });
 }
 
 function key(name: string) {
@@ -36,23 +36,23 @@ function key(name: string) {
 describe("useLightbox preloading", () => {
   it("preloads the next and the previous photograph's display picture when one opens", () => {
     const { result } = lightbox();
-    act(() => result.current.open(2));
+    act(() => result.current.open("id-c"));
     expect(requested).toEqual([urlAt(3), urlAt(1)]);
   });
 
   it("preloads only the one neighbour at either end, and none when it is the only photograph", () => {
     const first = lightbox();
-    act(() => first.result.current.open(0));
+    act(() => first.result.current.open("id-a"));
     expect(requested).toEqual([urlAt(1)]);
     requested.length = 0;
     const only = lightbox(["id-a"]);
-    act(() => only.result.current.open(0));
+    act(() => only.result.current.open("id-a"));
     expect(requested).toEqual([]);
   });
 
   it("preloads the new neighbours as the viewer moves, and never asks for the same picture twice", () => {
     const { result } = lightbox();
-    act(() => result.current.open(1));
+    act(() => result.current.open("id-b"));
     expect(requested).toEqual([urlAt(2), urlAt(0)]);
     act(() => result.current.next());
     expect(requested).toEqual([urlAt(2), urlAt(0), urlAt(3), urlAt(1)]);
@@ -71,7 +71,7 @@ describe("useLightbox history", () => {
   it("adds exactly one history entry per open, however far the viewer moves", () => {
     const { result } = lightbox();
     const push = vi.spyOn(window.history, "pushState");
-    act(() => result.current.open(0));
+    act(() => result.current.open("id-a"));
     act(() => result.current.next());
     act(() => result.current.next());
     act(() => result.current.previous());
@@ -81,7 +81,7 @@ describe("useLightbox history", () => {
 
   it("keeps only the open photograph's id in the entry, and follows the viewer to the next photograph", () => {
     const { result } = lightbox();
-    act(() => result.current.open(0));
+    act(() => result.current.open("id-a"));
     expect(openedPhotoId(window.history.state)).toBe("id-a");
     act(() => result.current.next());
     expect(openedPhotoId(window.history.state)).toBe("id-b");
@@ -90,7 +90,7 @@ describe("useLightbox history", () => {
 
   it("closes when the back button is pressed", async () => {
     const { result } = lightbox();
-    act(() => result.current.open(1));
+    act(() => result.current.open("id-b"));
     expect(result.current.index).toBe(1);
     act(() => window.history.back());
     await waitFor(() => expect(result.current.index).toBeNull());
@@ -101,11 +101,11 @@ describe("useLightbox history", () => {
     const { result } = lightbox();
     const push = vi.spyOn(window.history, "pushState");
     const back = vi.spyOn(window.history, "back");
-    act(() => result.current.open(1));
+    act(() => result.current.open("id-b"));
     act(() => result.current.close());
     await waitFor(() => expect(result.current.index).toBeNull());
     expect(openedPhotoId(window.history.state)).toBeNull();
-    act(() => result.current.open(2));
+    act(() => result.current.open("id-c"));
     key("Escape");
     await waitFor(() => expect(result.current.index).toBeNull());
     expect(openedPhotoId(window.history.state)).toBeNull();
@@ -123,7 +123,7 @@ describe("useLightbox history", () => {
 
   it("opens the same photograph again on forward, and ignores an id that is not in the list", async () => {
     const { result } = lightbox();
-    act(() => result.current.open(2));
+    act(() => result.current.open("id-c"));
     act(() => window.history.back());
     await waitFor(() => expect(result.current.index).toBeNull());
     act(() => window.history.forward());
@@ -135,11 +135,10 @@ describe("useLightbox history", () => {
     expect(result.current.index).toBeNull();
   });
 
-  it("opens nothing, and adds no entry, for a position that is not in the list", () => {
+  it("opens nothing, and adds no entry, for an id that is not in the list", () => {
     const { result } = lightbox();
     const push = vi.spyOn(window.history, "pushState");
-    act(() => result.current.open(-1));
-    act(() => result.current.open(99));
+    act(() => result.current.open("id-not-here"));
     expect(result.current.index).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
@@ -148,7 +147,7 @@ describe("useLightbox history", () => {
 describe("useLightbox moves", () => {
   it("moves with the arrow keys, stops at both ends, and says which way is open", () => {
     const { result } = lightbox();
-    act(() => result.current.open(0));
+    act(() => result.current.open("id-a"));
     expect([result.current.hasPrevious, result.current.hasNext]).toEqual([false, true]);
     key("ArrowLeft");
     expect(result.current.index).toBe(0);
@@ -165,12 +164,24 @@ describe("useLightbox moves", () => {
     expect(result.current.index).toBeNull();
   });
 
-  it("jumps to a photograph with goTo, within the list only", () => {
-    const { result } = lightbox();
-    act(() => result.current.open(0));
-    act(() => result.current.goTo(3));
-    expect(result.current.index).toBe(3);
-    act(() => result.current.goTo(9));
-    expect(result.current.index).toBe(3);
+  it("stays on the open photograph when more come in before it", () => {
+    const { result, rerender } = lightbox(["id-a", "id-c"]);
+    act(() => result.current.open("id-c"));
+    rerender({ shown: ["id-a", "id-b", "id-c"] });
+    expect(result.current.index).toBe(2);
+    act(() => result.current.previous());
+    expect(result.current.index).toBe(1);
+  });
+
+  it("stops before a photograph still on its way, and goes on to it, never past it, once it has come", () => {
+    const { result, rerender } = lightbox(["id-a", null, "id-c"]);
+    act(() => result.current.open("id-a"));
+    expect(result.current.hasNext).toBe(false);
+    key("ArrowRight");
+    expect(result.current.index).toBe(0);
+    rerender({ shown: ["id-a", "id-b", "id-c"] });
+    expect(result.current.hasNext).toBe(true);
+    key("ArrowRight");
+    expect(result.current.index).toBe(1);
   });
 });

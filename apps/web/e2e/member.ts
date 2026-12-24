@@ -81,8 +81,8 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   },
 });
 
-/** Every photograph's square on the screen. */
-export const tiles = (page: Page) => page.locator("button[data-photo-id]");
+/** Every post on the screen, by its first photograph: its square in the grid, or the first of its photographs shown whole. */
+export const tiles = (page: Page) => page.locator("button[data-photo-id]:first-child");
 
 /**
  * The first page of the Feed (or of a batch) is on the screen, in order. More may follow it by themselves: on an upright tablet
@@ -119,7 +119,7 @@ export function feedReads(page: Page): string[] {
   const reads: string[] = [];
   page.on("request", (request) => {
     const { pathname, searchParams } = new URL(request.url());
-    if (pathname === FEED_PATH && !searchParams.has(FEED_PARAMS.mine) && !searchParams.has(FEED_PARAMS.id)) reads.push(request.url());
+    if (pathname === FEED_PATH && !searchParams.has(FEED_PARAMS.mine) && !searchParams.has(FEED_PARAMS.id) && !searchParams.has(FEED_PARAMS.postId)) reads.push(request.url());
   });
   return reads;
 }

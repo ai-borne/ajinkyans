@@ -7,7 +7,7 @@ import { PHOTO_PAGE_SIZE, type CoreClient } from "@ajinkyans/core/client";
 import { SupabaseContext } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 import { makeQueryClient } from "@/lib/query-client";
-import { fakeFeed, toCards } from "@/screen-test/fake-feed";
+import { fakeFeed, toPosts } from "@/screen-test/fake-feed";
 import { useArchive } from "./use-archive";
 
 const idOf = (n: number) => `7d3f5a52-0c2e-4f6e-9a55-${String(n).padStart(12, "0")}`;
@@ -18,10 +18,8 @@ function card(n: number) {
     id: idOf(n),
     uploader_id: "u1",
     uploader_username: "Asha",
-    uploader_school_number: "1001",
     capture_year: 1960 + n,
     capture_on: `${1960 + n}-01-01`,
-    decade: null,
     batch_year: 1998,
     house: null,
     occasion: null,
@@ -59,8 +57,8 @@ function wrapper(client: CoreClient | null = signedIn, queries = new QueryClient
 
 const ids = (tiles: { id: string }[]) => tiles.map((tile) => tile.id);
 
-// The first page as the server hands it over: the same cards the browser's own read makes.
-const handedOver = (from: number, count: number) => toCards(cards(from, count));
+// The first page as the server hands it over: the same posts the browser's own read makes.
+const handedOver = (from: number, count: number) => toPosts(cards(from, count));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -237,8 +235,8 @@ describe("the Feed's next page, slow or failed", () => {
 
   it("leaves the photographs already shown where they are, with their screen, while it is on its way and if it does not come", async () => {
     let answer: (value: Response) => void = () => undefined;
-    const answers = [Response.json({ photos: toCards(first) }), new Promise<Response>((resolve) => (answer = resolve))];
-    vi.stubGlobal("fetch", vi.fn(async () => answers.shift() ?? Response.json({ photos: toCards(cards(PHOTO_PAGE_SIZE, 2)) })));
+    const answers = [Response.json({ posts: toPosts(first) }), new Promise<Response>((resolve) => (answer = resolve))];
+    vi.stubGlobal("fetch", vi.fn(async () => answers.shift() ?? Response.json({ posts: toPosts(cards(PHOTO_PAGE_SIZE, 2)) })));
     const world = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const { result } = renderHook(() => useArchive(undefined, null), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.canLoadMore).toBe(true));

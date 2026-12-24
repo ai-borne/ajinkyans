@@ -11,9 +11,17 @@ import { memberFetch } from "@/lib/member-fetch";
 import { sessionHeaders as bearer } from "./session-headers";
 import { useListsChanged } from "./use-lists-changed";
 
+type Removal = {
+  path: string;
+  // The photographs that go, so the copies this device keeps go with them.
+  photoIds: readonly string[];
+  words: { removed: string; removeFailed: string };
+  onRemoved?: () => void;
+};
+
 // After a removal the photograph's own page goes back to the Feed. In the viewer, onRemoved takes it out of the grid
 // and the viewer instead, so the member stays where they were.
-export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
+function useRemoval({ path, photoIds, words, onRemoved }: Removal) {
   const client = useSupabase();
   const router = useRouter();
   const listsChanged = useListsChanged();
@@ -22,17 +30,14 @@ export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
   async function remove() {
     setBusy(true);
     try {
-      const response = await memberFetch(`/api/v1/photos/${photoId}/delete`, {
-        method: "POST",
-        headers: await bearer(client),
-      });
+      const response = await memberFetch(path, { method: "POST", headers: await bearer(client) });
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) {
-        toast.error(payload.error ?? copy.photo.removeFailed);
+        toast.error(payload.error ?? words.removeFailed);
         return;
       }
-      await devicePhotos().forget(photoId);
-      toast.success(copy.photo.removed);
+      await Promise.all(photoIds.map((id) => devicePhotos().forget(id)));
+      toast.success(words.removed);
       listsChanged();
       if (onRemoved) {
         onRemoved();
@@ -46,6 +51,17 @@ export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
   }
 
   return { busy, remove };
+}
+
+export function useDeletePhoto(photoId: string, onRemoved?: () => void) {
+  return useRemoval({ path: `/api/v1/photos/${photoId}/delete`, photoIds: [photoId], words: copy.photo, onRemoved });
+}
+
+/** A post this member may remove: how many photographs go with it, and the ones this device may hold copies of. */
+export type RemovablePost = { id: string; count: number; photoIds: readonly string[]; onRemoved: () => void };
+
+export function useDeletePost({ id, photoIds, onRemoved }: RemovablePost) {
+  return useRemoval({ path: `/api/v1/posts/${id}/delete`, photoIds, words: copy.post, onRemoved });
 }
 
 export function useTagPhoto(photoId: string) {

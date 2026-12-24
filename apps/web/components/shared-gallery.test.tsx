@@ -6,6 +6,7 @@ import { PHOTO_LAYOUTS, type PhotoLayout } from "@/lib/photo-layout";
 import { axe } from "@/screen-test/axe";
 import { laidOut } from "@/screen-test/photo-layout";
 import { cardId, photoCard } from "@/screen-test/photo-card";
+import { postsOf } from "@/screen-test/photo-post";
 import { archiveTiles } from "@/view-models/archive-tiles";
 import { sharedImages } from "@/view-models/photo-images";
 import { useShared } from "@/view-models/use-shared";
@@ -34,6 +35,7 @@ function showing(over: Partial<ReturnType<typeof useShared>> = {}, layout: Photo
     previousPhotograph: vi.fn(),
     nextPhotograph: vi.fn(),
     removePhotograph: vi.fn(),
+    reachPost: vi.fn(),
     ...over,
   } as ReturnType<typeof useShared>);
   return render(laidOut(layout, <SharedGallery />));
@@ -66,16 +68,16 @@ describe("SharedGallery screen", () => {
   // Even if the server were one day to send a name, the family view's own words leave it out.
   it.each(PHOTO_LAYOUTS)("names no member and offers no Like, Share or Report in the %s layout", async (layout) => {
     const named = photoCard(cardId(2), { uploader_username: "Asha", tagged_usernames: ["Vikram"], batch_year: 1998, occasion: "sports" });
-    const { container } = showing({ tiles: archiveTiles([named, open], sharedImages) }, layout);
+    const { container } = showing({ tiles: archiveTiles(postsOf([named, open]), sharedImages) }, layout);
     expect(screen.getAllByRole("img")).toHaveLength(2);
-    expect(container.innerHTML).not.toMatch(new RegExp(`Asha|Vikram|1001|${copy.photo.anonymous}|${copy.likes.like}|${copy.share.open}|${copy.report.open}`));
+    expect(container.innerHTML).not.toMatch(new RegExp(`Asha|Vikram|${copy.photo.anonymous}|${copy.likes.like}|${copy.share.open}|${copy.report.open}`));
     expect(screen.queryByRole("group", { name: copy.likes.actions })).not.toBeInTheDocument();
-    if (layout === "single") expect(screen.getAllByText(/Batch 1998 · Sports/)).toHaveLength(1);
+    if (layout === "single") expect(screen.getAllByText("Batch 1998")).toHaveLength(1);
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it("can be switched between the grid and one photograph at a time, once there are photographs", async () => {
-    const view = showing({ tiles: archiveTiles([open], sharedImages) });
+    const view = showing({ tiles: archiveTiles(postsOf([open]), sharedImages) });
     await userEvent.setup().click(screen.getByText(copy.archive.layouts.single));
     expect(screen.getByRole("img")).toHaveAttribute("src", sharedImages(open).display);
     view.unmount();

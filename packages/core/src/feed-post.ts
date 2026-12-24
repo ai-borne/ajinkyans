@@ -17,11 +17,14 @@ export type FeedPost = Pick<PostRow, "id" | "uploader_id" | "uploader_username" 
   photos: PostPhoto[];
 };
 
-/** Only a photograph that carries likes gets them, so a family visitor's says nothing about any. */
-function photoFromRow(row: SharedPostRow["photos"][number] & Partial<PostPhotoRow>): PostPhoto {
-  const { id, capture_year, capture_on, tagged_usernames = [] } = row;
-  const likes = "like_count" in row ? { like_count: wholeCount(row.like_count), liked_by_me: yesOrNo(row.liked_by_me) } : {};
-  return { id, capture_year, capture_on, tagged_usernames, ...factsFromRow(row), ...likes };
+function photoFromRow(row: PostPhotoRow): PostPhoto {
+  const { id, capture_year, capture_on, tagged_usernames } = row;
+  return { id, capture_year, capture_on, tagged_usernames, ...factsFromRow(row), like_count: wholeCount(row.like_count), liked_by_me: yesOrNo(row.liked_by_me) };
+}
+
+/** A family visitor's photograph: nothing about likes, and nobody named, whatever a row might one day carry. */
+function photoFromSharedRow({ id, capture_year, capture_on, updated_at, width, height }: SharedPostRow["photos"][number]): PostPhoto {
+  return { id, capture_year, capture_on, tagged_usernames: [], ...factsFromRow({ updated_at, width, height }) };
 }
 
 /** Named one by one, so nothing the database might one day add to a row reaches a phone by accident. */
@@ -37,7 +40,7 @@ export function postFromRow(row: PostRow): FeedPost {
 
 /** A family visitor's post: the same shape, with every place for a member's name left empty. */
 export function postFromSharedRow(row: SharedPostRow): FeedPost {
-  return { ...postFacts(row), uploader_id: "", uploader_username: "", tagged_usernames: [], held: false, photos: row.photos.map(photoFromRow) };
+  return { ...postFacts(row), uploader_id: "", uploader_username: "", tagged_usernames: [], held: false, photos: row.photos.map(photoFromSharedRow) };
 }
 
 /** The photograph as the viewer draws it: its own facts, and its post's. */

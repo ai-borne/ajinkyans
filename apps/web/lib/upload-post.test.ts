@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { apiErrors } from "@/content/api";
+import { joinPost, readUploadPost } from "./upload-post.ts";
+
+const postKey = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
+const read = (fields: Record<string, string>) => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  return readUploadPost(form);
+};
+
+describe("the post an upload says it is in", () => {
+  it("is the phone's key and the photograph's place in it", () => {
+    assert.deepEqual(read({ postKey, position: "4" }), { ok: true, post: { postKey, position: 4 } });
+  });
+
+  it("can be left out altogether, so a page opened before there were posts still uploads", () => {
+    assert.deepEqual(read({}), { ok: true, post: null });
+  });
+
+  it("is refused when half of it is missing or any of it is not what the phone writes", () => {
+    for (const odd of [{ postKey }, { position: "0" }, { postKey: "mine", position: "0" }, { postKey, position: "-1" }, { postKey, position: "99" }]) {
+      assert.deepEqual(read(odd as Record<string, string>), { ok: false }, JSON.stringify(odd));
+    }
+  });
+});
+
+describe("joining the post", () => {
+  const fields = { occasionNote: "After the match", batchYear: 2001, house: null, occasion: null };
+  const answering = (answer: { data: unknown; error: unknown }) => {
+    const calls: unknown[] = [];
+    const client = { rpc: async (name: string, args: unknown) => (calls.push([name, args]), answer) } as unknown as Parameters<typeof joinPost>[0];
+    return { calls, join: () => joinPost(client, { postKey, position: 0 }, fields) };
+  };
+
+  it("sends the key and the words, and names no member: whose post it is comes from the session", async () => {
+    const { calls, join } = answering({ data: "the post", error: null });
+    assert.deepEqual(await join(), { ok: true, postId: "the post" });
+    assert.deepEqual(calls, [["join_post", { p_post_key: postKey, p_caption: "After the match", p_batch_year: 2001, p_house: null, p_occasion: null }]]);
+  });
+
+  it("says in plain words that the post is gone, and never passes on the database's own", async () => {
+    assert.deepEqual(await answering({ data: null, error: null }).join(), { ok: false, status: 400, error: apiErrors.postGone });
+    const refused = await answering({ data: null, error: { code: "42501", message: "secret detail" } }).join();
+    assert.deepEqual(refused, { ok: false, status: 400, error: apiErrors.saveFailed });
+  });
+});

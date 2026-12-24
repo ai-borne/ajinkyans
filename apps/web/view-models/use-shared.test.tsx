@@ -3,23 +3,22 @@ import { sharedImagePath, photoVersion } from "@ajinkyans/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { withProviders } from "@/screen-test/fake-supabase";
+import { photoCard } from "@/screen-test/photo-card";
+import { postOf } from "@/screen-test/photo-post";
 import { useShared } from "./use-shared";
 
 // The family view's list: pages of one link's photographs from the shared list route, newest posted first, each picture
 // from the shared view's own addresses. The browser holds no member session; its private cookie is all it sends.
 const ids = Array.from({ length: 24 }, (_, n) => `7d3f5a52-0c2e-4f6e-9a55-${String(n).padStart(12, "0")}`);
 const updatedAt = "2026-12-20T10:00:00.123456+00:00";
-const card = (id: string, n: number) => ({
-  id, uploader_id: "", uploader_username: "", uploader_school_number: "", capture_year: 1998, capture_on: null, decade: 1990,
-  batch_year: 1998, house: null, occasion: null, occasion_note: null, created_at: `2026-12-${String(20 - (n % 10)).padStart(2, "0")}T10:00:00Z`,
-  tagged_usernames: [], updated_at: updatedAt, width: 800, height: 600, held: false,
-});
+const card = (id: string, n: number) =>
+  postOf([photoCard(id, { uploader_id: "", uploader_username: "", updated_at: updatedAt, created_at: `2026-12-${String(20 - (n % 10)).padStart(2, "0")}T10:00:00Z` })]);
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   fetchMock = vi.fn(async (path: string) => {
     const page = String(path).includes("createdAt=") ? [card("7d3f5a52-0c2e-4f6e-9a55-999999999999", 1)] : ids.map(card);
-    return new Response(JSON.stringify({ photos: page }), { status: 200 });
+    return new Response(JSON.stringify({ posts: page }), { status: 200 });
   });
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -33,7 +32,7 @@ describe("useShared", () => {
   it("reads the first page with the browser's own cookie and shows each tile from the shared view's addresses", async () => {
     const { result } = ready();
     await waitFor(() => expect(result.current.tiles).toHaveLength(24));
-    expect(fetchMock).toHaveBeenCalledWith("/api/v1/shared/photos?", { credentials: "include" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/shared/photos", { credentials: "include" });
     expect(result.current.tiles[0]?.url).toBe(sharedImagePath(ids[0]!, "thumb", photoVersion(updatedAt)));
     expect(result.current.imagesFor({ id: ids[0]!, updated_at: updatedAt }).display).toBe(sharedImagePath(ids[0]!, "display", photoVersion(updatedAt)));
     expect(result.current.canLoadMore).toBe(true);

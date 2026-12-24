@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { feedCursorFrom, photosQueryOptions, usePhotos, type FeedCard } from "@ajinkyans/core/client";
+import { feedCursorFrom, postsQueryOptions, usePosts, type FeedPost } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
@@ -14,12 +14,15 @@ import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
 import { usePagePlace, usePhotoPages } from "./use-photo-pages";
 
+/** One post with all its photographs, from the app's own server. */
+export const askForPost = (postId: string) => postsQueryOptions(memberFetch, { postId });
+
 // A page that was handed over is an answer too, though this browser never fetched it.
 const answered = (page: { isFetched: boolean; data: unknown }) => page.isFetched || page.data !== undefined;
 
-// The Feed (every year) and a Batch page (that one year), newest posted first: the photographs, the Filter sheet's choices, and the viewer.
-// `firstPhotos` is the first page when the server sent it with the screen. It is read again only once it is no longer fresh.
-export function useArchive(presetBatch: number | undefined, passoutYear: number | null, firstPhotos?: readonly FeedCard[]) {
+// The Feed (every year) and a Batch page (that one year), newest first: the posts, the Filter sheet's choices, and the viewer.
+// `firstPosts` is the first page when the server sent it with the screen. It is read again only once it is no longer fresh.
+export function useArchive(presetBatch: number | undefined, passoutYear: number | null, firstPosts?: readonly FeedPost[]) {
   const client = useOptionalSupabase();
   // The lists come from the app's own server, and only for a member who is signed in.
   const ask = client ? memberFetch : null;
@@ -33,31 +36,31 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const batch = presetBatch != null ? String(presetBatch) : "";
   const fields = { batch, decade, house, occasion, schoolNumber };
   const filtered = sheetFilterCount(fields) > 0;
-  const inHand = firstPhotos && cursor == null && !filtered ? { photos: firstPhotos, readAt: pageOpenedAt() } : undefined;
-  const query = usePhotos(ask, toPhotoFilters({ ...fields, cursor }), inHand);
-  const { page, photos, last, canLoadMore, moreFailed, loadMore } = usePhotoPages(place, query);
+  const inHand = firstPosts && cursor == null && !filtered ? { posts: firstPosts, readAt: pageOpenedAt() } : undefined;
+  const query = usePosts(ask, toPhotoFilters({ ...fields, cursor }), inHand);
+  const { page, posts, last, canLoadMore, moreFailed, loadMore } = usePhotoPages(place, query);
   const next = useMemo(
-    () => (ask && last ? photosQueryOptions(ask, toPhotoFilters({ batch, decade, house, occasion, schoolNumber, cursor: feedCursorFrom(last) })) : null),
+    () => (ask && last ? postsQueryOptions(ask, toPhotoFilters({ batch, decade, house, occasion, schoolNumber, cursor: feedCursorFrom(last) })) : null),
     [ask, last, batch, decade, house, occasion, schoolNumber],
   );
   const dropIfChanged = useFetchAhead(next);
   // Nothing shown means one of two things: there is nothing here yet, or the filters match nothing. Only a filtered first page
   // that came back empty needs telling apart, so only then is this screen's unfiltered list looked at, which it most often holds.
   const needCensus = filtered && cursor == null && query.isSuccess && page.length === 0;
-  const census = usePhotos(needCensus ? ask : null, toPhotoFilters({ batch, decade: "", house: "", occasion: "", schoolNumber: "", cursor: null }));
+  const census = usePosts(needCensus ? ask : null, toPhotoFilters({ batch, decade: "", house: "", occasion: "", schoolNumber: "", cursor: null }));
   const nothingYet = needCensus && census.data?.length === 0;
   const presentation = archivePresentation({
-    photoCount: photos.length,
+    photoCount: posts.length,
     passoutYear,
     batchYear: presetBatch ?? null,
     filtersActive: filtered && !nothingYet,
   });
-  const { photos: shown, ...grid } = usePhotoGrid(photos, memberImages);
-  const likes = useLikes(shown);
+  const { photos, ...grid } = usePhotoGrid(posts, memberImages, askForPost);
+  const likes = useLikes(photos);
   // With photographs on the screen nothing takes their place: the next page's own waiting or failure shows below them.
   const waiting = !answered(query) || (needCensus && !answered(census));
   const failed = query.isError || (needCensus && census.isError);
-  const blocked: "loading" | "error" | null = photos.length > 0 ? null : waiting ? "loading" : failed ? "error" : null;
+  const blocked: "loading" | "error" | null = posts.length > 0 ? null : waiting ? "loading" : failed ? "error" : null;
 
   function clearPage() {
     place.startOver();

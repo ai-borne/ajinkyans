@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { PHOTO_PAGE_SIZE } from "./constants";
 import type { FeedPost, PostPhoto } from "./feed-post";
-import { feedPost, photoRow } from "./feed-post-fixture";
+import { feedPost, photoRow } from "./feed-post-rows";
 import { fetchFeedPage, feedPagePath, keepLinks, sharedPagePath, type AskServer } from "./feed-page";
 import { readFeedRequest, readSharedRequest } from "./feed-request";
 import { OCCASIONS, PHOTO_HOUSES, YEAR_MAX_ABSOLUTE, YEAR_MIN } from "./constants";

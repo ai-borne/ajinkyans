@@ -1,17 +1,31 @@
 "use client";
 
 import { copy } from "@/content/copy";
-import { useDeletePhoto, useTagPhoto } from "@/view-models/use-photo-actions";
+import { useConfirm } from "@/view-models/use-confirm";
+import { useDeletePhoto, useDeletePost, useTagPhoto, type RemovablePost } from "@/view-models/use-photo-actions";
+import { ConfirmRemove } from "./confirm-remove";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 // Managing a photograph, on its own page and in the viewer's details sheet: tag school numbers, and remove it when the
-// member may (the server checks again either way). Like and Share are the action row (photo-actions.tsx).
-export function PhotoManage({ photoId, canRemove, onRemoved }: { photoId: string; canRemove: boolean; onRemoved?: () => void }) {
+// member may, or the whole post it is in (the server checks again either way). Like and Share are the action row (photo-actions.tsx).
+export function PhotoManage({
+  photoId,
+  canRemove,
+  onRemoved,
+  post,
+}: {
+  photoId: string;
+  canRemove: boolean;
+  onRemoved?: () => void;
+  // The post the photograph is in, only when this member may remove it.
+  post?: RemovablePost;
+}) {
   return (
     <>
       <TagForm photoId={photoId} />
       {canRemove ? <DeletePhotoButton photoId={photoId} onRemoved={onRemoved} /> : null}
+      {post ? <DeletePostButton post={post} /> : null}
     </>
   );
 }
@@ -22,6 +36,22 @@ function DeletePhotoButton({ photoId, onRemoved }: { photoId: string; onRemoved?
     <Button disabled={action.busy} variant="outline" onClick={() => void action.remove()} type="button">
       {copy.photo.remove}
     </Button>
+  );
+}
+
+function DeletePostButton({ post }: { post: RemovablePost }) {
+  const action = useDeletePost(post);
+  const confirm = useConfirm();
+  return (
+    <ConfirmRemove
+      label={copy.post.remove}
+      question={copy.post.removeAsk(post.count)}
+      asking={confirm.target === post.id}
+      busy={action.busy}
+      onAsk={() => confirm.ask(post.id)}
+      onConfirm={() => void action.remove()}
+      onCancel={confirm.clear}
+    />
   );
 }
 

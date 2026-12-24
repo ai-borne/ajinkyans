@@ -36,13 +36,12 @@ describe.each(sources)("PhotographGallery viewer on %s", (_name, imagesFor, path
     expect(screen.getByRole("dialog", { name: copy.archive.alt("21 Jun 1998") })).toBeInTheDocument();
   });
 
-  it("shows names only in the details, never a school number", async () => {
-    const tagged = photoCard(cardId(1), { tagged_usernames: ["Vikram"], uploader_username: "Meera", uploader_school_number: "4321" });
+  it("shows names in the details", async () => {
+    const tagged = photoCard(cardId(1), { tagged_usernames: ["Vikram"], uploader_username: "Meera" });
     render(gallery([tagged], imagesFor, tagged));
     const sheet = await details();
     expect(sheet).toHaveTextContent("Vikram");
     expect(sheet).toHaveTextContent("Meera");
-    expect(sheet).not.toHaveTextContent("4321");
   });
 });
 
@@ -84,7 +83,7 @@ describe("PhotographGallery viewer action row", () => {
 
   it("puts the row a page gives for the open photograph under it, and hands a double tap over with that photograph", () => {
     const onLike = vi.fn();
-    const actionRowFor = (photo: (typeof photos)[number]) => <button type="button">{`Row for ${photo.id}`}</button>;
+    const actionRowFor = (photo: { id: string }) => <button type="button">{`Row for ${photo.id}`}</button>;
     render(<PhotographGallery {...galleryProps(photos, memberImages, { openPhoto: photos[1]!, actionRowFor, onLike })} />);
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: `Row for ${cardId(2)}` })).toBeInTheDocument();
     tapTwice();

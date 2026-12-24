@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import type { PhotoCard } from "@ajinkyans/core/client";
+import type { FeedCard } from "@ajinkyans/core/client";
 import type { ImagePhoto, PhotoImageUrls } from "./photo-images";
 import { useLightbox } from "./use-lightbox";
 
 // The viewer for a list of photographs: the member's archive and the family link both use it. The pictures it
-// preloads are the same versioned display addresses the open photograph is drawn from.
-export function usePhotoLightbox(photos: readonly PhotoCard[], imagesFor: (photo: ImagePhoto) => PhotoImageUrls) {
-  const ids = useMemo(() => photos.map((photo) => photo.id), [photos]);
+// preloads are the same versioned display addresses the open photograph is drawn from. Null is a photograph still on its way.
+export function usePhotoLightbox(photos: readonly (FeedCard | null)[], imagesFor: (photo: ImagePhoto) => PhotoImageUrls) {
+  const ids = useMemo(() => photos.map((photo) => photo?.id ?? null), [photos]);
   const urlAt = useCallback(
     (index: number) => {
       const photo = photos[index];
@@ -17,10 +17,5 @@ export function usePhotoLightbox(photos: readonly PhotoCard[], imagesFor: (photo
     [photos, imagesFor],
   );
   const lightbox = useLightbox({ ids, urlAt });
-  const openPhoto = lightbox.index == null ? null : (photos[lightbox.index] ?? null);
-  return {
-    ...lightbox,
-    openPhoto,
-    openById: (id: string) => lightbox.open(ids.indexOf(id)),
-  };
+  return { ...lightbox, openPhoto: lightbox.index == null ? null : (photos[lightbox.index] ?? null) };
 }

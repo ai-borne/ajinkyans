@@ -3,6 +3,7 @@ import { archiveTiles } from "@/view-models/archive-tiles";
 import { memberImages } from "@/view-models/photo-images";
 import type { useArchive } from "@/view-models/use-archive";
 import { cardId, photoCard } from "./photo-card";
+import { postsOf } from "./photo-post";
 
 // A made-up archive view-model for the browser's screen tests, so what the screen draws is exactly what it is handed.
 export type Archive = ReturnType<typeof useArchive>;
@@ -45,7 +46,7 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     occasion: "",
     schoolNumber: "",
     activeFilters: 0,
-    tiles: archiveTiles(archivePhotos, memberImages),
+    tiles: archiveTiles(postsOf(archivePhotos), memberImages),
     imagesFor: memberImages,
     loading: false,
     error: null,
@@ -62,6 +63,9 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     previousPhotograph: vi.fn(),
     nextPhotograph: vi.fn(),
     removePhotograph: vi.fn(),
+    removePost: vi.fn(),
+    reachPost: vi.fn(),
+    postOf: vi.fn(() => null),
     hasPrevious: false,
     hasNext: false,
     openPhoto: null,

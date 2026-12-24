@@ -7,6 +7,7 @@ import { axe } from "@/screen-test/axe";
 import { archivePhotos as photos, fakeArchive as archive, fakePresentation as presentation, type Archive } from "@/screen-test/fake-archive";
 import { laidOut } from "@/screen-test/photo-layout";
 import { cardId as idOf } from "@/screen-test/photo-card";
+import { postsOf } from "@/screen-test/photo-post";
 import { archiveTiles } from "@/view-models/archive-tiles";
 import { memberImages } from "@/view-models/photo-images";
 import { ArchiveBrowser } from "./archive-browser";
@@ -35,7 +36,7 @@ describe("ArchiveBrowser grid", () => {
   });
 
   it("draws exactly the photographs it is given, and no others", () => {
-    fake = archive({ tiles: archiveTiles(photos.slice(0, 2), memberImages) });
+    fake = archive({ tiles: archiveTiles(postsOf(photos.slice(0, 2)), memberImages) });
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     const sources = screen.getAllByRole("img").map((image) => image.getAttribute("src"));
     expect(sources).toHaveLength(2);
@@ -56,7 +57,7 @@ describe("ArchiveBrowser grid", () => {
   });
 
   it("puts Like and Share under every photograph shown whole but a held one, and hands a tap on Like over", async () => {
-    fake = archive({ tiles: archiveTiles([{ ...photos[0]!, held: true }, ...photos.slice(1)], memberImages) });
+    fake = archive({ tiles: archiveTiles(postsOf([{ ...photos[0]!, held: true }, ...photos.slice(1)]), memberImages) });
     render(laidOut("single", <ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />));
     expect(screen.getAllByRole("group", { name: copy.likes.actions })).toHaveLength(photos.length - 1);
     await userEvent.setup().click(screen.getAllByRole("button", { name: copy.likes.likeWithCount(3) })[0]!);
@@ -159,7 +160,7 @@ describe("ArchiveBrowser sharing", () => {
 
   it("shows no Like or Share under a held photograph in the viewer", () => {
     const held = { ...photos[0]!, held: true };
-    fake = archive({ openPhoto: held, tiles: archiveTiles([held, ...photos.slice(1)], memberImages) });
+    fake = archive({ openPhoto: held, tiles: archiveTiles(postsOf([held, ...photos.slice(1)]), memberImages) });
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     const viewer = screen.getByRole("dialog");
     expect(within(viewer).queryByRole("group", { name: copy.likes.actions })).not.toBeInTheDocument();

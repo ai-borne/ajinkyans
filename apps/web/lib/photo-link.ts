@@ -1,8 +1,8 @@
 import { PHOTO_LINK_PARAMS, isDevicePhotoVariant, photoIdPattern, photoVersion, photoVersionPattern, type PhotoLink } from "@ajinkyans/core";
-import type { FeedCard } from "@ajinkyans/core/client";
+import type { FeedPost } from "@ajinkyans/core/client";
 import { signText, textSigned } from "./signing-key";
 
-// The server's proof that a member may load a photograph, sent with the photograph's card. The database has just said that this
+// The server's proof that a member may load a photograph, sent with the photograph's post. The database has just said that this
 // member may see it, so for a short time its two small copies are sent without asking again. The proof names the member, the
 // photograph, who added it, its version and when it runs out, and one changed letter spoils it. It does not replace the sign-in:
 // the image route first checks who is asking, and a proof made for anybody else counts for nothing. The original has none, ever.
@@ -29,21 +29,26 @@ async function linkFor(secret: string, signed: Signed): Promise<PhotoLink | null
 }
 
 /**
- * The cards the database just gave this member, each with its link. A card that cannot have one is left as it is, and so is every
- * card when there is no secret or signing fails: their pictures load all the same, only slower.
+ * The posts the database just gave this member, each photograph in them with a link of its own. A photograph that cannot have one is
+ * left as it is, and so is every one when there is no secret or signing fails: their pictures load all the same, only slower.
  */
-export async function withPhotoLinks(secret: string | undefined, memberId: string, cards: FeedCard[], now: number): Promise<FeedCard[]> {
-  if (!secret) return cards;
+export async function withPhotoLinks(secret: string | undefined, memberId: string, posts: FeedPost[], now: number): Promise<FeedPost[]> {
+  if (!secret) return posts;
   const until = Math.floor(seconds(now) / STEP_SECONDS) * STEP_SECONDS + PHOTO_LINK_SECONDS;
   try {
     return await Promise.all(
-      cards.map(async (card) => {
-        const link = await linkFor(secret, { memberId, id: card.id, by: card.uploader_id, version: photoVersion(card.updated_at) ?? "", until });
-        return link ? { ...card, link } : card;
-      }),
+      posts.map(async (post) => ({
+        ...post,
+        photos: await Promise.all(
+          post.photos.map(async (photo) => {
+            const link = await linkFor(secret, { memberId, id: photo.id, by: post.uploader_id, version: photoVersion(photo.updated_at) ?? "", until });
+            return link ? { ...photo, link } : photo;
+          }),
+        ),
+      })),
     );
   } catch {
-    return cards;
+    return posts;
   }
 }
 

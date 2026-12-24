@@ -29,7 +29,7 @@ export function submitEvent(element: HTMLFormElement) {
   return { preventDefault: vi.fn(), currentTarget: element } as unknown as FormEvent<HTMLFormElement>;
 }
 
-export type Sent = { name: string; key: string; token: string; batchYear: string; authorization: string | null };
+export type Sent = { name: string; key: string; post: string; position: string; token: string; batchYear: string; authorization: string | null };
 
 type Progress = { lengthComputable: boolean; loaded: number; total: number };
 
@@ -65,6 +65,8 @@ export function stubUploadEnvironment(failNames: () => string[]) {
       sent.push({
         name: file.name,
         key: String(body.get("uploadKey")),
+        post: String(body.get("postKey")),
+        position: String(body.get("position")),
         token: String(body.get("turnstileToken")),
         batchYear: String(body.get("batchYear")),
         authorization: this.headers.authorization ?? null,

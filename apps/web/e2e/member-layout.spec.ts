@@ -7,7 +7,8 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { PHOTO_LAYOUT_COOKIE, PHOTO_LAYOUTS, type PhotoLayout } from "../lib/photo-layout.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { EMPTY_BATCH, FEED_PHOTOS, MEMBER } from "./fake-data.ts";
-import { FAMILY_HASH, FAMILY_PHOTOS } from "./fake-screens.ts";
+import { FAMILY_POSTS } from "./fake-posts.ts";
+import { FAMILY_HASH } from "./fake-screens.ts";
 import { expect, live, readOn, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES } from "./still.ts";
 
@@ -195,7 +196,7 @@ for (const layout of PHOTO_LAYOUTS) {
       await remember(page.context(), baseURL!, layout);
       await page.context().addCookies([{ name: SHARE_COOKIE, value: FAMILY_HASH, url: baseURL! }]);
       await page.goto("/shared");
-      await expect(tiles(page)).toHaveCount(FAMILY_PHOTOS.length);
+      await expect(tiles(page)).toHaveCount(FAMILY_POSTS.length);
       await expect(layout === "single" ? column(page) : grid(page)).toBeVisible();
       const list = page.locator("ul", { has: tiles(page) });
       await expect(list).not.toContainText(/Made Up|1204|1188/);

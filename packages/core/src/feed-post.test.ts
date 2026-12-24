@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedPost, photoRow, postRow, sharedRow } from "./feed-post-fixture";
+import { feedPost, photoRow, postRow, sharedRow } from "./feed-post-rows";
 import { isWholePost, mapPostPhotos, photoCardOf, postFromRow, postFromSharedRow } from "./feed-post";
 
 const a = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
@@ -42,6 +42,13 @@ describe("a post on a family link", () => {
     expect(post.photos[0]).toMatchObject({ id: a, tagged_usernames: [] });
     expect(post.photos[0]).not.toHaveProperty("like_count");
     expect(post.photos[0]).not.toHaveProperty("liked_by_me");
+  });
+});
+
+describe("a post on a family link whose row carries more than it should", () => {
+  it("still names nobody and says nothing about likes", () => {
+    const [post] = [postFromSharedRow({ ...row, photos: row.photos } as never)];
+    expect(JSON.stringify(post)).not.toMatch(/Ravi|Mira|Lata|like/);
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeCoreClient as fake, plainFailures as failures } from "./fake-core-client";
-import { feedPost, photoRow } from "./feed-post-fixture";
+import { feedPost, photoRow } from "./feed-post-rows";
 import { CARD_LIST_ROOTS, likePhoto, likeViewOf, unlikePhoto, withLikeView } from "./likes";
 import { myPhotosOwnerKey } from "./my-photos";
 import { photoFiltersKey } from "./queries";

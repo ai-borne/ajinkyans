@@ -6,19 +6,18 @@ import { copy } from "@/content/copy";
 import { tileImageSize, type TileModel } from "@/view-models/archive-tiles";
 import { cardDetailRows, type PhotoDetailRow } from "@/view-models/photo-details";
 import type { ImagePhoto, PhotoImageUrls } from "@/view-models/photo-images";
-import { photoPosts } from "@/view-models/photo-posts";
-import type { PhotoWords } from "@/view-models/photo-words";
+import { postCardModel, type WordsFor } from "@/view-models/post-card";
 import { useNearEnd } from "@/view-models/use-near-end";
 import { usePhotoLayout } from "@/view-models/use-photo-layout";
 import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveLightbox } from "./archive-lightbox";
 import { ArchiveSkeleton } from "./archive-skeleton";
 import { ArchiveTile } from "./archive-tile";
-import { PhotoPostCard } from "./photo-post-card";
+import { PostCard } from "./post-card";
 import { Button } from "./ui/button";
 
-// The photographs of the Feed, Batch, Me and the family link, and the viewer over them: a grid of equal squares, edge to edge on a
-// phone, or one whole photograph after another, as the member chose.
+// The posts of the Feed, Batch, Me and the family link, and the viewer over their photographs: a grid of equal squares, edge to edge
+// on a phone, or one whole post after another, as the member chose.
 export function PhotographGallery({
   tiles,
   imagesFor,
@@ -40,6 +39,7 @@ export function PhotographGallery({
   onLike,
   onLoadMore,
   onOpen,
+  onReachPost,
   onClose,
   onPrevious,
   onNext,
@@ -58,8 +58,8 @@ export function PhotographGallery({
   hasPrevious: boolean;
   hasNext: boolean;
   altFor: (photo: PhotoCard) => string;
-  // The words under a photograph shown whole. The screen always says which: a family link's never name a member.
-  wordsFor: (photo: PhotoCard) => PhotoWords;
+  // The words around a post shown whole. The screen always says which: a family link's never name a member.
+  wordsFor: WordsFor;
   // What a member can do with a photograph shown whole. The family link gives nothing here.
   cardActionsFor?: (photo: PhotoCard) => ReactNode;
   // The open photograph's details. A batch family link gives only the photograph's own facts, never a member's name.
@@ -72,20 +72,32 @@ export function PhotographGallery({
   onLike?: (photo: PhotoCard) => void;
   onLoadMore: () => void;
   onOpen: (id: string) => void;
+  // The member has gone on into a post, by its id, so the rest of its photographs are wanted.
+  onReachPost: (postId: string) => void;
   onClose: () => void;
   onPrevious: () => void;
   onNext: () => void;
 }) {
   const first = tiles.length === 0;
   const { layout } = usePhotoLayout();
+  // In the grid a post has one tile, so that is where the member comes back to from any of its photographs.
+  const openTile = openPhoto && layout === "grid" ? tiles.find(({ post }) => post.photos.some(({ id }) => id === openPhoto.id)) : undefined;
   const end = useNearEnd({ ready: canLoadMore && !moreFailed, count: tiles.length, onNear: onLoadMore });
   return (
     <div className="grid gap-6">
       {error ? <p className="text-action">{error}</p> : null}
       {!first && layout === "single" ? (
         <ul className="photo-column">
-          {photoPosts(tiles, imagesFor).map(({ id, photos }) => (
-            <PhotoPostCard key={id} photos={photos} altFor={altFor} wordsFor={wordsFor} actionsFor={cardActionsFor} onOpen={onOpen} />
+          {tiles.map(({ id, post }) => (
+            <PostCard
+              key={id}
+              post={postCardModel(post, imagesFor)}
+              wordsFor={(photo) => wordsFor(post, photo)}
+              altFor={altFor}
+              actionsFor={cardActionsFor}
+              onOpen={onOpen}
+              onReach={() => onReachPost(id)}
+            />
           ))}
         </ul>
       ) : null}
@@ -95,13 +107,14 @@ export function PhotographGallery({
             {tiles.map((tile) => (
               <ArchiveTile
                 key={tile.id}
-                photoId={tile.id}
+                photoId={tile.photo.id}
                 url={tile.url}
                 size={tileImageSize(tile)}
                 placeholder={tile.placeholder}
                 alt={altFor(tile.photo)}
                 held={tile.held}
-                onOpen={() => onOpen(tile.id)}
+                count={tile.count}
+                onOpen={() => onOpen(tile.photo.id)}
               />
             ))}
           </ul>
@@ -123,6 +136,7 @@ export function PhotographGallery({
       {openPhoto ? (
         <ArchiveLightbox
           photoId={openPhoto.id}
+          tileId={openTile?.photo.id ?? openPhoto.id}
           alt={altFor(openPhoto)}
           url={imagesFor(openPhoto).display}
           details={detailsFor(openPhoto)}

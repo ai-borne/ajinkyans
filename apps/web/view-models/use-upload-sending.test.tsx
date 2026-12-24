@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_PHOTOS_PER_POST } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { resizePhoto } from "@/lib/photo-resizer";
 import { useUpload } from "./use-upload";
@@ -178,5 +179,16 @@ describe("useUpload with dropped files", () => {
     expect(resizePhoto).toHaveBeenCalledTimes(1);
     expect(env.sent.map((item) => item.name)).toEqual(["dropped.heic"]);
     expect(env.sent[0]?.token).toBe("bot-check-token");
+  });
+
+  it("takes as many photographs as one post holds, and says so when there were more", async () => {
+    const many = Array.from({ length: MAX_PHOTOS_PER_POST + 2 }, (_, n) => photo(`${n}.jpg`));
+    const { result } = await ready(many.slice(0, 5));
+    expect(toastError).not.toHaveBeenCalled();
+    act(() => result.current.onFiles(many.slice(5)));
+    expect(result.current.previews).toHaveLength(MAX_PHOTOS_PER_POST);
+    expect(toastError.mock.calls).toEqual([[copy.upload.tooMany(MAX_PHOTOS_PER_POST)]]);
+    act(() => result.current.onFiles([photo("one-more.jpg")]));
+    expect(result.current.previews).toHaveLength(MAX_PHOTOS_PER_POST);
   });
 });

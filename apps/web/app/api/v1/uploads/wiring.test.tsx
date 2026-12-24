@@ -36,6 +36,7 @@ beforeEach(() => {
   outside.mark.mockClear();
   service = fakeService((query: FakeQuery) => {
     if (query.rpc === "upload_burst_count") return { data: 0 };
+    if (query.rpc === "join_post") return { data: savedId };
     if (query.table === "profiles") return { data: { status: "vouched" } };
     return { data: null };
   });

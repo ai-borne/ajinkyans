@@ -33,7 +33,8 @@ describe("session check boundary", () => {
   it("keeps the share, account and removal paths on the default check", () => {
     assert.match(code("lib/share-post.ts"), /authedClient\(request\)/);
     assert.match(code("app/api/v1/account/delete/route.ts"), /authedClient\(request\)/);
-    assert.match(code("app/api/v1/photos/[id]/delete/route.ts"), /authedClient\(request\)/);
+    // Both removals, a photograph's and a post's, are this one.
+    assert.match(code("lib/removal-route.ts"), /authedClient\(request\)/);
     assert.match(code("app/api/v1/uploads/route.ts"), /authedClient\(request\)/);
   });
 

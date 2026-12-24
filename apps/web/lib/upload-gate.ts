@@ -49,9 +49,11 @@ export function assessUpload(input: {
   return { ok: true, fields: parsed.data, copies: checked.copies, width: checked.width, height: checked.height };
 }
 
+/** What a member is told when the database refuses a photograph, or the post it was to go in. Never the database's own words. */
 export function savedUploadError(code: string | undefined, detail?: string): { status: 400 | 429; error: string } {
-  if (code === DB_ERROR_CODES.tooMany || detail?.includes("upload burst limit reached")) {
+  if (code === DB_ERROR_CODES.tooMany || detail?.includes("burst limit reached")) {
     return { status: 429, error: apiErrors.burst };
   }
+  if (code === DB_ERROR_CODES.postFull) return { status: 400, error: apiErrors.postFull };
   return { status: 400, error: apiErrors.saveFailed };
 }

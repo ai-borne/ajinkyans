@@ -29,7 +29,7 @@ export function ViewerPage({
       <ul>
         {viewerIds.map((id, position) => (
           <li key={id}>
-            <button type="button" data-photo-id={id} onClick={() => lightbox.open(position)}>
+            <button type="button" data-photo-id={id} onClick={() => lightbox.open(id)}>
               {`Tile ${position + 1}`}
             </button>
           </li>

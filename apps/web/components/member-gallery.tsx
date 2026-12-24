@@ -1,8 +1,9 @@
 "use client";
 
 import type { PhotoCard } from "@ajinkyans/core";
-import { memberPhotoWords } from "@/view-models/photo-words";
+import { canRemovePost } from "@/lib/photo-access";
 import { photoAlt } from "@/view-models/photograph-caption";
+import { memberPostWords } from "@/view-models/post-card";
 import type { useMyPhotos } from "@/view-models/use-my-photos";
 import type { ActionTone } from "./action-tone";
 import { PhotoActions } from "./photo-actions";
@@ -39,6 +40,18 @@ export function MemberGallery({
       tone={tone}
     />
   );
+  const manage = (photo: PhotoCard) => {
+    const post = photos.postOf(photo.id);
+    const offered = post && canRemovePost({ own: post.uploader_id === memberId, admin: canRemove, count: post.photo_count });
+    return (
+      <PhotoManage
+        photoId={photo.id}
+        canRemove={canRemove}
+        onRemoved={() => photos.removePhotograph(photo.id)}
+        post={offered ? { id: post.id, count: post.photo_count, photoIds: post.photos.map(({ id }) => id), onRemoved: () => photos.removePost(post.id) } : undefined}
+      />
+    );
+  };
   return (
     <PhotographGallery
       tiles={photos.tiles}
@@ -53,13 +66,14 @@ export function MemberGallery({
       hasPrevious={photos.hasPrevious}
       hasNext={photos.hasNext}
       altFor={photoAlt}
-      wordsFor={memberPhotoWords}
+      wordsFor={memberPostWords}
       cardActionsFor={actionsIn("card")}
-      actionsFor={(photo) => <PhotoManage photoId={photo.id} canRemove={canRemove} onRemoved={() => photos.removePhotograph(photo.id)} />}
+      actionsFor={manage}
       actionRowFor={actionsIn("viewer")}
       onLike={photos.likes.likeByGesture}
       onLoadMore={photos.loadMore}
       onOpen={photos.openPhotograph}
+      onReachPost={photos.reachPost}
       onClose={photos.closePhotograph}
       onPrevious={photos.previousPhotograph}
       onNext={photos.nextPhotograph}

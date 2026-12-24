@@ -1,4 +1,4 @@
-import { NOTICE_KINDS, type Database, type SharedPhotoCard } from "@ajinkyans/core";
+import { NOTICE_KINDS, type Database } from "@ajinkyans/core";
 import { ACCOUNTS } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
 
@@ -33,18 +33,3 @@ export const REPORTS = [{ photo_id: FEED_PHOTOS[1]!.id, reason: "other", note: "
 export const FAMILY_HEADER: Functions["share_link_header"]["Returns"] = [
   { sharer_username: MEMBER.username, sharer_passout_year: MEMBER.passout_year, kind: "batch", batch_year: MEMBER.passout_year },
 ];
-export const FAMILY_PHOTOS: readonly SharedPhotoCard[] = FEED_PHOTOS.filter((row) => row.moderation_status === "clear")
-  .slice(0, 6)
-  .map((row) => ({
-    id: row.id,
-    uploader_username: row.uploader_username,
-    capture_year: row.capture_year,
-    capture_on: row.capture_on,
-    decade: row.decade,
-    batch_year: row.batch_year,
-    house: row.house,
-    occasion: row.occasion,
-    occasion_note: row.occasion_note,
-    created_at: row.created_at,
-    tagged_usernames: row.tagged_usernames,
-  }));

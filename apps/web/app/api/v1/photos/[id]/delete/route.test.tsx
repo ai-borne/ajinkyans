@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiErrors } from "@/content/api";
-import { POST } from "./route";
+import { POST as deletePost } from "../../../posts/[id]/delete/route";
+import { POST as deletePhoto } from "./route";
 
-// The real route and the real removePhoto(), with only the sign-in and the database client made up. The route must remove a
-// photograph by asking the database's one removal function, and never by updating the row itself: a direct update is refused
+// The real routes and the real removePhoto() and removePost(), with only the sign-in and the database client made up. A route must remove by
+// asking the database's own removal function, and never by updating the row itself: a direct update is refused
 // for everyone by the row rules.
 let answer: { data: unknown; error: unknown } = { data: "ok", error: null };
 let asked: { name: string; args: unknown }[] = [];
@@ -32,9 +33,10 @@ vi.mock("@/lib/http", () => ({
 
 const id = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 
-function call(photoId = id) {
-  return POST(new Request(`http://localhost/api/v1/photos/${photoId}/delete`, { method: "POST" }), { params: Promise.resolve({ id: photoId }) });
-}
+const routes = [
+  { what: "photograph", path: "photos", POST: deletePhoto, asks: { name: "remove_photo", args: { p_photo_id: id } }, sentence: apiErrors.cannotRemove },
+  { what: "post", path: "posts", POST: deletePost, asks: { name: "remove_post", args: { p_post_id: id } }, sentence: apiErrors.cannotRemovePost },
+];
 
 beforeEach(() => {
   answer = { data: id, error: null };
@@ -45,12 +47,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.clearAllMocks());
 
-describe("delete route", () => {
-  it("removes the photograph by asking the database's removal function with its id, and touches no table itself", async () => {
+describe.each(routes)("the delete route of a $what", ({ path, POST, asks, sentence }) => {
+  const call = (asked = id) =>
+    POST(new Request(`http://localhost/api/v1/${path}/${asked}/delete`, { method: "POST" }), { params: Promise.resolve({ id: asked }) });
+
+  it("removes it by asking the database's removal function with its id, and touches no table itself", async () => {
     const response = await call();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    expect(asked).toEqual([{ name: "remove_photo", args: { p_photo_id: id } }]);
+    expect(asked).toEqual([asks]);
     expect(tables).toEqual([]);
   });
 
@@ -58,7 +63,7 @@ describe("delete route", () => {
     answer = { data: null, error: null };
     const response = await call();
     expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: apiErrors.cannotRemove });
+    expect(await response.json()).toEqual({ error: sentence });
   });
 
   it("answers 400 with the same sentence when the call goes wrong, an error or a throw, and never says removed", async () => {
@@ -67,7 +72,7 @@ describe("delete route", () => {
       thrown = failing;
       const response = await call();
       expect(response.status).toBe(400);
-      expect(await response.json()).toEqual({ error: apiErrors.cannotRemove });
+      expect(await response.json()).toEqual({ error: sentence });
     }
   });
 

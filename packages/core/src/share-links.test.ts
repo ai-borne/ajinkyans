@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { PHOTO_PAGE_MAX, PHOTO_PAGE_SIZE, SHARE_KINDS } from "./constants";
 import { fakeCoreClient as fake, plainFailures } from "./fake-core-client";
 import { fetchShareHeader, fetchSharedPosts, shareLinkRow, sharedPostsArgs } from "./share-links";
-import { photoRow, sharedRow } from "./feed-post-fixture";
+import { photoRow, sharedRow } from "./feed-post-rows";
 import { postFromSharedRow } from "./feed-post";
 import { SHARE_HASH_PATTERN } from "./share-token";
 

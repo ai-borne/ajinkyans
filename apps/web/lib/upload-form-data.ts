@@ -1,4 +1,5 @@
 import { CAPTURE_DAY_FIELD, PHOTO_IMAGE_VARIANTS, type PhotoCopies } from "@ajinkyans/core";
+import type { PostFields } from "./upload-plan";
 
 export type UploadDetails = {
   batchYear: string;
@@ -14,12 +15,13 @@ export function uploadFormData(input: {
   photo: { copies: PhotoCopies<Blob>; captureDay: string | null };
   details: UploadDetails;
   uploadKey: string;
+  post: PostFields;
   token: string;
 }): FormData {
   const form = new FormData();
   for (const variant of PHOTO_IMAGE_VARIANTS) form.set(variant, input.photo.copies[variant], input.name);
   if (input.photo.captureDay) form.set(CAPTURE_DAY_FIELD, input.photo.captureDay);
-  for (const [name, value] of Object.entries(input.details)) form.set(name, value);
+  for (const [name, value] of Object.entries({ ...input.details, ...input.post })) form.set(name, value);
   form.set("uploadKey", input.uploadKey);
   form.set("turnstileToken", input.token);
   return form;

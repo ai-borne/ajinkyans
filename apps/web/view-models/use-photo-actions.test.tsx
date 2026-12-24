@@ -2,7 +2,9 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeSupabase, withProviders } from "@/screen-test/fake-supabase";
-import { useDeletePhoto } from "./use-photo-actions";
+import { toast } from "sonner";
+import { copy } from "@/content/copy";
+import { useDeletePhoto, useDeletePost } from "./use-photo-actions";
 
 const router = { push: vi.fn(), refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -41,5 +43,34 @@ describe("removing a photograph", () => {
   it("wipes the device when the server says the session has ended", async () => {
     await remove(401);
     expect(photos.wipe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("removing a post", () => {
+  const other = "7d3f5a52-0c2e-4f6e-9a55-000000000002";
+  async function removePost(status: number, body: object = {}) {
+    fetchMock.mockReset().mockResolvedValue(Response.json(body, { status }));
+    const onRemoved = vi.fn();
+    const { result } = renderHook(() => useDeletePost({ id: "post-1", count: 2, photoIds: [photoId, other], onRemoved }), {
+      wrapper: withProviders(fakeSupabase().client).Providers,
+    });
+    await act(() => result.current.remove());
+    return onRemoved;
+  }
+
+  it("asks the server once for the whole post, and takes every photograph of it off the device", async () => {
+    const onRemoved = await removePost(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]![0]).toBe("/api/v1/posts/post-1/delete");
+    expect(photos.forget.mock.calls).toEqual([[photoId], [other]]);
+    expect(onRemoved).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenLastCalledWith(copy.post.removed);
+  });
+
+  it("keeps everything where it is, and says why, when the server refused", async () => {
+    const onRemoved = await removePost(403, { error: "Not yours" });
+    expect(onRemoved).not.toHaveBeenCalled();
+    expect(photos.forget).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenLastCalledWith("Not yours");
   });
 });

@@ -16,6 +16,8 @@ import type { UploadWorld } from "./upload-photo.ts";
 
 export const memberId = "00000000-0000-4000-8000-00000000a001";
 export const uploadKey = "11111111-1111-4111-8111-111111111111";
+export const postKey = "22222222-2222-4222-8222-222222222222";
+export const postId = "00000000-0000-4000-8000-00000000c001";
 export const savedId = "00000000-0000-4000-8000-00000000b001";
 
 const settings = {
@@ -37,6 +39,11 @@ export type Scenario = {
   // Another request with the same key saves first, after this one has looked.
   raced?: boolean;
   insertFails?: boolean;
+  // What the database says when the photograph is saved, or asked for its post, in place of doing it.
+  insertRefuses?: string;
+  joinRefuses?: string;
+  // The member has removed the post since its first photograph arrived.
+  postGone?: boolean;
   // Which stored file cannot be written: "master.jpg", for example.
   storageFails?: string;
   // Every file's first write fails and its second works.
@@ -52,6 +59,7 @@ export function setup(scenario: Scenario = {}) {
   const log: string[] = [];
   const stored: Stored = new Map();
   const inserted: Record<string, unknown>[] = [];
+  const joined: Record<string, unknown>[] = [];
   const checked: string[] = [];
   const marks: string[] = [];
   let lookups = 0;
@@ -69,6 +77,11 @@ export function setup(scenario: Scenario = {}) {
     if (path === "/rest/v1/profiles") return rows([{ status: scenario.status ?? "vouched" }]);
     if (path === "/rest/v1/rpc/vouching_enabled") return rows(true);
     if (path === "/rest/v1/rpc/upload_burst_count") return rows(scenario.burst ?? 0);
+    if (path === "/rest/v1/rpc/join_post") {
+      if (scenario.joinRefuses) return rows({ code: scenario.joinRefuses, message: "internal detail that must not leak" }, 400);
+      joined.push(JSON.parse(body) as Record<string, unknown>);
+      return rows(scenario.postGone ? null : postId);
+    }
     if (path === "/rest/v1/rpc/tag_email_candidates") return rows(candidates);
     if (path === "/rest/v1/rpc/tag_emails_sent_today") return rows(0);
     if (path === "/rest/v1/photos" && method === "GET") {
@@ -78,6 +91,7 @@ export function setup(scenario: Scenario = {}) {
     }
     if (path === "/rest/v1/photos" && method === "POST") {
       if (scenario.raced) return rows({ code: "23505", message: "duplicate key" }, 409);
+      if (scenario.insertRefuses) return rows({ code: scenario.insertRefuses, message: "internal detail that must not leak" }, 400);
       if (scenario.insertFails) return rows({ code: "XX000", message: "internal detail that must not leak" }, 500);
       inserted.push(JSON.parse(body) as Record<string, unknown>);
     }
@@ -140,7 +154,7 @@ export function setup(scenario: Scenario = {}) {
       marks.push(status);
     },
   };
-  return { world, internet, log, stored, inserted, checked, marks };
+  return { world, internet, log, stored, inserted, joined, checked, marks };
 }
 
 const picture = quarterFile(64, 48, "jpeg");
@@ -157,7 +171,7 @@ export function uploadRequest(
     const bytes = copies[name];
     if (bytes) form.set(name, new Blob([new Uint8Array(bytes)], { type: options.type ?? "image/jpeg" }), "a.jpg");
   }
-  const fields = { turnstileToken: "token", uploadKey, batchYear: "2002", house: "karve", occasion: "reunion", occasionNote: "", schoolNumbers: "", [CAPTURE_DAY_FIELD]: "1998-06-21", ...options.fields };
+  const fields = { turnstileToken: "token", uploadKey, postKey, position: "0", batchYear: "2002", house: "karve", occasion: "reunion", occasionNote: "", schoolNumbers: "", [CAPTURE_DAY_FIELD]: "1998-06-21", ...options.fields };
   for (const [name, value] of Object.entries(fields)) if (value !== null) form.set(name, value);
   return new Request("http://localhost/api/v1/uploads", { method: "POST", body: form, headers: options.headers });
 }

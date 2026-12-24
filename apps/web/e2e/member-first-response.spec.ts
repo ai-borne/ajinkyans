@@ -53,7 +53,7 @@ for (const { path, title, batch } of SCREENS) {
     });
     const response = (await page.goto(path))!;
     const timing = (await response.headerValue("server-timing")) ?? "";
-    expect(timing.match(/rpc-feed_photos;/g)).toHaveLength(1);
+    expect(timing.match(/rpc-feed_posts;/g)).toHaveLength(1);
     expect(timing.match(/rpc-viewer_context;/g)).toHaveLength(1);
     expect(timing).not.toMatch(/x\d/);
     expect(await response.headerValue("cache-control")).toContain("no-store");
@@ -122,7 +122,7 @@ test("a tap on Batch reads its photographs from the browser alone, and the grid 
   await expect(tiles(page)).toHaveCount(BATCH_COUNT);
   await page.waitForLoadState("networkidle");
   expect(reads).toHaveLength(1);
-  for (const timing of await Promise.all(answers)) expect(timing).not.toContain("rpc-feed_photos");
+  for (const timing of await Promise.all(answers)) expect(timing).not.toContain("rpc-feed_posts");
   expect(await seen()).toHaveLength(1);
 });
 
@@ -184,7 +184,7 @@ test.describe("a first read that fails", () => {
     const reads = feedReads(page);
     const response = (await page.goto(MEMBER_PATHS.feed))!;
     expect(response.status()).toBe(200);
-    expect(await response.headerValue("server-timing")).toContain("rpc-feed_photos");
+    expect(await response.headerValue("server-timing")).toContain("rpc-feed_posts");
     await firstPageShown(page);
     expect(reads).toHaveLength(1);
   });
@@ -213,7 +213,7 @@ test.describe("a member who may not see photographs yet", () => {
 test("a signed-out visitor to a batch's address costs the database no photographs", async ({ request }) => {
   const response = await request.get(BATCH, { headers: { "sec-fetch-dest": "document" } });
   expect(response.status()).toBe(200);
-  expect(response.headers()["server-timing"]).not.toContain("rpc-feed_photos");
+  expect(response.headers()["server-timing"]).not.toContain("rpc-feed_posts");
   expect(await response.text()).toContain(copy.batch.signIn);
 });
 
@@ -221,5 +221,5 @@ test("a signed-out visitor to a photograph's address is sent to sign in, and not
   const response = await request.get(`/photo/${FEED_PHOTOS[1]!.id}`, { maxRedirects: 0 });
   expect(response.status()).toBe(307);
   expect(response.headers()["server-timing"]).toContain("total");
-  expect(response.headers()["server-timing"]).not.toContain("rpc-feed_photos");
+  expect(response.headers()["server-timing"]).not.toContain("rpc-feed_posts");
 });

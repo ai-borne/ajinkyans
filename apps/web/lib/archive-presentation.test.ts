@@ -141,12 +141,12 @@ describe("archive boundary", () => {
     assert.match(hook, /toPhotoFilters\(/);
     assert.match(hook, /archivePresentation\(/);
     assert.match(hook, /sheetFilterCount\(/);
-    assert.match(hook, /usePhotos\(needCensus \? ask : null, /);
+    assert.match(hook, /usePosts\(needCensus \? ask : null, /);
     assert.match(hook, /copy\.archive\.loadFailed/);
     assert.doesNotMatch(hook, /schoolNumberSchema/);
     assert.doesNotMatch(hook, /error\.message/);
     assert.doesNotMatch(hook, /YEAR_MIN/);
-    assert.equal((hook.match(/usePhotos\(/g) ?? []).length, 2);
+    assert.equal((hook.match(/usePosts\(/g) ?? []).length, 2);
 
     assert.match(page, /enterPath\(viewer\)/);
     // Page and layout draw the one screen, so what a member may do on it is worked out in one place.
@@ -157,8 +157,8 @@ describe("archive boundary", () => {
     assert.match(screen, /role=\{profile\.role\}\s+memberId=\{profile\.id\}\s+canRemove=\{canDeletePhoto\(profile\.role\)\}/);
     assert.doesNotMatch(page + batch + browser, /canRotate/);
     assert.doesNotMatch(page, /FamilyLink/);
-    assert.doesNotMatch(page, /usePhotos|from\("photos"\)/);
-    assert.doesNotMatch(browser, /usePhotos|from\("photos"\)|photoCount|filtersActive/);
+    assert.doesNotMatch(page, /usePosts|from\("photos"\)/);
+    assert.doesNotMatch(browser, /usePosts|from\("photos"\)|photoCount|filtersActive/);
     assert.match(browser, /presentation\.mode === "invite"/);
     assert.match(browser, /presentation\.showFilters/);
     assert.match(browser, /presentation\.showShare/);

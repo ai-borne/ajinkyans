@@ -5,6 +5,7 @@ import { copy } from "@/content/copy";
 import { loadFirstPhotos } from "@/lib/first-photos";
 import { readPhotoLink } from "@/lib/photo-link";
 import { cardId, photoCard } from "@/screen-test/photo-card";
+import { postsOf } from "@/screen-test/photo-post";
 import { openFromServer } from "@/screen-test/open-from-server";
 import ArchiveLayout from "./archive/layout";
 import BatchLayout from "./batch/[year]/layout";
@@ -41,8 +42,8 @@ vi.mock("@/lib/env", () => ({ workerEnv: () => env }));
 vi.mock("@/lib/photo-read", () => ({ readFirstPhotos }));
 // Stands in for the screen itself, and says what it was handed.
 vi.mock("@/components/archive-browser", () => ({
-  ArchiveBrowser: ({ title, firstPhotos, ...rest }: { title: string; firstPhotos: { id: string }[]; presetBatch?: number; memberId: string }) => (
-    <p>{`${title} for ${rest.memberId}, batch ${rest.presetBatch}: ${firstPhotos.map(({ id }) => id).join(" ")}`}</p>
+  ArchiveBrowser: ({ title, firstPosts, ...rest }: { title: string; firstPosts: { id: string }[]; presetBatch?: number; memberId: string }) => (
+    <p>{`${title} for ${rest.memberId}, batch ${rest.presetBatch}: ${firstPosts.map(({ id }) => id).join(" ")}`}</p>
   ),
 }));
 
@@ -95,8 +96,8 @@ describe("the links of the first photographs", () => {
   it("are signed for the member who asked, so their pictures need no second look at the database", async () => {
     env.PHOTO_LINK_SECRET = "made-up-link-secret-for-this-test-only";
     memberSession.mockResolvedValue({ supabase: client, identity: { userId: me } });
-    readFirstPhotos.mockResolvedValue([card]);
-    const [first] = (await loadFirstPhotos(null))!.photos;
+    readFirstPhotos.mockResolvedValue(postsOf([card]));
+    const first = (await loadFirstPhotos(null))!.posts[0]!.photos[0];
     const url = new URL(photoImagePath(card.id, "thumb", photoVersion(card.updated_at), first!.link), "https://ajinkyans.test").href;
     const ask = { secret: env.PHOTO_LINK_SECRET, id: card.id, variant: "thumb", url, now: Date.now() };
     expect(await readPhotoLink({ ...ask, memberId: me })).toEqual({ version: photoVersion(card.updated_at), uploaderId: uploader });
@@ -105,8 +106,8 @@ describe("the links of the first photographs", () => {
 
   it("are left out when there is no secret, and the photographs still come", async () => {
     env.PHOTO_LINK_SECRET = undefined;
-    readFirstPhotos.mockResolvedValue([card]);
-    expect((await loadFirstPhotos(null))!.photos).toEqual([card]);
+    readFirstPhotos.mockResolvedValue(postsOf([card]));
+    expect((await loadFirstPhotos(null))!.posts).toEqual(postsOf([card]));
   });
 });
 

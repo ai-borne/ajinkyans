@@ -7,7 +7,8 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { OLD_COPIES_CLEARED } from "../lib/old-copies.ts";
 import { ACCOUNTS, ADMIN_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL } from "./fake-data.ts";
-import { FAMILY_HASH, FAMILY_PHOTOS } from "./fake-screens.ts";
+import { FAMILY_PHOTO_IDS } from "./fake-posts.ts";
+import { FAMILY_HASH } from "./fake-screens.ts";
 import { askedFor, emptyStorage, everythingKept, fillStorage, inBrowserCache, photosKept, seeAll, timeToPhoto, workerReady } from "./device-photos.ts";
 import { expect, live, signIn, test } from "./member.ts";
 import { heading, RESPONDS_WITHIN_MS } from "./taps.ts";
@@ -24,7 +25,7 @@ const words = copy.settings.devicePhotos;
 const nameOf = (variant: DevicePhotoVariant, { id, updated_at }: (typeof FEED_PHOTOS)[number]) => devicePhotoName({ variant, id, version: photoVersion(updated_at)! });
 const THUMBNAILS = FEED_PHOTOS.map((photo) => nameOf("thumb", photo)).sort();
 // One that the family link of the made-up batch shows.
-const SHARED = FEED_PHOTOS.find(({ id }) => id === FAMILY_PHOTOS[0]!.id)!;
+const SHARED = FEED_PHOTOS.find(({ id }) => id === FAMILY_PHOTO_IDS[0])!;
 const FAMILY_PICTURE = sharedImagePath(SHARED.id, "thumb", photoVersion(SHARED.updated_at));
 const kept = async (page: Page, member: string) => (await photosKept(page))[member]?.sort();
 

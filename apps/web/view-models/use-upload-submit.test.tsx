@@ -131,6 +131,19 @@ describe("useUploadSubmit", () => {
     expect(result.current.finished?.sentences).toEqual([copy.upload.addedArchive]);
   });
 
+  it("makes one post of an upload, keeps it for the retry, and starts another for the next upload", async () => {
+    failNames = ["b.jpg"];
+    const { result, items } = submit(["a.jpg", "b.jpg", "c.jpg"]);
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    const placed = env.sent.map(({ name, position }) => `${name} ${position}`);
+    expect([...new Set(placed)].sort()).toEqual(["a.jpg 0", "b.jpg 1", "c.jpg 2"]);
+    expect(new Set(env.sent.map(({ post }) => post)).size).toBe(1);
+    act(() => result.current.finish(items));
+    await act(() => result.current.onSubmit(submitEvent(form())));
+    expect(new Set(env.sent.map(({ post }) => post)).size).toBe(2);
+  });
+
   it("forget drops a photograph's upload key, so only a photograph that is sent again keeps its key", async () => {
     failNames = ["b.jpg"];
     const { result } = submit(["a.jpg", "b.jpg"]);
