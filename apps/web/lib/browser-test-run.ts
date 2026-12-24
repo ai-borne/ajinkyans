@@ -11,7 +11,7 @@ import { E2E_PART, partNumber } from "./e2e-env.ts";
 // Each part has its own servers, fake database, ports and folders (lib/e2e-env.ts) and still runs one test at a time.
 
 // Measured: docs/audits/local-browser-tests-results.md.
-export const DEFAULT_PARTS = 4;
+export const DEFAULT_PARTS = 5;
 
 const RESULTS = "test-results";
 const CHECK = join(import.meta.dirname, "../scripts/check-browser-tests.ts");
