@@ -91,7 +91,11 @@ jobs:
   browser:
     name: Browser tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    # Chromium, WebKit and every system package they need, already installed. The version must be the installed Playwright's.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+      options: --init --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -108,19 +112,16 @@ jobs:
       - name: Build the web app
         run: pnpm --filter web build
 
-      - name: Install Chromium and WebKit, and the system packages they need
-        run: pnpm --filter web exec playwright install --with-deps chromium webkit
-
       - name: Browser tests, signed out and as a made-up member (local build, Turnstile test keys, no secrets, fake database)
         env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/machine-${{ matrix.shard }}.json
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/machine-${{ matrix.shard }}.json
         run: pnpm --filter web test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=list,json
 
       - name: Keep the results for the last job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-tests-${{ matrix.shard }}
-          path: ${{ runner.temp }}/machine-${{ matrix.shard }}.json
+          path: apps/web/test-results/machine-${{ matrix.shard }}.json
           if-no-files-found: error
           overwrite: true
 

@@ -84,13 +84,20 @@ describe("automatic checks", () => {
     }
   });
 
-  it("runs the browser tests on the build made beside them, once Chromium and WebKit are installed, with no secrets", () => {
-    const browser = jobs.browser ?? "";
-    inOrder(browser, "run: pnpm --filter web build", "playwright install --with-deps chromium webkit\n", "run: pnpm --filter web test:e2e");
+  it("runs the browser tests on the build made beside them, with no secrets", () => {
+    inOrder(jobs.browser ?? "", "run: pnpm --filter web build", "run: pnpm --filter web test:e2e");
     for (const text of [workflow, setup]) {
       assert.doesNotMatch(text, /secrets\.|github\.token|GITHUB_TOKEN/, "the workflow must not read a repository secret");
       assert.doesNotMatch(text, /SUPABASE|R2_|RESEND|TURNSTILE/, "the workflow must not name a secret: the tests bring their own test keys");
     }
+  });
+
+  // Ubuntu's package mirror is sometimes so slow that installing the browsers took over nine minutes on one machine.
+  it("takes Chromium and WebKit from Playwright's own image, of the installed version and pinned to its exact content", () => {
+    const image = /^ {6}image: mcr\.microsoft\.com\/playwright:v([\d.]+)-[a-z]+@sha256:[0-9a-f]{64}$/m.exec(jobs.browser ?? "");
+    const installed = JSON.parse(readFileSync(join(import.meta.dirname, "../node_modules/@playwright/test/package.json"), "utf8")) as { version: string };
+    assert.equal(image?.[1], installed.version, "after a Playwright update, change the image's version and digest in ci.yml too");
+    assert.doesNotMatch(workflow, /playwright install|apt-get/);
   });
 
   it("splits the browser tests by the number of machines there are, and lets each one finish", () => {
