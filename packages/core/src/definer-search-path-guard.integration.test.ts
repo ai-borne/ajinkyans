@@ -4,6 +4,7 @@ import { retiredFunctions } from "./archive-link-removal-fixture";
 import { openChainDb } from "./definer-chain-fixture";
 import { hardenedFunctions, unsafeDefinersSql } from "./definer-guard";
 import { droppedFunctions } from "./former-captain-fixture";
+import { retiredWithCaptions } from "./photo-caption-removal-fixture";
 
 // The guard: after every migration has run, no security definer function may leave its search_path open. A new
 // migration that adds one without a safe setting fails here, in CI, before it can be applied.
@@ -26,7 +27,7 @@ describe("every security definer function in the migrations", () => {
     const { rows } = await db.query<{ proname: string }>(
       `select proname from pg_proc p where prosecdef and pronamespace = 'public'::regnamespace`,
     );
-    const gone: readonly string[] = [...droppedFunctions, ...retiredFunctions];
+    const gone: readonly string[] = [...droppedFunctions, ...retiredFunctions, ...retiredWithCaptions];
     const stillThere = hardenedFunctions.filter((name) => !gone.includes(name));
     expect(rows.map((row) => row.proname)).toEqual(expect.arrayContaining([...stillThere, "remove_photo"]));
   });
@@ -77,12 +78,12 @@ describe("every security definer function in the migrations", () => {
       `select proname, prosecdef, proconfig, has_function_privilege('authenticated', oid, 'execute') as member,
               has_function_privilege('anon', oid, 'execute') as anon
        from pg_proc where pronamespace = 'public'::regnamespace
-         and proname in ('share_link_header', 'share_link_shows', 'shared_photos') order by proname collate "C"`,
+         and proname in ('share_link_header', 'share_link_shows', 'shared_posts') order by proname collate "C"`,
     );
     expect(rows).toEqual([
       { proname: "share_link_header", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
       { proname: "share_link_shows", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
-      { proname: "shared_photos", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
+      { proname: "shared_posts", prosecdef: true, proconfig: ['search_path=""'], member: false, anon: false },
     ]);
   });
 

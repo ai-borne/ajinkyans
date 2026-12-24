@@ -1,4 +1,5 @@
 -- Undo 20261224120000_posts.sql. Not a migration: the Supabase CLI never applies this folder.
+-- If 20261224200000_remove_photo_captions.sql has been applied, undo that first.
 -- Roll the app back first. Each caption goes back onto its photographs that have none, so nothing a member wrote is lost, and
 -- no picture's address changes. Which photographs were added together is lost. Safe to run twice.
 
