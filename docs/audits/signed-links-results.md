@@ -60,7 +60,7 @@ Nearly all of a picture's time on the server is the two steps this change can le
 
 ## On the phone: to be measured after the deploy
 
-**Compare with the table above, not with the older baseline.** [That one](feed-first-response-results.md), from 23 December, also on this phone on mobile data, was 919 ms, 1,714 ms and 2,222 ms. One day later, with nothing of this change live, the same phone was already 955 ms faster to its first photograph. That is the network, and counting it as a gain would be wrong.
+**Compare with the table above, not with the older baseline.** [That one](feed-first-response-results.md), from 23 December, also on this phone on mobile data, was 919 ms, 1,714 ms and 2,222 ms. One day later, with nothing of this change live, the same phone was already 955 ms faster to its first photograph. Most of that is probably the mobile network, though other changes went live in between. None of it is this change.
 
 | Mobile data, middle of 6 | Before (24 December) | After |
 |---|---|---|
