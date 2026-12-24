@@ -1,0 +1,20 @@
+name: Set up pnpm, Node.js and the packages
+description: The steps every CI job that uses the packages starts with, after checking out the repository.
+
+runs:
+  using: composite
+  steps:
+    - name: Install pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        version: 10.26.0
+
+    - name: Install Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+
+    - name: Install dependencies from the lockfile
+      shell: bash
+      run: pnpm install --frozen-lockfile

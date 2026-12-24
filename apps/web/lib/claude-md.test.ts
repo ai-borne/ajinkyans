@@ -49,3 +49,24 @@ describe("CLAUDE.md on mobile portability and scale", () => {
     }
   });
 });
+
+// Sunil agreed to this on 24 December 2026: CI runs everything on eight machines, so a Mac need not repeat all of it.
+describe("CLAUDE.md on the checks before a push", () => {
+  const gate = claude.slice(claude.indexOf("# The gate"), claude.indexOf("# Permissions"));
+
+  it("names every quick check, and runs the tests afresh, because Turbo can replay a pass after only supabase/ changed", () => {
+    for (const command of ["pnpm lint", "pnpm typecheck", "pnpm --filter web build", "pnpm --filter web test:budget", "pnpm test --force", "pnpm audit --audit-level=moderate"]) {
+      assert.ok(gate.includes(`\`${command}\``), command);
+    }
+  });
+
+  it("still asks for every browser test: on the pull request always, and locally when their own setup changes", () => {
+    assert.match(gate, /CI[^\n]*every browser test/);
+    assert.match(gate, /playwright\.config\.ts[^\n]*all of them locally/);
+    assert.match(gate, /never skip/i);
+  });
+
+  it("is the only copy: the Cursor rule points to it", () => {
+    assert.match(readFileSync(join(root, "../../.cursor/rules/workflow.mdc"), "utf8"), /"The gate" in `CLAUDE\.md`/);
+  });
+});

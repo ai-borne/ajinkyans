@@ -43,6 +43,15 @@ Where a rule below clashes with guidelines 1-10, the guidelines win.
 - **Rule 10, checkpoint after every significant step.** Summarize what was done, what is verified and what is left. Don't continue from a state you can't describe back. If you lose track, stop and restate.
 - **Rule 12, fail loud.** "Completed" is wrong if anything was skipped silently. "Tests pass" is wrong if any were skipped. Default to surfacing uncertainty, not hiding it.
 
+# The gate
+
+A sprint ends only when both parts pass, with nothing failed or skipped.
+
+1. **Locally, before pushing:** `pnpm lint`, `pnpm typecheck`, `pnpm --filter web build`, `pnpm --filter web test:budget`, `pnpm test --force`, `pnpm audit --audit-level=moderate`, and the browser tests the change touches (`pnpm --filter web test:e2e <file> --project=<name>`). `--force` matters: without it Turbo can replay an old pass when only files outside a package changed, such as a migration.
+2. **On the pull request:** CI green. It runs all of the above again and every browser test, on several machines.
+
+When a change touches how the browser tests themselves run (`playwright.config.ts`, the servers or fake backend in `e2e/`, `lib/e2e-env.ts`), run all of them locally too. If you cannot tell which browser tests a change touches, run them all. Never skip, retry or loosen a test to get through.
+
 # Permissions
 
 - `.claude/settings.json` pre-approves only the pnpm checks and ordinary feature-branch git. It denies deploys, `rm -rf`, force pushes, pushes to `main`, merges and secret files. Widen it only with Sunil's say-so.

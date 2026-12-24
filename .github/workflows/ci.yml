@@ -12,28 +12,21 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The jobs run side by side, each on its own machine, and "gate" waits for them all. Why it is split this way, what was
+# measured and what was left out: docs/audits/ci-speed-results.md. lib/ci-checks.test.ts in the web app guards all of it.
 jobs:
-  quality:
-    name: Lint, types, tests, and build
+  checks:
+    name: Audit, lint and types
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.26.0
+          persist-credentials: false
 
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install dependencies from the lockfile
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node.js and the packages
+        uses: ./.github/actions/setup
 
       - name: Audit dependencies for known security problems
         run: pnpm audit --audit-level=moderate
@@ -44,6 +37,48 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: List every browser test, unsplit, for the last job to compare with
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/listed.json
+        run: pnpm --filter web test:e2e --list --reporter=json
+
+      - name: Keep the list
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests-listed
+          path: ${{ runner.temp }}/listed.json
+          if-no-files-found: error
+          overwrite: true
+
+  core:
+    name: Core and database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm, Node.js and the packages
+        uses: ./.github/actions/setup
+
+      - name: Test (rules, schemas and the database migrations)
+        run: pnpm --filter @ajinkyans/core test
+
+  web:
+    name: Web build, budget and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm, Node.js and the packages
+        uses: ./.github/actions/setup
+
       - name: Build the web app (the landing bundle test measures this build, so it comes before the tests)
         run: pnpm --filter web build
 
@@ -51,10 +86,77 @@ jobs:
         run: pnpm --filter web test:budget
 
       - name: Test (unit, integration and screen tests)
-        run: pnpm test
+        run: pnpm --filter web test
 
-      - name: Install Chromium and WebKit for the browser tests
-        run: pnpm --filter web exec playwright install --with-deps chromium webkit
+  browser:
+    name: Browser tests (${{ matrix.shard }} of ${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Chromium, WebKit and every system package they need, already installed. The version must be the installed Playwright's.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+      options: --init --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm, Node.js and the packages
+        uses: ./.github/actions/setup
+
+      - name: Build the web app
+        run: pnpm --filter web build
 
       - name: Browser tests, signed out and as a made-up member (local build, Turnstile test keys, no secrets, fake database)
-        run: pnpm --filter web test:e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/machine-${{ matrix.shard }}.json
+        run: pnpm --filter web test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=list,json
+
+      - name: Keep the results for the last job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests-${{ matrix.shard }}
+          path: apps/web/test-results/machine-${{ matrix.shard }}.json
+          if-no-files-found: error
+          overwrite: true
+
+  # The one check main's branch rule waits for, by this name. It must always run: GitHub counts a skipped check as passed.
+  gate:
+    name: Lint, types, tests, and build
+    needs: [checks, core, web, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq 'map_values(.result)' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
+
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Fetch the list and every machine's results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: browser-tests-*
+          path: browser-tests
+          merge-multiple: true
+
+      - name: Fail unless the machines ran every browser test on the list, once each
+        run: node apps/web/scripts/check-browser-tests.ts browser-tests
