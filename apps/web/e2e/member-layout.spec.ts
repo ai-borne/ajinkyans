@@ -147,8 +147,13 @@ test("a photograph reached by the keyboard is never under the row of buttons", a
     hidden.focus();
     return hidden.dataset.photoId!;
   });
-  const { top, line } = await standing(page, above);
-  expect(top).toBeGreaterThanOrEqual(line - 1);
+  // Safari's engine moves the page just after the focus moves, not with it, so this is about where the photograph comes to rest.
+  await expect
+    .poll(async () => {
+      const { top, line, screen } = await standing(page, above);
+      return top >= line - 1 && top < screen;
+    })
+    .toBe(true);
 });
 
 test("the choice goes along to the next screen and is there after a reload", async ({ memberPage: page }) => {
