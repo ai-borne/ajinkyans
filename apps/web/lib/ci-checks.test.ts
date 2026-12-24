@@ -101,6 +101,15 @@ describe("automatic checks", () => {
     assert.match(browser, /fail-fast: false/);
   });
 
+  it("keeps browsers between runs only for the same Playwright version and the same system", () => {
+    const browser = jobs.browser ?? "";
+    assert.match(browser, /echo "version=\$\(pnpm --filter web exec playwright --version/);
+    // ImageOS is set on the machine, where only a shell can read it: \${{ env.ImageOS }} is empty, and silently so.
+    assert.match(browser, /echo "system=\$\{ImageOS:\?\}-\$\{RUNNER_ARCH:\?\}"/);
+    assert.match(browser, /key: playwright-\$\{\{ steps\.playwright\.outputs\.system \}\}-\$\{\{ steps\.playwright\.outputs\.version \}\}$/m);
+    assert.doesNotMatch(workflow, /restore-keys|env\.ImageOS/, "a near match would bring back another version's browsers");
+  });
+
   it("never retries a browser test or runs two at once, because the tests share one fake backend", () => {
     const config = readFileSync(join(import.meta.dirname, "../playwright.config.ts"), "utf8");
     assert.match(config, /^ {2}retries: 0,$/m);
