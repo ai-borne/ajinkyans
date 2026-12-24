@@ -97,7 +97,7 @@ describe("one family for headings and body", () => {
   });
 
   it("applies them to h1, h2 and h3 and to the brand name, from one heading style", () => {
-    assert.match(css, /@utility type-heading\s*\{[^}]*font-family:\s*var\(--font-heading\)[^}]*font-weight:\s*var\(--heading-weight\)[^}]*letter-spacing:\s*var\(--heading-tracking\)/);
+    assert.match(readFileSync(join(root, "app/utilities.css"), "utf8"), /@utility type-heading\s*\{[^}]*font-family:\s*var\(--font-heading\)[^}]*font-weight:\s*var\(--heading-weight\)[^}]*letter-spacing:\s*var\(--heading-tracking\)/);
     assert.match(css, /h1,\s*h2,\s*h3\s*\{[^}]*@apply type-heading/);
     assert.match(readFileSync(join(root, "components/header-bar.tsx"), "utf8"), /type-heading/);
   });

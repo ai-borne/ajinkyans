@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./utilities.css";
 
 /* One family, Inter, for headings and body. It is served from this app (public/fonts), never from another site.
    Latin letters only; the file is a variable font covering weights 400 to 700. */
@@ -55,6 +56,7 @@
   --color-umber-950: #0e0b0a;
   --color-umber-900: #14100e;
   --color-umber-800: #211b18;
+  --color-umber-600: #3a322c; /* a soft line that still shows on a raised area */
   --color-umber-700: #2e2722;
   --color-taupe-500: #8c8272;
   --color-taupe-400: #a1978a;
@@ -83,7 +85,7 @@
   --color-heading: light-dark(var(--color-maroon-950), var(--color-cream-50)); /* page and section titles */
   --color-accent: var(--color-action); /* links, eyebrows and labels that point at something */
   --color-error: var(--color-action); /* a message that says something went wrong */
-  --color-border-subtle: light-dark(var(--color-stone-200), var(--color-umber-700)); /* the soft edge of a card, which holds its own text */
+  --color-border-subtle: light-dark(var(--color-stone-200), var(--color-umber-600)); /* the one soft line between areas: the header, the footer, the tab bar, a sheet, a card */
   --color-disabled-surface: light-dark(var(--color-stone-200), var(--color-umber-700));
   --color-disabled-text: light-dark(var(--color-slate-500), var(--color-taupe-400));
   /* The photo viewer is dark in both themes, so its roles never change. */
@@ -131,12 +133,23 @@
   --text-lg--line-height: 1.6;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.4;
+  /* A section's title and a page's: a phone's sizes here, and a wider screen's in :root below. */
+  --text-section: var(--text-xl);
+  --text-section--line-height: 1.3;
   --text-2xl: 1.625rem;
   --text-2xl--line-height: 1.3;
+  --text-title: var(--text-2xl);
+  --text-title--line-height: 1.2;
+  /* The front page's title: a phone's like any other, and larger where there is room. */
+  --text-front: var(--text-2xl);
+  --text-front--line-height: 1.2;
   --text-4xl: 2.25rem;
   --text-4xl--line-height: 1.2;
   --text-5xl: 3rem;
   --text-5xl--line-height: 1.15;
+
+  /* The widest a line of words may be, 640px, so the eye finds the start of the next one. Forms keep to it too. */
+  --container-reading: 40rem;
 
   /* Spacing on an 8px grid: grid-1 is 8px, grid-2 is 16px, and so on. */
   --spacing-grid-1: 0.5rem;
@@ -146,12 +159,14 @@
   --spacing-grid-6: 3rem;
   --spacing-grid-8: 4rem;
 
-  /* One tab in the phone's bottom bar. At least 44px, so a thumb always lands on one. */
+  /* One tab in the phone's bottom bar. More than a finger needs, so a thumb always lands on one. */
   --spacing-tabs: 3.5rem;
-  /* The smallest thing a finger is asked to press: 44px, Apple's and WCAG's target size. */
-  --spacing-touch: 2.75rem;
-  /* The page's side padding. The photograph grid steps out past it on a phone, so it runs edge to edge. */
-  --spacing-gutter: 1rem;
+  /* The smallest thing a finger is asked to press: 48px, Android's target size and past Apple's and WCAG's 44. In px, like the
+     side margins: with large letters a control grows with its words, and the room between is left to them. */
+  --spacing-touch: 48px;
+  /* The page's side margin: a phone's here, and a tablet's and a laptop's in :root below. The photograph grid steps out past
+     it on a phone, so it runs edge to edge. */
+  --spacing-gutter: 16px;
   /* The gap between two photographs in the grid. */
   --spacing-photo-gap: 2px;
   /* The floating Add button, and the gap it keeps from the edges and the tab bar. */
@@ -175,51 +190,6 @@
   }
 }
 
-/* Room under the page for the phone's tab bar, plus the phone's own bottom edge. */
-@utility pb-tab-bar {
-  padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
-}
-
-/* The floating Add button sits above the tab bar and the phone's bottom edge; on a wide screen there is no tab bar. */
-@utility fab-offset {
-  bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap));
-  right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap));
-  @media (width >= 48rem) {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) * 2);
-    right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap) * 2);
-  }
-}
-
-/* The photograph grid runs edge to edge on a phone: out past the page's side padding by exactly that padding. */
-@utility bleed-x {
-  @media (width < 48rem) {
-    margin-inline: calc(-1 * var(--spacing-gutter));
-  }
-}
-
-/* The photograph grid: equal squares, edge to edge, with a thin gap. Three across a phone, more as its room widens. It is all
-   here, so every square has its place before any script has run or any picture has come. */
-@utility photo-grid-room {
-  container-type: inline-size;
-}
-
-@utility photo-grid {
-  display: grid;
-  gap: var(--spacing-photo-gap);
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  @container (width >= 600px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  @container (width >= 1024px) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-/* A sheet's own bottom padding, so its last control is never under the home indicator. */
-@utility pb-sheet-safe {
-  padding-bottom: calc(var(--spacing-grid-3) + env(safe-area-inset-bottom, 0px));
-}
-
 body {
   margin: 0;
   background: var(--color-surface);
@@ -227,13 +197,8 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--text-base--line-height);
-}
-
-/* One heading style, for h1 to h3 and for the brand name in the header. */
-@utility type-heading {
-  font-family: var(--font-heading);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
+  /* A word too long for its line, such as a pasted address, breaks instead of pushing the page sideways. */
+  overflow-wrap: break-word;
 }
 
 h1,
@@ -247,6 +212,22 @@ h3 {
      pins one side. The photo viewer paints its own dark roles, so it looks the same either way. */
   :root {
     color-scheme: light dark;
+  }
+
+  /* The sizes that change with the screen's width, from an upright tablet (48rem) and from a laptop (64rem) up. */
+  @media (width >= 48rem) {
+    :root {
+      --spacing-gutter: 24px;
+      --text-section: var(--text-2xl);
+      --text-title: var(--text-4xl);
+      --text-front: var(--text-5xl);
+    }
+  }
+
+  @media (width >= 64rem) {
+    :root {
+      --spacing-gutter: 32px;
+    }
   }
 
   :root[data-theme="light"] {

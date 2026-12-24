@@ -31,11 +31,11 @@ describe("LikeButton screen", () => {
     expect(container.textContent).toBe(copy.likes.like);
   });
 
-  it("hands a tap to the screen, and is at least 44px tall and wide", async () => {
+  it("hands a tap to the screen, and is a finger's width and height", async () => {
     const onToggle = vi.fn();
     render(<LikeButton liked={false} count={0} onToggle={onToggle} />);
     const button = screen.getByRole("button", { name: copy.likes.like });
-    expect(button).toHaveClass("min-h-11", "min-w-11");
+    expect(button).toHaveClass("touch-target");
     await userEvent.setup().click(button);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });

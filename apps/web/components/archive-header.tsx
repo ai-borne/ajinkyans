@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import { copy } from "@/content/copy";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
+import { PageTitle } from "./ui/page-title";
 
 type HeaderProps = {
   title: string;
@@ -16,7 +17,7 @@ type HeaderProps = {
 export function ArchiveHeader({ title, stacked = false, children }: HeaderProps & { children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-grid-1 gap-y-grid-2 sm:gap-x-grid-2">
-      <h1 className={cn("text-4xl text-heading", stacked && "max-sm:basis-full")}>{title}</h1>
+      <PageTitle className={cn(stacked && "max-sm:basis-full")}>{title}</PageTitle>
       <div className="flex flex-wrap items-center gap-grid-1 max-sm:[&>:is(button,span)]:px-3 sm:gap-grid-2">{children}</div>
     </div>
   );

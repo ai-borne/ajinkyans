@@ -4,20 +4,16 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { rawPaletteClass } from "../lib/colour-guard.ts";
 import { contrastRatio } from "../lib/contrast.ts";
-import { parseTokens, resolveToken } from "../lib/css-tokens.ts";
+import { parseTokens, pixels, resolveToken } from "../lib/css-tokens.ts";
 import { filesUnder, isTestFile } from "../lib/source-files.ts";
 import { NON_TEXT, TEXT } from "./colour-pairs.ts";
 
 const root = join(import.meta.dirname, "..");
 const css = readFileSync(join(root, "app/globals.css"), "utf8");
+const utilities = readFileSync(join(root, "app/utilities.css"), "utf8");
 const tokens = parseTokens(css);
 const color = (role: string): string => resolveToken(tokens, `--color-${role}`);
-const px = (token: string): number => {
-  const value = resolveToken(tokens, token);
-  const match = /^([\d.]+)(rem|px)$/.exec(value);
-  assert.ok(match, `${token} is "${value}", expected rem or px`);
-  return Number(match[1]) * (match[2] === "rem" ? 16 : 1);
-};
+const px = (token: string, width?: number): number => pixels(resolveToken(width === undefined ? tokens : parseTokens(css, width), token));
 
 describe("colour roles", () => {
   it("names every role the plan lists, plus the viewer and disabled roles", () => {
@@ -109,7 +105,7 @@ describe("components use the tokens", () => {
   it("styles the basic parts with role names only, never a raw palette name or hex value", () => {
     const dir = join(root, "components/ui");
     const files = readdirSync(dir).filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"));
-    assert.deepEqual(files.sort(), ["button.tsx", "card.tsx", "input.tsx", "label.tsx", "sheet.tsx", "textarea.tsx"]);
+    assert.deepEqual(files.sort(), ["button.tsx", "card.tsx", "choice.tsx", "input.tsx", "label.tsx", "page-title.tsx", "section-title.tsx", "select.tsx", "sheet.tsx", "textarea.tsx"]);
     for (const file of files) {
       const source = readFileSync(join(dir, file), "utf8");
       assert.doesNotMatch(source, RAW_PALETTE, file);
@@ -129,9 +125,77 @@ describe("hand-written utilities", () => {
       .filter((name) => name.startsWith("--spacing-"))
       .map((name) => name.slice("--spacing-".length));
     const generated = new Set(spacingFamilies.flatMap((family) => spacing.map((token) => `${family}-${token}`)));
-    const utilities = [...css.matchAll(/@utility\s+([\w-]+)/g)].map((match) => match[1] as string);
-    assert.ok(utilities.includes("fab-offset") && utilities.includes("pb-tab-bar"), utilities.join(", "));
-    assert.deepEqual(utilities.filter((name) => generated.has(name)), []);
+    const names = [...(css + utilities).matchAll(/@utility\s+([\w-]+)/g)].map((match) => match[1] as string);
+    assert.ok(names.includes("fab-offset") && names.includes("pb-tab-bar"), names.join(", "));
+    assert.deepEqual(names.filter((name) => generated.has(name)), []);
+  });
+});
+
+describe("the shared look", () => {
+  // The five widths every member screen is tested at (e2e/member-projects.ts), and the last and first pixel of each step.
+  const PHONES = [360, 390, 767];
+  const TABLETS = [768, 820, 1023];
+  const LAPTOPS = [1024, 1180, 1366];
+  const read = (path: string) => readFileSync(join(root, path), "utf8");
+  const filesWith = (pattern: RegExp) => sources(root).filter((path) => pattern.test(readFileSync(path, "utf8"))).map((path) => path.slice(root.length + 1)).sort();
+
+  it("gives a finger 48px, whatever the letters' size, from one token", () => {
+    assert.equal(tokens["--spacing-touch"], "48px");
+    assert.match(utilities, /@utility touch-target\s*{[^}]*min-width: var\(--spacing-touch\);[^}]*min-height: var\(--spacing-touch\);/);
+    assert.deepEqual(filesWith(/\bmin-[hw]-(?:9|1[0-2])\b/), [], "a size of its own in place of the token");
+  });
+
+  it("keeps the page 16px from the edge on a phone, 24px on a tablet and 32px on a laptop", () => {
+    for (const width of PHONES) assert.equal(px("--spacing-gutter", width), 16, `${width}`);
+    for (const width of TABLETS) assert.equal(px("--spacing-gutter", width), 24, `${width}`);
+    for (const width of LAPTOPS) assert.equal(px("--spacing-gutter", width), 32, `${width}`);
+  });
+
+  it("gives the header, the page, the footer and a sheet that same margin", () => {
+    for (const file of ["components/header-bar.tsx", "components/page-shell.tsx", "components/site-footer.tsx", "components/ui/sheet.tsx"]) {
+      assert.match(read(file), /\bpx-gutter\b/, file);
+      assert.doesNotMatch(read(file), /\bpx-(?:\d|grid)/, file);
+    }
+  });
+
+  it("sets a page's title at 26px on a phone and 36px from a tablet up, always above its sections' titles", () => {
+    for (const width of PHONES) assert.deepEqual([px("--text-title", width), px("--text-section", width)], [26, 22]);
+    for (const width of [...TABLETS, ...LAPTOPS]) assert.deepEqual([px("--text-title", width), px("--text-section", width)], [36, 26]);
+  });
+
+  it("gives the front page alone a larger title, and only where there is room for it", () => {
+    for (const width of PHONES) assert.equal(px("--text-front", width), 26);
+    for (const width of [...TABLETS, ...LAPTOPS]) assert.equal(px("--text-front", width), 48);
+    assert.deepEqual(filesWith(/\btext-front\b/), ["app/(public)/page.tsx"]);
+  });
+
+  it("draws every page's title and every section's with the one part for it", () => {
+    assert.deepEqual(filesWith(/<h1\b/), ["components/ui/page-title.tsx"]);
+    assert.deepEqual(filesWith(/\btext-title\b/), ["components/ui/page-title.tsx"]);
+    assert.deepEqual(filesWith(/\btext-section\b/), ["components/ui/section-title.tsx"]);
+  });
+
+  it("keeps words to one reading width of 640px", () => {
+    assert.equal(px("--container-reading"), 640);
+    assert.deepEqual(filesWith(/\bmax-w-(?:lg|xl|[2-5]xl|7xl|prose)\b/).filter((file) => file !== "components/ui/sheet.tsx"), []);
+  });
+
+  it("parts areas with the one soft divider", () => {
+    for (const file of ["components/header-bar.tsx", "components/site-footer.tsx", "components/bottom-tabs.tsx", "components/photo-details-sheet.tsx", "components/ui/sheet.tsx", "components/ui/card.tsx"]) {
+      assert.match(read(file), /\bborder-border-subtle\b/, file);
+    }
+    assert.match(read("components/providers.tsx"), /"--normal-border": "var\(--color-border-subtle\)"/);
+  });
+
+  it("keeps the darker line for what a member presses, types in or drops a photograph on, and a progress bar's track", () => {
+    assert.deepEqual(filesWith(/\bborder-border\b(?!-)/), [
+      "components/device-photos-setting.tsx",
+      "components/ui/button.tsx",
+      "components/ui/choice.tsx",
+      "components/ui/input.tsx",
+      "components/upload-picker.tsx",
+      "components/upload-progress-bar.tsx",
+    ]);
   });
 });
 
@@ -141,7 +205,7 @@ describe("the edge-to-edge grid", () => {
     assert.ok("--spacing-gutter" in tokens, "--spacing-gutter is missing from globals.css");
     assert.match(shell, /\bpx-gutter\b/);
     assert.doesNotMatch(shell, /\bpx-\d/);
-    const bleed = /@utility bleed-x\s*{([\s\S]*?)\n}/.exec(css)?.[1] ?? "";
+    const bleed = /@utility bleed-x\s*{([\s\S]*?)\n}/.exec(utilities)?.[1] ?? "";
     assert.match(bleed, /margin-inline:\s*calc\(-1 \* var\(--spacing-gutter\)\)/);
     assert.match(bleed, /@media \(width < 48rem\)/);
   });

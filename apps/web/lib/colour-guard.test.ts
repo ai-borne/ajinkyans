@@ -128,3 +128,12 @@ describe("app/globals.css", () => {
     assert.deepEqual(stray, []);
   });
 });
+
+describe("app/utilities.css", () => {
+  const css = readFileSync(join(root, "app/utilities.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("holds no colour of its own, only roles from globals.css", () => {
+    assert.deepEqual(findHardcodedColours(css, tokens), []);
+    assert.doesNotMatch(css, /--color-[a-z-]+:/);
+  });
+});

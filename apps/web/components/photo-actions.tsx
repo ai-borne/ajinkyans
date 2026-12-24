@@ -7,7 +7,7 @@ import { ReportButton } from "./report-button";
 import { ShareButton } from "./share-button";
 
 // The one action row under a photograph, in the viewer and on its own page: Like (with its count), Share and Report,
-// each at least 44px. The member's own photograph has no Report. A held photograph shows no row; the family view
+// each with room for a finger. The member's own photograph has no Report. A held photograph shows no row; the family view
 // never draws one. Which items show is decided in view-models/photo-action-items.ts.
 export function PhotoActions({
   photoId,

@@ -11,10 +11,10 @@ import { copy } from "@/content/copy";
 import { workerEnv } from "@/lib/env";
 import { settingsBlocks } from "@/lib/settings-sections";
 import { requireVouched } from "@/lib/viewer";
+import { PageTitle } from "@/components/ui/page-title";
+import { SectionTitle } from "@/components/ui/section-title";
 
 export const metadata = { title: copy.nav.settings, robots: { index: false, follow: false } };
-
-const heading = "text-2xl text-heading";
 
 // The Settings tab: the profile form, the theme, the photographs kept on this device, the members they have blocked, their own family links, the pages the
 // member's role opens, the rules, privacy and contact, and last the account: Sign out, then Delete my account. Which sections
@@ -24,14 +24,14 @@ export default async function SettingsPage() {
   const profile = viewer.profile!;
   const blocks = settingsBlocks({ role: profile.role, vouchingEnabled: viewer.vouchingEnabled });
   return (
-    <main className="grid max-w-2xl gap-grid-4">
-      <h1 className="text-4xl text-heading">{copy.nav.settings}</h1>
+    <main className="grid max-w-reading gap-grid-4">
+      <PageTitle>{copy.nav.settings}</PageTitle>
       {blocks.map((section) => {
         switch (section.kind) {
           case "profile":
             return (
               <section key={section.id} className="grid gap-grid-2">
-                <h2 className={heading}>{section.title}</h2>
+                <SectionTitle>{section.title}</SectionTitle>
                 <p className="text-small text-text-muted">{copy.profile.locked(profile.school_number)}</p>
                 <ProfileForm mode="edit" profile={profile} />
               </section>
@@ -39,21 +39,21 @@ export default async function SettingsPage() {
           case "appearance":
             return (
               <section key={section.id} className="grid gap-grid-2">
-                <h2 className={heading}>{section.title}</h2>
+                <SectionTitle>{section.title}</SectionTitle>
                 <ThemePicker />
               </section>
             );
           case "device-photos":
             return (
               <section key={section.id} className="grid gap-grid-2">
-                <h2 className={heading}>{section.title}</h2>
+                <SectionTitle>{section.title}</SectionTitle>
                 <DevicePhotosSetting memberId={profile.id} />
               </section>
             );
           case "blocked":
             return (
               <section key={section.id} className="grid gap-grid-2">
-                <h2 className={heading}>{section.title}</h2>
+                <SectionTitle>{section.title}</SectionTitle>
                 <BlockedList />
               </section>
             );
@@ -63,7 +63,7 @@ export default async function SettingsPage() {
                 <ul className="grid gap-grid-1">
                   {section.links.map((link) => (
                     <li key={link.id}>
-                      <Link className="inline-flex min-h-touch items-center text-base text-action" href={link.href}>
+                      <Link className="touch-target text-base text-action" href={link.href}>
                         {link.title}
                       </Link>
                     </li>
@@ -74,18 +74,18 @@ export default async function SettingsPage() {
           case "family-links":
             return (
               <section key={section.id} className="grid gap-grid-2">
-                <h2 className={heading}>{section.title}</h2>
+                <SectionTitle>{section.title}</SectionTitle>
                 <ShareLinksList />
               </section>
             );
           case "help":
             return (
               <section key={section.id} className="grid gap-grid-2">
-                <h2 className={heading}>{section.title}</h2>
+                <SectionTitle>{section.title}</SectionTitle>
                 <ul className="grid gap-grid-1">
                   {section.links.map((link) => (
                     <li key={link.id}>
-                      <Link className="inline-flex min-h-touch items-center text-base text-action" href={link.href}>
+                      <Link className="touch-target text-base text-action" href={link.href}>
                         {link.title}
                       </Link>
                     </li>
@@ -97,7 +97,7 @@ export default async function SettingsPage() {
           case "account":
             return (
               <section key={section.id} className="grid gap-grid-2">
-                <h2 className={heading}>{section.title}</h2>
+                <SectionTitle>{section.title}</SectionTitle>
                 <SignOutButton label={section.signOut} />
                 <DeleteAccount schoolNumber={profile.school_number} siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} />
               </section>

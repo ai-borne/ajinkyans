@@ -26,10 +26,10 @@ export function PhotoDetailsSheet({
     <Sheet open={open} onClose={onClose} dialogRef={dialogRef} title={copy.photo.details}>
       <PhotoDetailsList rows={rows} />
       {actions || detailHref ? (
-        <div data-details-actions="" className="grid gap-grid-2 border-t border-border pt-grid-2">
+        <div data-details-actions="" className="grid gap-grid-2 border-t border-border-subtle pt-grid-2">
           {actions}
           {detailHref ? (
-            <Link href={detailHref} className="inline-flex min-h-touch items-center text-base text-accent">
+            <Link href={detailHref} className="touch-target text-base text-accent">
               {copy.archive.open}
             </Link>
           ) : null}

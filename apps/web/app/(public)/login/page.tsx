@@ -5,6 +5,7 @@ import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
 import { homePath, loginErrorCopy } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/ui/page-title";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -21,8 +22,8 @@ export default async function LoginPage({
   const notice = loginErrorCopy(params.error);
   return (
     <main className="grid gap-4">
-      <h1 className="text-4xl text-heading">{copy.login.title}</h1>
-      <p className="max-w-xl text-text-muted">{copy.login.lede}</p>
+      <PageTitle>{copy.login.title}</PageTitle>
+      <p className="max-w-reading text-text-muted">{copy.login.lede}</p>
       {notice ? <p className="text-base text-error">{notice}</p> : null}
       <LoginForm siteKey={env.TURNSTILE_SITE_KEY ?? ""} supabase={browserConfig(env)} />
     </main>

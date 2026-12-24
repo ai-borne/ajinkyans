@@ -36,7 +36,7 @@ export function PhotoFrame({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={copy.photo.originalLabel}
-          className="text-accent underline"
+          className="touch-target text-accent underline"
         >
           {copy.photo.original}
         </a>

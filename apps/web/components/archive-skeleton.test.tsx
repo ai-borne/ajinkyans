@@ -29,7 +29,7 @@ describe("ArchiveSkeleton screen", () => {
 
   it("is styled with the design tokens, not the old palette names", () => {
     const { container } = render(<ArchiveSkeleton />);
-    expect(container.innerHTML).not.toMatch(/cream-|maroon-|ink-\d/);
+    expect(container.innerHTML).not.toMatch(/cream-|maroon-|\bink-\d/);
   });
 
   it("moves only for a visitor who has not asked for less movement", () => {

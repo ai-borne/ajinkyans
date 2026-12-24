@@ -4,7 +4,7 @@ import { copy } from "@/content/copy";
 export function PhotoReviewNote({ held }: { held: boolean }) {
   if (!held) return null;
   return (
-    <div className="grid gap-grid-1 rounded-md border border-border bg-surface-raised p-grid-2">
+    <div className="grid gap-grid-1 rounded-md border border-border-subtle bg-surface-raised p-grid-2">
       <p className="text-base font-medium text-text">{copy.archive.waitingForReview}</p>
       <p className="text-base text-text-muted">{copy.photo.waiting}</p>
     </div>

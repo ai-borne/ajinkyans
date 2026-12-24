@@ -48,7 +48,7 @@ describe("ArchiveLightbox screen", () => {
     render(<Page actionRow={<ShareButton context={{ kind: "photo", photoId: "7d3f5a52-0c2e-4f6e-9a55-000000000001", updatedAt: null }} role="alumnus" variant="viewer" />} />);
     await user.click(screen.getByRole("button", { name: "Tile 1" }));
     const share = within(screen.getByRole("dialog", { name: "Photograph 1" })).getByRole("button", { name: copy.share.open });
-    expect(share).toHaveClass("min-h-11");
+    expect(share).toHaveClass("touch-target");
     await user.click(share);
     expect(screen.getByRole("dialog", { name: copy.share.title })).toBeInTheDocument();
     await user.keyboard("{Escape}");
@@ -154,10 +154,10 @@ describe("ArchiveLightbox screen", () => {
     await waitFor(() => expect(document.body.style.overflow).toBe(""));
   });
 
-  it("makes every control at least 44px tall, and links to the photograph's own page from its details", async () => {
+  it("gives every control room for a finger, and links to the photograph's own page from its details", async () => {
     const { user } = await openFirst();
     for (const button of screen.getAllByRole("button").filter((item) => item.closest("[role=dialog]"))) {
-      expect(button).toHaveClass("min-h-11");
+      expect(button).toHaveClass("touch-target");
     }
     expect(screen.queryByRole("link", { name: copy.archive.open })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: copy.photo.details }));

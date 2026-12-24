@@ -9,7 +9,7 @@ import { Button } from "./ui/button";
 export function DevicePhotosSetting({ memberId }: { memberId: string }) {
   const setting = useDevicePhotosSetting(memberId);
   return (
-    <div className="grid max-w-xl justify-items-start gap-grid-2">
+    <div className="grid max-w-reading justify-items-start gap-grid-2">
       <p className="text-small text-text-muted">{setting.lede}</p>
       <label className="flex min-h-touch w-full cursor-pointer items-center justify-between gap-grid-2 text-base text-text has-[:disabled]:cursor-default">
         {copy.settings.devicePhotos.keep}

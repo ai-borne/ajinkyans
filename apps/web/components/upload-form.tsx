@@ -18,7 +18,7 @@ export function UploadForm({
 }) {
   const upload = useUpload(siteKey);
   return (
-    <form className="grid max-w-xl gap-grid-2" onSubmit={upload.onSubmit} {...strayDrop}>
+    <form className="grid max-w-reading gap-grid-2" onSubmit={upload.onSubmit} {...strayDrop}>
       <div role="status">{upload.finished ? <UploadFinished finished={upload.finished} onShare={upload.onShare} /> : null}</div>
       <UploadPicker
         pickerKey={upload.picker}

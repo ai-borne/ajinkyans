@@ -13,7 +13,7 @@ describe("ArchiveEmpty screen", () => {
 
   it("gives the way to add a photograph a target big enough for a thumb", () => {
     render(<ArchiveEmpty sentence={copy.archive.invite} action={copy.profile.addPhotograph} href="/upload" />);
-    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveClass("min-h-11");
+    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveClass("touch-target");
   });
 
   it("shows only the sentence when no action is given, as for a filter that matches nothing", () => {
@@ -24,7 +24,7 @@ describe("ArchiveEmpty screen", () => {
 
   it("is styled with the design tokens, not the old palette names", () => {
     const { container } = render(<ArchiveEmpty sentence={copy.archive.invite} action={copy.profile.addPhotograph} href="/upload" />);
-    expect(container.innerHTML).not.toMatch(/cream-|maroon-|ink-\d/);
+    expect(container.innerHTML).not.toMatch(/cream-|maroon-|\bink-\d/);
     expect(screen.getByText(copy.archive.invite)).toHaveClass("text-text");
   });
 

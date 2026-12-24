@@ -7,10 +7,10 @@ import { Button } from "./button";
 const variants = ["default", "outline", "ghost"] as const;
 
 describe("Button screen", () => {
-  it.each(variants)("renders the %s variant, 44px tall, with a focus ring", (variant) => {
+  it.each(variants)("renders the %s variant, with room for a finger and a focus ring", (variant) => {
     render(<Button variant={variant}>Save profile</Button>);
     const button = screen.getByRole("button", { name: "Save profile" });
-    expect(button).toHaveClass("min-h-11"); // 2.75rem = 44px, the touch-target floor
+    expect(button).toHaveClass("touch-target");
     expect(button).toHaveClass("focus-visible:ring-2", "focus-visible:ring-focus", "focus-visible:ring-offset-2");
   });
 
@@ -53,14 +53,14 @@ describe("Button screen", () => {
         <a href="/upload">Upload</a>
       </Button>,
     );
-    expect(screen.getByRole("link", { name: "Upload" })).toHaveClass("min-h-11");
+    expect(screen.getByRole("link", { name: "Upload" })).toHaveClass("touch-target");
   });
 
   it("has a viewer variant for the dark photo viewer, drawn only from the viewer's own colour roles", () => {
     render(<Button variant="viewer">Next</Button>);
     const button = screen.getByRole("button", { name: "Next" });
     expect(button).toHaveClass(
-      "min-h-11",
+      "touch-target",
       "bg-viewer-raised",
       "text-on-viewer",
       "border-viewer-border",

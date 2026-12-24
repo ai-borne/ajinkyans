@@ -4,11 +4,9 @@ import { useId, type ReactNode, type RefObject } from "react";
 import type { ReportReason } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { Button } from "./ui/button";
+import { Choice } from "./ui/choice";
 import { Sheet } from "./ui/sheet";
 import { Textarea } from "./ui/textarea";
-
-const choice =
-  "flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-surface-raised px-grid-2 text-base text-text has-[:checked]:border-action has-[:checked]:bg-action has-[:checked]:font-medium has-[:checked]:text-on-action has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface";
 
 // The Report sheet, on the one bottom sheet: a reason (one of the database's), an optional note, Send. Once sent it
 // thanks the member and shows what it is handed after (the offer to block the uploader), then Done. What any of it
@@ -72,17 +70,9 @@ export function ReportSheet({
           <fieldset className="grid gap-grid-1">
             <legend className="mb-grid-1 text-base text-text">{copy.report.reasonLegend}</legend>
             {reasons.map((option) => (
-              <label key={option.value} className={choice}>
-                <input
-                  type="radio"
-                  name={`${ids}-reason`}
-                  value={option.value}
-                  checked={reason === option.value}
-                  onChange={() => onReason(option.value)}
-                  className="sr-only"
-                />
+              <Choice key={option.value} name={`${ids}-reason`} value={option.value} checked={reason === option.value} onChoose={() => onReason(option.value)}>
                 {option.label}
-              </label>
+              </Choice>
             ))}
           </fieldset>
           <label className="grid gap-grid-1 text-base text-text">

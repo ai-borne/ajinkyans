@@ -19,7 +19,7 @@ export function LikeButton({
   const viewer = tone === "viewer";
   return (
     <div className="flex items-center gap-grid-1">
-      <Button type="button" variant={viewer ? "viewer" : "outline"} aria-pressed={liked} className="min-w-11" onClick={onToggle}>
+      <Button type="button" variant={viewer ? "viewer" : "outline"} aria-pressed={liked} onClick={onToggle}>
         <Heart
           aria-hidden="true"
           className={cn("size-5", liked && (viewer ? "fill-viewer-liked text-viewer-liked" : "fill-liked text-liked"))}

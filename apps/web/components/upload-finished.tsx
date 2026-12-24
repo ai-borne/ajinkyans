@@ -14,7 +14,7 @@ export type UploadFinishedView = {
 export function UploadFinished({ finished, onShare }: { finished: UploadFinishedView; onShare: () => void }) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="grid gap-grid-2 rounded-md border border-border bg-surface-raised p-grid-3">
+    <section aria-labelledby={titleId} className="grid gap-grid-2 rounded-md border border-border-subtle bg-surface-raised p-grid-3">
       <h2 id={titleId} className="text-xl text-text">
         {copy.upload.finishedTitle}
       </h2>

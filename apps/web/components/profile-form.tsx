@@ -5,8 +5,7 @@ import { copy } from "@/content/copy";
 import { useProfileForm } from "@/view-models/use-profile";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-
-const selectClass = "min-h-11 rounded-md border border-border bg-surface-raised px-3 text-base";
+import { Select } from "./ui/select";
 
 export function ProfileForm({
   mode,
@@ -21,7 +20,7 @@ export function ProfileForm({
 }) {
   const form = useProfileForm(mode, profile, { suggestedName, vouchingEnabled });
   return (
-    <form className="grid max-w-xl gap-4" onSubmit={form.onSubmit}>
+    <form className="grid max-w-reading gap-4" onSubmit={form.onSubmit}>
       <label className="grid gap-1 text-base">
         {copy.profile.schoolNumber}
         {mode === "create" ? <span className="text-text-muted">{copy.profile.schoolNumberExample}</span> : null}
@@ -64,27 +63,27 @@ function ProfileDetails({ profile }: { profile: Profile | null }) {
       </label>
       <label className="grid gap-1 text-base">
         {copy.profile.junior}
-        <select name="juniorHouse" defaultValue={profile?.junior_house ?? ""} className={selectClass}>
+        <Select name="juniorHouse" defaultValue={profile?.junior_house ?? ""}>
           <option value="">{copy.none}</option>
           {JUNIOR_HOUSES.map((house) => (
             <option key={house.value} value={house.value}>
               {house.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="grid gap-1 text-base">
         {copy.profile.senior}
-        <select name="seniorHouse" defaultValue={profile?.senior_house ?? ""} className={selectClass}>
+        <Select name="seniorHouse" defaultValue={profile?.senior_house ?? ""}>
           <option value="">{copy.none}</option>
           {SENIOR_HOUSES.map((house) => (
             <option key={house.value} value={house.value}>
               {house.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label className="flex min-h-11 items-center gap-2 text-base">
+      <label className="flex min-h-touch items-center gap-2 text-base">
         <input name="girlsHostel" type="checkbox" defaultChecked={profile?.girls_hostel ?? false} />
         {copy.profile.hostel}
       </label>

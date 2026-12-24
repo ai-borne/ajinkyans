@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 // Roles only (see app/globals.css). The disabled look is a flat grey with grey text,
 // not a faded copy of the enabled look, so it reads as unavailable at a glance.
 const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-grid-1 whitespace-nowrap rounded-md px-grid-2 text-base font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled-surface disabled:text-disabled-text",
+  "touch-target justify-center gap-grid-1 rounded-md px-grid-2 py-1 text-center text-base [&>svg]:shrink-0 font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled-surface disabled:text-disabled-text",
   {
     variants: {
       variant: {

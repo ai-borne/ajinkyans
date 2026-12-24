@@ -1,7 +1,7 @@
 import { photoObjectKeys } from "@ajinkyans/core";
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
 import { profileOf } from "./fake-accounts.ts";
-import { BLOCKED, FEED_PHOTOS, UNREAD, type FeedRow } from "./fake-data.ts";
+import { BLOCKED, DELETION, FEED_PHOTOS, UNREAD, type FeedRow } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { onePhoto } from "./fake-lookups.ts";
 import { FAMILY_HASH, FAMILY_HEADER, FAMILY_PHOTOS, HELD, NOTICES, PENDING, REPORTS } from "./fake-screens.ts";
@@ -94,6 +94,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return feedPage(body);
     case "POST /rest/v1/rpc/blocked_members":
       return answer(200, BLOCKED);
+    case "POST /rest/v1/rpc/account_deletion_preview":
+      return answer(200, [DELETION]);
     case "GET /rest/v1/profiles":
       return profilesAnswer(query, memberId);
     case "POST /rest/v1/rpc/notices_page":

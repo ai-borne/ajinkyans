@@ -43,7 +43,7 @@ describe("the member header", () => {
     assert.equal(existsSync(join(root, "app/(member)/admin")), false);
   });
 
-  it("uses 16px control text and a 44px target on the header, the sheet, the Add button and the forms", () => {
+  it("uses the body size for control text and one touch target on the header, the sheet, the Add button and the forms", () => {
     const files = [
       "components/site-header.tsx",
       "components/app-header.tsx",
@@ -71,11 +71,11 @@ describe("the member header", () => {
     assert.doesNotMatch(css, /^a\s*\{/m);
     const button = read("components/ui/button.tsx");
     assert.match(button, /text-base/);
-    assert.match(button, /min-h-11/);
+    assert.match(button, /\btouch-target\b/);
     assert.doesNotMatch(button, /size:\s*\{/);
     const input = read("components/ui/input.tsx");
     assert.match(input, /text-base/);
-    assert.match(input, /min-h-11/);
+    assert.match(input, /\bmin-h-touch\b/);
     // The textarea takes its text size from the shared field class in input.tsx.
     assert.match(read("components/ui/textarea.tsx"), /fieldClass/);
   });

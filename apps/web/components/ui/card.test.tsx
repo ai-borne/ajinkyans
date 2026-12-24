@@ -4,10 +4,10 @@ import { axe } from "@/screen-test/axe";
 import { Card } from "./card";
 
 describe("Card screen", () => {
-  it("is a raised surface with a visible border, built from role names", () => {
+  it("is a raised surface with the soft divider for an edge, built from role names", () => {
     render(<Card data-testid="card">Batch 1978</Card>);
     const card = screen.getByTestId("card");
-    expect(card).toHaveClass("bg-surface-raised", "border-border", "text-text");
+    expect(card).toHaveClass("bg-surface-raised", "border-border-subtle", "text-text");
     expect(card).toHaveTextContent("Batch 1978");
   });
 

@@ -216,7 +216,7 @@ describe("ArchiveTile held for review", () => {
   it("draws the badge from the design tokens and has no accessibility violations", async () => {
     const { container } = tile({ held: true });
     const badge = container.querySelector("[data-held-badge]");
-    expect(badge).toHaveClass("text-text", "bg-surface-raised", "border-border");
+    expect(badge).toHaveClass("text-text", "bg-surface-raised", "border-border-subtle");
     expect(container.innerHTML).not.toMatch(/\b(?:cream|maroon|ink|gold)-\d|#[0-9a-f]{3,6}\b/i);
     expect(await axe(container)).toHaveNoViolations();
   });

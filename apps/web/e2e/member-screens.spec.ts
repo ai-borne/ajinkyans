@@ -1,101 +1,67 @@
-import type { Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { accessibilityProblems } from "./axe.ts";
-import { BLOCKED, MEMBER, UNREAD } from "./fake-data.ts";
-import { expect, live, test, tiles } from "./member.ts";
+import { doubleTheLetters, lookAt, measure } from "./look.ts";
+import { expect, test } from "./member.ts";
 import { SCHEMES } from "./schemes.ts";
+import { SCREENS, type Screen } from "./screens.ts";
 
-// The member screens in the real build, signed in as a made-up member of a made-up database (e2e/fake-backend.ts), in
-// Chromium and WebKit at every size in e2e/member-projects.ts.
+// Every screen in the real build, signed in as a made-up member of a made-up database (e2e/fake-backend.ts), in Chromium and
+// WebKit at every size in e2e/member-projects.ts. Each also fails on anything the content policy would stop
+// (policy-reports.ts), on a server error and on a request that leaves this computer (member.ts).
 
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+for (const screen of SCREENS) {
+  test.describe(screen.name, () => {
+    if (screen.as !== undefined) test.use({ signedInAs: screen.as });
 
-async function photographsShown(page: Page) {
-  await expect(tiles(page).first().getByRole("img")).toHaveCSS("opacity", "1");
+    const open = async ({ page, picture, baseURL }: Parameters<Screen["ready"]>[0] & { baseURL: string }) => {
+      await screen.before?.(page.context(), baseURL);
+      expect((await page.goto(screen.path))?.status()).toBe(screen.status ?? 200);
+      await screen.ready({ page, picture });
+    };
+
+    for (const scheme of SCHEMES) {
+      test.describe(`in ${scheme} mode`, () => {
+        test.use({ colorScheme: scheme });
+
+        test("opens in the shared look, with no accessibility problem", async ({ memberPage: page, picture, baseURL }) => {
+          await open({ page, picture, baseURL: baseURL! });
+          const { width } = page.viewportSize()!;
+          const look = lookAt(width, scheme);
+          const seen = await measure(page);
+          expect(seen.controls.filter((control) => control.width < look.touch || control.height < look.touch), "controls too small for a finger").toEqual([]);
+          expect(seen.clashes).toEqual([]);
+          expect(seen.sideways, "sideways scrolling").toBeLessThanOrEqual(0);
+          expect(seen.widestLine, "the longest line of words").toBeLessThanOrEqual(look.reading);
+          expect(new Set(seen.dividers), "the one soft divider").toEqual(new Set(seen.dividers.length > 0 ? [look.divider] : []));
+          expect(new Set(seen.leftEdges).size, "the header, the page and the footer line up").toBeLessThanOrEqual(1);
+          for (const edge of seen.leftEdges) expect(edge, "the side margin").toBeGreaterThanOrEqual(look.margin);
+          for (const title of seen.titles) expect(title, "the page's title").toBe(screen.path === "/" ? look.frontTitle : look.title);
+          expect(await accessibilityProblems(page)).toEqual([]);
+        });
+      });
+    }
+
+    // Colours change no measure, so once is enough.
+    test("still fits, with nothing on top of anything else, with letters twice the size", async ({ memberPage: page, picture, baseURL }) => {
+      await open({ page, picture, baseURL: baseURL! });
+      await doubleTheLetters(page);
+      const seen = await measure(page);
+      expect(seen.clashes).toEqual([]);
+      expect(seen.sideways, "sideways scrolling").toBeLessThanOrEqual(0);
+    });
+  });
 }
-
-const screens = [
-  {
-    name: "Feed",
-    path: MEMBER_PATHS.feed,
-    ready: async (page: Page) => {
-      await expect(heading(page, copy.nav.feed)).toBeVisible();
-      await photographsShown(page);
-      await expect(page.getByRole("link", { name: copy.nav.bell(UNREAD) })).toBeVisible();
-    },
-  },
-  {
-    name: "Batch",
-    path: `/batch/${MEMBER.passout_year}`,
-    ready: async (page: Page) => {
-      await expect(heading(page, copy.batch.title(MEMBER.passout_year))).toBeVisible();
-      await photographsShown(page);
-    },
-  },
-  {
-    name: "Me",
-    path: MEMBER_PATHS.me,
-    ready: async (page: Page) => {
-      await expect(heading(page, copy.profile.meTitle)).toBeVisible();
-      await photographsShown(page);
-      await expect(page.getByRole("button", { name: copy.archive.waitingForReview })).toBeVisible();
-    },
-  },
-  {
-    name: "viewer",
-    path: MEMBER_PATHS.feed,
-    ready: async (page: Page) => {
-      await live(page);
-      await tiles(page).first().click();
-      const viewer = page.getByRole("dialog");
-      await expect(viewer.getByRole("img")).toBeVisible();
-      await expect(viewer.getByRole("button", { name: copy.archive.close })).toBeVisible();
-      await expect(viewer.getByRole("button", { name: copy.archive.next })).toBeEnabled();
-    },
-  },
-  {
-    name: "upload sheet",
-    path: MEMBER_PATHS.me,
-    ready: async (page: Page) => {
-      await live(page);
-      await page.getByRole("button", { name: copy.profile.addPhotograph }).click();
-      const sheet = page.getByRole("dialog", { name: copy.upload.title });
-      await expect(sheet.getByText(copy.upload.lede)).toBeVisible();
-    },
-  },
-  {
-    name: "Settings",
-    path: MEMBER_PATHS.settings,
-    ready: async (page: Page) => {
-      await expect(heading(page, copy.nav.settings)).toBeVisible();
-      await expect(page.getByLabel(copy.profile.username)).toHaveValue(MEMBER.username);
-      await expect(page.getByText(BLOCKED[0]!.username!)).toBeVisible();
-      await expect(page.getByText(copy.shared.linksEmpty)).toBeVisible();
-      await expect(page.getByRole("button", { name: copy.signOut })).toBeVisible();
-    },
-  },
-] as const;
 
 for (const scheme of SCHEMES) {
   test.describe(`in ${scheme} mode`, () => {
     test.use({ colorScheme: scheme });
 
-    for (const { name, path, ready } of screens) {
-      test(`${name} opens, fits the width and has no accessibility problem`, async ({ memberPage: page }) => {
-        expect((await page.goto(path))?.status()).toBe(200);
-        await ready(page);
-        // Against the screen's own width: a phone's browser widens window.innerWidth to hold a page that is too wide.
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
-        expect(await accessibilityProblems(page)).toEqual([]);
-      });
-    }
-
     test("sign-out goes to the home page and closes the member screens", async ({ memberPage: page }) => {
       await page.goto(MEMBER_PATHS.settings);
       await page.getByRole("button", { name: copy.signOut }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/");
-      await expect(heading(page, copy.home.title)).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: copy.home.title, exact: true })).toBeVisible();
       expect(await accessibilityProblems(page)).toEqual([]);
       await page.goto(MEMBER_PATHS.feed);
       await expect(page).toHaveURL((url) => url.pathname === "/login");

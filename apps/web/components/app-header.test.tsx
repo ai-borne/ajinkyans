@@ -37,7 +37,7 @@ describe("AppHeader screen", () => {
     expect(within(bell).getByText(copy.nav.badge(3))).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("shows no count when nothing is unread, and caps a large count on the badge but not in the name", () => {
+  it("shows no count when nothing is unread, and caps a large count, on the badge and in the name alike", () => {
     const { unmount } = header(0);
     const quiet = screen.getByRole("link", { name: copy.nav.bell(0) });
     expect(copy.nav.bell(0)).toBe("Notifications");
@@ -47,11 +47,15 @@ describe("AppHeader screen", () => {
     const busy = screen.getByRole("link", { name: copy.nav.bell(250) });
     expect(within(busy).getByText(copy.nav.badge(250))).toBeInTheDocument();
     expect(copy.nav.badge(250)).toBe("99+");
+    // The name holds what is drawn, so somebody who works the page by voice can say what they see.
+    expect(copy.nav.bell(250)).toBe("Notifications, 99+ unread");
   });
 
-  it("names the avatar from the content file, shows the member's initials, and links it to Settings", () => {
+  // Somebody who steers by voice says what they see, so the letters drawn must be part of the link's name.
+  it("names the avatar from the content file with the initials it shows, and links it to Settings", () => {
     header();
-    const link = screen.getByRole("link", { name: copy.nav.avatar });
+    expect(copy.nav.avatar("RP")).toBe("Settings and profile, RP");
+    const link = screen.getByRole("link", { name: copy.nav.avatar("RP") });
     expect(link).toHaveAttribute("href", "/settings");
     const initials = within(link).getByText("RP");
     expect(initials).toHaveAttribute("aria-hidden", "true");
@@ -69,11 +73,9 @@ describe("AppHeader screen", () => {
     expect(within(nav).getByRole("link", { name: copy.nav.me })).toHaveAttribute("aria-current", "page");
   });
 
-  it("gives the bell, the avatar and each tab a 44px target, and pads the header clear of the notch", () => {
+  it("gives the bell, the avatar and each tab room for a finger, and pads the header clear of the notch", () => {
     const { container } = header(2);
-    for (const name of [copy.nav.bell(2), copy.nav.avatar]) {
-      expect(screen.getByRole("link", { name })).toHaveClass("min-h-touch", "min-w-touch");
-    }
+    for (const link of screen.getAllByRole("link")) expect(link).toHaveClass("touch-target");
     expect(container.querySelector("header")).toHaveClass("pt-[env(safe-area-inset-top)]");
   });
 

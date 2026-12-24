@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { parseTokens } from "@/lib/css-tokens";
+import { parseTokens, pixels, resolveToken } from "@/lib/css-tokens";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { BottomTabs } from "./bottom-tabs";
@@ -59,15 +59,11 @@ describe("BottomTabs screen", () => {
     expect(screen.getAllByRole("link").some((link) => link.hasAttribute("aria-current"))).toBe(false);
   });
 
-  it("gives every tab a touch target of at least 44px, in height and in width", () => {
+  it("gives every tab room for a finger, in height and in width", () => {
     pathname = "/archive";
     tabs();
     const tokens = parseTokens(readFileSync(join(import.meta.dirname, "../app/globals.css"), "utf8"));
-    for (const name of ["--spacing-tabs", "--spacing-touch"]) {
-      const size = tokens[name] ?? "";
-      expect(size).toMatch(/rem$/);
-      expect(parseFloat(size) * 16).toBeGreaterThanOrEqual(44);
-    }
+    expect(pixels(resolveToken(tokens, "--spacing-tabs"))).toBeGreaterThanOrEqual(pixels(resolveToken(tokens, "--spacing-touch")));
     for (const link of screen.getAllByRole("link")) {
       expect(link).toHaveClass("min-h-tabs", "min-w-touch", "flex-1");
     }

@@ -8,6 +8,7 @@ import { batchGateCopy } from "@/lib/batch-gate";
 import { socialImageTag } from "@/lib/site-metadata";
 import { uploadBatchPrefill } from "@/lib/upload-batch";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/ui/page-title";
 
 function validYear(year: string) {
   return uploadBatchPrefill(year);
@@ -38,10 +39,10 @@ export default async function BatchPage({ params }: { params: Promise<{ year: st
   const gate = batchGateCopy(viewer.vouchingEnabled);
   return (
     <main className="grid gap-6">
-      <h1 className="text-4xl text-heading">{copy.batch.title(yearNumber)}</h1>
-      <div className="max-w-xl rounded-lg border border-border-subtle bg-surface-raised p-6">
+      <PageTitle>{copy.batch.title(yearNumber)}</PageTitle>
+      <div className="max-w-reading rounded-lg border border-border-subtle bg-surface-raised p-6">
         <p className="text-lg leading-7">{gate.mode === "open" ? gate.story : gate.sentence(yearNumber)}</p>
-        <Link className="mt-4 inline-flex min-h-11 items-center text-accent" href="/login">
+        <Link className="mt-4 touch-target text-accent" href="/login">
           {gate.signIn}
         </Link>
       </div>

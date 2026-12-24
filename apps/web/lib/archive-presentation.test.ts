@@ -167,7 +167,7 @@ describe("archive boundary", () => {
     assert.equal(batch.includes(OPEN_STORY), false);
   });
 
-  it("keeps the tiles free of words, puts the details in the viewer's sheet, and keeps a 44px target on every viewer control", () => {
+  it("keeps the tiles free of words, puts the details in the viewer's sheet, and keeps room for a finger on every viewer control", () => {
     const gallery = readFileSync(join(root, "components/photograph-gallery.tsx"), "utf8");
     const tile = readFileSync(join(root, "components/archive-tile.tsx"), "utf8");
     const lightbox = readFileSync(join(root, "components/archive-lightbox.tsx"), "utf8");
@@ -177,9 +177,9 @@ describe("archive boundary", () => {
     assert.doesNotMatch(tile, /ArchiveCaption|lines/);
     assert.doesNotMatch(lightbox, /ArchiveCaption|lines/);
     assert.match(lightbox, /<PhotoDetailsSheet/);
-    // Close, previous, details and next are all the shared Button, which is 44px tall.
+    // Close, previous, details and next are all the shared Button, which has room for a finger.
     assert.equal((lightbox.match(/variant="viewer"/g) ?? []).length, 4);
-    assert.match(readFileSync(join(root, "components/ui/button.tsx"), "utf8"), /min-h-11/);
+    assert.match(readFileSync(join(root, "components/ui/button.tsx"), "utf8"), /\btouch-target\b/);
     for (const words of ["previous", "next", "close"]) assert.match(lightbox, new RegExp(`copy\\.archive\\.${words}`));
     assert.match(lightbox, /copy\.photo\.details/);
 

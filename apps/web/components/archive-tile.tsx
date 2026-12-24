@@ -70,7 +70,7 @@ export function ArchiveTile({
           {held ? (
             <span
               data-held-badge=""
-              className="absolute top-grid-1 right-grid-1 inline-flex size-grid-4 items-center justify-center rounded-full border border-border bg-surface-raised text-text"
+              className="absolute top-grid-1 right-grid-1 inline-flex size-grid-4 items-center justify-center rounded-full border border-border-subtle bg-surface-raised text-text"
             >
               <Clock aria-hidden="true" className="size-5" />
             </span>

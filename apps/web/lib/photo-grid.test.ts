@@ -5,7 +5,8 @@ import { describe, it } from "node:test";
 import { parseTokens } from "./css-tokens.ts";
 
 const root = join(import.meta.dirname, "..");
-const css = readFileSync(join(root, "app/globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const read = (file: string) => readFileSync(join(root, "app", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = read("utilities.css");
 const utility = (name: string) => new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? "";
 
 // The photograph grid is a rule of the stylesheet and nothing else, so it stands before any script has run. The browser tests
@@ -22,7 +23,7 @@ describe("the photograph grid", () => {
 
   it("has one thin gap, from a token", () => {
     assert.match(utility("photo-grid"), /gap: var\(--spacing-photo-gap\)/);
-    assert.equal(parseTokens(css)["--spacing-photo-gap"], "2px");
+    assert.equal(parseTokens(read("globals.css"))["--spacing-photo-gap"], "2px");
   });
 
   it("is what both the photographs and their placeholders are set on, with no sizes worked out in script", () => {
