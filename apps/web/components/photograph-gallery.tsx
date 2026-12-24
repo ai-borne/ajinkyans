@@ -7,6 +7,7 @@ import { tileImageSize, type TileModel } from "@/view-models/archive-tiles";
 import { cardDetailRows, type PhotoDetailRow } from "@/view-models/photo-details";
 import type { ImagePhoto, PhotoImageUrls } from "@/view-models/photo-images";
 import { postCardModel, type WordsFor } from "@/view-models/post-card";
+import { useLaidOut } from "@/view-models/use-laid-out";
 import { useNearEnd } from "@/view-models/use-near-end";
 import { usePhotoLayout } from "@/view-models/use-photo-layout";
 import { ArchiveEmpty } from "./archive-empty";
@@ -83,8 +84,9 @@ export function PhotographGallery({
   // In the grid a post has one tile, so that is where the member comes back to from any of its photographs.
   const openTile = openPhoto && layout === "grid" ? tiles.find(({ post }) => post.photos.some(({ id }) => id === openPhoto.id)) : undefined;
   const end = useNearEnd({ ready: canLoadMore && !moreFailed, count: tiles.length, onNear: onLoadMore });
+  const { box, laidOut } = useLaidOut(tiles.length);
   return (
-    <div className="grid gap-6">
+    <div ref={box} className="grid gap-6">
       {error ? <p className="text-action">{error}</p> : null}
       {!first && layout === "single" ? (
         <ul className="photo-column">
@@ -122,7 +124,7 @@ export function PhotographGallery({
       ) : null}
       {loading && first ? <ArchiveSkeleton /> : null}
       {!loading && first ? <ArchiveEmpty sentence={empty} /> : null}
-      {loading && !first ? <ArchiveSkeleton count={3} /> : null}
+      {!first && (loading || !laidOut) ? <ArchiveSkeleton count={3} /> : null}
       {moreFailed ? (
         <p role="alert" className="text-error">
           {copy.archive.loadMoreFailed}

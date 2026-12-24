@@ -182,6 +182,29 @@ for (const layout of PHOTO_LAYOUTS) {
       expect(ids).toEqual(FEED_PHOTOS.map(({ id }) => id));
     });
 
+    test("a member at the very end is not moved when more photographs are asked for, or when they come", async ({ memberPage: page }) => {
+      const release = await hold(page, `**${FEED_PATH}?*`);
+      await openFeed(page);
+      const onTheWay = page.getByRole("status").filter({ hasText: copy.archive.loading });
+      const place = () => page.evaluate(() => ({ at: window.scrollY, room: document.documentElement.scrollHeight - window.innerHeight }));
+      const toTheEnd = () => scrollTo(page, 1_000_000).then(place);
+      // Exactly where they were, unless the page as it now stands ends sooner.
+      const expectStill = async (before: { at: number }) => {
+        const { at, room } = await place();
+        expect(at).toBe(Math.min(before.at, room));
+      };
+
+      const asking = await toTheEnd();
+      await expect(onTheWay).toBeVisible();
+      await expectStill(asking);
+
+      const waiting = await toTheEnd();
+      release();
+      await expect(photograph(page, FEED_PHOTOS[PHOTO_PAGE_SIZE]!.id)).toBeAttached();
+      await expect(onTheWay).toHaveCount(0);
+      await expectStill(waiting);
+    });
+
     test("the last photograph and its buttons come clear of the Add button", async ({ memberPage: page }) => {
       await openFeed(page);
       await readOn(page, FEED_PHOTOS.length);
