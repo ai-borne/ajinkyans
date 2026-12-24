@@ -7,7 +7,9 @@ import { SectionTitle } from "./section-title";
 
 /**
  * The one bottom sheet every pop-up uses. A modal <dialog> over the whole screen: a dimmed scrim that closes it when
- * tapped, and a panel that slides up from the bottom edge on a phone and sits in the middle on a wide screen. Its
+ * tapped, and a panel that slides up from the bottom edge on a phone and sits in the middle on a wide screen. The title
+ * and the close button stay in view: only what is under them scrolls, and a keyboard can reach it to scroll it. Its rows
+ * are as tall as what they hold (auto-rows-max), or a full sheet would squash a button to less than its words. Its
  * behaviour (history, Escape, focus, the page held still) is in view-models/use-sheet.ts; this only draws it.
  */
 export function Sheet({
@@ -40,10 +42,10 @@ export function Sheet({
       <div data-sheet-scrim="" aria-hidden="true" className="absolute inset-0 bg-scrim/60" onClick={onClose} />
       <div
         data-sheet-panel=""
-        className="absolute grid grid-cols-1 max-h-[90dvh] gap-grid-2 overflow-y-auto border border-border-subtle bg-sheet px-gutter pt-grid-1 pb-sheet-safe text-text max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-2xl max-md:motion-safe:animate-sheet-up md:top-1/2 md:left-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:pt-grid-3"
+        className="absolute flex max-h-[90dvh] flex-col border border-border-subtle bg-sheet pt-grid-1 text-text max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-2xl max-md:motion-safe:animate-sheet-up md:top-1/2 md:left-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:pt-grid-3"
       >
-        <div data-sheet-handle="" aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-border md:hidden" />
-        <div className="flex items-center justify-between gap-grid-1">
+        <div data-sheet-handle="" aria-hidden="true" className="mx-auto mb-grid-2 h-1 w-10 shrink-0 rounded-full bg-border md:hidden" />
+        <div className="flex shrink-0 items-center justify-between gap-grid-1 px-gutter pb-grid-1">
           <SectionTitle id={titleId} className="min-w-0">{title}</SectionTitle>
           <button
             type="button"
@@ -54,7 +56,15 @@ export function Sheet({
             <X aria-hidden="true" className="size-6" />
           </button>
         </div>
-        {children}
+        <div
+          data-sheet-body=""
+          role="region"
+          aria-labelledby={titleId}
+          tabIndex={0}
+          className="grid min-h-0 auto-rows-max grid-cols-1 gap-grid-2 overflow-y-auto px-gutter pt-grid-1 pb-sheet-safe focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset md:rounded-b-2xl"
+        >
+          {children}
+        </div>
       </div>
     </dialog>
   );

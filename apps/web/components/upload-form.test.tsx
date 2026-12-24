@@ -68,6 +68,16 @@ describe("UploadForm screen", () => {
     expect(asked).toEqual([["site-key"], ["site-key"]]);
   });
 
+  it("marks both lines that open more fields with an arrow, and opens each on its own", async () => {
+    draw();
+    const [details, people] = [copy.upload.details, copy.upload.people].map((words) => screen.getByText(words).closest("details")!);
+    for (const line of [details!, people!]) expect(line.querySelector("summary svg")).toHaveAttribute("aria-hidden", "true");
+    await userEvent.click(screen.getByText(copy.upload.people));
+    expect(people).toHaveAttribute("open");
+    expect(details).not.toHaveAttribute("open");
+    expect(people).toContainElement(screen.getByRole("textbox", { name: copy.upload.tags }));
+  });
+
   it("shows no progress bar and no finished state before anything is sent", () => {
     draw();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();

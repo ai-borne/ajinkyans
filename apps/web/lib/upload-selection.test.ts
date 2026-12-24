@@ -153,6 +153,7 @@ describe("upload screen boundary", () => {
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
     const picker = readFileSync(join(root, "components/upload-picker.tsx"), "utf8");
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
+    const disclosure = readFileSync(join(root, "components/ui/disclosure.tsx"), "utf8");
     const page = readFileSync(join(root, "app/(member)/me/page.tsx"), "utf8");
     const me = readFileSync(join(root, "components/my-photos.tsx"), "utf8");
     const route = readFileSync(join(root, "lib/upload-photo.ts"), "utf8");
@@ -219,8 +220,9 @@ describe("upload screen boundary", () => {
     assert.match(details, /copy\.upload\.people/);
     assert.match(details, /name="schoolNumbers"/);
     assert.match(details, /placeholder=\{copy\.upload\.tagPlaceholder\}/);
-    assert.equal((details.match(/<details/g) ?? []).length, 2);
-    assert.doesNotMatch(details, /<details[^>]*\sopen/);
+    assert.equal((details.match(/<Disclosure/g) ?? []).length, 2);
+    assert.match(disclosure, /<details/);
+    assert.doesNotMatch(disclosure, /<details[^>]*\sopen/);
     assert.doesNotMatch(details, /type="file"/);
     const batchAt = details.indexOf("copy.upload.batch");
     const detailsAt = details.indexOf("copy.upload.details");

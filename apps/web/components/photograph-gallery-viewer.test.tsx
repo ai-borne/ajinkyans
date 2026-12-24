@@ -69,7 +69,7 @@ describe("PhotographGallery viewer actions", () => {
     const sheet = await details();
     expect(within(sheet).queryByRole("textbox")).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("link")).not.toBeInTheDocument();
-    expect(sheet.querySelector("[data-sheet-panel]")?.lastElementChild?.tagName).toBe("DL");
+    expect(sheet.querySelector("[data-sheet-body]")?.lastElementChild?.tagName).toBe("DL");
   });
 });
 

@@ -42,15 +42,19 @@ export type Measured = {
   titles: number[];
 };
 
-export async function measure(page: Page): Promise<Measured> {
-  // A sheet slides up as it opens. It is measured where it comes to rest, not on its way there.
+/** A sheet slides up as it opens. It is measured where it comes to rest, not on its way there. */
+export async function settled(page: Page): Promise<void> {
   await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
+}
+
+export async function measure(page: Page): Promise<Measured> {
+  await settled(page);
   return page.evaluate((screenWidth) => {
     // Letters stand a little taller than the line they are set on, so this much is not a clash.
     const LEEWAY = 3;
     const CONTROLS = "a[href], button, input:not([type=hidden]), select, textarea, summary";
     type Box = { left: number; top: number; right: number; bottom: number };
-    type Piece = Box & { name: string; layer: Element | null };
+    type Piece = Box & { name: string; layer: Element | null; scroller: Element | null };
 
     const shown = (element: Element) => element.checkVisibility({ visibilityProperty: true });
     const nameOf = (element: Element) => `${element.tagName.toLowerCase()} "${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40)}"`;
@@ -59,6 +63,14 @@ export async function measure(page: Page): Promise<Measured> {
     // What floats over the page (the tab bar, the Add button, a sheet) is meant to, so it is compared only with itself.
     const layerOf = (element: Element | null): Element | null =>
       !element || ["fixed", "absolute"].includes(getComputedStyle(element).position) ? element : layerOf(element.parentElement);
+    const scrollerOf = (element: Element | null): Element | null =>
+      !element || ["auto", "scroll"].includes(getComputedStyle(element).overflowY) ? element : scrollerOf(element.parentElement);
+    /** A piece as another one meets it: whole if they scroll together, and if not, only the part its scrolling area shows. */
+    const metBy = (piece: Piece, other: Piece): Box => {
+      if (!piece.scroller || piece.scroller === other.scroller) return piece;
+      const { top, bottom } = piece.scroller.getBoundingClientRect();
+      return { ...piece, top: Math.max(piece.top, top), bottom: Math.min(piece.bottom, bottom) };
+    };
     /** The part of a box that can be seen: whatever cuts off or scrolls its content hides the rest. */
     const seen = (box: Box, from: Element | null): Box | null => {
       let { left, top, right, bottom } = box;
@@ -78,7 +90,7 @@ export async function measure(page: Page): Promise<Measured> {
     let widestLine = 0;
     const add = (box: Box, element: Element, name: string) => {
       const visible = seen(box, element.parentElement);
-      if (visible) pieces.push({ ...visible, name, layer: layerOf(element) });
+      if (visible) pieces.push({ ...visible, name, layer: layerOf(element), scroller: scrollerOf(element.parentElement) });
     };
 
     for (const [element, name] of targets) add(element.getBoundingClientRect(), element, name);
@@ -130,8 +142,9 @@ export async function measure(page: Page): Promise<Measured> {
       if (one.left < -1 || one.right > screenWidth + 1) clashes.push(`${one.name} passes the edge of the screen`);
       for (const other of pieces.slice(index + 1)) {
         if (one.layer !== other.layer || one.name === other.name) continue;
-        const across = Math.min(one.right, other.right) - Math.max(one.left, other.left);
-        const down = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
+        const [first, second] = [metBy(one, other), metBy(other, one)];
+        const across = Math.min(first.right, second.right) - Math.max(first.left, second.left);
+        const down = Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top);
         if (across > LEEWAY && down > LEEWAY) clashes.push(`${one.name} lies over ${other.name}`);
       }
     }
