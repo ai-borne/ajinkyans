@@ -1,6 +1,6 @@
 # Signed links, shared copies and reading ahead (results)
 
-Three changes to how fast a photograph that is new to the member arrives, and a check of photograph sizes that came first. **The gain on a real phone is not measured yet**: the numbers after the change can only be taken once it is live. The steps are at the end. If they show no real gain, the signed links should be taken out again and not kept as extra code.
+Three changes to how fast a photograph that is new to the member arrives, and a check of photograph sizes that came first. **On a real phone the gain is clear, so all three stay**: a picture now takes 4 ms on the server instead of 373 ms, and the first photograph is on the phone about 0.3 seconds sooner. The numbers and how they were taken are at the end.
 
 ## Photograph sizes, checked first
 
@@ -58,19 +58,40 @@ The live site on 24 December 2026, before this change. Pixel 9, Chrome, cache of
 
 Nearly all of a picture's time on the server is the two steps this change can leave out: a good link leaves out the first, a copy at the edge the second.
 
-## On the phone: to be measured after the deploy
+## On the phone: after
 
 **Compare with the table above, not with the older baseline.** [That one](feed-first-response-results.md), from 23 December, also on this phone on mobile data, was 919 ms, 1,714 ms and 2,222 ms. One day later, with nothing of this change live, the same phone was already 955 ms faster to its first photograph. Most of that is probably the mobile network, though other changes went live in between. None of it is this change.
 
-| Mobile data, middle of 6 | Before (24 December) | After |
-|---|---|---|
-| First byte | 600 ms | not measured yet |
-| First paint | 980 ms | not measured yet |
-| First photograph here | 1,267 ms | not measured yet |
-| One picture, on the server | 373 ms | not measured yet |
-| Pictures from the edge | none, there was no such store | not measured yet |
+The live site later on 24 December 2026, after the deploy, on the same Pixel 9 in the same way, on mobile data, 10 pictures each time:
 
-To measure it, with the phone on mobile data:
+| Mobile data, middle of 6 | Before | After |
+|---|---|---|
+| First byte | 600 ms | 664 ms |
+| First paint | 980 ms | 976 ms |
+| First photograph here | 1,267 ms | 953 ms |
+| Last of the 10 photographs here | 1,766 ms | 1,369 ms |
+| One picture, on the server | 373 ms | 4 ms |
+| One picture, asked for until its first byte | 638 ms | 266 ms |
+
+The first byte and first paint were not meant to change, and did not beyond the usual spread. From the first byte to the first photograph took 667 ms before and 289 ms after.
+
+**Each part on its own.** The first of the 6 loads found the edge empty, so it shows the links alone. The other 5 show both.
+
+| One picture, on the server | Database | Storage | Edge | Whole |
+|---|---|---|---|---|
+| Before | 119 ms | 247 ms | none | 373 ms |
+| Links alone (first load) | not asked | 243 ms | 4 ms, empty | 247 ms |
+| Links and the edge (next 5 loads) | not asked | not asked | 4 ms | 4 ms |
+
+All 60 pictures came by a good link, with no database call. In the first load none came from the edge, and in the other five all 50 did. Neither part does it alone: with the edge but no links, each picture would still wait about 120 ms for the database.
+
+**What this does not show.**
+
+- It is one phone, on one network, on one day. The iPhone was not timed.
+- The same member loaded the Feed 6 times, so 5 loads of 6 found the edge full. In real use the first member to see a photograph in a data centre, or the first after a day, gets the 247 ms and not the 4 ms.
+- The live Feed has 10 photographs, fewer than one page of 24, so reading ahead had nothing to read. It is proved in the browser tests only.
+
+To measure it again, with the phone on mobile data:
 
 1. Connect the phone by USB, with USB debugging on, and open `https://ajinkyans.com/archive` in Chrome on the phone, signed in.
 2. In Chrome on the computer, open `chrome://inspect/#devices` and choose **inspect** under that page.
@@ -101,4 +122,4 @@ It reads only times and names of steps. It does not read or show the sign-in or 
 
 `withoutTheDatabase` should equal `pictures`. If it is 0, the links are not being made: check that `PHOTO_LINK_SECRET` was sent with the deploy.
 
-**How to judge it.** The mobile network varies a great deal from day to day, so `serverPerPicture` is the surest sign: it leaves the phone's network out. It was 373 ms. Then compare the middle of 6 loads.
+**How to judge it.** The mobile network varies a great deal from day to day, so `serverPerPicture` is the surest sign: it leaves the phone's network out. It was 373 ms before and 4 ms after. Then compare the middle of 6 loads.
