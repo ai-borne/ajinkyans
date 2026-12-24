@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PHOTO_LINK_PARAMS, photoImagePath, photoVersion, type PhotoImageVariant } from "@ajinkyans/core";
-import type { FeedCard } from "@ajinkyans/core/client";
+import type { FeedPost, PostPhoto } from "@ajinkyans/core/client";
 import { PHOTO_LINK_SECONDS, readPhotoLink, withPhotoLinks } from "./photo-link.ts";
 
 const secret = "a-made-up-secret-for-tests-only-0123456789";
@@ -15,8 +15,9 @@ const version = photoVersion(updatedAt)!;
 const now = Date.parse("2026-12-24T09:02:00Z");
 const MINUTE = 60_000;
 
-const card = (over: Partial<FeedCard> = {}) => ({ id, uploader_id: uploaderId, updated_at: updatedAt, ...over }) as FeedCard;
-const linkOf = async (over: Partial<FeedCard> = {}, at = now, member = memberId) => (await withPhotoLinks(secret, member, [card(over)], at))[0]!.link;
+const photo = (over: Partial<PostPhoto> = {}) => ({ id, updated_at: updatedAt, ...over }) as PostPhoto;
+const post = (photos: PostPhoto[], uploader = uploaderId) => ({ id: "a post", uploader_id: uploader, photos }) as FeedPost;
+const linkOf = async (over: Partial<PostPhoto> = {}, at = now, member = memberId, uploader = uploaderId) => (await withPhotoLinks(secret, member, [post([photo(over)], uploader)], at))[0]!.photos[0]!.link;
 const address = async (variant: PhotoImageVariant = "thumb", at = now) => new URL(photoImagePath(id, variant, version, await linkOf({}, at)), "https://example.test");
 
 type Asked = Partial<Parameters<typeof readPhotoLink>[0]>;
@@ -92,20 +93,21 @@ describe("a photograph's link", () => {
   it("is useless under any other secret, and nothing is signed or accepted without one", async () => {
     const url = await address();
     for (const other of [`${secret}x`, "", undefined]) assert.equal(await read(url, { secret: other }), null);
-    for (const none of ["", undefined]) assert.deepEqual(await withPhotoLinks(none, memberId, [card()], now), [card()]);
+    for (const none of ["", undefined]) assert.deepEqual(await withPhotoLinks(none, memberId, [post([photo()])], now), [post([photo()])]);
   });
 });
 
-describe("the cards of a page", () => {
+describe("the photographs of a page of posts", () => {
   it("each get a link of their own, and are otherwise as they were", async () => {
-    const cards = [card(), card({ id: otherId, held: true })];
-    const signed = await withPhotoLinks(secret, memberId, cards, now);
-    assert.deepEqual(signed.map(({ link, ...rest }) => (assert.ok(link), rest)), cards);
-    assert.notEqual(signed[0]!.link!.signature, signed[1]!.link!.signature);
+    const photos = [photo(), photo({ id: otherId, held: true })];
+    const [signed] = await withPhotoLinks(secret, memberId, [post(photos)], now);
+    assert.deepEqual({ ...signed, photos: signed!.photos.map(({ link, ...rest }) => (assert.ok(link), rest)) }, post(photos));
+    assert.notEqual(signed!.photos[0]!.link!.signature, signed!.photos[1]!.link!.signature);
   });
 
   it("go without a link when the photograph has no version or nobody is known to have added it", async () => {
-    for (const over of [{ updated_at: null }, { updated_at: "yesterday" }, { uploader_id: "" }, { id: "not-an-id" }]) assert.equal(await linkOf(over), undefined);
+    for (const over of [{ updated_at: null }, { updated_at: "yesterday" }, { id: "not-an-id" }]) assert.equal(await linkOf(over), undefined);
+    assert.equal(await linkOf({}, now, memberId, ""), undefined);
   });
 
   it("carry nothing that tells who the link is for", async () => {

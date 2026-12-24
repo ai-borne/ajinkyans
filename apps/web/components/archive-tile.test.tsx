@@ -53,6 +53,23 @@ describe("ArchiveTile screen", () => {
     expect(image).toHaveAttribute("decoding", "async");
   });
 
+  it("shows a small stack with the count for a post of several photographs, and says so in its name", async () => {
+    const { container } = tile({ count: 5 });
+    expect(container.querySelector("[data-stack-badge]")).toHaveTextContent("5");
+    expect(screen.getByRole("button", { name: copy.post.named([alt, copy.post.photographs(5)]) })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("shows no stack for one photograph, and both marks for a post that is also waiting", () => {
+    const { container, unmount } = tile({ count: 1 });
+    expect(container.querySelector("[data-stack-badge]")).toBeNull();
+    expect(screen.getByRole("button", { name: alt })).toBeInTheDocument();
+    unmount();
+    const both = tile({ count: 2, held: true });
+    expect(both.container.querySelectorAll("[data-stack-badge], [data-held-badge]")).toHaveLength(2);
+    expect(screen.getByRole("button")).toHaveAccessibleName(copy.post.named([alt, copy.post.photographs(2), copy.archive.waitingForReview]));
+  });
+
   it("opens the photograph when the tile is pressed", async () => {
     const onOpen = vi.fn();
     tile({ onOpen });

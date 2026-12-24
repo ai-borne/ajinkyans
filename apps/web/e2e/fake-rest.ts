@@ -1,30 +1,42 @@
 import { photoObjectKeys } from "@ajinkyans/core";
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
 import { profileOf } from "./fake-accounts.ts";
-import { BLOCKED, DELETION, FEED_PHOTOS, UNREAD, type FeedRow } from "./fake-data.ts";
+import { BLOCKED, DELETION, UNREAD } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { onePhoto } from "./fake-lookups.ts";
-import { FAMILY_HASH, FAMILY_HEADER, FAMILY_PHOTOS, HELD, NOTICES, PENDING, REPORTS } from "./fake-screens.ts";
+import { ALL_PHOTOS, FAMILY_PHOTO_IDS, FAMILY_POSTS, FEED_POSTS, inAList } from "./fake-posts.ts";
+import { FAMILY_HASH, FAMILY_HEADER, HELD, NOTICES, PENDING, REPORTS } from "./fake-screens.ts";
 
-// The fake database: the calls the member screens make when they open, answered from e2e/fake-data.ts. Anything else gets
+// The fake database: the calls the member screens make when they open, answered from e2e/fake-data.ts and e2e/fake-posts.ts. Anything else gets
 // no answer here, and the backend turns that into a loud 501, so a later phase adds the call it needs.
 
-const FEED_FILTERS_ANSWERED = ["p_batch", "p_house", "p_uploader", "p_photo_id", "p_cursor_created_at", "p_cursor_id", "p_limit"];
+const FEED_FILTERS_ANSWERED = ["p_batch", "p_house", "p_uploader", "p_post_id", "p_cursor_created_at", "p_cursor_id", "p_limit"];
 
 function feedPage(args: Record<string, unknown>): FakeAnswer | null {
   if (Object.entries(args).some(([name, value]) => value !== null && !FEED_FILTERS_ANSWERED.includes(name))) return null;
-  const { p_batch, p_house, p_uploader, p_photo_id, p_cursor_created_at: before, p_cursor_id: beforeId, p_limit } = args;
-  const older = (row: FeedRow) =>
+  const { p_batch, p_house, p_uploader, p_post_id: postId, p_cursor_created_at: before, p_cursor_id: beforeId, p_limit } = args;
+  if (postId !== null) return answer(200, FEED_POSTS.filter(({ id }) => id === postId));
+  const older = (row: { id: string; created_at: string }) =>
     typeof before !== "string" || row.created_at < before || (row.created_at === before && row.id < String(beforeId));
-  const rows = FEED_PHOTOS.filter(
+  const rows = FEED_POSTS.filter(
     (row) =>
       (p_batch === null || row.batch_year === p_batch) &&
       (p_house === null || row.house === p_house) &&
       (p_uploader === null || row.uploader_id === p_uploader) &&
-      (p_photo_id === null || row.id === p_photo_id) &&
       older(row),
   );
-  return answer(200, rows.slice(0, Number(p_limit)));
+  return answer(200, rows.slice(0, Number(p_limit)).map(inAList));
+}
+
+// Only a photograph's own page still asks for one by itself.
+function onePhotoCard({ p_photo_id: photoId, p_limit: _limit, ...others }: Record<string, unknown>): FakeAnswer | null {
+  if (typeof photoId !== "string" || Object.values(others).some((value) => value !== null)) return null;
+  return answer(200, ALL_PHOTOS.filter(({ id }) => id === photoId));
+}
+
+function familyPage({ p_post_id: postId, p_cursor_id: beforeId }: Record<string, unknown>): FakeAnswer {
+  if (postId !== null) return answer(200, FAMILY_POSTS.filter(({ id }) => id === postId));
+  return answer(200, beforeId === null ? FAMILY_POSTS.map(inAList) : []);
 }
 
 function filesOf(id: string) {
@@ -35,18 +47,18 @@ function filesOf(id: string) {
 function photosById(request: FakeRequest): FakeAnswer {
   const one = onePhoto(request);
   const wanted = one ? [one] : (request.query.get("id")?.replace(/^in\.\(|\)$/g, "").split(",") ?? []);
-  return answer(200, FEED_PHOTOS.filter((row) => wanted.includes(row.id)).map((row) => ({ ...row, ...filesOf(row.id) })));
+  return answer(200, ALL_PHOTOS.filter((row) => wanted.includes(row.id)).map((row) => ({ ...row, ...filesOf(row.id) })));
 }
 
 // A like names a photograph and nothing else: whose like it is comes from the session, as the real table's rights have it.
 // Nothing is kept, so every test starts from the same counts.
 function likeAnswer(body: Record<string, unknown>): FakeAnswer {
-  const own = Object.keys(body).join() === "photo_id" && FEED_PHOTOS.some(({ id }) => id === body.photo_id);
+  const own = Object.keys(body).join() === "photo_id" && ALL_PHOTOS.some(({ id }) => id === body.photo_id);
   return own ? answer(201, null) : answer(403, { message: "denied" });
 }
 
 // Family links are read by the server's own client, never by a member's session.
-const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_photos", "POST /rest/v1/rpc/share_link_shows"];
+const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_posts", "POST /rest/v1/rpc/share_link_shows"];
 
 function familyAnswer(call: string, request: FakeRequest): FakeAnswer | null {
   const { body } = request;
@@ -56,10 +68,10 @@ function familyAnswer(call: string, request: FakeRequest): FakeAnswer | null {
       return answer(200, []);
     case "POST /rest/v1/rpc/share_link_header":
       return answer(200, live ? FAMILY_HEADER : []);
-    case "POST /rest/v1/rpc/shared_photos":
-      return answer(200, live && body.p_cursor_id === null ? FAMILY_PHOTOS : []);
+    case "POST /rest/v1/rpc/shared_posts":
+      return live ? familyPage(body) : answer(200, []);
     case "POST /rest/v1/rpc/share_link_shows":
-      return answer(200, live && FAMILY_PHOTOS.some(({ id }) => id === body.p_photo_id));
+      return answer(200, live && FAMILY_PHOTO_IDS.includes(String(body.p_photo_id)));
     case "GET /rest/v1/photos":
       return photosById(request);
     default:
@@ -97,8 +109,10 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
   switch (call) {
     case "POST /rest/v1/rpc/viewer_context":
       return answer(200, [{ profile, vouching: true, unread: UNREAD }]);
-    case "POST /rest/v1/rpc/feed_photos":
+    case "POST /rest/v1/rpc/feed_posts":
       return feedPage(body);
+    case "POST /rest/v1/rpc/feed_photos":
+      return onePhotoCard(body);
     case "POST /rest/v1/rpc/blocked_members":
       return answer(200, BLOCKED);
     case "POST /rest/v1/rpc/account_deletion_preview":

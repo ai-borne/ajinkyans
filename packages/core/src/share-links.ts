@@ -1,6 +1,7 @@
 import { PHOTO_PAGE_SIZE, SHARE_KINDS, type ShareKind } from "./constants";
-import type { ShareLinkInsert, SharedPhotoCard } from "./database-family-links";
+import type { ShareLinkInsert } from "./database-family-links";
 import type { DatabaseFunctions } from "./database-functions";
+import { postFromSharedRow, type FeedPost } from "./feed-post";
 import type { FeedCursor } from "./feed-query";
 import type { CoreClient } from "./queries";
 import { SHARE_HASH_PATTERN } from "./share-token";
@@ -13,7 +14,9 @@ export type ShareHeader = { sharerName: string; sharerPassoutYear: number; kind:
 // "not_found": no live link has this hash (never made, revoked, or the sharer is no longer a member).
 // "failed": the database refused, answered with something odd, or the call itself went wrong.
 export type ShareHeaderResult = { ok: true; header: ShareHeader } | { ok: false; reason: "not_found" | "failed" };
-export type SharedPhotosResult = { ok: true; photos: SharedPhotoCard[] } | { ok: false; reason: "failed" };
+// What a family visitor can ask for: a page, from where it starts, or one post.
+export type SharedAsk = { cursor?: FeedCursor | null; postId?: string | null };
+export type SharedPostsResult = { ok: true; posts: FeedPost[] } | { ok: false; reason: "failed" };
 
 // Both calls are made by the server's own client: the database grants them to the service role only.
 type ShareClient = Pick<CoreClient, "rpc">;
@@ -58,22 +61,23 @@ export async function fetchShareHeader(client: ShareClient, tokenHash: string): 
   }
 }
 
-// Exactly what shared_photos is sent for one page, newest posted first. The database refuses a page over PHOTO_PAGE_MAX.
-export function sharedPhotosArgs(tokenHash: string, cursor: FeedCursor | null): DatabaseFunctions["shared_photos"]["Args"] {
+// Exactly what shared_posts is sent for one page, newest first, or for one post. The database refuses a page over PHOTO_PAGE_SIZE.
+export function sharedPostsArgs(tokenHash: string, asked: SharedAsk): DatabaseFunctions["shared_posts"]["Args"] {
   return {
     p_token_hash: tokenHash,
-    p_cursor_created_at: cursor?.createdAt ?? null,
-    p_cursor_id: cursor?.id ?? null,
+    p_cursor_created_at: asked.cursor?.createdAt ?? null,
+    p_cursor_id: asked.cursor?.id ?? null,
     p_limit: PHOTO_PAGE_SIZE,
+    p_post_id: asked.postId ?? null,
   };
 }
 
-export async function fetchSharedPhotos(client: ShareClient, tokenHash: string, cursor: FeedCursor | null): Promise<SharedPhotosResult> {
-  if (!SHARE_HASH_PATTERN.test(tokenHash)) return { ok: true, photos: [] };
+export async function fetchSharedPosts(client: ShareClient, tokenHash: string, asked: SharedAsk): Promise<SharedPostsResult> {
+  if (!SHARE_HASH_PATTERN.test(tokenHash)) return { ok: true, posts: [] };
   try {
-    const { data, error } = await client.rpc("shared_photos", sharedPhotosArgs(tokenHash, cursor));
+    const { data, error } = await client.rpc("shared_posts", sharedPostsArgs(tokenHash, asked));
     if (error || !Array.isArray(data)) return { ok: false, reason: "failed" };
-    return { ok: true, photos: data };
+    return { ok: true, posts: data.map(postFromSharedRow) };
   } catch {
     return { ok: false, reason: "failed" };
   }

@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { sharedImagePath, photoImagePath, photoVersion, type PhotoCard } from "@ajinkyans/core";
+import { sharedImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
+import type { FeedCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
@@ -16,7 +17,7 @@ const idB = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e02";
 const updatedAt = "2026-12-18T10:00:00.123456+00:00";
 const changedAt = "2026-12-19T09:15:00.000001+00:00";
 
-function card(id: string, version: string | null, size: { width: number | null; height: number | null } = { width: null, height: null }): PhotoCard {
+function card(id: string, version: string | null, size: { width: number | null; height: number | null } = { width: null, height: null }): FeedCard {
   return photoCard(id, { updated_at: version, ...size });
 }
 
@@ -57,10 +58,10 @@ describe.each(sources)("PhotographGallery on %s", (_name, imagesFor, pathFor) =>
     expect(screen.getByRole("img")).toHaveAttribute("src", pathFor(idA, "thumb"));
   });
 
-  it("puts no words under or over a tile, so the family view shows no school number on the grid", () => {
-    render(gallery([photoCard(idA, { tagged_usernames: ["Vikram"], uploader_school_number: "4321" })], imagesFor));
+  it("puts no words under or over a tile, so the family view shows no name on the grid", () => {
+    render(gallery([photoCard(idA, { tagged_usernames: ["Vikram"] })], imagesFor));
     expect(list()).toHaveTextContent(/^$/);
-    expect(list().innerHTML).not.toMatch(/4321|Vikram|Asha/);
+    expect(list().innerHTML).not.toMatch(/Vikram|Asha/);
   });
 
   it("has no accessibility violations", async () => {

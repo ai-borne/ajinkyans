@@ -52,15 +52,7 @@ describe("readPhotoPage", () => {
       {
         fn: "feed_photos",
         args: {
-          p_batch: null,
-          p_decade: null,
-          p_house: null,
-          p_occasion: null,
-          p_school_number: null,
-          p_cursor_created_at: null,
-          p_cursor_id: null,
           p_limit: 1,
-          p_uploader: null,
           p_photo_id: photoId,
         },
       },
@@ -98,9 +90,9 @@ describe("readPhotoPage", () => {
 describe("readFirstPhotos", () => {
   it("reads one page of the Feed, or of one batch, in the one call the browser would make", async () => {
     for (const batchYear of [null, 2001]) {
-      const { client, calls } = fake({ data: [row] });
-      const photos = await readFirstPhotos(client, batchYear);
-      assert.deepEqual(photos?.map((photo) => photo.id), [photoId]);
+      const { client, calls } = fake({ data: [{ ...row, caption: null, photo_count: 1, held: false, photos: [row] }] });
+      const posts = await readFirstPhotos(client, batchYear);
+      assert.deepEqual(posts?.map((post) => post.photos.map((photo) => photo.id)), [[photoId]]);
       assert.equal(calls.length, 1);
       const args = calls[0]?.args as Record<string, unknown>;
       assert.deepEqual([args.p_batch, args.p_cursor_id, args.p_limit], [batchYear, null, 24]);

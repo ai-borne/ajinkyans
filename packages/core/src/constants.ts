@@ -47,8 +47,13 @@ export const OCCASION_NOTE_MAX = 160;
 export const PROFILE_TEXT_MAX = 80;
 export const UPLOAD_BURST_LIMIT = 40;
 export const UPLOAD_BURST_WINDOW_MINUTES = 10;
+// How many a page of a list has: posts, since Phase 8b. The database gives no page of posts longer than this.
 export const PHOTO_PAGE_SIZE = 24;
 export const PHOTO_PAGE_MAX = 48;
+// One upload is one post (Phase 8b). The migration repeats both numbers; posts-constants.test.ts keeps the two in step.
+export const MAX_PHOTOS_PER_POST = 20;
+// How many of its photographs a post brings with it in a list. The rest are asked for when the member goes on to them.
+export const POST_FIRST_PHOTOS = 2;
 // The kinds of notice the database writes into the bell. The SQL that writes each one is checked against these names.
 export const NOTICE_KINDS = {
   tag: "photo_tag",
@@ -59,9 +64,9 @@ export const NOTICE_KINDS = {
 } as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
 // The Postgres error codes the app acts on: a unique rule refused a row, one of the database's own rate limits (upload
-// bursts, daily reports) said "too many", and the last admin tried to delete their account (Phase 14; the migration
-// repeats the code, and account-deletion.integration.test.ts keeps the two in step).
-export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030" } as const;
+// bursts, daily reports) said "too many", the last admin tried to delete their account (Phase 14; the migration
+// repeats the code, and account-deletion.integration.test.ts keeps the two in step), and a post already holds all it may.
+export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291" } as const;
 // Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.
 // A photograph goes back to held once this many different members have an open report on it, until an admin looks.
 export const REPORT_HOLD_THRESHOLD = 3;

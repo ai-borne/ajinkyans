@@ -32,6 +32,10 @@ describe("cardFromFeedRow", () => {
     expect(card).not.toHaveProperty("moderation_status");
   });
 
+  it("leaves the uploader's school number behind on the server, so no page ever holds one", () => {
+    expect(JSON.stringify(cardFromFeedRow(row))).not.toContain("1204");
+  });
+
   it("marks a photograph held while it is not clear", () => {
     for (const status of ["pending", "quarantined", "rejected"] as const) {
       expect(cardFromFeedRow({ ...row, moderation_status: status }).held).toBe(true);

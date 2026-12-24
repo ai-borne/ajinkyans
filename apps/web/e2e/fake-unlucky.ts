@@ -10,7 +10,7 @@ export type Unlucky = (request: FakeRequest, memberId: string | null) => boolean
 export function unlucky(): Unlucky {
   const failed = new Set<string>();
   return ({ path, token }, memberId) => {
-    if (memberId !== UNLUCKY_ID || path !== "/rest/v1/rpc/feed_photos" || !token || failed.has(token)) return false;
+    if (memberId !== UNLUCKY_ID || path !== "/rest/v1/rpc/feed_posts" || !token || failed.has(token)) return false;
     failed.add(token);
     return true;
   };

@@ -1,0 +1,42 @@
+import { isWholePost, keepLinks, photoCardOf, type FeedCard, type FeedPost } from "@ajinkyans/core/client";
+
+// The posts of a list and the photographs in them, for the grid, the cards and the viewer over them.
+
+/** The rest of a post, once it was asked for by itself. `failed` once there is no more to wait for. */
+export type RestOfPost = { post: FeedPost | null; failed: boolean };
+
+/** The post with all its photographs, where they have come. The ones it already showed keep the addresses they had. */
+export function withTheRest(post: FeedPost, rest: RestOfPost | undefined): FeedPost {
+  if (!rest?.post || isWholePost(post)) return post;
+  const [whole] = keepLinks([post], [rest.post]);
+  return { ...post, photos: whole!.photos, photo_count: whole!.photo_count };
+}
+
+/** The posts without what the member has just removed, by a photograph's id or a post's. A post left with nothing goes too. */
+export function withoutRemoved(posts: readonly FeedPost[], removed: ReadonlySet<string>): readonly FeedPost[] {
+  if (removed.size === 0) return posts;
+  return posts.flatMap((post) => {
+    const photos = post.photos.filter((photo) => !removed.has(photo.id));
+    if (removed.has(post.id) || photos.length === 0) return [];
+    const gone = post.photos.length - photos.length;
+    return gone === 0 ? post : { ...post, photos, photo_count: post.photo_count - gone };
+  });
+}
+
+/**
+ * Every photograph in hand, one after another, for the viewer. Where a post's others are still on their way there is a gap (null),
+ * which the viewer does not step over, so it never passes a photograph by. Once they are known not to come there is none.
+ */
+export function viewerPhotos(posts: readonly FeedPost[], isComing: (post: FeedPost) => boolean): (FeedCard | null)[] {
+  return posts.flatMap((post) => {
+    const cards: (FeedCard | null)[] = post.photos.map((photo) => photoCardOf(post, photo));
+    return isWholePost(post) || !isComing(post) ? cards : [...cards, null];
+  });
+}
+
+/** The posts worth having whole while the viewer is open: the one it is on and its two neighbours, if they are not already. */
+export function postsAround(posts: readonly FeedPost[], photoId: string | null): string[] {
+  const at = photoId == null ? -1 : posts.findIndex((post) => post.photos.some((photo) => photo.id === photoId));
+  if (at < 0) return [];
+  return posts.slice(Math.max(0, at - 1), at + 2).filter((post) => !isWholePost(post)).map(({ id }) => id);
+}

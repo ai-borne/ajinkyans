@@ -6,6 +6,7 @@ import { login } from "./login.ts";
 import { archive } from "./archive.ts";
 import { batch } from "./batch.ts";
 import { photo } from "./photo.ts";
+import { post } from "./post.ts";
 import { profile } from "./profile.ts";
 import { share } from "./share.ts";
 import { likes } from "./likes.ts";
@@ -39,6 +40,7 @@ export const copy = {
   archive,
   batch,
   photo,
+  post,
   profile,
   share,
   likes,

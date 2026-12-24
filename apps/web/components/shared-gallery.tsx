@@ -3,13 +3,13 @@
 import { copy } from "@/content/copy";
 import { PHOTO_BAR } from "@/lib/photo-place";
 import { familyDetailRows } from "@/view-models/photo-details";
-import { familyPhotoWords } from "@/view-models/photo-words";
 import { photoAlt } from "@/view-models/photograph-caption";
+import { familyPostWords } from "@/view-models/post-card";
 import { useShared } from "@/view-models/use-shared";
 import { PhotoLayoutSwitch } from "./photo-layout-switch";
 import { PhotographGallery } from "./photograph-gallery";
 
-// A batch family link's photographs. A photograph shows only its own facts (no member's name) in either layout and in the viewer,
+// A batch family link's posts. A post shows only its own facts (no member's name) in either layout and in the viewer,
 // and offers no actions: a family visitor cannot like, report, share, tag or remove, and has no photograph page to go to.
 export function SharedGallery() {
   const shared = useShared();
@@ -33,10 +33,11 @@ export function SharedGallery() {
         hasPrevious={shared.hasPrevious}
         hasNext={shared.hasNext}
         altFor={photoAlt}
-        wordsFor={familyPhotoWords}
+        wordsFor={familyPostWords}
         detailsFor={familyDetailRows}
         onLoadMore={shared.loadMore}
         onOpen={shared.openPhotograph}
+        onReachPost={shared.reachPost}
         onClose={shared.closePhotograph}
         onPrevious={shared.previousPhotograph}
         onNext={shared.nextPhotograph}

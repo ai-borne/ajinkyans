@@ -7,7 +7,8 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { PHOTO_LAYOUT_COOKIE, PHOTO_LAYOUTS, type PhotoLayout } from "../lib/photo-layout.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { EMPTY_BATCH, FEED_PHOTOS, MEMBER } from "./fake-data.ts";
-import { FAMILY_HASH, FAMILY_PHOTOS } from "./fake-screens.ts";
+import { FAMILY_POSTS } from "./fake-posts.ts";
+import { FAMILY_HASH } from "./fake-screens.ts";
 import { expect, live, readOn, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES } from "./still.ts";
 
@@ -181,6 +182,29 @@ for (const layout of PHOTO_LAYOUTS) {
       expect(ids).toEqual(FEED_PHOTOS.map(({ id }) => id));
     });
 
+    test("a member at the very end is not moved when more photographs are asked for, or when they come", async ({ memberPage: page }) => {
+      const release = await hold(page, `**${FEED_PATH}?*`);
+      await openFeed(page);
+      const onTheWay = page.getByRole("status").filter({ hasText: copy.archive.loading });
+      const place = () => page.evaluate(() => ({ at: window.scrollY, room: document.documentElement.scrollHeight - window.innerHeight }));
+      const toTheEnd = () => scrollTo(page, 1_000_000).then(place);
+      // Exactly where they were, unless the page as it now stands ends sooner.
+      const expectStill = async (before: { at: number }) => {
+        const { at, room } = await place();
+        expect(at).toBe(Math.min(before.at, room));
+      };
+
+      const asking = await toTheEnd();
+      await expect(onTheWay).toBeVisible();
+      await expectStill(asking);
+
+      const waiting = await toTheEnd();
+      release();
+      await expect(photograph(page, FEED_PHOTOS[PHOTO_PAGE_SIZE]!.id)).toBeAttached();
+      await expect(onTheWay).toHaveCount(0);
+      await expectStill(waiting);
+    });
+
     test("the last photograph and its buttons come clear of the Add button", async ({ memberPage: page }) => {
       await openFeed(page);
       await readOn(page, FEED_PHOTOS.length);
@@ -195,7 +219,7 @@ for (const layout of PHOTO_LAYOUTS) {
       await remember(page.context(), baseURL!, layout);
       await page.context().addCookies([{ name: SHARE_COOKIE, value: FAMILY_HASH, url: baseURL! }]);
       await page.goto("/shared");
-      await expect(tiles(page)).toHaveCount(FAMILY_PHOTOS.length);
+      await expect(tiles(page)).toHaveCount(FAMILY_POSTS.length);
       await expect(layout === "single" ? column(page) : grid(page)).toBeVisible();
       const list = page.locator("ul", { has: tiles(page) });
       await expect(list).not.toContainText(/Made Up|1204|1188/);

@@ -7,6 +7,7 @@ import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { applyProgressRow, canSubmit } from "@/lib/upload-selection";
 import { uploadKeyFor } from "@/lib/upload-key";
+import { createUploadPlan } from "@/lib/upload-plan";
 import { captureDayOf } from "@/lib/capture-day";
 import { resizePhoto } from "@/lib/photo-resizer";
 import { noteSessionEnd } from "@/lib/member-fetch";
@@ -51,6 +52,8 @@ export function useUploadSubmit({
   const saved = useRef(new Map<string, UploadResult>());
   // One upload key per photograph, made on its first send and kept across retries so the server saves it only once.
   const keys = useRef(new Map<string, string>());
+  // The post these photographs go in: one for the whole upload, kept across retries.
+  const [plan] = useState(() => createUploadPlan(() => crypto.randomUUID()));
   // The pass-out year of the last submit. The share link names that batch.
   const sharedYear = useRef("");
   const { items, rows, setRows, release } = queue;
@@ -74,7 +77,7 @@ export function useUploadSubmit({
     const uploadKey = uploadKeyFor(keys.current, id, () => crypto.randomUUID());
     const response = await sendWithProgress({
       url: "/api/v1/uploads",
-      body: uploadFormData({ name: file.name, photo, details, uploadKey, token }),
+      body: uploadFormData({ name: file.name, photo, details, uploadKey, post: plan.fieldsFor(id), token }),
       headers,
       onProgress: (loaded) => transfer.report(id, loaded),
     });
@@ -113,6 +116,7 @@ export function useUploadSubmit({
     };
     const snapshot = items;
     sharedYear.current = shared.batchYear;
+    plan.begin(shared, pending.map(({ id }) => id));
     busyRef.current = true;
     setBusy(true);
     setRows((current) => keepFinishedRows(current));
@@ -157,6 +161,7 @@ export function useUploadSubmit({
     setFinished(finishedUpload([...saved.current.values()], { rawBatchYear: sharedYear.current, origin: window.location.origin }));
     saved.current.clear();
     keys.current.clear();
+    plan.clear();
     transfer.clear();
     release(snapshot);
     router.refresh();

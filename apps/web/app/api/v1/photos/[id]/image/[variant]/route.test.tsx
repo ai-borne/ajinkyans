@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEVICE_PHOTO_BY, DEVICE_PHOTO_FOR, photoImagePath, photoVersion, type PhotoImageVariant } from "@ajinkyans/core";
 import { PHOTO_LINK_SECONDS, withPhotoLinks } from "@/lib/photo-link";
 import { photoObjectKeys } from "@/lib/r2";
-import { toCards } from "@/screen-test/fake-feed";
 import { fakeService } from "@/screen-test/fake-service";
 import { photoCard } from "@/screen-test/photo-card";
+import { postOf } from "@/screen-test/photo-post";
 import { GET } from "./route";
 
 // Integration: the member's image route with the real storage code on a made-up bucket.
@@ -101,10 +101,10 @@ describe("a member's picture", () => {
 describe("a member's picture asked for by a signed link", () => {
   // The address a card's picture loads from, signed for this member at this moment.
   async function linked(forMember: string, variant: PhotoImageVariant = "thumb", signedAt = Date.now()) {
-    const [card] = toCards([{ ...photoCard(photo, { uploader_id: UPLOADER, updated_at: updatedAt }), moderation_status: "clear" }]);
-    const [signed] = await withPhotoLinks(SECRET, forMember, [card!], signedAt);
-    expect(signed!.link).toBeTruthy();
-    return new URL(photoImagePath(photo, variant, photoVersion(updatedAt), signed!.link), "https://ajinkyans.test").search;
+    const posts = await withPhotoLinks(SECRET, forMember, [postOf([photoCard(photo, { uploader_id: UPLOADER, updated_at: updatedAt })])], signedAt);
+    const signed = posts[0]!.photos[0]!;
+    expect(signed.link).toBeTruthy();
+    return new URL(photoImagePath(photo, variant, photoVersion(updatedAt), signed.link), "https://ajinkyans.test").search;
   }
 
   it("makes no database call, and is marked for the device as before", async () => {

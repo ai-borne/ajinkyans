@@ -1,6 +1,6 @@
 import { PHOTO_PAGE_SIZE } from "@ajinkyans/core";
 
-// A list read a page at a time: the next page goes after the ones already shown, and a photograph already shown is
+// A list read a page at a time: the next page goes after the ones already shown, and a post already shown is
 // never shown again, whatever the server sends.
 export function joinPages<T extends { id: string }>(earlier: readonly T[], page: readonly T[]): readonly T[] {
   if (earlier.length === 0) return page;
@@ -19,7 +19,7 @@ export function hasMorePages(pageLength: number): boolean {
   return pageLength === PHOTO_PAGE_SIZE;
 }
 
-/** The last photograph of a page that can have another after it, which is where the next one starts. Nothing for a last page. */
+/** The last post of a page that can have another after it, which is where the next one starts. Nothing for a last page. */
 export function lastBeforeMore<T>(page: readonly T[]): T | undefined {
   return hasMorePages(page.length) ? page[page.length - 1] : undefined;
 }

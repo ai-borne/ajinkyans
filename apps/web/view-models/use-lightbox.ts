@@ -17,25 +17,28 @@ const KEEP_PRELOADED = 6;
 // The photo viewer's state: which photograph is open, how it moves, and how it ties into the browser's history.
 // Opening adds one history entry that holds only the photograph's id. Moving rewrites that entry, so the back
 // button, Escape and the close button all take the same one step back and close the viewer.
-export function useLightbox({ ids, urlAt }: { ids: readonly string[]; urlAt: (index: number) => string | null }) {
+// The open photograph is known by its id, so it stays open wherever it is when more photographs come in before it. A null id is a
+// photograph still on its way: the viewer stops before it, and goes on once it has come.
+export function useLightbox({ ids, urlAt }: { ids: readonly (string | null)[]; urlAt: (index: number) => string | null }) {
   const count = ids.length;
-  const [index, setIndex] = useState<number | null>(null);
-  const indexRef = useRef<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const found = openId == null ? -1 : ids.indexOf(openId);
+  const index = found < 0 ? null : found;
+  const openRef = useRef<string | null>(null);
   const idsRef = useRef(ids);
   const preloaded = useRef(new Map<string, HTMLImageElement>());
 
   useEffect(() => {
-    indexRef.current = index;
+    openRef.current = openId;
     idsRef.current = ids;
-  }, [index, ids]);
+  }, [openId, ids]);
 
   // Keep the history entry on the open photograph as the viewer moves. While a sheet is over the viewer its own entry
   // is on top, and the viewer cannot move then, so the entry under it is left as it is.
+  const shownId = index == null ? null : openId;
   useEffect(() => {
-    if (index == null || sheetOnTop()) return;
-    const id = ids[index];
-    if (id) moveInHistory(window.history, id);
-  }, [index, ids]);
+    if (shownId != null && !sheetOnTop()) moveInHistory(window.history, shownId);
+  }, [shownId]);
 
   // Load the neighbours' pictures ahead of time, so a swipe or an arrow shows the next photograph at once.
   useEffect(() => {
@@ -58,17 +61,24 @@ export function useLightbox({ ids, urlAt }: { ids: readonly string[]; urlAt: (in
   useEffect(() => {
     function onPopState(event: PopStateEvent) {
       const id = openedPhotoId(event.state);
-      const found = id == null ? -1 : idsRef.current.indexOf(id);
-      setIndex(found >= 0 ? found : null);
+      setOpenId(id != null && idsRef.current.includes(id) ? id : null);
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   const close = useCallback(() => {
-    if (indexRef.current == null) return;
+    if (openRef.current == null) return;
     // Going back closes the viewer through the popstate above. With no entry of ours to leave, close it directly.
-    if (!closeInHistory(window.history)) setIndex(null);
+    if (!closeInHistory(window.history)) setOpenId(null);
+  }, []);
+
+  const move = useCallback((key: string) => {
+    setOpenId((current) => {
+      const at = current == null ? -1 : idsRef.current.indexOf(current);
+      const next = at < 0 ? null : lightboxAfterKey(key, at, idsRef.current.length);
+      return (next == null ? null : idsRef.current[next]) ?? current;
+    });
   }, []);
 
   useEffect(() => {
@@ -83,45 +93,28 @@ export function useLightbox({ ids, urlAt }: { ids: readonly string[]; urlAt: (in
       }
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
       event.preventDefault();
-      setIndex((current) => (current == null ? null : lightboxAfterKey(event.key, current, count)));
+      move(event.key);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [close, count, index]);
+  }, [close, move, index]);
 
   const open = useCallback(
-    (next: number) => {
-      const id = ids[next];
-      if (!Number.isInteger(next) || id === undefined) return;
+    (id: string) => {
+      if (!ids.includes(id)) return;
       openInHistory(window.history, id);
-      setIndex(next);
+      setOpenId(id);
     },
     [ids],
   );
 
-  const goTo = useCallback(
-    (next: number) => {
-      if (Number.isInteger(next) && next >= 0 && next < count) setIndex((current) => (current == null ? null : next));
-    },
-    [count],
-  );
-
-  const previous = useCallback(() => {
-    setIndex((current) => (current == null ? null : lightboxAfterKey("ArrowLeft", current, count)));
-  }, [count]);
-
-  const next = useCallback(() => {
-    setIndex((current) => (current == null ? null : lightboxAfterKey("ArrowRight", current, count)));
-  }, [count]);
-
   return {
     index,
-    hasPrevious: index != null && index > 0,
-    hasNext: index != null && index < count - 1,
+    hasPrevious: index != null && ids[index - 1] != null,
+    hasNext: index != null && ids[index + 1] != null,
     open,
     close,
-    goTo,
-    previous,
-    next,
+    previous: useCallback(() => move("ArrowLeft"), [move]),
+    next: useCallback(() => move("ArrowRight"), [move]),
   };
 }

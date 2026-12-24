@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { toast } from "sonner";
+import { MAX_PHOTOS_PER_POST } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { splitPhotos } from "@/lib/upload-accept";
 import { overallProgress, photoTransfers } from "@/lib/upload-progress";
@@ -25,14 +26,17 @@ export function useUpload(siteKey: string) {
   const submit = useUploadSubmit({ siteKey, queue, busyRef, transfer });
   const { items, rows } = queue;
 
-  // Chosen and dropped photographs take the same way in: only photographs are kept, and the member is told about the rest.
+  // Chosen and dropped photographs take the same way in: only photographs are kept, as many as
+  // one post holds, and the member is told about the rest.
   function onFiles(list: FileList | File[]) {
     if (busyRef.current) return;
     const { photos, skipped } = splitPhotos(Array.from(list));
     if (skipped > 0) toast.error(copy.upload.skipped(skipped));
-    if (photos.length === 0) return;
+    const taken = photos.slice(0, Math.max(0, MAX_PHOTOS_PER_POST - items.length));
+    if (taken.length < photos.length) toast.error(copy.upload.tooMany(MAX_PHOTOS_PER_POST));
+    if (taken.length === 0) return;
     submit.clearFinished();
-    queue.onFiles(photos);
+    queue.onFiles(taken);
   }
 
   function onRemove(id: string) {

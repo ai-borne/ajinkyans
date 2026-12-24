@@ -93,7 +93,7 @@ describe("retry boundary", () => {
     const route = read("app/api/v1/uploads/route.ts");
     const post = hook.slice(hook.indexOf("async function postFile"), hook.indexOf("const pending"));
     assert.match(post, /await tokens\.nextToken\(\)/);
-    assert.match(post, /uploadFormData\(\{ name: file\.name, photo, details, uploadKey, token \}\)/);
+    assert.match(post, /uploadFormData\(\{ name: file\.name, photo, details, uploadKey, post: plan\.fieldsFor\(id\), token \}\)/);
     assert.match(hook, /tokens\.begin\(pending\.length\)/);
     assert.match(hook, /finally \{\s*tokens\.end\(\)/);
     assert.match(route, /verifyTurnstile\(\{\s*token,\s*action: "upload"/);

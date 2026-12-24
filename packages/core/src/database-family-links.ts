@@ -1,5 +1,4 @@
 import type { ShareKind } from "./constants";
-import type { PhotoCard } from "./database";
 
 // The tables behind family links: wrong guesses at a family link (glance_guesses, named for the first kind of link,
 // which is gone) and each member's share links (share_links, Phase 10). No member's session can read either; only the
@@ -33,22 +32,6 @@ export type ShareHeaderRow = {
   kind: ShareKind;
   batch_year: number | null;
 };
-
-// What shared_photos gives for each photograph: the card without any id or school number of a member.
-export type SharedPhotoCard = Pick<
-  PhotoCard,
-  | "id"
-  | "uploader_username"
-  | "capture_year"
-  | "capture_on"
-  | "decade"
-  | "batch_year"
-  | "house"
-  | "occasion"
-  | "occasion_note"
-  | "created_at"
-  | "tagged_usernames"
->;
 
 export type FamilyLinkTables = {
   glance_guesses: {

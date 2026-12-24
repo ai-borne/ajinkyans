@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { FeedCard } from "@ajinkyans/core/client";
+import type { FeedPost } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import type { ShareContext } from "@/lib/share-targets";
 import { useArchive } from "@/view-models/use-archive";
@@ -22,7 +22,7 @@ export function ArchiveBrowser({
   role,
   memberId,
   canRemove = false,
-  firstPhotos,
+  firstPosts,
 }: {
   title: string;
   presetBatch?: number;
@@ -33,10 +33,10 @@ export function ArchiveBrowser({
   memberId: string;
   // Whether the viewer may remove photographs from the viewer's details. The server checks again either way.
   canRemove?: boolean;
-  // The first page of photographs, when the server sent it with the screen.
-  firstPhotos?: readonly FeedCard[];
+  // The first page of posts, when the server sent it with the screen.
+  firstPosts?: readonly FeedPost[];
 }) {
-  const archive = useArchive(presetBatch, passoutYear, firstPhotos);
+  const archive = useArchive(presetBatch, passoutYear, firstPosts);
   const presentation = archive.presentation;
   // The header keeps its buttons while the photographs load, so the grid under it does not move when they arrive.
   const offers = (button: boolean) => archive.client != null && (archive.blocked === "loading" || (archive.blocked == null && button));

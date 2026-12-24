@@ -105,6 +105,21 @@
   scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--spacing-touch) + var(--spacing-grid-2));
 }
 
+/* A post's photographs side by side, one to a screen: a swipe goes to the next and stops there, and never to the page before. */
+@utility post-track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  & > * {
+    flex: none;
+    width: 100%;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+}
+
 /* The tallest a whole photograph may be: most of the screen, so the words under it are in sight with it. */
 @utility max-h-whole-photo {
   max-height: 80svh;

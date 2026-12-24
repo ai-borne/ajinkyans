@@ -48,6 +48,7 @@ export const upload = {
     count === 1
       ? "1 file was left out because it is not a photograph."
       : `${count} files were left out because they are not photographs.`,
+  tooMany: (limit: number) => `One post holds ${limit} photographs. Add the others in another post.`,
   finishedTitle: "All done",
   viewArchive: "Open the archive",
   viewPhoto: "Open the photograph",

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { CAPTURE_DAY_FIELD, MAX_COPY_BYTES, MAX_TAGS_PER_PHOTO, MAX_UPLOAD_REQUEST_BYTES, PHOTO_IMAGE_VARIANTS, UPLOAD_BURST_LIMIT, cleanJpeg } from "@ajinkyans/core";
+import { CAPTURE_DAY_FIELD, DB_ERROR_CODES, MAX_COPY_BYTES, MAX_PHOTOS_PER_POST, MAX_TAGS_PER_PHOTO, MAX_UPLOAD_REQUEST_BYTES, PHOTO_IMAGE_VARIANTS, UPLOAD_BURST_LIMIT, cleanJpeg } from "@ajinkyans/core";
 import { apiErrors } from "../content/api.ts";
 import { FREE_PLAN_SUBREQUESTS } from "./account-delete.ts";
 import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
 import { R2_ATTEMPTS } from "./r2.ts";
 import { uploadPhoto } from "./upload-photo.ts";
-import { fullTags, goodCopies, memberId, savedId, setup, uploadRequest, type Scenario } from "./upload-photo-fixtures.ts";
+import { fullTags, goodCopies, memberId, postId, postKey, savedId, setup, uploadKey, uploadRequest, type Scenario } from "./upload-photo-fixtures.ts";
 
 // Integration: the real upload steps and the real pieces they use, over a made-up internet and bucket (upload-photo-fixtures.ts).
 
@@ -57,13 +57,57 @@ describe("saving a photograph the phone has resized", () => {
   });
 });
 
+describe("the post a photograph goes in", () => {
+  const words = { occasionNote: "Sports day", schoolNumbers: "" };
+
+  it("is asked for by the phone's key, with the caption and the details once, before anything is stored", async () => {
+    const { status, joined, inserted, log } = await send({}, uploadRequest({ fields: { ...words, position: "3" } }));
+    assert.equal(status, 200);
+    assert.deepEqual(joined, [{ p_post_key: postKey, p_caption: "Sports day", p_batch_year: 2002, p_house: "karve", p_occasion: "reunion" }]);
+    assert.deepEqual([inserted[0]!.post_id, inserted[0]!.position], [postId, 3]);
+    assert.ok(!("occasion_note" in inserted[0]!), "the caption is the post's: the photograph's old column is about to go");
+    assert.ok(log.findIndex((line) => line.endsWith("/join_post")) < log.findIndex((line) => line.startsWith("R2 put")));
+  });
+
+  it("is the photograph's own for a page opened before posts, which sends no key: the caption is kept and a retry finds the same post", async () => {
+    const { status, joined, inserted } = await send({}, uploadRequest({ fields: { ...words, postKey: null, position: null } }));
+    assert.equal(status, 200);
+    assert.deepEqual(joined.map((post) => [post.p_post_key, post.p_caption]), [[uploadKey, "Sports day"]]);
+    assert.deepEqual([inserted[0]!.post_id, inserted[0]!.position, "occasion_note" in inserted[0]!], [postId, 0, false]);
+  });
+
+  it("is still one of its own when the page sends no key of any kind", async () => {
+    const { status, joined, inserted } = await send({}, uploadRequest({ fields: { ...words, uploadKey: null, postKey: null, position: null } }));
+    assert.deepEqual([status, joined.length, inserted[0]!.post_id, inserted[0]!.upload_key], [200, 1, postId, null]);
+    assert.match(String(joined[0]!.p_post_key), /^[0-9a-f-]{36}$/);
+  });
+
+  it("refuses the photograph, and stores nothing, when the post has been removed or too many were started", async () => {
+    const gone = await send({ postGone: true });
+    assert.deepEqual([gone.status, gone.body.error, gone.stored.size, gone.inserted.length], [400, apiErrors.postGone, 0, 0]);
+    const busy = await send({ joinRefuses: DB_ERROR_CODES.tooMany });
+    assert.deepEqual([busy.status, busy.body.error, busy.stored.size], [429, apiErrors.burst, 0]);
+    const odd = await send({ joinRefuses: "42501" });
+    assert.deepEqual([odd.status, odd.body.error, odd.stored.size], [400, apiErrors.saveFailed, 0]);
+  });
+
+  it("says so when the post already holds all it may, and leaves no file behind", async () => {
+    const { status, body, stored } = await send({ insertRefuses: DB_ERROR_CODES.postFull });
+    assert.deepEqual([status, body.error, stored.size], [400, apiErrors.postFull, 0]);
+  });
+
+  it("is never asked for by a member who may not upload, or for a retry that is already saved", async () => {
+    for (const scenario of [{ status: "pending" }, { burst: UPLOAD_BURST_LIMIT }, { saved: true }]) assert.equal((await send(scenario)).joined.length, 0);
+  });
+});
+
 describe("the limits of the Workers Free plan", () => {
   it("stays under 50 subrequests with every tag used and every tagged member emailed", async () => {
     const { status, log } = await send({ tagged: MAX_TAGS_PER_PHOTO }, uploadRequest({ fields: { schoolNumbers: fullTags } }));
     assert.equal(status, 200);
     assert.equal(log.filter((line) => line.endsWith("/complete_tag_email")).length, MAX_TAGS_PER_PHOTO);
     assert.equal(log.filter((line) => line.includes("resend")).length, 1);
-    assert.equal(log.length, 38, log.join("\n"));
+    assert.equal(log.length, 39, log.join("\n"));
     assert.ok(log.length < FREE_PLAN_SUBREQUESTS);
   });
 
@@ -74,9 +118,9 @@ describe("the limits of the Workers Free plan", () => {
     assert.ok(log.length < FREE_PLAN_SUBREQUESTS, log.join("\n"));
   });
 
-  it("makes 14 subrequests with no tags, and never touches the tag tables", async () => {
+  it("makes 15 subrequests with no tags, and never touches the tag tables", async () => {
     const { log } = await send();
-    assert.equal(log.length, 14, log.join("\n"));
+    assert.equal(log.length, 15, log.join("\n"));
     assert.ok(!log.some((line) => /tag/.test(line)));
   });
 
@@ -126,6 +170,9 @@ describe("refusing what a phone should not send", () => {
     ["a copy over its byte limit", { copies: { thumb: new Uint8Array(MAX_COPY_BYTES.thumb + 1) } }, apiErrors.tooLarge],
     ["a small copy that does not match the master's size", { copies: { thumb: quarterFile(48, 64, "jpeg") } }, apiErrors.badImage],
     ["a broken upload key", { fields: { uploadKey: "mine" } }, apiErrors.badUploadKey],
+    ["a broken post key", { fields: { postKey: "mine" } }, apiErrors.badUploadKey],
+    ["a post key with no place in the post", { fields: { position: null } }, apiErrors.badUploadKey],
+    ["a place past the end of any post", { fields: { position: String(MAX_PHOTOS_PER_POST) } }, apiErrors.badUploadKey],
   ];
   for (const [name, options, error] of refused) {
     it(`refuses ${name}, and writes nothing`, async () => {

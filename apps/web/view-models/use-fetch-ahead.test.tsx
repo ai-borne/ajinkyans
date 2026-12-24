@@ -1,14 +1,14 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryOptions } from "@tanstack/react-query";
-import type { FeedCard } from "@ajinkyans/core/client";
+import type { FeedPost } from "@ajinkyans/core/client";
 import { withProviders } from "@/screen-test/fake-supabase";
 import { useFetchAhead } from "./use-fetch-ahead";
 
 const world = vi.hoisted(() => ({ now: { offline: false, savesData: false, slow: false } }));
 vi.mock("@/lib/connection", async (original) => ({ ...(await original<typeof import("@/lib/connection")>()), connection: () => world.now }));
 
-const read = vi.fn(async (): Promise<FeedCard[]> => []);
+const read = vi.fn(async (): Promise<FeedPost[]> => []);
 const pageOf = (name: string) => queryOptions({ queryKey: ["photos", name], queryFn: read });
 // Two frames and a task: long enough for anything that waits for the page to be drawn.
 const drawn = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));

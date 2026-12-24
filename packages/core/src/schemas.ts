@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   CAPTURE_YEAR_MIN,
   JUNIOR_HOUSES,
+  MAX_PHOTOS_PER_POST,
   MAX_TAGS_PER_PHOTO,
   OCCASION_NOTE_MAX,
   PROFILE_TEXT_MAX,
@@ -130,6 +131,13 @@ export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 // One random key per photograph, made by the phone and kept across retries. The server saves a key once per uploader.
 export const uploadKeySchema = z.uuid();
 
+// Which post a photograph goes in: the key the phone made for this upload, and the photograph's place in it (Phase 8b).
+export const uploadPostSchema = z.object({
+  postKey: z.uuid(),
+  position: z.string().regex(/^[0-9]{1,2}$/).transform(Number).pipe(z.number().max(MAX_PHOTOS_PER_POST - 1)),
+});
+export type UploadPost = z.infer<typeof uploadPostSchema>;
+
 // A photograph's id, as it appears in its members-only page address (/photo/<id>).
 export const photoIdSchema = z.uuid();
 
@@ -139,14 +147,6 @@ export const shareRequestSchema = z.strictObject({
   batchYear: z.number().int().min(YEAR_MIN).max(YEAR_MAX_ABSOLUTE),
 });
 export type ShareRequest = z.infer<typeof shareRequestSchema>;
-
-// A page cursor for a batch family link's list (Phase 11): newest posted first, so the posted time and id, both or neither.
-export const sharedCursorSchema = z
-  .strictObject({
-    createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), schemaMessages.cursor).nullable(),
-    id: z.uuid().nullable(),
-  })
-  .refine((cursor) => (cursor.createdAt == null) === (cursor.id == null), schemaMessages.cursor);
 
 export function emptyToNull(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string") return null;

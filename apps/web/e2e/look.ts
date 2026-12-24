@@ -71,13 +71,16 @@ export async function measure(page: Page): Promise<Measured> {
       const { top, bottom } = piece.scroller.getBoundingClientRect();
       return { ...piece, top: Math.max(piece.top, top), bottom: Math.min(piece.bottom, bottom) };
     };
+    // A post's photographs lie side by side and stop one at a time. It is the one thing meant to be swiped sideways, and it hides the
+    // ones to either side. Anything else that can be moved sideways is a fault.
+    const swiped = (element: Element) => getComputedStyle(element).scrollSnapType.startsWith("x mandatory");
     /** The part of a box that can be seen: whatever cuts off or scrolls its content hides the rest. */
     const seen = (box: Box, from: Element | null): Box | null => {
       let { left, top, right, bottom } = box;
       for (let around = from; around; around = around.parentElement) {
         const { overflowX, overflowY } = getComputedStyle(around);
         const edge = around.getBoundingClientRect();
-        if (overflowX === "hidden") [left, right] = [Math.max(left, edge.left), Math.min(right, edge.right)];
+        if (overflowX === "hidden" || swiped(around)) [left, right] = [Math.max(left, edge.left), Math.min(right, edge.right)];
         if (overflowY === "hidden") [top, bottom] = [Math.max(top, edge.top), Math.min(bottom, edge.bottom)];
       }
       return right - left > 1 && bottom - top > 1 ? { left, top, right, bottom } : null;
@@ -149,7 +152,7 @@ export async function measure(page: Page): Promise<Measured> {
       }
     }
 
-    const scrolls = [...document.querySelectorAll("*")].filter((element) => ["auto", "scroll"].includes(getComputedStyle(element).overflowX));
+    const scrolls = [...document.querySelectorAll("*")].filter((element) => ["auto", "scroll"].includes(getComputedStyle(element).overflowX) && !swiped(element));
     const banner = document.querySelector("header:not(main header)");
     const footer = document.querySelector("footer");
     const tabBar = [...document.querySelectorAll("nav")].find((nav) => shown(nav) && getComputedStyle(nav).position === "fixed");

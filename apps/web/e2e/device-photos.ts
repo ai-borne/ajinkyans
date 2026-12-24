@@ -3,6 +3,7 @@ import { photoObjectKeys } from "@ajinkyans/core";
 import { DEVICE_PHOTO_CACHES, DEVICE_PHOTO_LOCK } from "../lib/device-photo-stores.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
+import { ALL_PHOTOS } from "./fake-posts.ts";
 import { expect, live, readOn, tiles } from "./member.ts";
 import { picturesAsked } from "./picture-counter.ts";
 
@@ -10,7 +11,7 @@ import { picturesAsked } from "./picture-counter.ts";
 // this computer and never the real one, and a look at everything the browser keeps.
 
 const BUCKET = `${E2E_ADDRESSES.member}/cdn-cgi/local/explorer/api/r2/buckets/ajinkyans-photos/objects`;
-const FILES = FEED_PHOTOS.flatMap(({ id }) => Object.values(photoObjectKeys(id)));
+const FILES = ALL_PHOTOS.flatMap(({ id }) => Object.values(photoObjectKeys(id)));
 
 async function onEachFile(init: RequestInit): Promise<void> {
   for (const key of FILES) {

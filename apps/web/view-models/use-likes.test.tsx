@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoreClient } from "@ajinkyans/core/client";
 import { SupabaseContext } from "@/components/providers-context";
 import { copy } from "@/content/copy";
+import { photoCard } from "@/screen-test/photo-card";
+import { postOf } from "@/screen-test/photo-post";
 import { useLikes } from "./use-likes";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
@@ -155,25 +157,28 @@ describe("useLikes", () => {
 
   it("writes the like the server agreed to into the pages already held, so coming back to the Feed or Me shows it", async () => {
     const { database, list, result } = await ready();
-    queries.setQueryData(["photos", null, null, null, null, null, null, null, null, null], list);
-    queries.setQueryData(["my-photos", "owner", null, null], list);
+    // Both in one post, as after an upload of two.
+    const posts = [postOf(list.map((photo) => photoCard(photo.id, photo)))];
+    queries.setQueryData(["photos", null, null, null, null, null, null, null, null, null], posts);
+    queries.setQueryData(["my-photos", "owner", null, null], posts);
     queries.setQueryData(["profile", "someone"], { id: "kept as it is" });
     act(() => void result.current.toggle(first));
     await database.settle({ error: null });
     for (const key of [["photos", null, null, null, null, null, null, null, null, null], ["my-photos", "owner", null, null]]) {
-      const cards = queries.getQueryData<typeof list>(key);
-      expect(cards?.[0]).toEqual({ id: first, like_count: 6, liked_by_me: true });
-      expect(cards?.[1]).toEqual(list[1]);
+      const [post] = queries.getQueryData<typeof posts>(key)!;
+      expect(post!.photos[0]).toEqual({ ...posts[0]!.photos[0], like_count: 6, liked_by_me: true });
+      expect(post!.photos[1]).toBe(posts[0]!.photos[1]);
     }
     expect(queries.getQueryData(["profile", "someone"])).toEqual({ id: "kept as it is" });
   });
 
   it("does not write a refused like into the pages", async () => {
     const { database, list, result } = await ready();
-    queries.setQueryData(["photos", null], list);
+    const posts = [postOf(list.map((photo) => photoCard(photo.id, photo)))];
+    queries.setQueryData(["photos", null], posts);
     act(() => void result.current.toggle(first));
     await database.settle({ error: { message: "denied" } });
-    expect(queries.getQueryData<typeof list>(["photos", null])?.[0]).toEqual(list[0]);
+    expect(queries.getQueryData<typeof posts>(["photos", null])?.[0]).toEqual(posts[0]);
   });
 
   it("shows a newer count from a fresh list over the one it remembered, and the remembered one while the list is the same", async () => {

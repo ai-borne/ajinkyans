@@ -6,10 +6,11 @@ const soft = "bg-surface-sunken motion-safe:animate-pulse";
 // a line of words, whichever way the member has them laid out. They are only a hint of where photographs will be: a screen
 // reader hears the one sentence. They are part of an outline, which must show at once after a tap, so they need no script of
 // their own: the style itself shows the chosen layout (photo-layout-provider.tsx says which) and holds them still for a visitor
-// who asks for less movement.
+// who asks for less movement. They are never lower than the "Load more" button they take the place of, not even while Safari is
+// still measuring them, so a member at the end is not pulled back up; and the browser never holds them still in place of the photographs.
 export function ArchiveSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div role="status">
+    <div role="status" className="min-h-touch [overflow-anchor:none]">
       <p className="sr-only">{copy.archive.loading}</p>
       <div aria-hidden="true">
         <div className="photo-grid-room bleed-x in-data-[photo-layout=single]:hidden">

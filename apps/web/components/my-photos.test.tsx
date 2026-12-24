@@ -17,13 +17,11 @@ function row(index: number, status: string) {
     id: `7d3f5a52-0c2e-4f6e-9a55-${String(index).padStart(12, "0")}`,
     uploader_id: owner.id,
     uploader_username: "Ravi Patil",
-    uploader_school_number: "1204",
     tagged_usernames: [],
     like_count: 0,
     liked_by_me: false,
     capture_year: 1998,
     capture_on: "1998-06-21",
-    decade: 1990,
     batch_year: 2001,
     house: null,
     occasion: null,
@@ -119,6 +117,7 @@ describe("Me screen", () => {
     const sheet = screen.getByRole("dialog", { name: copy.photo.details });
     expect(within(sheet).getByRole("textbox", { name: copy.photo.tagLabel })).toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: copy.photo.remove })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: copy.post.remove })).toBeInTheDocument();
     view.unmount();
     window.history.replaceState(null, "");
     me([row(1, "clear")], false, true);

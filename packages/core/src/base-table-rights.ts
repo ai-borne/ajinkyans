@@ -105,20 +105,49 @@ const LETTERS: readonly [keyof ColumnRights, string][] = [
   ["update", "w"],
 ];
 
+type Audit = { columns: Record<string, readonly string[]>; needed: Record<string, Needed> };
+const AS_MIGRATED: Audit = { columns: COLUMNS, needed: NEEDED_RIGHTS };
+
+// What a photograph has gained since: its post, and its place in it (Phase 8b, 20261224120000_posts.sql).
+const POST_PLACE = ["post_id", "position"] as const;
+const members = NEEDED_RIGHTS.photos.authenticated!;
+/** The same audit with everything later migrations added, for the database as every migration so far leaves it. */
+export const AUDIT_NOW = {
+  columns: {
+    ...COLUMNS,
+    photos: [...COLUMNS.photos, ...POST_PLACE],
+    posts: ["id", "uploader_id", "post_key", "caption", "batch_year", "house", "occasion", "created_at", "deleted_at", "deleted_by"],
+  },
+  needed: {
+    ...NEEDED_RIGHTS,
+    // Members: a photograph is saved with its post and place, and lists read both. The server needs neither.
+    photos: {
+      ...NEEDED_RIGHTS.photos,
+      authenticated: { ...members, select: [...members.select!, ...POST_PLACE], insert: [...members.insert!, ...POST_PLACE] },
+    },
+    // Members: feed_posts reads these as the caller. Never the phone's key or who removed a post, and nobody writes a post
+    // directly: join_post, remove_post and the two triggers do, as the owner. The server reads posts only through shared_posts.
+    posts: {
+      authenticated: { select: ["id", "uploader_id", "caption", "batch_year", "house", "occasion", "created_at", "deleted_at"] },
+    },
+  },
+} as const satisfies Audit;
+export const BASE_TABLES_NOW = [...BASE_TABLES, "posts"] as const;
+
 /**
  * The rights a table must show once only the needed ones remain, written the way tableRightsSql reads them: the
  * table-wide rights of everyone but the owner, then " | ", then each column's rights by column name and role.
  */
-export function expectedRights(table: AuditedTable): string {
+export function expectedRights(table: string, audit: Audit = AS_MIGRATED): string {
   const items: string[] = [];
-  for (const column of [...COLUMNS[table]].sort()) {
+  for (const column of [...audit.columns[table]!].sort()) {
     for (const role of [...API_ROLES].sort()) {
-      const rights = NEEDED_RIGHTS[table][role];
+      const rights = audit.needed[table]![role];
       const letters = LETTERS.filter(([kind]) => rights?.[kind]?.includes(column)).map(([, letter]) => letter).join("");
       if (letters) items.push(`${column} ${role}=${letters}`);
     }
   }
   // The only table-wide right anyone keeps is removing rows ("d"); for every other table the part before " | " is empty.
-  const tableWide = [...API_ROLES].sort().filter((role) => NEEDED_RIGHTS[table][role]?.delete).map((role) => `${role}=d`);
+  const tableWide = [...API_ROLES].sort().filter((role) => audit.needed[table]![role]?.delete).map((role) => `${role}=d`);
   return `${tableWide.join(" ")} | ${items.join(" ")}`;
 }

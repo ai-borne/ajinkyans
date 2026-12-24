@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CARD_LIST_ROOTS, likePhoto, likeViewOf, unlikePhoto, withLikeView, type LikeFacts, type LikeView } from "@ajinkyans/core";
+import { CARD_LIST_ROOTS, likePhoto, likeViewOf, unlikePhoto, withLikeView, type FeedPost, type LikeFacts, type LikeView } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 
@@ -55,7 +55,7 @@ export function useLikes(photos: readonly LikeFacts[]) {
     (photoId: string, before: LikeView, now: LikeView) => {
       setAgreed((kept) => new Map(kept).set(photoId, { before, now }));
       for (const root of CARD_LIST_ROOTS) {
-        queries.setQueriesData<readonly LikeFacts[]>({ queryKey: [root] }, (held) => (Array.isArray(held) ? withLikeView(held, photoId, now) : held));
+        queries.setQueriesData<readonly FeedPost[]>({ queryKey: [root] }, (held) => (Array.isArray(held) ? withLikeView(held, photoId, now) : held));
       }
     },
     [queries],

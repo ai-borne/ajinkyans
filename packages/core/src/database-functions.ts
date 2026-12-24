@@ -1,10 +1,11 @@
 import type { TagEmailStatus } from "./constants";
 import type { HeldPhoto, Occasion, PhotoHouse } from "./database";
-import type { ShareHeaderRow, SharedPhotoCard } from "./database-family-links";
-import type { BlockedRow, FeedRow, NoticeRow, ViewerContextRow } from "./database-screens";
+import type { ShareHeaderRow } from "./database-family-links";
+import type { BlockedRow, FeedRow, NoticeRow, PostRow, SharedPostRow, ViewerContextRow } from "./database-screens";
 
 export type DatabaseFunctions = {
-  feed_photos: {
+  // Phase 8b: a page of posts, newest first, or one post with all its photographs. Members only, as the caller.
+  feed_posts: {
     Args: {
       p_batch?: number | null;
       p_decade?: number | null;
@@ -14,11 +15,32 @@ export type DatabaseFunctions = {
       p_cursor_created_at?: string | null;
       p_cursor_id?: string | null;
       p_limit?: number;
-      // Only that member's photographs (Me asks for the member's own), and only that photograph (its own page).
+      // Only that member's posts (Me asks for the member's own), and only that post.
       p_uploader?: string | null;
-      p_photo_id?: string | null;
+      p_post_id?: string | null;
     };
+    Returns: PostRow[];
+  };
+  // One photograph, for its own page. The lists read posts instead.
+  feed_photos: {
+    Args: { p_photo_id: string; p_limit: number };
     Returns: FeedRow[];
+  };
+  // The member's own post for one upload, made the first time its key is seen. Null when that post has been removed.
+  join_post: {
+    Args: {
+      p_post_key: string;
+      p_caption: string | null;
+      p_batch_year: number | null;
+      p_house: PhotoHouse | null;
+      p_occasion: Occasion | null;
+    };
+    Returns: string | null;
+  };
+  // Removes a post and every photograph in it: the member's own, or any for an admin. Null when it removed nothing.
+  remove_post: {
+    Args: { p_post_id: string };
+    Returns: string | null;
   };
   // Speed fix 2: the signed-in member's own profile, the vouching flag and the unread notices of these kinds, in one call.
   viewer_context: {
@@ -101,14 +123,15 @@ export type DatabaseFunctions = {
     Returns: { photo_id: string; like_count: number; liked_by_me: boolean }[];
   };
   // Service role only (Phases 10 and 11). Each takes a share link's token hash, never the token.
-  shared_photos: {
+  shared_posts: {
     Args: {
       p_token_hash: string;
       p_cursor_created_at: string | null;
       p_cursor_id: string | null;
       p_limit: number;
+      p_post_id: string | null;
     };
-    Returns: SharedPhotoCard[];
+    Returns: SharedPostRow[];
   };
   share_link_header: {
     Args: { p_token_hash: string };

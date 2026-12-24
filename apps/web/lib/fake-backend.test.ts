@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, likePhoto, photoObjectKeys, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
-import { feedCursorFrom, fetchPhotos } from "@ajinkyans/core/client";
+import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPosts, fetchViewerContext, likePhoto, photoObjectKeys, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
+import { feedCursorFrom, fetchPhoto, fetchPosts, isWholePost } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
 import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL, UNREAD } from "../e2e/fake-data.ts";
 import { LOOKUPS_PATH, photoLookups } from "../e2e/fake-lookups.ts";
-import { FAMILY_HASH, FAMILY_PHOTOS } from "../e2e/fake-screens.ts";
+import { FAMILY_PHOTO_IDS, FAMILY_POSTS, FEED_POSTS, TOGETHER_COVER, TOGETHER_IDS } from "../e2e/fake-posts.ts";
+import { FAMILY_HASH } from "../e2e/fake-screens.ts";
 import { FAKE_KEYS, secretNames, withoutSecrets } from "./e2e-env.ts";
 import { SHOWN_NOTICE_KINDS } from "./notice-kinds.ts";
 import { readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
@@ -126,11 +127,12 @@ describe("the fake database, asked by the app's own queries", () => {
 
   it("pages the Feed newest first, with nothing repeated and nothing missed", async () => {
     const { client } = await signedIn(backend);
-    const first = await fetchPhotos(client, {});
+    const first = await fetchPosts(client, {});
     assert.equal(first.length, PHOTO_PAGE_SIZE);
-    const second = await fetchPhotos(client, { cursor: feedCursorFrom(first.at(-1)!) });
+    const second = await fetchPosts(client, { cursor: feedCursorFrom(first.at(-1)!) });
     assert.ok(second.length > 0, "there must be a second page for the browser tests to load");
-    assert.deepEqual([...first, ...second].map((card) => card.id), FEED_PHOTOS.map((row) => row.id));
+    assert.deepEqual([...first, ...second].map((post) => post.id), FEED_POSTS.map((row) => row.id));
+    assert.deepEqual([...first, ...second].map((post) => post.photos[0]!.id), FEED_PHOTOS.map((row) => row.id));
   });
 
   it("finds one photograph's files for a signed-in member, and tells a test which were looked up, in order", async () => {
@@ -146,23 +148,27 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.equal((await fetch(`${backend.address}${LOOKUPS_PATH}`)).status, 401);
   });
 
-  it("narrows to a batch, a member and one photograph", async () => {
+  it("narrows to a batch, a member and one photograph, and brings a post's other photographs only when it is asked for by itself", async () => {
     const { client } = await signedIn(backend);
-    const batch = await fetchPhotos(client, { batchYear: MEMBER.passout_year });
-    assert.ok(batch.length > 0 && batch.length < FEED_PHOTOS.length);
-    assert.ok(batch.every((card) => card.batch_year === MEMBER.passout_year));
-    const own = await fetchPhotos(client, { uploaderId: MEMBER.id });
-    assert.ok(own.every((card) => card.uploader_id === MEMBER.id));
-    assert.ok(own.some((card) => card.held), "Me must have a held photograph to mark");
+    const batch = await fetchPosts(client, { batchYear: MEMBER.passout_year });
+    assert.ok(batch.length > 0 && batch.length < FEED_POSTS.length);
+    assert.ok(batch.every((post) => post.batch_year === MEMBER.passout_year));
+    const own = await fetchPosts(client, { uploaderId: MEMBER.id });
+    assert.ok(own.every((post) => post.uploader_id === MEMBER.id));
+    assert.ok(own.some((post) => post.held), "Me must have a held photograph to mark");
     const wanted = FEED_PHOTOS[3]!.id;
-    assert.deepEqual((await fetchPhotos(client, { photoId: wanted })).map((card) => card.id), [wanted]);
+    assert.equal((await fetchPhoto(client, wanted))?.id, wanted);
+    const listed = own.find((post) => post.photos[0]!.id === TOGETHER_COVER.id)!;
+    assert.deepEqual([listed.photo_count, isWholePost(listed)], [TOGETHER_IDS.length, false]);
+    const [whole] = await fetchPosts(client, { postId: listed.id });
+    assert.deepEqual(whole!.photos.map(({ id }) => id), TOGETHER_IDS);
   });
 
   it("fails one made-up member's first reading of the photographs after each sign-in, and answers the next", async () => {
     for (let visit = 1; visit <= 2; visit += 1) {
       const { client } = await signedIn(backend, UNLUCKY_EMAIL);
-      await assert.rejects(fetchPhotos(client, {}));
-      assert.equal((await fetchPhotos(client, {})).length, PHOTO_PAGE_SIZE);
+      await assert.rejects(fetchPosts(client, {}));
+      assert.equal((await fetchPosts(client, {})).length, PHOTO_PAGE_SIZE);
     }
   });
 
@@ -194,9 +200,15 @@ describe("the fake database, asked by the app's own queries", () => {
   it("opens a family link to the server's own client only, and only the one it knows", async () => {
     const server = clientOf(backend, FAKE_KEYS.service);
     assert.equal((await fetchShareHeader(server, FAMILY_HASH)).ok, true);
-    assert.deepEqual(await fetchSharedPhotos(server, FAMILY_HASH, null), { ok: true, photos: FAMILY_PHOTOS });
+    const page = await fetchSharedPosts(server, FAMILY_HASH, {});
+    assert.ok(page.ok);
+    assert.deepEqual(page.posts.map(({ id }) => id), FAMILY_POSTS.map(({ id }) => id));
+    assert.doesNotMatch(JSON.stringify(page.posts), /Made Up/);
+    const together = page.posts.find((post) => !isWholePost(post))!;
+    const whole = await fetchSharedPosts(server, FAMILY_HASH, { postId: together.id });
+    assert.deepEqual(whole.ok && whole.posts.map(({ photos }) => photos.map(({ id }) => id)), [TOGETHER_IDS]);
     assert.deepEqual(await fetchShareHeader(server, "b".repeat(64)), { ok: false, reason: "not_found" });
-    const [shown, waiting] = [FAMILY_PHOTOS[0]!.id, FEED_PHOTOS[0]!.id];
+    const [shown, waiting] = [FAMILY_PHOTO_IDS[0]!, FEED_PHOTOS[0]!.id];
     assert.equal(await sharedPhotoShown(server, FAMILY_HASH, shown), true);
     assert.equal(await sharedPhotoShown(server, FAMILY_HASH, waiting), false);
     assert.equal(await sharedPhotoShown(server, "b".repeat(64), shown), false);
@@ -216,24 +228,24 @@ describe("the fake database, asked by the app's own queries", () => {
   });
 
   it("tells nothing to a visitor who is not signed in, or who brings any other key", async () => {
-    await assert.rejects(fetchPhotos(clientOf(backend), {}));
-    await assert.rejects(fetchPhotos(clientOf(backend, "another-key"), {}));
+    await assert.rejects(fetchPosts(clientOf(backend), {}));
+    await assert.rejects(fetchPosts(clientOf(backend, "another-key"), {}));
   });
 
   it("answers one member's two questions only when they are asked at the same time", async () => {
     const { client } = await signedIn(backend, TOGETHER_EMAIL);
-    const [viewer, photos] = await Promise.all([fetchViewerContext(client, SHOWN_NOTICE_KINDS), fetchPhotos(client, {})]);
+    const [viewer, photos] = await Promise.all([fetchViewerContext(client, SHOWN_NOTICE_KINDS), fetchPosts(client, {})]);
     assert.equal(viewer.profile?.username, "Made Up Together");
     assert.equal(photos.length, PHOTO_PAGE_SIZE);
-    await assert.rejects(fetchPhotos(client, {}));
-    assert.ok((await fetchPhotos(client, { cursor: feedCursorFrom(photos.at(-1)!) })).length > 0, "a later page is asked for on its own");
+    await assert.rejects(fetchPosts(client, {}));
+    assert.ok((await fetchPosts(client, { cursor: feedCursorFrom(photos.at(-1)!) })).length > 0, "a later page is asked for on its own");
   });
 
   it("fails loudly on a call or a filter it does not know, so a screen is never tested against a wrong answer", async () => {
     const { client } = await signedIn(backend);
     const unknown = await client.rpc("own_photo_ids");
     assert.equal(unknown.status, 501);
-    await assert.rejects(fetchPhotos(client, { occasion: "sports" }));
-    assert.deepEqual(await fetchPhotos(client, { house: "tilak" }), []);
+    await assert.rejects(fetchPosts(client, { occasion: "sports" }));
+    assert.deepEqual(await fetchPosts(client, { house: "tilak" }), []);
   });
 });

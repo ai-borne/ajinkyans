@@ -7,11 +7,11 @@ const ownerId = "11111111-1111-4111-8111-111111111111";
 const photoId = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
 const row = { id: photoId, uploader_id: ownerId, created_at: "2026-12-18T10:00:00.123456+00:00" };
 
-function fake(photos: unknown[], status = 200) {
+function fake(posts: unknown[], status = 200) {
   const asked: string[] = [];
   const ask = async (path: string) => {
     asked.push(path);
-    return Response.json({ photos }, { status });
+    return Response.json({ posts }, { status });
   };
   return { ask, asked };
 }

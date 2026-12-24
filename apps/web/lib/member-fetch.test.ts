@@ -23,7 +23,7 @@ describe("a member's call to the app's own routes", () => {
 
   it("is how every member screen calls them; the calls made by people who are not signed in are the exceptions", () => {
     const direct = appSourceFiles(root)
-      .filter((path) => /\bfetch\(\s*[`"']\/api\/|: Fetch = fetch\b|fetcher = fetch\b/.test(readFileSync(path, "utf8")))
+      .filter((path) => /\bfetch\(\s*(?:[`"']\/api\/|\w+Path\()|: Fetch = fetch\b|fetcher = fetch\b/.test(readFileSync(path, "utf8")))
       .map((path) => relative(root, path));
     // Signing in, the founder's check while signing up, and a family link's own list.
     assert.deepEqual(direct.sort(), ["view-models/use-login.ts", "view-models/use-profile.ts", "view-models/use-shared.ts"]);

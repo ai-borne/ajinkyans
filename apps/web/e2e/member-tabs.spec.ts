@@ -63,7 +63,7 @@ test("coming back to Feed inside a minute shows its photographs without asking t
   await page.waitForLoadState("networkidle");
   // Neither the browser, which was given the first page with the Feed itself, nor the server on its behalf.
   expect(reads).toEqual([]);
-  for (const answer of await Promise.all(answers)) expect(answer).not.toContain("rpc-feed_photos");
+  for (const answer of await Promise.all(answers)) expect(answer).not.toContain("rpc-feed_posts");
 });
 
 test("fetching the placeholders ahead asks the database nothing", async ({ memberPage: page }) => {

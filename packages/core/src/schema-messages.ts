@@ -12,5 +12,4 @@ export const schemaMessages = {
   textTooLong: (max: number) => `Use ${max} characters or fewer`,
   tooManyTags: (max: number) => `Add at most ${max} school numbers`,
   chooseFromList: "Choose one of the listed options",
-  cursor: "cursor",
 } as const;

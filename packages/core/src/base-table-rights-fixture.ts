@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { newcomerId, type Actor, type Flow, type Step } from "./base-table-flows-fixture";
-import { BASE_TABLES, GLANCE_SEQUENCE, type BaseTable } from "./base-table-rights";
+import { BASE_TABLES, BASE_TABLES_NOW, GLANCE_SEQUENCE } from "./base-table-rights";
 import { readSupabase } from "./definer-chain-fixture";
 import { openReadOnlyWorld } from "./glance-read-only-fixture";
 import { people } from "./share-links-fixture";
@@ -25,7 +25,7 @@ export async function openBaseRightsWorld(options: { migrated: boolean }) {
 const readRights = async (db: PGlite, relation: string) =>
   (await db.query<{ rights: string }>(tableRightsSql(relation))).rows[0]?.rights;
 
-export const rightsOn = (db: PGlite, table: BaseTable) => readRights(db, `public.${table}`);
+export const rightsOn = (db: PGlite, table: (typeof BASE_TABLES_NOW)[number]) => readRights(db, `public.${table}`);
 export const sequenceRights = (db: PGlite) => readRights(db, `public.${GLANCE_SEQUENCE}`);
 
 // Every right on the five tables and the sequence, for comparing two databases.

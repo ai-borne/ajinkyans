@@ -17,6 +17,7 @@ import { ViewerStage } from "./viewer-stage";
 // Share sheet works the same way.
 export function ArchiveLightbox({
   photoId,
+  tileId = photoId,
   alt,
   url,
   details,
@@ -31,6 +32,8 @@ export function ArchiveLightbox({
   onNext,
 }: {
   photoId: string;
+  // The photograph whose tile the focus goes back to on the page, when the open one has no tile of its own.
+  tileId?: string;
   alt: string;
   url: string | null;
   details: readonly PhotoDetailRow[];
@@ -44,7 +47,7 @@ export function ArchiveLightbox({
   onPrevious: () => void;
   onNext: () => void;
 }) {
-  const { dialogRef } = useViewerDialog(photoId);
+  const { dialogRef } = useViewerDialog(tileId);
   const sheet = useSheet();
   return (
     <>

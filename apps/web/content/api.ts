@@ -1,4 +1,4 @@
-import { UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
+import { MAX_PHOTOS_PER_POST, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
 import { settings } from "./copy/settings.ts";
 
 export const apiErrors = {
@@ -6,6 +6,8 @@ export const apiErrors = {
   burst: `That is ${UPLOAD_BURST_LIMIT} photographs in ${UPLOAD_BURST_WINDOW_MINUTES} minutes. Wait and try the rest.`,
   saveFailed: "Could not save that photograph",
   badUploadKey: "Could not tell which photograph this is. Reload the page and try again",
+  postFull: `One post holds up to ${MAX_PHOTOS_PER_POST} photographs. Add this one in a post of its own`,
+  postGone: "The post this belongs to was removed. Reload the page to add it in a new one",
   vouchRequired: "A vouch is required before uploading",
   // The page makes the copies that are sent, so a member can only meet these three from a page that is out of date or broken.
   outdatedPage: "This page is out of date. Reload the page and try again",
@@ -19,6 +21,7 @@ export const apiErrors = {
   saltMissing: "IP hash salt is not configured",
   badSchoolNumbers: "Enter school numbers as digits",
   cannotRemove: "You cannot remove this photograph",
+  cannotRemovePost: "You cannot remove this post",
   cannotAllow: "You cannot allow this photograph",
   notFound: "Not found",
   badPhotoRequest: "Choose photographs from the archive",
