@@ -21,6 +21,8 @@ export const archive = {
   loadMoreFailed: "Could not load more photographs.",
   previous: "Previous photograph",
   next: "Next photograph",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
   close: "Close photograph",
   open: "Open photograph",
   waitingForReview: "Waiting for review",

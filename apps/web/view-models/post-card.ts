@@ -43,6 +43,8 @@ export type PostWords = {
   detail: string;
   caption: string | null;
   tagged: string | null;
+  // Who and which batch, as short as the viewer needs it. On a family link only the batch.
+  byline: string;
 };
 
 const NAMED_AT_MOST = 2;
@@ -71,10 +73,17 @@ export const memberPostWords: WordsFor = (post, photo) => {
   return {
     avatar: avatar({ id: post.uploader_id, username: name }),
     header: line([name, batchOf(post)]),
+    byline: line([name, post.batch_year == null ? "" : String(post.batch_year)]),
     tagged: taggedLine(post.tagged_usernames),
     ...ownWords(post, photo),
   };
 };
 
 /** A family visitor's: the post's own facts only, and never a member's name, whatever the post might carry. */
-export const familyPostWords: WordsFor = (post, photo) => ({ avatar: null, header: batchOf(post), tagged: null, ...ownWords(post, photo) });
+export const familyPostWords: WordsFor = (post, photo) => ({
+  avatar: null,
+  header: batchOf(post),
+  byline: batchOf(post),
+  tagged: null,
+  ...ownWords(post, photo),
+});

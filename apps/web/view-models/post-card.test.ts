@@ -21,6 +21,7 @@ describe("the words around a post", () => {
       detail: "Sports · 1976",
       caption: "The relay team",
       tagged: "With Anil and Suresh",
+      byline: "Ravi Kadam · 1978",
     });
     assert.equal(memberPostWords(post, cards[1]!).detail, "Sports · 1977");
     assert.equal(memberPostWords(post, null).detail, "Sports");
@@ -28,14 +29,14 @@ describe("the words around a post", () => {
 
   it("leave out what is not known, with no stray dots", () => {
     const bare = { ...post, batch_year: null, occasion: null, caption: "  ", tagged_usernames: [] };
-    const { header, detail, caption, tagged } = memberPostWords(bare, { capture_year: null });
-    assert.deepEqual([header, detail, caption, tagged], ["Ravi Kadam", "", null, null]);
+    const { header, detail, caption, tagged, byline } = memberPostWords(bare, { capture_year: null });
+    assert.deepEqual([header, detail, caption, tagged, byline], ["Ravi Kadam", "", null, null, "Ravi Kadam"]);
     assert.equal(memberPostWords({ ...post, uploader_username: "" }, null).header, `${copy.photo.anonymous} · Batch 1978`);
   });
 
   it("never name a member to a family visitor, not even to say that nobody is named", () => {
     const words = familyPostWords(post, cards[0]!);
-    assert.deepEqual(words, { avatar: null, header: "Batch 1978", detail: "Sports · 1976", caption: "The relay team", tagged: null });
+    assert.deepEqual(words, { avatar: null, header: "Batch 1978", detail: "Sports · 1976", caption: "The relay team", tagged: null, byline: "Batch 1978" });
     assert.doesNotMatch(JSON.stringify([words, familyPostWords({ ...post, uploader_username: "" }, null)]), new RegExp(`Ravi|RK|Anil|Suresh|${copy.photo.anonymous}`));
   });
 });

@@ -8,6 +8,7 @@ import { laidOut } from "@/screen-test/photo-layout";
 import { cardId, photoCard } from "@/screen-test/photo-card";
 import { postsOf } from "@/screen-test/photo-post";
 import { archiveTiles } from "@/view-models/archive-tiles";
+import { viewerDialog } from "@/screen-test/viewer-page";
 import { sharedImages } from "@/view-models/photo-images";
 import { useShared } from "@/view-models/use-shared";
 import { SharedGallery } from "./shared-gallery";
@@ -28,8 +29,9 @@ function showing(over: Partial<ReturnType<typeof useShared>> = {}, layout: Photo
     moreFailed: false,
     loadMore: vi.fn(),
     openPhoto: null,
-    hasPrevious: false,
-    hasNext: false,
+    previousPhoto: null,
+    nextPhoto: null,
+    place: null,
     openPhotograph: vi.fn(),
     closePhotograph: vi.fn(),
     previousPhotograph: vi.fn(),
@@ -53,7 +55,7 @@ describe("SharedGallery screen", () => {
     const { container } = showing({ openPhoto: open });
     const viewer = screen.getByRole("dialog", { name: copy.archive.alt("21 Jun 1998") });
     for (const name of [copy.likes.like, copy.share.open, copy.report.open]) {
-      expect(within(viewer).queryByRole("button", { name })).not.toBeInTheDocument();
+      expect(within(viewer).queryByRole("button", { name: new RegExp(`^${name}`) })).not.toBeInTheDocument();
     }
     await userEvent.setup().click(within(viewer).getByRole("button", { name: copy.photo.details }));
     const details = screen.getByRole("dialog", { name: copy.photo.details });
@@ -63,6 +65,20 @@ describe("SharedGallery screen", () => {
     expect(within(details).queryByText(copy.photo.detailLabels.tagged)).not.toBeInTheDocument();
     expect(within(details).queryByRole("link")).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // Even if the server were one day to send a name, the viewer's words and its menu leave it out. The full-size copy is for members.
+  it("says only the batch and the caption in the viewer, has only Details in its menu, and never asks for the full-size copy", async () => {
+    const named = photoCard(cardId(3), { uploader_username: "Asha", tagged_usernames: ["Vikram"], batch_year: 1998, occasion_note: "The relay team" });
+    showing({ openPhoto: named, tiles: archiveTiles(postsOf([named]), sharedImages) });
+    const viewer = viewerDialog();
+    expect(within(viewer).getByText("Batch 1998")).toBeInTheDocument();
+    expect(within(viewer).getByText("The relay team")).toBeInTheDocument();
+    const user = userEvent.setup();
+    for (let press = 0; press < 3; press += 1) await user.click(within(viewer).getByRole("button", { name: copy.archive.zoomIn }));
+    await user.click(within(viewer).getByRole("button", { name: copy.photo.more }));
+    expect(within(viewer).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([copy.photo.details]);
+    expect(viewer.outerHTML).not.toMatch(/Asha|Vikram|master/);
   });
 
   // Even if the server were one day to send a name, the family view's own words leave it out.

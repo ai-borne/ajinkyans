@@ -30,8 +30,9 @@ export function SharedGallery() {
         moreFailed={shared.moreFailed}
         openPhoto={shared.openPhoto}
         detailHref={null}
-        hasPrevious={shared.hasPrevious}
-        hasNext={shared.hasNext}
+        previousPhoto={shared.previousPhoto}
+        nextPhoto={shared.nextPhoto}
+        place={shared.place}
         altFor={photoAlt}
         wordsFor={familyPostWords}
         detailsFor={familyDetailRows}

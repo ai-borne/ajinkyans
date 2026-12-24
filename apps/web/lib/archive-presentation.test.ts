@@ -186,17 +186,20 @@ describe("archive boundary", () => {
     assert.doesNotMatch(tile, /ArchiveCaption|lines/);
     assert.doesNotMatch(lightbox, /ArchiveCaption|lines/);
     assert.match(lightbox, /<PhotoDetailsSheet/);
-    // Close, previous, details and next are all the shared Button, which has room for a finger.
-    assert.equal((lightbox.match(/variant="viewer"/g) ?? []).length, 4);
+    // Close, previous, next, the two zoom buttons, details, the menu and its items are all the shared Button, which has room for a finger.
+    const [controls, menu] = ["viewer-controls", "viewer-menu"].map((name) => readFileSync(join(root, `components/${name}.tsx`), "utf8")) as [string, string];
+    assert.equal((controls.match(/variant="viewer"/g) ?? []).length, 6);
+    assert.equal((menu.match(/variant="viewer"/g) ?? []).length, 2);
+    assert.doesNotMatch(controls + menu, /<button/);
     assert.match(readFileSync(join(root, "components/ui/button.tsx"), "utf8"), /\btouch-target\b/);
-    for (const words of ["previous", "next", "close"]) assert.match(lightbox, new RegExp(`copy\\.archive\\.${words}`));
-    assert.match(lightbox, /copy\.photo\.details/);
+    for (const words of ["previous", "next", "zoomIn", "zoomOut", "close"]) assert.match(controls, new RegExp(`copy\\.archive\\.${words}`));
+    assert.match(controls, /copy\.photo\.details/);
 
     assert.match(filterSheet, /<Sheet/);
     assert.match(filterSheet, /<ArchiveFilters/);
     // The viewer's action row (Like and Share) and its double tap are handed in by the screen, so the family view,
     // which hands in neither, has no row and no likes.
-    assert.match(lightbox, /\{actionRow\}/);
+    assert.match(controls, /\{actionRow\}/);
     assert.doesNotMatch(lightbox, /\{share\}/);
     const shared = readFileSync(join(root, "components/shared-gallery.tsx"), "utf8");
     assert.doesNotMatch(shared, /shareFor|actionRowFor|onLike|PhotoActions|ShareButton|LikeButton|useLikes/);

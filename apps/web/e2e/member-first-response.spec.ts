@@ -174,7 +174,8 @@ test("a member's words cannot break out of the page's own data", async ({ member
   expect(await page.evaluate(() => "slippedIn" in window)).toBe(false);
   await tiles(page).nth(1).click();
   await page.getByRole("button", { name: copy.photo.details }).click();
-  await expect(page.getByText(NOTE_WITH_A_SCRIPT)).toBeVisible();
+  // In the viewer's caption, and in the details over it.
+  await expect(page.getByText(NOTE_WITH_A_SCRIPT)).toHaveCount(2);
 });
 
 test.describe("a first read that fails", () => {

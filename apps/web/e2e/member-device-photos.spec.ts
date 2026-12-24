@@ -5,6 +5,7 @@ import { DEVICE_PHOTO_CACHES } from "../lib/device-photo-stores.ts";
 import { SHARE_COOKIE } from "../lib/family-cookie.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { OLD_COPIES_CLEARED } from "../lib/old-copies.ts";
+import { FULL_SIZE_PAST } from "../lib/viewer-gestures.ts";
 import { ACCOUNTS, ADMIN_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL } from "./fake-data.ts";
 import { FAMILY_PHOTO_IDS } from "./fake-posts.ts";
@@ -12,6 +13,7 @@ import { FAMILY_HASH } from "./fake-screens.ts";
 import { askedFor, emptyStorage, everythingKept, fillStorage, inBrowserCache, photosKept, seeAll, timeToPhoto, workerReady } from "./device-photos.ts";
 import { expect, live, signIn, test } from "./member.ts";
 import { heading, RESPONDS_WITHIN_MS } from "./taps.ts";
+import { openInViewer, openPhoto } from "./viewer.ts";
 
 // The photographs kept on the device, in the real build with the real service worker, server and local storage. What matters most:
 // nothing of one member's is ever there for the next person on the same phone.
@@ -60,6 +62,21 @@ test("a second visit asks for no photograph, and one opened before opens at once
   });
   expect(asked).toEqual([]);
   expect(took).toBeLessThan(RESPONDS_WITHIN_MS);
+});
+
+test("the full-size copy a member zooms into is loaded and never kept, by the app or by the browser", async ({ memberPage: page }) => {
+  await seenByMember(page);
+  const opened = FEED_PHOTOS[4]!;
+  const viewer = await openInViewer(page, MEMBER_PATHS.feed, opened.id);
+  for (let press = 0; press < FULL_SIZE_PAST; press += 1) await viewer.getByRole("button", { name: copy.archive.zoomIn }).click();
+  const fullSize = photoImagePath(opened.id, "master", photoVersion(opened.updated_at));
+  const picture = openPhoto(page).locator(`img[src="${fullSize}"]`);
+  await expect.poll(() => picture.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => kept(page, MEMBER.id)).toContain(nameOf("display", opened));
+  expect(JSON.stringify(await everythingKept(page))).not.toContain("master");
+  // Nor did the browser keep it for itself: asked for again, it has to come from the server again.
+  const again = () => page.evaluate(async (path) => void (await (await fetch(path)).blob()), fullSize);
+  expect(await askedFor(again)).toEqual([opened.id]);
 });
 
 test("after a sign-out nothing of the member's is left, for the browser's Back button or for the next member", async ({ memberPage: page, context }) => {

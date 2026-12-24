@@ -9,6 +9,7 @@ import { FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FEED_POSTS, TOGETHER_CAPTION, TOGETHER_COUNT, TOGETHER_COVER, TOGETHER_IDS } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
 import { expect, live, test, tiles } from "./member.ts";
+import { onPhoto, touch, viewerOf } from "./viewer.ts";
 
 // One upload is one post, in the real build: one square in the grid with its count, and one card to swipe through, with its
 // caption said once, on every screen that lists photographs.
@@ -86,16 +87,20 @@ test("the viewer goes through every photograph of the post before the next post,
   await page.goto(MEMBER_PATHS.feed);
   await live(page);
   await photograph(page, TOGETHER_COVER.id).click();
-  const viewer = page.getByRole("dialog");
-  const next = viewer.getByRole("button", { name: copy.archive.next, exact: true });
-  const shown = () => viewer.getByRole("img").first().getAttribute("src");
+  const viewer = viewerOf(page);
+  // Nobody swipes on before the next photograph is there beside this one.
+  const ready = () => expect(viewer.locator("[data-viewer-photo]")).toHaveCount(3);
+  const { width, height } = page.viewportSize()!;
+  const swipeTo = async (from: number, to: number) => {
+    await ready();
+    await touch(page, [from, (from + to) / 2, to].map((at) => [{ x: width * at, y: height / 2 }]));
+  };
   for (const id of [...TOGETHER_IDS, FEED_PHOTOS[7]!.id]) {
-    await expect.poll(shown).toContain(`/photos/${id}/`);
-    await expect(next).toBeEnabled();
-    if (id !== FEED_PHOTOS[7]!.id) await next.click();
+    await onPhoto(page, id);
+    if (id !== FEED_PHOTOS[7]!.id) await swipeTo(0.8, 0.3);
   }
-  await viewer.getByRole("button", { name: copy.archive.previous, exact: true }).click();
-  await expect.poll(shown).toContain(TOGETHER_IDS.at(-1)!);
+  await swipeTo(0.3, 0.8);
+  await onPhoto(page, TOGETHER_IDS.at(-1)!);
   await page.keyboard.press("Escape");
   await expect(viewer).toBeHidden();
   await expect(photograph(page, TOGETHER_COVER.id)).toBeFocused();
@@ -133,7 +138,7 @@ test("a member can remove their own post, after being asked once, and only their
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await photograph(page, TOGETHER_COVER.id).click();
-  await expect(page.getByRole("dialog").getByRole("button", { name: copy.archive.next, exact: true })).toBeEnabled();
+  await onPhoto(page, TOGETHER_COVER.id);
   await page.getByRole("button", { name: copy.photo.details }).click();
   await remove.click();
   await expect(details.getByText(copy.post.removeAsk(TOGETHER_COUNT))).toBeVisible();

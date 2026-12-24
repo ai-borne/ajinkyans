@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Flag } from "lucide-react";
 import { copy } from "@/content/copy";
 import { useBlock } from "@/view-models/use-block";
@@ -28,27 +29,34 @@ function BlockOffer({ uploader, leaveTo }: { uploader: Uploader; leaveTo?: strin
   );
 }
 
-// Report, in the action row under someone else's photograph, and the one sheet it opens: report, then the offer to
-// block the uploader. The server's rules decide whether either is allowed.
-export function ReportButton({
-  photoId,
-  uploader,
-  tone = "page",
-  leaveTo,
-}: {
+type Reported = {
   photoId: string;
   uploader: Uploader;
-  tone?: ActionTone;
   // Where to go once the uploader is blocked, when this page can no longer show their photograph.
   leaveTo?: string;
-}) {
+};
+
+// Report, in the action row under someone else's photograph.
+export function ReportButton({ tone = "page", ...reported }: Reported & { tone?: ActionTone }) {
+  return (
+    <ReportFlow {...reported}>
+      {(open) => (
+        <Button type="button" variant={actionVariant[tone]} onClick={open}>
+          <Flag aria-hidden="true" className="size-5" />
+          {copy.report.open}
+        </Button>
+      )}
+    </ReportFlow>
+  );
+}
+
+// Whatever starts a report, and the one sheet it opens: report, then the offer to block the uploader. The server's rules decide
+// whether either is allowed.
+export function ReportFlow({ photoId, uploader, leaveTo, children }: Reported & { children: (open: () => void) => ReactNode }) {
   const report = useReport(photoId);
   return (
     <>
-      <Button type="button" variant={actionVariant[tone]} onClick={report.sheet.show}>
-        <Flag aria-hidden="true" className="size-5" />
-        {copy.report.open}
-      </Button>
+      {children(report.sheet.show)}
       <ReportSheet
         open={report.sheet.open}
         onClose={report.sheet.close}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { contrastRatio, relativeLuminance } from "../lib/contrast.ts";
+import { blend, contrastRatio, relativeLuminance } from "../lib/contrast.ts";
 import { isThemed, parseTokens, resolveToken, THEMES, type Theme } from "../lib/css-tokens.ts";
 import { NON_TEXT, nonTextPairs, TEXT, textPairs } from "./colour-pairs.ts";
 
@@ -111,6 +111,27 @@ describe("the app shell's colours", () => {
 
   it("dim the page behind a sheet with a dark scrim in both themes", () => {
     for (const theme of THEMES) assert.ok(relativeLuminance(color("scrim", theme)) < 0.05, `${theme} scrim is ${color("scrim", theme)}`);
+  });
+});
+
+describe("the shade under the viewer's words and icons", () => {
+  // It lies over whatever photograph is there, and white is the hardest one to read on.
+  const shade = parseFloat(/^color-mix\(in srgb, var\(--color-viewer\) ([\d.]+)%, transparent\)$/.exec(tokens["--viewer-shade"] ?? "")?.[1] ?? "") / 100;
+  const overWhite = blend(color("viewer", "light"), "#ffffff", shade);
+
+  it("lets the photograph show through", () => {
+    assert.ok(shade > 0.5 && shade < 0.9, `the shade is ${shade}`);
+  });
+
+  it("keeps the words and the plain icons readable over a white photograph", () => {
+    for (const words of ["on-viewer", "on-viewer-muted"]) {
+      const ratio = contrastRatio(color(words, "light"), overWhite);
+      assert.ok(ratio >= TEXT, `${words} is ${ratio.toFixed(2)}`);
+    }
+    for (const mark of ["viewer-focus", "viewer-liked", "viewer-disabled"]) {
+      const ratio = contrastRatio(color(mark, "light"), overWhite);
+      assert.ok(ratio >= NON_TEXT, `${mark} is ${ratio.toFixed(2)}`);
+    }
   });
 });
 

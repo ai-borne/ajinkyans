@@ -6,12 +6,6 @@ export function lightboxAfterKey(key: string, index: number, count: number): num
   return index;
 }
 
-// The photographs worth loading ahead of time: the next one first, since that is where most people go, then the previous.
-export function lightboxPreloadIndexes(index: number, count: number): number[] {
-  if (!Number.isInteger(index) || index < 0 || index >= count) return [];
-  return [index + 1, index - 1].filter((candidate) => candidate >= 0 && candidate < count);
-}
-
 // What the viewer writes into the browser's history: the photograph's id and nothing else. Never a URL, a name or a caption.
 const STATE_KEY = "lightbox";
 const ID_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;

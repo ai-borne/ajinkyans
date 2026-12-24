@@ -81,7 +81,7 @@ export async function timeToPhoto(page: Page, id: string): Promise<number> {
         "click",
         (event) => {
           const look = () => {
-            const picture = document.querySelector<HTMLImageElement>('[role="dialog"] img[src*="/image/display"]');
+            const picture = document.querySelector<HTMLImageElement>('[data-viewer-photo]:not([aria-hidden]) img[src*="/image/display"]');
             if (picture?.complete && picture.naturalWidth > 0) resolve(performance.now() - event.timeStamp);
             else requestAnimationFrame(look);
           };

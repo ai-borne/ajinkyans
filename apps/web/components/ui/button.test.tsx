@@ -61,15 +61,16 @@ describe("Button screen", () => {
     const button = screen.getByRole("button", { name: "Next" });
     expect(button).toHaveClass(
       "touch-target",
-      "bg-viewer-raised",
       "text-on-viewer",
-      "border-viewer-border",
       "focus-visible:ring-2",
       "focus-visible:ring-viewer-focus",
       "focus-visible:ring-offset-viewer",
-      "disabled:bg-viewer-raised",
+      "disabled:bg-transparent",
       "disabled:text-viewer-disabled",
+      "aria-disabled:text-viewer-disabled",
     );
+    // A plain icon on the photograph's shade: no box of its own.
+    expect(button.className.split(" ").filter((name) => /^(?:border|bg-)/.test(name))).toEqual([]);
     expect(button.className).not.toMatch(/disabled-surface|disabled-text|ring-focus\b|bg-surface|text-text/);
   });
 

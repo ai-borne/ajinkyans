@@ -13,9 +13,10 @@ const buttonVariants = cva(
         default: "bg-action text-on-action enabled:hover:bg-action-hover",
         outline: "border border-border bg-surface-raised text-text enabled:hover:bg-surface-sunken",
         ghost: "text-text enabled:hover:bg-surface-sunken",
-        // The dark photo viewer. Its own roles, so it never borrows the page's light colours.
+        // The dark photo viewer: a plain icon or word on the photograph's shade, with no box. Its own roles, so it never borrows the
+        // page's light colours.
         viewer:
-          "border border-viewer-border bg-viewer-raised text-on-viewer focus-visible:ring-viewer-focus focus-visible:ring-offset-viewer enabled:hover:bg-viewer-hover disabled:bg-viewer-raised disabled:text-viewer-disabled",
+          "text-on-viewer focus-visible:ring-viewer-focus focus-visible:ring-offset-viewer enabled:hover:bg-viewer-hover disabled:bg-transparent disabled:text-viewer-disabled aria-disabled:text-viewer-disabled",
       },
     },
     defaultVariants: {

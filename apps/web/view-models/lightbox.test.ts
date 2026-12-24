@@ -4,7 +4,6 @@ import {
   closeInHistory,
   lightboxAfterKey,
   lightboxHistoryState,
-  lightboxPreloadIndexes,
   moveInHistory,
   openInHistory,
   openedPhotoId,
@@ -23,24 +22,6 @@ describe("lightbox keys", () => {
   it("closes on escape and ignores other keys", () => {
     assert.equal(lightboxAfterKey("Escape", 1, 3), null);
     assert.equal(lightboxAfterKey("Enter", 1, 3), 1);
-  });
-});
-
-describe("lightbox preloads", () => {
-  it("names the next photograph first and then the previous one", () => {
-    assert.deepEqual(lightboxPreloadIndexes(2, 5), [3, 1]);
-  });
-
-  it("leaves out a neighbour that does not exist", () => {
-    assert.deepEqual(lightboxPreloadIndexes(0, 5), [1]);
-    assert.deepEqual(lightboxPreloadIndexes(4, 5), [3]);
-    assert.deepEqual(lightboxPreloadIndexes(0, 1), []);
-  });
-
-  it("names nothing for a position outside the list", () => {
-    assert.deepEqual(lightboxPreloadIndexes(-1, 5), []);
-    assert.deepEqual(lightboxPreloadIndexes(5, 5), []);
-    assert.deepEqual(lightboxPreloadIndexes(0, 0), []);
   });
 });
 

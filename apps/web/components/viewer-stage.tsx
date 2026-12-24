@@ -1,47 +1,48 @@
-"use client";
-
-import { copy } from "@/content/copy";
+import type { Viewer } from "@/view-models/use-viewer";
+import type { ViewerPhoto } from "@/view-models/viewer-photo";
 import { cn } from "@/lib/utils";
-import { useReducedMotion } from "@/view-models/use-reduced-motion";
-import { useViewerGestures } from "@/view-models/use-viewer-gestures";
+import { ViewerPicture } from "./viewer-picture";
 
-// The picture, and the touch on it (swipe, pinch, drag and double tap). The viewer gives it a new key for each photograph, so each starts at 1x.
+const NOT_ZOOMED = { scale: 1, offset: { x: 0, y: 0 } };
+
+// The photographs, side by side: the open one and a neighbour ready on each side. A finger carries the whole strip, and letting go
+// moves it on or back. Each photograph keeps its own element as it moves, so it slides on from where the finger left it.
 export function ViewerStage({
-  url,
-  alt,
-  hasPrevious,
-  hasNext,
-  onPrevious,
-  onNext,
-  onDoubleTap,
+  viewer,
+  photo,
+  previous,
+  next,
+  still,
 }: {
-  url: string | null;
-  alt: string;
-  hasPrevious: boolean;
-  hasNext: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
-  // A double tap on the picture: a like, where the screen gives one.
-  onDoubleTap?: () => void;
+  viewer: Pick<Viewer, "stageRef" | "handlers" | "drag" | "held" | "zoom" | "wantsFullSize">;
+  photo: ViewerPhoto;
+  previous: ViewerPhoto | null;
+  next: ViewerPhoto | null;
+  // No sliding, for someone who has asked for less motion.
+  still: boolean;
 }) {
-  const reduced = useReducedMotion();
-  const gestures = useViewerGestures({ hasPrevious, hasNext, onPrevious, onNext, onDoubleTap });
+  const { stageRef, handlers, drag, held } = viewer;
+  const moving = !held && !still && "transition-transform duration-200 ease-out";
+  const strip = [{ at: previous, place: -1 }, { at: photo, place: 0 }, { at: next, place: 1 }];
   return (
-    <div className="flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden" {...gestures.handlers}>
-      {url ? (
-        <img
-          src={url}
-          alt={alt}
-          draggable={false}
-          style={{ transform: gestures.transform }}
-          className={cn(
-            "h-full w-full select-none object-contain",
-            !gestures.touching && !reduced && "transition-transform duration-200 ease-out",
-          )}
-        />
-      ) : (
-        <p className="p-grid-4 text-base text-on-viewer-muted">{copy.photo.unavailable}</p>
-      )}
+    <div ref={stageRef} data-viewer-stage="" className="absolute inset-0 touch-none overflow-hidden" {...handlers}>
+      {strip.map(({ at, place }) => {
+        if (!at) return null;
+        const { scale, offset } = place === 0 ? viewer.zoom : NOT_ZOOMED;
+        return (
+          <div
+            key={at.id}
+            data-viewer-photo=""
+            aria-hidden={place !== 0 || undefined}
+            style={{ transform: `translateX(calc((100% + var(--spacing-viewer-gap)) * ${place} + ${drag}px))` }}
+            className={cn("absolute inset-0", moving)}
+          >
+            <div style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})` }} className={cn("absolute inset-0", moving)}>
+              <ViewerPicture photo={at} near={place !== 0} wantsFullSize={place === 0 && viewer.wantsFullSize} still={still} />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

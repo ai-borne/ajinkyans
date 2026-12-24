@@ -8,7 +8,6 @@ import { ViewerPage, viewerUrl } from "@/screen-test/viewer-page";
 beforeEach(() => {
   window.history.replaceState(null, "");
   document.body.style.overflow = "";
-  vi.stubGlobal("Image", class { decoding = ""; src = ""; });
 });
 afterEach(() => vi.unstubAllGlobals());
 

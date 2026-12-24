@@ -49,8 +49,8 @@ describe("PhotoActions screen", () => {
     expect(buttonsIn(screen.getByRole("group", { name: copy.likes.actions }))).toEqual([copy.likes.like, copy.share.open]);
   });
 
-  it("is Like with its count and Share in the list, neither in a box, each with room for a finger", async () => {
-    const { container } = row({ tone: "card" });
+  it.each(["card", "viewer"] as const)("is Like with its count and Share, neither in a box, each with room for a finger (%s)", async (tone) => {
+    const { container } = row({ tone });
     const buttons = within(screen.getByRole("group", { name: copy.likes.actions })).getAllByRole("button");
     expect(buttons.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([copy.likes.likeWithCount(12), copy.share.open]);
     for (const button of buttons) {
@@ -79,7 +79,7 @@ describe("PhotoActions screen", () => {
 
   it("reports with a reason, thanks the member, then offers to block the uploader, who is blocked once confirmed", async () => {
     const user = userEvent.setup();
-    row({ tone: "viewer" });
+    row();
     await user.click(screen.getByRole("button", { name: copy.report.open }));
     const dialog = screen.getByRole("dialog", { name: copy.report.title });
     await user.click(within(dialog).getByRole("radio", { name: copy.report.reasons[REPORT_REASONS[0]] }));

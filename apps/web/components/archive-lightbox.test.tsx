@@ -1,13 +1,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { ViewerPage, freshPage, openFirst, shown, viewerUrl } from "@/screen-test/viewer-page";
 import { ShareButton } from "./share-button";
 
 beforeEach(freshPage);
-afterEach(() => vi.unstubAllGlobals());
 
 describe("ArchiveLightbox screen", () => {
   it("fills the screen with the near-black viewer colour and shows the large picture from its versioned address", async () => {
@@ -44,7 +43,7 @@ describe("ArchiveLightbox screen", () => {
   it("has no Share or Like control when the screen hands it no row, as on the family view", async () => {
     await openFirst();
     expect(screen.queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: copy.likes.like })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: new RegExp(`^${copy.likes.like}`) })).not.toBeInTheDocument();
   });
 
   it("shows no raw ISO date anywhere in the viewer, with the details open or closed", async () => {
@@ -90,7 +89,7 @@ describe("ArchiveLightbox screen", () => {
     const user = userEvent.setup();
     render(<ViewerPage available={false} />);
     await user.click(screen.getByRole("button", { name: "Tile 1" }));
-    expect(screen.getByText(copy.photo.unavailable)).toBeInTheDocument();
+    expect(within(document.querySelector<HTMLElement>("[data-viewer-photo]:not([aria-hidden])")!).getByText(copy.photo.unavailable)).toBeInTheDocument();
   });
 
   it("has no accessibility violations while open", async () => {

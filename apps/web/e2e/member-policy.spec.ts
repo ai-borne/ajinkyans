@@ -81,7 +81,7 @@ test("a toast shows, with its own styles", async ({ memberPage: page }) => {
   const tile = page.locator(`button[data-photo-id="${FEED_PHOTOS[1]!.id}"]`);
   await live(page);
   await tile.click();
-  await page.getByRole("dialog").getByRole("button", { name: copy.likes.like }).click();
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${copy.likes.like}`) }).click();
   await expect(page.getByText(copy.likes.failed)).toBeVisible();
   // The toasts bring their styles as an inline style element; without them the list would sit in the page's flow.
   await expect(page.locator("[data-sonner-toaster]")).toHaveCSS("position", "fixed");

@@ -6,7 +6,7 @@ import type { FeedPost } from "@ajinkyans/core/client";
 import { archiveTiles } from "./archive-tiles";
 import { leaveViewerAndSheet } from "./lightbox";
 import type { ImagePhoto, PhotoImageUrls } from "./photo-images";
-import { postsAround, viewerPhotos, withTheRest, withoutRemoved } from "./post-photos";
+import { placeInPost, postsAround, viewerPhotos, withTheRest, withoutRemoved } from "./post-photos";
 import { usePhotoLightbox } from "./use-photo-lightbox";
 import { useRestOfPosts, type AskForPost } from "./use-rest-of-posts";
 import { sheetOnTop } from "./use-sheet";
@@ -27,7 +27,7 @@ export function usePhotoGrid<Key extends QueryKey>(
   const tiles = useMemo(() => archiveTiles(shown, imagesFor), [shown, imagesFor]);
   const inViewer = useMemo(() => viewerPhotos(shown, (post) => restOf(post.id)?.failed !== true), [shown, restOf]);
   const photos = useMemo(() => inViewer.filter((photo) => photo != null), [inViewer]);
-  const lightbox = usePhotoLightbox(inViewer, imagesFor);
+  const lightbox = usePhotoLightbox(inViewer);
 
   // The open post is read whole at once, and so are the ones either side, so going on never waits.
   const openId = lightbox.openPhoto?.id ?? null;
@@ -51,8 +51,10 @@ export function usePhotoGrid<Key extends QueryKey>(
     // The member has gone on into a post, so the rest of its photographs are wanted.
     reachPost: useCallback((postId: string) => reach([postId]), [reach]),
     openPhoto: lightbox.openPhoto,
-    hasPrevious: lightbox.hasPrevious,
-    hasNext: lightbox.hasNext,
+    previousPhoto: lightbox.previousPhoto,
+    nextPhoto: lightbox.nextPhoto,
+    // Which of its post's photographs is open: "3 of 12".
+    place: useMemo(() => placeInPost(shown, openId), [shown, openId]),
     openPhotograph: lightbox.open,
     closePhotograph: lightbox.close,
     previousPhotograph: lightbox.previous,

@@ -1,10 +1,9 @@
 import { act, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
 import { freshPage, openFirst } from "@/screen-test/viewer-page";
 
 beforeEach(freshPage);
-afterEach(() => vi.unstubAllGlobals());
 
 describe("ArchiveLightbox closing and focus", () => {
   it("closes on Escape and gives the focus back to the tile it opened from", async () => {
@@ -21,12 +20,9 @@ describe("ArchiveLightbox closing and focus", () => {
     expect(screen.getByRole("button", { name: "Tile 1" })).toHaveFocus();
   });
 
-  it("closes from the close button, and from a press on the dark space around the picture", async () => {
+  it("closes from the close button", async () => {
     const { user } = await openFirst();
     await user.click(screen.getByRole("button", { name: copy.archive.close }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "Tile 2" }));
-    await user.click(screen.getByRole("dialog"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
@@ -47,12 +43,12 @@ describe("ArchiveLightbox closing and focus", () => {
   it("wraps Tab from the last control to the first, and Shift+Tab from the first to the last", async () => {
     const { user } = await openFirst();
     const close = screen.getByRole("button", { name: copy.archive.close });
-    const next = screen.getByRole("button", { name: copy.archive.next });
-    next.focus();
+    const details = screen.getByRole("button", { name: copy.photo.details });
+    details.focus();
     await user.tab();
     expect(close).toHaveFocus();
     await user.tab({ shift: true });
-    expect(next).toHaveFocus();
+    expect(details).toHaveFocus();
   });
 
   it("gives the focus back to the tile of the photograph it ended on", async () => {
