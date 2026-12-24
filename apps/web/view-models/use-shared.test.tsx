@@ -59,4 +59,19 @@ describe("useShared", () => {
     const failed = ready();
     await waitFor(() => expect(failed.result.current.error).toBe(copy.shared.failed));
   });
+
+  it("keeps the photographs shown when the next page fails, and asks for that page again when pressed", async () => {
+    const { result } = ready();
+    await waitFor(() => expect(result.current.tiles).toHaveLength(24));
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 503 }));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.moreFailed).toBe(true));
+    expect(result.current).toMatchObject({ error: null, canLoadMore: true });
+    expect(result.current.tiles).toHaveLength(24);
+    const failed = fetchMock.mock.calls.at(-1)?.[0];
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.tiles).toHaveLength(25));
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(failed);
+    expect(result.current.moreFailed).toBe(false);
+  });
 });

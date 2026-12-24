@@ -11,6 +11,11 @@ describe("the action row's items", () => {
     assert.deepEqual(photoActionItems({ held: false, own: true }), ["like", "share"]);
   });
 
+  it("is only Like and Share under a photograph in the list, whose Report is in the viewer", () => {
+    for (const own of [false, true]) assert.deepEqual(photoActionItems({ held: false, own, inList: true }), ["like", "share"]);
+    assert.deepEqual(photoActionItems({ held: true, own: false, inList: true }), []);
+  });
+
   it("is empty on a held photograph, whoever uploaded it", () => {
     for (const own of [false, true]) assert.deepEqual(photoActionItems({ held: true, own }), []);
   });

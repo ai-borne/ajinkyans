@@ -5,7 +5,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { Toaster } from "sonner";
 import type { BrowserConfig } from "@/lib/browser-config";
 import { browserClient } from "@/lib/browser-client";
+import type { PhotoLayout } from "@/lib/photo-layout";
 import { queryClient } from "@/lib/query-client";
+import { PhotoLayoutProvider } from "./photo-layout-provider";
 import { SupabaseContext } from "./providers-context";
 
 export { useOptionalSupabase, useSupabase } from "./providers-context";
@@ -17,13 +19,14 @@ const toastStyle = {
   "--normal-border": "var(--color-border-subtle)",
 } as CSSProperties;
 
-// Member pages only: the Supabase client, the query cache and the toasts. The public pages never load this file.
-export function AppProviders({ config, children }: { config: BrowserConfig | null; children: ReactNode }) {
+// Member pages and the family link only: the Supabase client, the query cache, how photographs are laid out, and the toasts.
+// The public pages never load this file.
+export function AppProviders({ config, photoLayout, children }: { config: BrowserConfig | null; photoLayout: PhotoLayout; children: ReactNode }) {
   const client = config ? browserClient(config.url, config.anonKey) : null;
   return (
     <QueryClientProvider client={queryClient()}>
       <SupabaseContext.Provider value={client}>
-        {children}
+        <PhotoLayoutProvider first={photoLayout}>{children}</PhotoLayoutProvider>
         <Toaster position="top-center" style={toastStyle} />
       </SupabaseContext.Provider>
     </QueryClientProvider>

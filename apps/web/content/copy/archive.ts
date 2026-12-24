@@ -6,6 +6,10 @@ export const archive = {
   loading: "Loading photographs…",
   empty: "No photographs in this filter yet.",
   invite: "There are no photographs yet, and the ones on your phone are how it starts.",
+  batchInvite: (year: number) => `No photographs from ${year} yet. Yours could be the first.`,
+  // The two ways to lay the photographs out, and what a screen reader calls the choice.
+  layout: "Show photographs as",
+  layouts: { grid: "Grid", single: "Single" },
   filter: "Filter",
   filterActive: (count: number) => `Filter, ${count} on`,
   filtersTitle: "Filter photographs",
@@ -14,6 +18,7 @@ export const archive = {
   loadFailed: "Could not load photographs.",
   missingKeys: "Add Supabase keys to browse the archive.",
   loadMore: "Load more photographs",
+  loadMoreFailed: "Could not load more photographs.",
   previous: "Previous photograph",
   next: "Next photograph",
   close: "Close photograph",

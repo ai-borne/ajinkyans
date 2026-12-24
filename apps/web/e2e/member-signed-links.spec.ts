@@ -8,7 +8,7 @@ import { ADMIN_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
 import { photoLookups } from "./fake-lookups.ts";
 import { emptyStorage, fillStorage } from "./device-photos.ts";
-import { expect, live, signIn, test, tiles } from "./member.ts";
+import { expect, firstPageShown, live, readOn, signIn, test, tiles } from "./member.ts";
 import { picturesAsked } from "./picture-counter.ts";
 
 // Signed links, the copies shared at the edge and the next page fetched ahead, in the real build with its real server, local
@@ -20,7 +20,7 @@ const firstPicture = async (page: Page) => (await tiles(page).first().locator("i
 async function openFeed(page: Page): Promise<void> {
   await page.goto(MEMBER_PATHS.feed);
   await live(page);
-  await expect(tiles(page)).toHaveCount(PHOTO_PAGE_SIZE);
+  await firstPageShown(page);
 }
 
 test.describe("pictures by signed link", () => {
@@ -31,8 +31,7 @@ test.describe("pictures by signed link", () => {
   test("cost the database nothing, on the first page and on the next", async ({ memberPage: page }) => {
     const [looks, pictures] = [(await lookedUp()).length, (await picturesAsked(E2E_ADDRESSES.member)).length];
     await openFeed(page);
-    await page.getByRole("button", { name: copy.archive.loadMore }).click();
-    await expect(tiles(page)).toHaveCount(FEED_PHOTOS.length);
+    await readOn(page, FEED_PHOTOS.length);
     for (const tile of await tiles(page).all()) {
       await tile.scrollIntoViewIfNeeded();
       await expect.poll(() => tile.locator("img").evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
@@ -92,15 +91,14 @@ test.describe("the next page", () => {
     return reads;
   };
 
-  test("is read ahead once, and is on the screen as soon as it is asked for, with the server held", async ({ memberPage: page }) => {
+  test("is read ahead once, and is on the screen as soon as the end comes near, with the server held", async ({ memberPage: page }) => {
     const reads = nextPages(page);
     await openFeed(page);
     await expect.poll(() => reads.length).toBe(1);
     await page.waitForLoadState("networkidle");
     expect(new URLSearchParams(reads[0]).get("id")).toBe(FEED_PHOTOS[PHOTO_PAGE_SIZE - 1]!.id);
     await page.route(`**${FEED_PATH}**`, () => new Promise(() => undefined));
-    await page.getByRole("button", { name: copy.archive.loadMore }).click();
-    await expect(tiles(page)).toHaveCount(FEED_PHOTOS.length);
+    await readOn(page, FEED_PHOTOS.length);
     expect(reads).toHaveLength(1);
   });
 

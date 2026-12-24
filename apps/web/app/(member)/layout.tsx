@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { hasArchiveAccess } from "@ajinkyans/core";
 import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
+import { readPhotoLayout } from "@/lib/photo-layout-server";
 import { isPlaceholderRequest } from "@/lib/placeholder-request-server";
 import { getViewer } from "@/lib/viewer";
 
@@ -23,6 +24,7 @@ async function memberFrame(): Promise<MemberFrame> {
   const passoutYear = profile?.passout_year ?? null;
   return {
     className: open ? "max-md:pb-tab-bar" : undefined,
+    footer: !open,
     header: (
       <>
         <DevicePhotosKeeper memberId={open ? viewer.userId : null} />
@@ -43,7 +45,7 @@ async function memberFrame(): Promise<MemberFrame> {
 export default async function MemberLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const frame = (await isPlaceholderRequest()) ? null : memberFrame();
   return (
-    <AppProviders config={browserConfig(workerEnv())}>
+    <AppProviders config={browserConfig(workerEnv())} photoLayout={await readPhotoLayout()}>
       <MemberShell frame={frame}>{children}</MemberShell>
     </AppProviders>
   );

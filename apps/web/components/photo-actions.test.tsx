@@ -25,7 +25,7 @@ beforeEach(() => {
   window.history.replaceState(null, "");
 });
 
-function row({ held = false, tone = "page", own = false }: { held?: boolean; tone?: "page" | "viewer"; own?: boolean } = {}) {
+function row({ held = false, tone = "page", own = false }: { held?: boolean; tone?: "page" | "viewer" | "card"; own?: boolean } = {}) {
   const { Providers } = withProviders(database.client);
   return render(
     <Providers>
@@ -47,6 +47,17 @@ describe("PhotoActions screen", () => {
   it("has no Report on the member's own photograph", () => {
     row({ own: true });
     expect(buttonsIn(screen.getByRole("group", { name: copy.likes.actions }))).toEqual([copy.likes.like, copy.share.open]);
+  });
+
+  it("is Like with its count and Share in the list, neither in a box, each with room for a finger", async () => {
+    const { container } = row({ tone: "card" });
+    const buttons = within(screen.getByRole("group", { name: copy.likes.actions })).getAllByRole("button");
+    expect(buttons.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([copy.likes.likeWithCount(12), copy.share.open]);
+    for (const button of buttons) {
+      expect(button).toHaveClass("touch-target");
+      expect(button.className.split(" ")).not.toContain("border");
+    }
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("shows this photograph's count and pressed state, and hands a tap on Like over with its id only", async () => {

@@ -8,7 +8,7 @@ import { PageShell } from "./page-shell";
 export { FirstScreen } from "./first-screen";
 
 /** What stands around a member's page: the header, the tab bar, and the room left for it. */
-export type MemberFrame = { header: ReactNode; tabs: ReactNode; className?: string };
+export type MemberFrame = { header: ReactNode; tabs: ReactNode; className?: string; footer?: boolean };
 
 // A placeholder fetched ahead comes with no frame, so the server need not look the member up for it. The frame already on
 // screen stays until the page itself arrives with its own, which the server may still be finishing.

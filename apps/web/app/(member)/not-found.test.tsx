@@ -6,19 +6,19 @@ import { copy, DISCLAIMER } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import NotFound from "./not-found";
 
-// A missing photograph, or a batch that cannot be. The member layout has already drawn the header, the footer and the tabs.
+// A missing photograph, or a batch that cannot be. The member layout has already drawn the header and the tabs.
 const inTheMemberFrame = () =>
   render(
-    <PageShell header={<header>the member's header</header>}>
+    <PageShell header={<header>the member's header</header>} footer={false}>
       <NotFound />
     </PageShell>,
   );
 
 describe("the member screens' not-found page", () => {
-  it("says so and leads home, inside the one header and the one footer already there", () => {
+  it("says so and leads home, inside the one header already there", () => {
     inTheMemberFrame();
     expect(screen.getAllByRole("banner")).toHaveLength(1);
-    expect(screen.getAllByText(DISCLAIMER)).toHaveLength(1);
+    expect(screen.queryByText(DISCLAIMER)).not.toBeInTheDocument();
     const main = within(screen.getByRole("main"));
     expect(main.getByRole("heading", { level: 1, name: copy.notFound })).toBeInTheDocument();
     expect(main.getByRole("link", { name: copy.returnHome })).toHaveAttribute("href", "/");

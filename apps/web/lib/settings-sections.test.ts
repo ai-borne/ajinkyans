@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { profileRoles } from "@ajinkyans/core";
-import { copy } from "@/content/copy";
+import { copy, DISCLAIMER } from "@/content/copy";
 import { CONTACT_EMAIL, contactHref } from "@/content/contact";
 import { MEMBER_PATHS } from "./member-nav.ts";
 import { PUBLIC_PATHS } from "./public-paths.ts";
@@ -25,6 +25,8 @@ describe("settings sections", () => {
       { id: "privacy", title: copy.privacy.title, href: PUBLIC_PATHS.privacy },
     ],
     contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
+    // A member's screens have no footer, so the notice every other page has at its foot is here.
+    notice: DISCLAIMER,
   };
 
   it("gives every member Profile, Appearance, Photos on this device, Blocked members, Family links, Rules and privacy, and Account, with words from the content files", () => {

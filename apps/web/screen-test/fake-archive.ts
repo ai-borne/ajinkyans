@@ -22,6 +22,7 @@ export function fakePresentation(over: Partial<Archive["presentation"]> = {}): A
     empty: null,
     invite: null,
     addLabel: null,
+    clearLabel: null,
     uploadHref: "/me?add=1&batch=2001",
     ...over,
   };
@@ -49,6 +50,7 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     loading: false,
     error: null,
     canLoadMore: false,
+    moreFailed: false,
     setDecade: vi.fn(),
     setHouse: vi.fn(),
     setOccasion: vi.fn(),

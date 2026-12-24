@@ -6,6 +6,7 @@ import type { CoreClient } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { fakeFeed } from "@/screen-test/fake-feed";
+import { laidOut } from "@/screen-test/photo-layout";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
 
@@ -40,19 +41,21 @@ const signedIn = {} as CoreClient;
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-function me(rows: unknown[], startAdding = false, canRemove = false) {
+function meScreen(rows: unknown[], startAdding = false, canRemove = false) {
   fakeFeed(() => rows);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  return (
     <QueryClientProvider client={queries}>
       <SupabaseContext.Provider value={signedIn}>
         <MyPhotos owner={owner} role="alumnus" startAdding={startAdding} canRemove={canRemove}>
           <p>{copy.upload.lede}</p>
         </MyPhotos>
       </SupabaseContext.Provider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
+
+const me = (...screenOf: Parameters<typeof meScreen>) => render(meScreen(...screenOf));
 
 beforeEach(() => {
   window.history.replaceState(null, "");
@@ -68,6 +71,16 @@ describe("Me screen", () => {
     expect(screen.getByRole("heading", { level: 1, name: copy.profile.meTitle })).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
     expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
+  });
+
+  it("shows the member's own photographs whole when they choose Single, a held one with its words and nothing to do", async () => {
+    render(laidOut("grid", meScreen([row(1, "pending"), row(2, "clear")])));
+    await screen.findAllByRole("listitem");
+    expect(screen.queryByRole("group", { name: copy.likes.actions })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("radio", { name: copy.archive.layouts.single }));
+    expect(screen.getAllByText(/^Ravi Patil · Batch 2001$/)).toHaveLength(2);
+    expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1);
+    expect(screen.getAllByRole("group", { name: copy.likes.actions })).toHaveLength(1);
   });
 
   it("marks a held photograph as waiting for review", async () => {

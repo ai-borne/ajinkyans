@@ -92,6 +92,7 @@ export default async function SettingsPage() {
                   ))}
                 </ul>
                 <ContactLine {...section.contact} />
+                <p className="text-small text-text-muted">{section.notice}</p>
               </section>
             );
           case "account":

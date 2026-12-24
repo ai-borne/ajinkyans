@@ -54,6 +54,62 @@
   }
 }
 
+/* The photographs one at a time: a column no wider than a line of words, in the middle of a wide screen. */
+@utility photo-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-grid-4);
+  width: 100%;
+  max-width: var(--container-reading);
+  margin-inline: auto;
+}
+
+/* The row of buttons over the photographs. It stays at the top of the screen as they go by, so changing the layout or the filters
+   never means going back up. Its own 8px above and below take no room from the page. On a phone held sideways, or with very large
+   letters (rem in a media query follows the browser's own letter size), the photographs need the room more, so it goes by too. */
+@utility photo-bar {
+  --photo-bar-top: env(safe-area-inset-top, 0px);
+  padding-block: var(--spacing-grid-1);
+  margin-block: calc(-1 * var(--spacing-grid-1));
+  @media (width < 48rem) {
+    padding-inline: var(--spacing-gutter);
+    margin-inline: calc(-1 * var(--spacing-gutter));
+  }
+  @media (height >= 36rem) {
+    position: sticky;
+    top: var(--photo-bar-top);
+    z-index: 30;
+    background: var(--color-surface);
+    /* A sheet opened from the row lies over the tab bar and the Add button, as any sheet does. */
+    &:has(dialog) {
+      z-index: 50;
+    }
+  }
+}
+
+/* On a phone the page's title is a line of its own above the buttons. It goes by, and only the buttons stay. */
+@utility photo-bar-titled {
+  @media (width < 48rem) {
+    --photo-bar-top: calc(env(safe-area-inset-top, 0px) - var(--text-title) * var(--text-title--line-height) - var(--spacing-grid-2));
+  }
+}
+
+/* A row of buttons with no boxes, moved out by their own side padding so that their icons stand in line with the words above. Never
+   past the screen's side margin: with very large letters the padding is the wider of the two. */
+@utility flush-buttons {
+  margin-inline: calc(-1 * min(var(--spacing-grid-2), var(--spacing-gutter)));
+}
+
+/* A photograph the keyboard moves to comes to rest below that row, never under it. */
+@utility clear-of-photo-bar {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--spacing-touch) + var(--spacing-grid-2));
+}
+
+/* The tallest a whole photograph may be: most of the screen, so the words under it are in sight with it. */
+@utility max-h-whole-photo {
+  max-height: 80svh;
+}
+
 /* A sheet's own bottom padding, so its last control is never under the home indicator. */
 @utility pb-sheet-safe {
   padding-bottom: calc(var(--spacing-grid-3) + env(safe-area-inset-bottom, 0px));

@@ -4,19 +4,17 @@ import type { ReactNode } from "react";
 import type { FeedCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import type { ShareContext } from "@/lib/share-targets";
-import { photoAlt } from "@/view-models/photograph-caption";
 import { useArchive } from "@/view-models/use-archive";
 import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveFilterSheet } from "./archive-filter-sheet";
 import { ArchiveHeader } from "./archive-header";
 import { ArchiveSkeleton } from "./archive-skeleton";
-import { PhotoActions } from "./photo-actions";
-import { PhotoManage } from "./photo-manage";
-import { PhotographGallery } from "./photograph-gallery";
+import { MemberGallery } from "./member-gallery";
+import { PhotoLayoutSwitch } from "./photo-layout-switch";
 import { ShareButton } from "./share-button";
 import { UploadFab } from "./upload-fab";
 
-// The Feed and a Batch page: a header with the title, Share and the Filter button, then the square grid.
+// The Feed and a Batch page: a header with the title, the Grid or Single switch, Share and the Filter button, then the photographs.
 export function ArchiveBrowser({
   title,
   presetBatch,
@@ -44,8 +42,9 @@ export function ArchiveBrowser({
   const offers = (button: boolean) => archive.client != null && (archive.blocked === "loading" || (archive.blocked == null && button));
   const shareContext: ShareContext = presetBatch != null ? { kind: "batch", year: presetBatch } : { kind: "archive" };
   const header = (
-    <ArchiveHeader title={title} stacked={presetBatch != null}>
-      {offers(presentation.showShare) ? <ShareButton context={shareContext} role={role} /> : null}
+    <ArchiveHeader title={title}>
+      {offers(presentation.showShare) ? <PhotoLayoutSwitch /> : null}
+      {offers(presentation.showShare) ? <ShareButton context={shareContext} role={role} compact /> : null}
       {offers(presentation.showFilters) ? (
         <ArchiveFilterSheet
           activeFilters={archive.activeFilters}
@@ -64,7 +63,7 @@ export function ArchiveBrowser({
     </ArchiveHeader>
   );
   const frame = (body: ReactNode) => (
-    <div className="grid gap-6">
+    <div className="flex flex-col gap-6">
       {header}
       {body}
     </div>
@@ -79,40 +78,11 @@ export function ArchiveBrowser({
 
   return frame(
     <>
-      <PhotographGallery
-        tiles={archive.tiles}
-        imagesFor={archive.imagesFor}
-        loading={archive.loading}
-        error={archive.error}
-        empty={presentation.empty ?? ""}
-        canLoadMore={archive.canLoadMore}
-        openPhoto={archive.openPhoto}
-        detailHref={archive.openPhoto ? `/photo/${archive.openPhoto.id}` : null}
-        hasPrevious={archive.hasPrevious}
-        hasNext={archive.hasNext}
-        altFor={photoAlt}
-        actionsFor={(photo) => (
-          <PhotoManage photoId={photo.id} canRemove={canRemove} onRemoved={() => archive.removePhotograph(photo.id)} />
-        )}
-        actionRowFor={(photo) => (
-          <PhotoActions
-            photoId={photo.id}
-            updatedAt={photo.updated_at ?? null}
-            role={role}
-            held={photo.held === true}
-            likes={archive.likes}
-            memberId={memberId}
-            uploader={{ id: photo.uploader_id, name: photo.uploader_username }}
-            tone="viewer"
-          />
-        )}
-        onLike={archive.likes.likeByGesture}
-        onLoadMore={archive.loadMore}
-        onOpen={archive.openPhotograph}
-        onClose={archive.closePhotograph}
-        onPrevious={archive.previousPhotograph}
-        onNext={archive.nextPhotograph}
-      />
+      {presentation.clearLabel ? (
+        <ArchiveEmpty sentence={presentation.empty ?? ""} action={presentation.clearLabel} onAction={archive.clearFilters} />
+      ) : (
+        <MemberGallery photos={archive} empty={presentation.empty ?? ""} role={role} memberId={memberId} canRemove={canRemove} />
+      )}
       <UploadFab batchYear={archive.batchYear} />
     </>,
   );

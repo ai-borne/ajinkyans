@@ -1,11 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import type { BrowserContext, Page } from "@playwright/test";
+import { PHOTO_PAGE_SIZE } from "@ajinkyans/core";
 import { FEED_PARAMS, FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
 import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { samplePhotonImage } from "../lib/image-fixtures.ts";
-import { MEMBER_EMAIL } from "./fake-data.ts";
+import { FEED_PHOTOS, MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, test as base } from "./policy-reports.ts";
 
 // What every member test starts from: a browser signed in as the made-up member, with made-up pictures, that can reach
@@ -82,6 +83,25 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 
 /** Every photograph's square on the screen. */
 export const tiles = (page: Page) => page.locator("button[data-photo-id]");
+
+/**
+ * The first page of the Feed (or of a batch) is on the screen, in order. More may follow it by themselves: on an upright tablet
+ * the end of the first page is in sight from the start, and the next then comes without a tap.
+ */
+export async function firstPageShown(page: Page, batch?: number): Promise<void> {
+  const ids = FEED_PHOTOS.filter((row) => batch === undefined || row.batch_year === batch)
+    .slice(0, PHOTO_PAGE_SIZE)
+    .map(({ id }) => id);
+  await expect.poll(() => tiles(page).evaluateAll((all, count) => all.slice(0, count).map((tile) => (tile as HTMLElement).dataset.photoId), ids.length)).toEqual(ids);
+}
+
+/** Goes down a list, as a member reading on does, until it shows this many photographs. */
+export async function readOn(page: Page, count: number): Promise<void> {
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    expect(await tiles(page).count()).toBe(count);
+  }).toPass();
+}
 
 /** One of the four tabs, wherever this width shows them. */
 export const tab = (page: Page, name: string) => page.getByRole("navigation", { name: copy.nav.tabsLabel }).getByRole("link", { name, exact: true }).locator("visible=true");

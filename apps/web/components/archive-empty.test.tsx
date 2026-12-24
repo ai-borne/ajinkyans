@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { ArchiveEmpty } from "./archive-empty";
@@ -16,7 +17,15 @@ describe("ArchiveEmpty screen", () => {
     expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveClass("touch-target");
   });
 
-  it("shows only the sentence when no action is given, as for a filter that matches nothing", () => {
+  it("offers to clear a filter that matches nothing, as a button, since that leads nowhere else", async () => {
+    const onAction = vi.fn();
+    render(<ArchiveEmpty sentence={copy.archive.empty} action={copy.archive.clearFilters} onAction={onAction} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: copy.archive.clearFilters }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("shows only the sentence when no action is given, as on Me", () => {
     render(<ArchiveEmpty sentence={copy.archive.empty} />);
     expect(screen.getByText(copy.archive.empty)).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();

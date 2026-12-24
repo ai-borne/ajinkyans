@@ -1,25 +1,21 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   feedCursorFrom,
   myPhotosOwnerKey,
   myPhotosQueryOptions,
-  type FeedCursor,
   type MyPhotosOwner,
-  type PhotoCard,
 } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 import { memberFetch } from "@/lib/member-fetch";
-import { joinPages, lastBeforeMore } from "./join-pages";
 import { memberImages } from "./photo-images";
 import { useFetchAhead } from "./use-fetch-ahead";
 import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
-
-const noPhotos: PhotoCard[] = [];
+import { usePagePlace, usePhotoPages } from "./use-photo-pages";
 
 /**
  * Me's list: the member's own photographs, newest posted first, held ones marked, a page at a time, with the photo
@@ -29,42 +25,33 @@ const noPhotos: PhotoCard[] = [];
 export function useMyPhotos(owner: MyPhotosOwner | null) {
   const client = useOptionalSupabase();
   const queries = useQueryClient();
-  const [cursor, setCursor] = useState<FeedCursor | null>(null);
-  const [earlier, setEarlier] = useState<readonly PhotoCard[]>([]);
+  const place = usePagePlace();
+  const { startOver } = place;
   const ready = client != null && owner != null;
   const ownerId = owner?.id ?? "";
   // Without a session the query is switched off, so nothing is asked for.
-  const query = useQuery({ ...myPhotosQueryOptions(memberFetch, ownerId, cursor), enabled: ready });
-  const page = ready ? (query.data ?? noPhotos) : noPhotos;
-  const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
-  const last = lastBeforeMore(page);
+  const query = useQuery({ ...myPhotosQueryOptions(memberFetch, ownerId, place.cursor), enabled: ready });
+  const { photos, last, canLoadMore, moreFailed, loadMore } = usePhotoPages(place, { ...query, data: ready ? query.data : undefined });
   const next = useMemo(() => (last ? myPhotosQueryOptions(memberFetch, ownerId, feedCursorFrom(last)) : null), [last, ownerId]);
   const dropIfChanged = useFetchAhead(next);
   const { photos: shown, ...grid } = usePhotoGrid(photos, memberImages);
   const likes = useLikes(shown);
   const loading = ready && query.isLoading;
 
-  const loadMore = useCallback(() => {
-    if (!last) return;
-    dropIfChanged();
-    setEarlier(photos);
-    setCursor(feedCursorFrom(last));
-  }, [last, photos, dropIfChanged]);
-
   // After an upload: back to the newest page, read again.
   const refresh = useCallback(async () => {
-    setCursor(null);
-    setEarlier([]);
+    startOver();
     if (owner) await queries.invalidateQueries({ queryKey: myPhotosOwnerKey(owner.id) });
-  }, [owner, queries]);
+  }, [owner, queries, startOver]);
 
   return {
     imagesFor: memberImages,
     loading,
     empty: ready && query.isSuccess && photos.length === 0,
     error: query.isError && photos.length === 0 ? copy.archive.loadFailed : null,
-    canLoadMore: last != null,
-    loadMore,
+    canLoadMore,
+    moreFailed,
+    loadMore: () => loadMore(dropIfChanged),
     refresh,
     likes,
     ...grid,

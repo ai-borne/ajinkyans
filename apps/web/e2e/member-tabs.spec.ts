@@ -121,7 +121,8 @@ test("a photograph that does not exist is a real not-found answer, and one that 
   expect((await page.goto("/batch/not-a-year"))?.status()).toBe(404);
   await expect(heading(page, copy.notFound)).toBeVisible();
   await expect(page.getByRole("banner")).toHaveCount(1);
-  await expect(page.getByText(DISCLAIMER)).toHaveCount(1);
+  // A member finds the footer's notice in Settings.
+  await expect(page.getByText(DISCLAIMER)).toHaveCount(0);
   expect((await page.goto(`/photo/${FEED_PHOTOS[1]!.id}`))?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: copy.photo.details })).toBeVisible();
 });

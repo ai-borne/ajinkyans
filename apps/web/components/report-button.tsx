@@ -4,6 +4,7 @@ import { Flag } from "lucide-react";
 import { copy } from "@/content/copy";
 import { useBlock } from "@/view-models/use-block";
 import { useReport } from "@/view-models/use-report";
+import { actionVariant, type ActionTone } from "./action-tone";
 import { BlockConfirm } from "./block-confirm";
 import { ReportSheet } from "./report-sheet";
 import { Button } from "./ui/button";
@@ -37,14 +38,14 @@ export function ReportButton({
 }: {
   photoId: string;
   uploader: Uploader;
-  tone?: "page" | "viewer";
+  tone?: ActionTone;
   // Where to go once the uploader is blocked, when this page can no longer show their photograph.
   leaveTo?: string;
 }) {
   const report = useReport(photoId);
   return (
     <>
-      <Button type="button" variant={tone === "viewer" ? "viewer" : "outline"} onClick={report.sheet.show}>
+      <Button type="button" variant={actionVariant[tone]} onClick={report.sheet.show}>
         <Flag aria-hidden="true" className="size-5" />
         {copy.report.open}
       </Button>

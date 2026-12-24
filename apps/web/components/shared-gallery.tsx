@@ -1,34 +1,46 @@
 "use client";
 
 import { copy } from "@/content/copy";
+import { PHOTO_BAR } from "@/lib/photo-place";
 import { familyDetailRows } from "@/view-models/photo-details";
+import { familyPhotoWords } from "@/view-models/photo-words";
 import { photoAlt } from "@/view-models/photograph-caption";
 import { useShared } from "@/view-models/use-shared";
+import { PhotoLayoutSwitch } from "./photo-layout-switch";
 import { PhotographGallery } from "./photograph-gallery";
 
-// A batch family link's grid. Its viewer shows only the photograph's own facts (no member's name) and offers no actions:
-// a family visitor cannot like, report, share, tag or remove, and has no photograph page to go to.
+// A batch family link's photographs. A photograph shows only its own facts (no member's name) in either layout and in the viewer,
+// and offers no actions: a family visitor cannot like, report, share, tag or remove, and has no photograph page to go to.
 export function SharedGallery() {
   const shared = useShared();
   return (
-    <PhotographGallery
-      tiles={shared.tiles}
-      imagesFor={shared.imagesFor}
-      loading={shared.loading}
-      error={shared.error}
-      empty={copy.shared.empty}
-      canLoadMore={shared.canLoadMore}
-      openPhoto={shared.openPhoto}
-      detailHref={null}
-      hasPrevious={shared.hasPrevious}
-      hasNext={shared.hasNext}
-      altFor={photoAlt}
-      detailsFor={familyDetailRows}
-      onLoadMore={shared.loadMore}
-      onOpen={shared.openPhotograph}
-      onClose={shared.closePhotograph}
-      onPrevious={shared.previousPhotograph}
-      onNext={shared.nextPhotograph}
-    />
+    <div className="flex flex-col gap-grid-2">
+      {shared.tiles.length > 0 ? (
+        <div {...{ [PHOTO_BAR]: "" }} className="photo-bar flex">
+          <PhotoLayoutSwitch />
+        </div>
+      ) : null}
+      <PhotographGallery
+        tiles={shared.tiles}
+        imagesFor={shared.imagesFor}
+        loading={shared.loading}
+        error={shared.error}
+        empty={copy.shared.empty}
+        canLoadMore={shared.canLoadMore}
+        moreFailed={shared.moreFailed}
+        openPhoto={shared.openPhoto}
+        detailHref={null}
+        hasPrevious={shared.hasPrevious}
+        hasNext={shared.hasNext}
+        altFor={photoAlt}
+        wordsFor={familyPhotoWords}
+        detailsFor={familyDetailRows}
+        onLoadMore={shared.loadMore}
+        onOpen={shared.openPhotograph}
+        onClose={shared.closePhotograph}
+        onPrevious={shared.previousPhotograph}
+        onNext={shared.nextPhotograph}
+      />
+    </div>
   );
 }

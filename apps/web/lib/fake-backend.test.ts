@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, photoObjectKeys, sharedPhotoShown, type Database } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPhotos, fetchViewerContext, likePhoto, photoObjectKeys, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhotos } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
 import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
@@ -202,6 +202,17 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.equal(await sharedPhotoShown(server, "b".repeat(64), shown), false);
     const { client } = await signedIn(backend);
     assert.deepEqual(await fetchShareHeader(client, FAMILY_HASH), { ok: false, reason: "failed" });
+  });
+
+  it("takes a member's like and unlike of a photograph they can see, sent as its id and nothing else", async () => {
+    const { client } = await signedIn(backend);
+    const id = FEED_PHOTOS[2]!.id;
+    assert.equal((await likePhoto(client, id)).ok, true);
+    assert.equal((await unlikePhoto(client, id)).ok, true);
+    assert.equal((await likePhoto(client, MEMBER.id)).ok, false);
+    const forSomeoneElse = { photo_id: id, profile_id: FEED_PHOTOS[1]!.uploader_id };
+    assert.equal((await client.from("photo_likes").upsert(forSomeoneElse as never, { onConflict: "photo_id,profile_id" })).status, 403);
+    assert.equal((await likePhoto(clientOf(backend), id)).ok, false);
   });
 
   it("tells nothing to a visitor who is not signed in, or who brings any other key", async () => {

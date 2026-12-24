@@ -5,7 +5,7 @@ import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { TOGETHER_EMAIL, UNLUCKY_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, NOTE_WITH_A_SCRIPT } from "./fake-data.ts";
-import { expect, feedReads, live, tab, test, tiles } from "./member.ts";
+import { expect, feedReads, firstPageShown, live, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES, watchPlaces } from "./still.ts";
 
 // The Feed and a Batch page in the real build, opened by their address: the photographs are in the server's own answer, so
@@ -14,8 +14,8 @@ import { hold, PICTURES, watchPlaces } from "./still.ts";
 const BATCH = `/batch/${MEMBER.passout_year}`;
 const BATCH_COUNT = FEED_PHOTOS.filter((row) => row.batch_year === MEMBER.passout_year).length;
 const SCREENS = [
-  { path: MEMBER_PATHS.feed, title: copy.nav.feed, count: PHOTO_PAGE_SIZE },
-  { path: BATCH, title: copy.batch.title(MEMBER.passout_year), count: BATCH_COUNT },
+  { path: MEMBER_PATHS.feed, title: copy.nav.feed, count: PHOTO_PAGE_SIZE, batch: undefined },
+  { path: BATCH, title: copy.batch.title(MEMBER.passout_year), count: BATCH_COUNT, batch: MEMBER.passout_year },
 ] as const;
 
 const places = (page: Page) =>
@@ -43,7 +43,7 @@ test.describe("with scripts off", () => {
   }
 });
 
-for (const { path, title, count } of SCREENS) {
+for (const { path, title, batch } of SCREENS) {
   test(`${path} asks the database for its photographs once, on the server, beside the member's own facts`, async ({ memberPage: page }) => {
     const reads = feedReads(page);
     const troubles: string[] = [];
@@ -60,7 +60,7 @@ for (const { path, title, count } of SCREENS) {
     await live(page);
     await page.waitForLoadState("networkidle");
     await expect(page).toHaveTitle(new RegExp(title));
-    await expect(tiles(page)).toHaveCount(count);
+    await firstPageShown(page, batch);
     expect(reads).toEqual([]);
     // React says so when what it draws is not what the server sent.
     expect(troubles).toEqual([]);
@@ -70,11 +70,11 @@ for (const { path, title, count } of SCREENS) {
 test.describe("a member whose facts and photographs are given out only together", () => {
   test.use({ signedInAs: TOGETHER_EMAIL });
 
-  for (const { path, count } of SCREENS) {
+  for (const { path, batch } of SCREENS) {
     test(`gets ${path} with its photographs, because the server asks for both at the same time`, async ({ memberPage: page }) => {
       const reads = feedReads(page);
       expect((await page.goto(path))?.status()).toBe(200);
-      await expect(tiles(page)).toHaveCount(count);
+      await firstPageShown(page, batch);
       expect(reads).toEqual([]);
     });
   }
@@ -99,7 +99,7 @@ test("the squares are three, four or five across by the width, equal, and stay w
   release();
   await expect(tiles(page).first().getByRole("img")).toHaveJSProperty("complete", true);
   await page.waitForLoadState("networkidle");
-  expect(await places(page)).toEqual(before);
+  expect((await places(page)).slice(0, before.length)).toEqual(before);
 });
 
 test("a tap on Batch reads its photographs from the browser alone, and the grid does not move as they arrive", async ({ memberPage: page }) => {
@@ -141,7 +141,7 @@ test("a filter is read from the database, not picked out of the photographs in h
   await sheet.getByRole("button", { name: copy.archive.clearFilters }).click();
   await sheet.getByRole("button", { name: copy.archive.showPhotographs }).click();
   await expect(sheet).toBeHidden();
-  await expect(tiles(page)).toHaveCount(PHOTO_PAGE_SIZE);
+  await firstPageShown(page);
 });
 
 test("Back to the Feed much later shows what the database says now, and not the photographs the page came with", async ({ memberPage: page }) => {
@@ -163,7 +163,7 @@ test("Back to the Feed much later shows what the database says now, and not the 
   await expect(page.locator("[data-skeleton-tile]").first()).toBeVisible();
   await expect(tiles(page)).toHaveCount(0);
   answer();
-  await expect(tiles(page)).toHaveCount(PHOTO_PAGE_SIZE);
+  await firstPageShown(page);
 });
 
 test("a member's words cannot break out of the page's own data", async ({ memberPage: page }) => {
@@ -185,7 +185,7 @@ test.describe("a first read that fails", () => {
     const response = (await page.goto(MEMBER_PATHS.feed))!;
     expect(response.status()).toBe(200);
     expect(await response.headerValue("server-timing")).toContain("rpc-feed_photos");
-    await expect(tiles(page)).toHaveCount(PHOTO_PAGE_SIZE);
+    await firstPageShown(page);
     expect(reads).toHaveLength(1);
   });
 });

@@ -1,14 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { feedCursorFrom, type FeedCursor, type PhotoCard } from "@ajinkyans/core/client";
+import type { FeedCursor, PhotoCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
-import { hasMorePages, joinPages } from "./join-pages";
 import { sharedImages } from "./photo-images";
 import { usePhotoGrid } from "./use-photo-grid";
-
-const noPhotos: PhotoCard[] = [];
+import { usePagePlace, usePhotoPages } from "./use-photo-pages";
 
 async function fetchSharedPage(cursor: FeedCursor | null): Promise<PhotoCard[]> {
   const params = new URLSearchParams();
@@ -19,7 +16,7 @@ async function fetchSharedPage(cursor: FeedCursor | null): Promise<PhotoCard[]> 
   const response = await fetch(`/api/v1/shared/photos?${params}`, { credentials: "include" });
   const body = (await response.json().catch(() => ({}))) as { photos?: PhotoCard[]; error?: unknown };
   if (!response.ok) throw new Error(typeof body.error === "string" ? body.error : copy.shared.failed);
-  return body.photos ?? noPhotos;
+  return body.photos ?? [];
 }
 
 /**
@@ -27,29 +24,22 @@ async function fetchSharedPage(cursor: FeedCursor | null): Promise<PhotoCard[]> 
  * private cookie set when the link was opened is all it sends, and every picture comes from the shared view's addresses.
  */
 export function useShared() {
-  const [cursor, setCursor] = useState<FeedCursor | null>(null);
-  const [earlier, setEarlier] = useState<readonly PhotoCard[]>([]);
+  const place = usePagePlace();
+  const { cursor } = place;
   const query = useQuery({
     queryKey: ["shared", cursor?.createdAt ?? null, cursor?.id ?? null] as const,
     queryFn: () => fetchSharedPage(cursor),
   });
-  const page = query.data ?? noPhotos;
-  const photos = useMemo(() => (cursor ? joinPages(earlier, page) : page), [cursor, earlier, page]);
+  const { photos, canLoadMore, moreFailed, loadMore } = usePhotoPages(place, query);
   const grid = usePhotoGrid(photos, sharedImages);
-
-  function loadMore() {
-    const last = page[page.length - 1];
-    if (!last) return;
-    setEarlier(photos);
-    setCursor(feedCursorFrom(last));
-  }
 
   return {
     imagesFor: sharedImages,
     loading: query.isLoading,
-    error: query.error instanceof Error ? query.error.message : null,
-    canLoadMore: hasMorePages(page.length),
-    loadMore,
+    error: photos.length === 0 && query.error instanceof Error ? query.error.message : null,
+    canLoadMore,
+    moreFailed,
+    loadMore: () => loadMore(),
     ...grid,
   };
 }

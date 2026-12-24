@@ -31,6 +31,8 @@ export const MEMBER: Profile = {
 
 const BATCHMATE = { id: uuid(1, 2), username: "Made Up Batchmate", school_number: "1188" };
 const OLDER_BATCH = 1975;
+/** A batch nobody has added a photograph from. */
+export const EMPTY_BATCH = 1980;
 
 // What a member might type to break out of the data a page carries.
 export const NOTE_WITH_A_SCRIPT = "</script><script>window.slippedIn = true</script><!--";

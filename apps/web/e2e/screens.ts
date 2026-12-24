@@ -2,15 +2,19 @@ import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { SHARE_COOKIE } from "../lib/family-cookie.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout.ts";
 import { PUBLIC_PATHS } from "../lib/public-paths.ts";
 import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
-import { BLOCKED, DELETION, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
+import { BLOCKED, DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
 import { expect, live, tiles } from "./member.ts";
 
 // Every screen the app has, and how a test gets to it: who is looking, the address, and what must be there before it is
 // measured. The checks that hold for all of them (e2e/member-screens.spec.ts) go through this one list.
+
+/** The member has chosen to see photographs one at a time. */
+const oneAtATime = (context: BrowserContext, baseURL: string) => context.addCookies([{ name: PHOTO_LAYOUT_COOKIE, value: "single", url: baseURL }]);
 
 type Opened = { page: Page; picture: Buffer };
 export type Screen = {
@@ -69,6 +73,16 @@ export const SCREENS: readonly Screen[] = [
       await photographsShown(page);
     },
   },
+  {
+    name: "family link, one photograph at a time",
+    path: "/shared",
+    as: null,
+    before: async (context, baseURL) => {
+      await oneAtATime(context, baseURL);
+      await context.addCookies([{ name: SHARE_COOKIE, value: FAMILY_HASH, url: baseURL }]);
+    },
+    ready: async ({ page }) => photographsShown(page),
+  },
   { name: "profile form for a newcomer", path: "/onboarding", as: NEWCOMER_EMAIL, ready: titled(copy.profile.onboardingTitle) },
   { name: "waiting", path: "/waiting", as: WAITING_EMAIL, ready: titled(copy.waiting.title) },
   {
@@ -80,6 +94,16 @@ export const SCREENS: readonly Screen[] = [
       await expect(page.getByRole("link", { name: copy.nav.bell(UNREAD) })).toBeVisible();
     },
   },
+  {
+    name: "Feed, one photograph at a time",
+    path: MEMBER_PATHS.feed,
+    before: oneAtATime,
+    ready: async ({ page }) => {
+      await photographsShown(page);
+      await expect(page.getByRole("group", { name: copy.likes.actions }).first()).toBeVisible();
+    },
+  },
+  { name: "Batch with no photographs", path: `/batch/${EMPTY_BATCH}`, ready: async ({ page }) => expect(page.getByText(copy.archive.batchInvite(EMPTY_BATCH))).toBeVisible() },
   { name: "Filter sheet", path: MEMBER_PATHS.feed, ready: sheetFrom(copy.archive.filter, copy.archive.filtersTitle) },
   { name: "Share sheet", path: MEMBER_PATHS.feed, ready: sheetFrom(copy.share.open, copy.share.title) },
   {
