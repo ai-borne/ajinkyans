@@ -53,7 +53,7 @@ export function moveInHistory(history: HistoryLike, id: string): void {
 }
 
 // Closing goes back out of our entry, the same step as the back button. False means there was no entry of ours to leave.
-export function closeInHistory(history: HistoryLike): boolean {
+export function closeInHistory(history: Pick<HistoryLike, "state" | "back">): boolean {
   if (openedPhotoId(history.state) == null) return false;
   history.back();
   return true;
