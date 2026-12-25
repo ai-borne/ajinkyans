@@ -5,6 +5,7 @@ import { expect } from "./policy-reports.ts";
 // The home page as it first shows, before anyone scrolls, at a small phone, an upright tablet and a laptop.
 export const FIRST_VIEWS = [
   { width: 360, height: 640, beside: false },
+  { width: 412, height: 915, beside: false },
   { width: 820, height: 1180, beside: false },
   { width: 1366, height: 768, beside: true },
 ] as const;

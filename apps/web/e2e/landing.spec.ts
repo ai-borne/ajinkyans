@@ -13,6 +13,10 @@ import { expect, test } from "./policy-reports.ts";
 
 const budget = loadBudget();
 
+// Home's last line and its footer: the most room between them, and the screen height from which all of home fits with some to spare.
+const LINE_TO_FOOTER_MAX = 40;
+const ROOMY = 768;
+
 const pages = [
   { name: "landing page", path: "/", heading: copy.home.title },
   { name: "login page", path: "/login", heading: copy.login.title },
@@ -94,6 +98,22 @@ for (const view of FIRST_VIEWS) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(view.width);
     });
 
+    test("ends at the bottom of the screen, with the spare room between the button and the line under it", async ({ page }) => {
+      const button = (await (await signInIsInFirstView(page, view)).boundingBox())!;
+      const line = (await page.getByText(copy.home.line).boundingBox())!;
+      const footer = (await page.getByRole("contentinfo").boundingBox())!;
+      const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+      // To the bottom of the screen, or of the page where the screen is too short for all of it.
+      expect(footer.y + footer.height).toBeCloseTo(pageHeight, 0);
+      expect(line.y).toBeGreaterThan(button.y + button.height);
+      // The line stays with the footer: the spare room is never between those two.
+      expect(footer.y - (line.y + line.height)).toBeLessThanOrEqual(LINE_TO_FOOTER_MAX);
+      if (view.height >= ROOMY) {
+        expect(pageHeight, "scrolls").toBe(view.height);
+        expect(line.y - (button.y + button.height)).toBeGreaterThan(footer.y - (line.y + line.height));
+      }
+    });
+
     test("breaks the title in two, before the school number", async ({ page }) => {
       await page.setViewportSize(view);
       await page.goto("/");
@@ -122,7 +142,7 @@ for (const view of FIRST_VIEWS) {
       // The drawing is cropped to the room it has. The crop may take sky and hill, never these.
       const outside = await art.evaluate((svg) => {
         const frame = svg.getBoundingClientRect();
-        return [...svg.querySelectorAll("circle, g, rect.fill-text, path.fill-action")].filter((shape) => {
+        return [...svg.querySelectorAll("circle, g, rect.fill-text, path.fill-flag")].filter((shape) => {
           const box = shape.getBoundingClientRect();
           return box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom;
         }).length;

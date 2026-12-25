@@ -86,4 +86,6 @@ export const nonTextPairs: Pair[] = [
   ["viewer-liked", "viewer"],
   ["viewer-liked", "viewer-raised"],
   ["viewer-liked", "viewer-hover"],
+  // The flag on the home page's drawing, against its sky.
+  ["flag", "surface"],
 ];

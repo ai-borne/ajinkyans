@@ -51,6 +51,16 @@ describe("PageShell screen", () => {
     expect(screen.getByRole("main").parentElement).toHaveClass("peer", "has-[[data-home]]:min-h-0", "has-[[data-home]]:py-4");
   });
 
+  it("makes the home page as tall as the screen, and gives the page itself the spare room, so its footer is at the bottom", () => {
+    const { container } = render(
+      <PageShell>
+        <main data-home="">the page</main>
+      </PageShell>,
+    );
+    expect(container.firstElementChild).toHaveClass("has-[[data-home]]:min-h-svh", "has-[[data-home]]:flex-col");
+    expect(screen.getByRole("main").parentElement).toHaveClass("has-[[data-home]]:grow");
+  });
+
   it("passes a class through to its outer box, so the member layout can leave room for the tab bar", () => {
     const { container } = render(
       <PageShell className="max-md:pb-tab-bar">
