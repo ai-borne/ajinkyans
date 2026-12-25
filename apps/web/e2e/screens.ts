@@ -8,7 +8,10 @@ import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { BLOCKED, DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
-import { expect, live, tiles } from "./member.ts";
+import { addButton, choose, send, uploadSheet } from "./adding.ts";
+import { expect, live, tab, tiles } from "./member.ts";
+import { standInForBotCheck } from "./stand-ins.ts";
+import { standInForUploads } from "./upload-route.ts";
 import { openDetails } from "./viewer.ts";
 
 // Every screen the app has, and how a test gets to it: who is looking, the address, and what must be there before it is
@@ -152,8 +155,9 @@ export const SCREENS: readonly Screen[] = [
     path: MEMBER_PATHS.me,
     ready: async ({ page, picture }) => {
       await photographsShown(page);
-      await sheetFrom(copy.profile.addPhotograph, copy.upload.title)({ page, picture });
-      const form = sheet(page, copy.upload.title);
+      await live(page);
+      await addButton(page).click();
+      const form = uploadSheet(page);
       await expect(form.getByText(copy.upload.lede)).toBeVisible();
       await form.locator('input[type="file"]').setInputFiles({ name: "made-up.jpg", mimeType: "image/jpeg", buffer: picture });
       await pictureShown(form.locator("li img").first());
@@ -216,6 +220,27 @@ export const SCREENS: readonly Screen[] = [
       await expect(page.getByText(BLOCKED[0]!.username!)).toBeVisible();
       await expect(page.getByText(copy.shared.linksEmpty)).toBeVisible();
       await expect(page.getByRole("button", { name: copy.signOut })).toBeVisible();
+    },
+  },
+  {
+    name: "sign-out sheet, with a photograph not sent yet",
+    path: MEMBER_PATHS.feed,
+    before: async (context) => {
+      await standInForBotCheck(context);
+      await standInForUploads(context, { "made-up.jpg": "lost" });
+    },
+    ready: async ({ page, picture }) => {
+      await photographsShown(page);
+      await live(page);
+      await addButton(page).click();
+      await choose(uploadSheet(page), ["made-up.jpg"], picture);
+      await send(uploadSheet(page));
+      await expect(uploadSheet(page).getByText(copy.upload.mayLeave)).toBeVisible();
+      await button(uploadSheet(page), copy.nav.closeSheet).click();
+      await expect(page.getByText(copy.status.adding(1, 1))).toBeVisible();
+      await tab(page, copy.nav.settings).click();
+      await button(page, copy.signOut).click();
+      await expect(sheet(page, copy.leaving.title).getByText(copy.status.notSent(1))).toBeVisible();
     },
   },
   {

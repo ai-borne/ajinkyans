@@ -1,9 +1,20 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { usePathname } from "next/navigation";
-import { uploadFabHref } from "@/lib/upload-entry";
+import { useUploadDoor } from "@/components/upload-door";
+import { uploadFab } from "@/lib/upload-entry";
 
-// Where the floating Add button leads, or null on any page but the Feed, where it is not shown.
-export function useUploadFab(batchYear: number | null): string | null {
-  return uploadFabHref(usePathname(), batchYear);
+/** The floating Add button on this page, or null where there is none. Which pages have it is decided in lib/upload-entry.ts. */
+export function useUploadFab(): { href: string; onClick: (event: MouseEvent) => void } | null {
+  const { open } = useUploadDoor();
+  const fab = uploadFab(usePathname());
+  if (!fab) return null;
+  return {
+    href: fab.href,
+    onClick: (event) => {
+      event.preventDefault();
+      open(fab.batchYear);
+    },
+  };
 }

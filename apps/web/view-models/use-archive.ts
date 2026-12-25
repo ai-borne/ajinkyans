@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { feedCursorFrom, postsQueryOptions, usePosts, type FeedPost } from "@ajinkyans/core/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { feedCursorFrom, photoFiltersKey, postsQueryOptions, usePosts, type FeedPost } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
@@ -13,6 +14,7 @@ import { useFetchAhead } from "./use-fetch-ahead";
 import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
 import { usePagePlace, usePhotoPages } from "./use-photo-pages";
+import { useWhenAdded } from "./use-when-added";
 
 /** One post with all its photographs, from the app's own server. */
 export const askForPost = (postId: string) => postsQueryOptions(memberFetch, { postId });
@@ -24,6 +26,7 @@ const answered = (page: { isFetched: boolean; data: unknown }) => page.isFetched
 // `firstPosts` is the first page when the server sent it with the screen. It is read again only once it is no longer fresh.
 export function useArchive(presetBatch: number | undefined, passoutYear: number | null, firstPosts?: readonly FeedPost[]) {
   const client = useOptionalSupabase();
+  const queries = useQueryClient();
   // The lists come from the app's own server, and only for a member who is signed in.
   const ask = client ? memberFetch : null;
   const [decade, setDecade] = useState("");
@@ -62,6 +65,11 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const failed = query.isError || (needCensus && census.isError);
   const blocked: "loading" | "error" | null = posts.length > 0 ? null : waiting ? "loading" : failed ? "error" : null;
 
+  useWhenAdded(() => {
+    place.startOver();
+    void queries.invalidateQueries({ queryKey: photoFiltersKey(toPhotoFilters({ ...fields, cursor: null })) });
+  }, grid.openPhoto != null);
+
   function clearPage() {
     place.startOver();
     grid.closePhotograph();
@@ -83,8 +91,6 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     client,
     presentation,
     blocked,
-    // The batch the list is showing, if any, for the Add button to carry.
-    batchYear: batch === "" ? null : Number(batch),
     decades,
     decade,
     house,

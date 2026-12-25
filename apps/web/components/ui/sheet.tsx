@@ -3,12 +3,13 @@
 import { useId, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { copy } from "@/content/copy";
+import { cn } from "@/lib/utils";
 import { SectionTitle } from "./section-title";
 
 /**
  * The one bottom sheet every pop-up uses. A modal <dialog> over the whole screen: a dimmed scrim that closes it when
  * tapped, and a panel that slides up from the bottom edge on a phone and sits in the middle on a wide screen. The title
- * and the close button stay in view: only what is under them scrolls, and a keyboard can reach it to scroll it. Its rows
+ * and the close button stay in view, and so does a `footer`: only what is between them scrolls, and a keyboard can reach it to scroll it. Its rows
  * are as tall as what they hold (auto-rows-max), or a full sheet would squash a button to less than its words. Its
  * behaviour (history, Escape, focus, the page held still) is in view-models/use-sheet.ts; this only draws it.
  */
@@ -17,12 +18,15 @@ export function Sheet({
   onClose,
   dialogRef,
   title,
+  footer,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   dialogRef: RefObject<HTMLElement | null>;
   title: string;
+  /** What stays in view under what scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -61,10 +65,14 @@ export function Sheet({
           role="region"
           aria-labelledby={titleId}
           tabIndex={0}
-          className="grid min-h-0 auto-rows-max grid-cols-1 gap-grid-2 overflow-y-auto px-gutter pt-grid-1 pb-sheet-safe focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset md:rounded-b-2xl"
+          className={cn(
+            "grid min-h-0 auto-rows-max grid-cols-1 gap-grid-2 overflow-y-auto px-gutter pt-grid-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset",
+            footer ? "pb-grid-2" : "pb-sheet-safe md:rounded-b-2xl",
+          )}
         >
           {children}
         </div>
+        {footer ? <div className="shrink-0 border-t border-border-subtle px-gutter pt-grid-2 pb-sheet-safe">{footer}</div> : null}
       </div>
     </dialog>
   );

@@ -1,11 +1,15 @@
 /** The longest a member waits for the device before they are signed out all the same. */
 export const SIGN_OUT_WAITS_MS = 2000;
 
-// Every version of the store of photographs (lib/device-photos.ts) clears itself through this at sign-out. If the device does not
-// answer in time the member goes on regardless: a sign-out must never be held up, and the home page they land on clears again.
-export async function withinSignOutWait(clearing: Promise<void>): Promise<void> {
+// What is asked of the device at sign-out, such as clearing the photographs kept on it (lib/device-photos.ts, lib/upload-store.ts). If it
+// does not answer in time the member goes on regardless, with `otherwise`: a sign-out must never be held up, and the home page they
+// land on clears again.
+export async function withinSignOutWait<T>(asked: Promise<T>, otherwise: T): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const waited = new Promise<void>((resolve) => (timer = setTimeout(resolve, SIGN_OUT_WAITS_MS)));
-  await Promise.race([clearing, waited]);
-  clearTimeout(timer);
+  const waited = new Promise<T>((resolve) => (timer = setTimeout(() => resolve(otherwise), SIGN_OUT_WAITS_MS)));
+  try {
+    return await Promise.race([asked, waited]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

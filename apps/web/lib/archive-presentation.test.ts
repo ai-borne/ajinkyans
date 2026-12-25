@@ -163,7 +163,8 @@ describe("archive boundary", () => {
     assert.match(browser, /presentation\.showFilters/);
     assert.match(browser, /presentation\.showShare/);
     assert.match(browser, /presentation\.uploadHref/);
-    assert.match(browser, /<UploadFab batchYear=\{archive\.batchYear\}/);
+    // The floating Add button is the member layout's, one for every tab.
+    assert.doesNotMatch(browser, /UploadFab/);
     assert.match(browser, /presentation\.empty/);
     assert.match(browser, /presentation\.clearLabel/);
     assert.doesNotMatch(browser, /admin/);

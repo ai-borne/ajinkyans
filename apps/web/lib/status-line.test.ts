@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
-import { statusLine } from "./status-line.ts";
-import { NOTHING_SENDING, uploadStatus } from "./upload-status.ts";
+import { bandLine, statusLine } from "./status-line.ts";
+import { NOTHING_SENDING, type UploadStatus, uploadStatus } from "./upload-status.ts";
 
-describe("the line under the header", () => {
+describe("what the upload sheet says of the line", () => {
   it("says nothing while there is a line and nothing waits", () => {
     assert.equal(statusLine({ offline: false, ...NOTHING_SENDING }), null);
-    assert.equal(statusLine({ offline: false, unsent: 3, waiting: false }), null, "photographs on their way are no news");
+    assert.equal(statusLine({ offline: false, unsent: 3, waiting: false }), null, "the sheet shows the photographs themselves");
   });
 
   it("says that the phone is offline, and that what is left goes by itself", () => {
@@ -27,18 +27,48 @@ describe("the line under the header", () => {
   });
 });
 
+const status = (over: Partial<UploadStatus> = {}): UploadStatus => ({ ...NOTHING_SENDING, ...over });
+
+describe("the band under the header, which is there on every tab", () => {
+  it("says nothing while nothing is being added", () => {
+    assert.equal(bandLine({ offline: false, ...status() }), null);
+  });
+
+  it("counts through the photographs being added", () => {
+    assert.equal(bandLine({ offline: false, ...status({ unsent: 3, total: 3, kept: true }) }), "Adding 1 of 3");
+    assert.equal(bandLine({ offline: false, ...status({ unsent: 2, total: 3, kept: true }) }), "Adding 2 of 3");
+    assert.equal(bandLine({ offline: false, ...status({ unsent: 1, total: 1, kept: true }) }), copy.status.adding(1, 1));
+  });
+
+  it("asks the member to keep the app open for as long as closing it would lose one", () => {
+    assert.equal(bandLine({ offline: false, ...status({ unsent: 2, total: 3 }) }), `${copy.status.adding(2, 3)}. ${copy.status.keepOpen}`);
+  });
+
+  it("says first what holds them up", () => {
+    const sending = status({ unsent: 2, total: 3, waiting: true, kept: true });
+    assert.equal(bandLine({ offline: true, ...sending }), copy.status.offlineUnsent(2));
+    assert.equal(bandLine({ offline: false, ...sending }), copy.status.waiting(2));
+  });
+
+  it("says how many are not sent once it has given up, also while the phone is offline", () => {
+    assert.equal(bandLine({ offline: false, ...status({ stopped: 2 }) }), "2 photographs are not sent yet.");
+    assert.equal(bandLine({ offline: true, ...status({ stopped: 1 }) }), `${copy.status.offline} 1 photograph is not sent yet.`);
+  });
+});
+
 describe("what the upload tells the rest of the app", () => {
   it("is heard by whoever watches, once for each change, until they leave", () => {
     const heard: number[] = [];
     const leave = uploadStatus.watch(() => heard.push(uploadStatus.now().unsent));
-    uploadStatus.tell({ unsent: 2, waiting: true });
+    uploadStatus.tell(status({ unsent: 2, waiting: true }));
     const now = uploadStatus.now();
-    uploadStatus.tell({ unsent: 2, waiting: true });
+    uploadStatus.tell(status({ unsent: 2, waiting: true }));
     assert.equal(uploadStatus.now(), now, "the same news is the same object, or a screen would draw for ever");
+    for (const change of [{ total: 3 }, { stopped: 1 }, { kept: true }]) uploadStatus.tell(status({ unsent: 2, ...change }));
     uploadStatus.tell(NOTHING_SENDING);
     leave();
-    uploadStatus.tell({ unsent: 5, waiting: false });
-    assert.deepEqual(heard, [2, 0]);
+    uploadStatus.tell(status({ unsent: 5 }));
+    assert.deepEqual(heard, [2, 2, 2, 2, 0], "each of the five is news");
     uploadStatus.tell(NOTHING_SENDING);
   });
 });

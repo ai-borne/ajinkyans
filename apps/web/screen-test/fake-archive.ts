@@ -39,7 +39,6 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     client: {} as Archive["client"],
     presentation: fakePresentation(),
     blocked: null,
-    batchYear: 2001,
     decades: [1990, 2000],
     decade: "",
     house: "",

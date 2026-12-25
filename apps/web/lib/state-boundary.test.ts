@@ -6,7 +6,7 @@ import { staticImports } from "./import-graph.ts";
 import { appSourceFiles } from "./source-files.ts";
 
 // What is kept on a device is kept differently by a browser and by a phone's own app. So screens and view-models know only the
-// interfaces (lib/device-photos.ts, lib/photo-layout-store.ts), never the service worker, the browser's storage or the cookie behind them.
+// interfaces (lib/device-photos.ts, lib/upload-store.ts, lib/photo-layout-store.ts), never the service worker, the browser's storage or the cookie behind them.
 // The same goes for the phone's line and its clock (lib/connection.ts, lib/timers.ts).
 // docs/architecture/state.md says who owns each piece of state.
 
@@ -19,6 +19,8 @@ const screens = shipped.filter((path) => !path.startsWith("lib/"));
 const WEB_VERSIONS: Record<string, readonly string[]> = {
   "lib/device-photos-web": ["lib/device-photos.ts"],
   "lib/device-photo-stores": ["lib/device-photos-web.ts", "lib/clear-device-photos.ts"],
+  "lib/upload-store-web": ["lib/upload-store.ts"],
+  "lib/unsent-records": ["lib/upload-store-web.ts", "lib/clear-unsent-photos.ts"],
   "lib/photo-layout-cookie": ["lib/photo-layout-server.ts", "lib/photo-layout-store.ts"],
   // The server draws the first screen, so the two layouts that hold photographs read the choice there. A packaged app has no server.
   "lib/connection-web": ["lib/connection.ts"],
@@ -72,8 +74,8 @@ describe("what is kept on the device", () => {
 
 describe("the interfaces themselves", () => {
   it("name nothing of the browser, so an app can put its own version behind them", () => {
-    for (const path of ["lib/device-photos.ts", "lib/photo-layout.ts", "lib/photo-layout-store.ts", "lib/connection.ts", "lib/timers.ts", "lib/upload-recovery.ts", "lib/upload-status.ts"]) {
-      assert.doesNotMatch(code(read(path)), /\bsetTimeout\b|\bnavigator\b|\bwindow\b|\bdocument\b|\bCache(?:Storage)?\b|\bcookie\b(?!")/i, path);
+    for (const path of ["lib/device-photos.ts", "lib/photo-layout.ts", "lib/photo-layout-store.ts", "lib/connection.ts", "lib/timers.ts", "lib/upload-recovery.ts", "lib/upload-status.ts", "lib/upload-store.ts", "lib/unsent-count.ts", "lib/clear-device.ts"]) {
+      assert.doesNotMatch(code(read(path)), /\bsetTimeout\b|\bindexedDB\b|\bLockManager\b|\bnavigator\b|\bwindow\b|\bdocument\b|\bCache(?:Storage)?\b|\bcookie\b(?!")/i, path);
     }
   });
 
@@ -91,6 +93,11 @@ describe("the interfaces themselves", () => {
       "view-models/use-lightbox.ts",
       "view-models/use-upload-queue.ts",
       "lib/upload-store.ts",
+      "lib/upload-store-web.ts",
+      "lib/clear-unsent-photos.ts",
+      "lib/clear-device.ts",
+      "lib/page-top.ts",
+      "view-models/use-upload-host.ts",
       "lib/upload-status.ts",
       "lib/upload-recovery.ts",
       "lib/connection.ts",
@@ -99,6 +106,7 @@ describe("the interfaces themselves", () => {
       "lib/timers-web.ts",
       "lib/native-share.ts",
       "screen-test/device-photos-contract.ts",
+      "screen-test/upload-store-contract.ts",
       "screen-test/photo-layout-contract.ts",
       "screen-test/connection-contract.ts",
       "screen-test/timers-contract.ts",

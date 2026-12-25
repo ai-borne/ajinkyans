@@ -133,7 +133,7 @@ export function webDevicePhotos({ caches, locks, settings, announce, load, now }
       }
     },
     clear,
-    clearOnSignOut: () => withinSignOutWait(clear()),
+    clearOnSignOut: () => withinSignOutWait(clear(), undefined),
   };
 }
 

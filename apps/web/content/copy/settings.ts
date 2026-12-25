@@ -1,3 +1,5 @@
+import { status } from "./status.ts";
+
 // The Settings tab's sections. Its title is the tab's own name, copy.nav.settings.
 export const settings = {
   loading: "Loading your settings…",
@@ -34,6 +36,8 @@ export const settings = {
       count === 1 ? "1 photograph you posted, with its tags and likes" : `${count} photographs you posted, with their tags and likes`,
     likes: (count: number) => (count === 1 ? "1 like you gave" : `${count} likes you gave`),
     links: (count: number) => (count === 1 ? "1 family link that still works" : `${count} family links that still work`),
+    // Photographs on this device that were never added, so the counts above leave them out.
+    notSent: (count: number) => `${status.notSent(count)} ${count === 1 ? "It" : "They"} will be removed from this device and never added.`,
     loading: "Counting what will be deleted…",
     loadFailed: "Could not count what will be deleted. Close this and try again.",
     lastAdmin: "You are the archive's only admin, so your account cannot be deleted. Another admin is needed first.",

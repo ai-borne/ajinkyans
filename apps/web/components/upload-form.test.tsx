@@ -4,26 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import type { useUpload } from "@/view-models/use-upload";
-import { UploadForm } from "./upload-form";
+import { UploadForm, UploadSendButton } from "./upload-form";
 
 type Upload = ReturnType<typeof useUpload>;
 
 // The form is checked against a made-up view-model, so what it draws is exactly what the view-model hands it.
 let fake: Upload;
-const asked: unknown[][] = [];
-vi.mock("@/view-models/use-upload", () => ({
-  useUpload: (...args: unknown[]) => {
-    asked.push(args);
-    return fake;
-  },
-}));
-const checks: Record<string, unknown>[] = [];
-vi.mock("./turnstile-field", () => ({
-  TurnstileField: (props: Record<string, unknown>) => {
-    checks.push(props);
-    return <div data-check="" />;
-  },
-}));
 
 function model(over: Partial<Upload> = {}): Upload {
   return {
@@ -35,7 +21,8 @@ function model(over: Partial<Upload> = {}): Upload {
     submitEnabled: false,
     submitLabel: copy.upload.submit,
     signInHref: null,
-    turnstileSlots: [],
+    checkMissing: false,
+    words: null,
     onFiles: vi.fn(),
     onRemove: vi.fn(),
     onShare: vi.fn(),
@@ -49,6 +36,7 @@ const progress = {
   text: copy.upload.progress(1, 3),
   valueText: copy.upload.progressValue(40, 1, 3),
   note: null,
+  hint: null,
   failedText: null,
 };
 
@@ -60,21 +48,43 @@ const cleared = {
 };
 const held = { sentences: [copy.upload.addedHeld], path: "/photo/abc", linkLabel: copy.upload.viewPhoto, canShare: false };
 
-function draw() {
-  return render(<UploadForm siteKey="site-key" batchYear={2001} />);
+const onSeeAdded = vi.fn();
+
+// As the sheet has them: what scrolls, and what stays in view under it.
+function draw(batchYear: number | null = 2001) {
+  return render(
+    <>
+      <UploadForm upload={fake} batchYear={batchYear} onSeeAdded={onSeeAdded} />
+      <UploadSendButton upload={fake} />
+    </>,
+  );
 }
 
 beforeEach(() => {
   fake = model();
-  asked.length = 0;
-  checks.length = 0;
+  onSeeAdded.mockReset();
 });
 
 describe("UploadForm screen", () => {
-  it("hands the site key, and nothing else, to the view-model", () => {
+  it("fills in the batch it was opened with, and nothing without one", () => {
+    draw().unmount();
+    draw(1998).unmount();
+    draw(1998);
+    expect(screen.getByRole("textbox", { name: copy.upload.batch })).toHaveValue("1998");
+  });
+
+  it("keeps the words of an upload that is going on, whatever batch is on screen now", () => {
+    fake = model({ busy: true, words: { batchYear: "1985", house: "", occasion: "", occasionNote: "", schoolNumbers: "" } });
+    draw(2001);
+    expect(screen.getByRole("textbox", { name: copy.upload.batch })).toHaveValue("1985");
+  });
+
+  it("says so when there is no key for the bot check, since nothing can then be sent", () => {
+    draw().unmount();
+    expect(screen.queryByText(copy.turnstile.missing)).not.toBeInTheDocument();
+    fake = model({ checkMissing: true });
     draw();
-    render(<UploadForm siteKey="site-key" batchYear={null} />);
-    expect(asked).toEqual([["site-key"], ["site-key"]]);
+    expect(screen.getByText(copy.turnstile.missing)).toBeInTheDocument();
   });
 
   it("marks both lines that open more fields with an arrow, and opens each on its own", async () => {
@@ -85,16 +95,6 @@ describe("UploadForm screen", () => {
     expect(people).toHaveAttribute("open");
     expect(details).not.toHaveAttribute("open");
     expect(people).toContainElement(screen.getByRole("textbox", { name: copy.upload.tags }));
-  });
-
-  it("keeps every bot check out of sight until Cloudflare has something to ask, and gives them one place between them", () => {
-    const slot = () => ({ onToken: vi.fn(), onReady: vi.fn() });
-    fake = model({ turnstileSlots: [slot(), slot(), slot()] });
-    const { container } = draw();
-    // Left to its own look, a check that has not run yet is an empty grey box.
-    expect(checks.map(({ execution, appearance }) => ({ execution, appearance }))).toEqual(Array(3).fill({ execution: "execute", appearance: "interaction-only" }));
-    expect(new Set([...container.querySelectorAll("[data-check]")].map((check) => check.parentElement)).size).toBe(1);
-    expect(container.querySelector("form > [data-check]")).toBeNull();
   });
 
   it("shows no progress bar and no finished state before anything is sent", () => {
@@ -135,6 +135,12 @@ describe("UploadForm screen", () => {
     expect(screen.getByText(copy.status.offlineUnsent(2)).closest('[role="status"]')).not.toBeNull();
   });
 
+  it("says whether the app can be closed while photographs are on their way", () => {
+    fake = model({ busy: true, progress: { ...progress, hint: copy.upload.stayOpen } });
+    draw();
+    expect(screen.getByText(copy.upload.stayOpen)).toBeInTheDocument();
+  });
+
   it("offers the way to sign in only when the session has ended", () => {
     draw().unmount();
     expect(screen.queryByRole("link", { name: copy.signIn })).not.toBeInTheDocument();
@@ -161,6 +167,8 @@ describe("UploadForm screen", () => {
     await userEvent.click(within(done).getByRole("button", { name: copy.share.button }));
     expect(fake.onShare).toHaveBeenCalledTimes(1);
     expect(within(done).getByRole("link", { name: copy.upload.viewArchive })).toHaveAttribute("href", "/archive");
+    await userEvent.click(within(done).getByRole("link", { name: copy.upload.viewArchive }));
+    expect(onSeeAdded).toHaveBeenCalledTimes(1);
   });
 
   it("does not show 'Tell your batch' for photographs that are held for review", () => {

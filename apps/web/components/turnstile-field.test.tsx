@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
-import type { TurnstileApi } from "@/lib/bot-check";
+import { BOT_CHECK_RETRY_MS, type TurnstileApi } from "@/lib/bot-check";
 import { fakeLine } from "@/screen-test/fake-line";
 import { LoginForm } from "./login-form";
 import { TurnstileField } from "./turnstile-field";
@@ -58,7 +58,10 @@ beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue({ ok: true });
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const button = () => screen.getByRole("button");
 
@@ -97,6 +100,48 @@ describe("the bot check", () => {
     act(() => painted.run!());
     await act(async () => arrive());
     expect(api.render).toHaveBeenCalledOnce();
+  });
+
+  it("keeps trying where nobody can press a button for it, as for photographs that wait to be sent, until the page goes", async () => {
+    vi.useFakeTimers();
+    const onToken = vi.fn();
+    const field = render(<TurnstileField siteKey="key" action="upload" onToken={onToken} keepTrying />);
+    act(() => painted.run!());
+    for (const times of [1, 2]) {
+      await act(async () => fail());
+      expect(onToken).toHaveBeenCalledTimes(times);
+      await act(() => vi.advanceTimersByTimeAsync(BOT_CHECK_RETRY_MS - 1));
+      expect(loadBotCheck).toHaveBeenCalledTimes(times);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(loadBotCheck).toHaveBeenCalledTimes(times + 1);
+    }
+    await act(async () => fail());
+    field.unmount();
+    await act(() => vi.advanceTimersByTimeAsync(BOT_CHECK_RETRY_MS * 2));
+    expect(loadBotCheck).toHaveBeenCalledTimes(3);
+  });
+
+  it("asks only once by itself where a button asks again", async () => {
+    vi.useFakeTimers();
+    render(<TurnstileField siteKey="key" action="login" onToken={vi.fn()} />);
+    act(() => painted.run!());
+    await act(async () => fail());
+    await act(() => vi.advanceTimersByTimeAsync(BOT_CHECK_RETRY_MS * 2));
+    expect(loadBotCheck).toHaveBeenCalledOnce();
+  });
+
+  it("says when Cloudflare has something to ask, only to a screen that wants to know", async () => {
+    const onAsking = vi.fn();
+    const told = render(<TurnstileField siteKey="key" action="upload" onToken={vi.fn()} onAsking={onAsking} />);
+    act(() => painted.run!());
+    await act(async () => arrive());
+    options["before-interactive-callback"]!();
+    expect(onAsking).toHaveBeenCalledOnce();
+    told.unmount();
+    render(<TurnstileField siteKey="key" action="login" onToken={vi.fn()} />);
+    act(() => painted.run!());
+    await act(async () => arrive());
+    expect(options).not.toHaveProperty("before-interactive-callback");
   });
 
   it("says so in words when there is no site key, and asks for nothing", () => {

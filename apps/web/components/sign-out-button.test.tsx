@@ -1,17 +1,27 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { copy } from "@/content/copy";
 import { SIGN_OUT_WAITS_MS, withinSignOutWait } from "@/lib/sign-out-wait";
+import { NOTHING_SENDING, uploadStatus } from "@/lib/upload-status";
+import { axe } from "@/screen-test/axe";
 import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { held } from "@/screen-test/fake-supabase";
+import { fakeUploadDoor } from "@/screen-test/fake-upload-door";
+import { fakeUploadStore } from "@/screen-test/fake-upload-store";
 import { SignOutButton } from "./sign-out-button";
 
 let photos = fakeDevicePhotos();
 vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
+let store = fakeUploadStore();
+vi.mock("@/lib/upload-store", async (original) => ({ ...(await original<object>()), uploadStore: () => store }));
 
 const submit = vi.fn();
 
 beforeEach(() => {
   photos = fakeDevicePhotos();
+  store = fakeUploadStore();
+  uploadStatus.tell(NOTHING_SENDING);
+  window.history.replaceState(null, "");
   submit.mockReset();
   vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(submit);
 });
@@ -35,6 +45,7 @@ describe("signing out", () => {
     press();
     await act(async () => undefined);
     expect(photos.clearOnSignOut).toHaveBeenCalledTimes(1);
+    expect(store.clearOnSignOut).toHaveBeenCalledTimes(1);
     expect(submit).not.toHaveBeenCalled();
     await act(async () => wiping.release(undefined));
     expect(submit).toHaveBeenCalledTimes(1);
@@ -42,7 +53,7 @@ describe("signing out", () => {
 
   it("signs out all the same when the device will not answer; the home page wipes again", async () => {
     vi.useFakeTimers();
-    photos.clearOnSignOut.mockReturnValue(withinSignOutWait(new Promise(() => undefined)));
+    photos.clearOnSignOut.mockReturnValue(withinSignOutWait(new Promise<undefined>(() => undefined), undefined));
     render(<SignOutButton label="Out" />);
     press();
     await act(() => vi.advanceTimersByTimeAsync(SIGN_OUT_WAITS_MS - 1));
@@ -58,5 +69,76 @@ describe("signing out", () => {
     press();
     await act(async () => undefined);
     expect(submit).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("signing out with photographs that are not sent yet", () => {
+  const words = copy.leaving;
+  const sheet = () => screen.findByRole("dialog", { name: words.title });
+
+  async function pressWith(unsent: number) {
+    store = fakeUploadStore(unsent);
+    const { door, Door } = fakeUploadDoor();
+    const view = render(<SignOutButton label="Out" />, { wrapper: Door });
+    press();
+    return { door, view, dialog: await sheet() };
+  }
+
+  it("says how many there are first, and neither signs out nor removes anything", async () => {
+    const { door, dialog } = await pressWith(2);
+    expect(within(dialog).getByText(copy.status.notSent(2))).toBeInTheDocument();
+    expect(submit).not.toHaveBeenCalled();
+    expect(store.clearOnSignOut).not.toHaveBeenCalled();
+    expect(photos.clearOnSignOut).not.toHaveBeenCalled();
+    expect(door.stop).not.toHaveBeenCalled();
+  });
+
+  it("counts those this page is sending, though the device keeps none", async () => {
+    uploadStatus.tell({ ...NOTHING_SENDING, unsent: 2, total: 4, stopped: 1 });
+    const { dialog } = await pressWith(0);
+    expect(within(dialog).getByText(copy.status.notSent(3))).toBeInTheDocument();
+  });
+
+  it("goes back to the page when the member waits, with everything as it was", async () => {
+    const { door, dialog } = await pressWith(2);
+    fireEvent.click(within(dialog).getByRole("button", { name: words.wait }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(submit).not.toHaveBeenCalled();
+    expect(door.stop).not.toHaveBeenCalled();
+    expect(store.state.unsent).toBe(2);
+    press();
+    expect(await sheet()).toBeInTheDocument();
+  });
+
+  it("ends the sending, removes them and only then signs out, once, when the member says so", async () => {
+    const { door, dialog } = await pressWith(1);
+    const removing = held<undefined>();
+    store.clearOnSignOut.mockReturnValue(removing.promise);
+    const leave = within(dialog).getByRole("button", { name: words.remove });
+    fireEvent.click(leave);
+    fireEvent.click(leave);
+    await act(async () => undefined);
+    expect(door.stop).toHaveBeenCalledTimes(1);
+    expect(store.clearOnSignOut).toHaveBeenCalledTimes(1);
+    expect(photos.clearOnSignOut).toHaveBeenCalledTimes(1);
+    expect(submit).not.toHaveBeenCalled();
+    await act(async () => removing.release(undefined));
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts them down as they are sent, and closes by itself when all of them are", async () => {
+    const { dialog } = await pressWith(2);
+    store.state.unsent = 1;
+    act(() => uploadStatus.tell({ ...NOTHING_SENDING, unsent: 1, total: 2 }));
+    expect(await within(dialog).findByText(copy.status.notSent(1))).toBeInTheDocument();
+    store.state.unsent = 0;
+    act(() => uploadStatus.tell(NOTHING_SENDING));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("passes the accessibility check", async () => {
+    const { view } = await pressWith(2);
+    expect(await axe(view.container)).toHaveNoViolations();
   });
 });

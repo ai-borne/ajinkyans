@@ -20,7 +20,7 @@ export function dropPhoto<T extends { id: string; previewUrl: string }>(
 // `Prepared` is whatever preparing a photograph gives, passed on to the upload untouched.
 export async function runUploadQueue<Prepared>(options: {
   files: File[];
-  prepare: (file: File) => Promise<Prepared>;
+  prepare: (file: File, index: number) => Promise<Prepared>;
   upload: (file: File, body: Prepared, index: number) => Promise<void>;
   // True once the member has taken that photograph out. It is checked before preparing, after preparing and when
   // preparing fails, so a removed photograph is never sent and never reported as failed.
@@ -48,7 +48,7 @@ export async function runUploadQueue<Prepared>(options: {
           };
           options.onRow(row);
           try {
-            const body = await options.prepare(file);
+            const body = await options.prepare(file, index);
             if (options.cancelled?.(index)) continue;
             await options.upload(file, body, index);
             options.onRow({ ...row, status: "done", error: null });

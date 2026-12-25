@@ -9,6 +9,12 @@ export type UploadDetails = {
   schoolNumbers: string;
 };
 
+/** What the member typed into the form. The server checks every word of it. */
+export function uploadDetailsFrom(data: FormData): UploadDetails {
+  const typed = (name: keyof UploadDetails) => String(data.get(name) ?? "");
+  return { batchYear: typed("batchYear"), house: typed("house"), occasion: typed("occasion"), occasionNote: typed("occasionNote"), schoolNumbers: typed("schoolNumbers") };
+}
+
 // The form one photograph is sent as: its three copies, never the original file.
 export function uploadFormData(input: {
   name: string;

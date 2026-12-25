@@ -1,8 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { requestAccountDeletion } from "@/lib/account-delete-request";
 import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
+import { fakeUploadDoor } from "@/screen-test/fake-upload-door";
+import { fakeUploadStore } from "@/screen-test/fake-upload-store";
 import { fakeSupabase, held, withProviders, type FakeAnswer } from "@/screen-test/fake-supabase";
 import { useDeleteAccount } from "./use-delete-account";
 
@@ -13,6 +16,9 @@ vi.mock("@/lib/account-delete-request", async () => ({
 
 let photos = fakeDevicePhotos();
 vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
+let store = fakeUploadStore();
+vi.mock("@/lib/upload-store", async (original) => ({ ...(await original<object>()), uploadStore: () => store }));
+let upload = fakeUploadDoor();
 
 const words = copy.settings.deleteAccount;
 const preview = (over: Record<string, unknown> = {}) => ({ data: [{ photographs: 3, likes: 12, links: 1, last_admin: false, ...over }] });
@@ -21,7 +27,13 @@ function ready(answer: FakeAnswer | (() => FakeAnswer | Promise<FakeAnswer>) = p
   const fake = fakeSupabase({}, { account_deletion_preview: answer });
   const { Providers } = withProviders(fake.client);
   const leave = vi.fn();
-  const hook = renderHook(() => useDeleteAccount({ schoolNumber: "1204", leave }), { wrapper: Providers });
+  const hook = renderHook(() => useDeleteAccount({ schoolNumber: "1204", leave }), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <upload.Door>
+        <Providers>{children}</Providers>
+      </upload.Door>
+    ),
+  });
   return { ...hook, asked: fake.asked, leave };
 }
 
@@ -38,6 +50,8 @@ async function openWithToken(result: ReturnType<typeof ready>["result"]) {
 
 beforeEach(() => {
   photos = fakeDevicePhotos();
+  store = fakeUploadStore();
+  upload = fakeUploadDoor();
   vi.mocked(requestAccountDeletion).mockReset();
   vi.mocked(requestAccountDeletion).mockResolvedValue({ ok: true });
 });
@@ -158,6 +172,42 @@ describe("useDeleteAccount", () => {
     });
     expect(result.current.progress).toBeNull();
     expect(result.current.message).toBe(words.stopped);
+  });
+
+  it("says how many photographs are not sent yet, and nothing when there are none", async () => {
+    const none = ready();
+    await openWithToken(none.result);
+    expect(none.result.current.unsent).toBeNull();
+    none.unmount();
+    window.history.replaceState(null, "");
+    store = fakeUploadStore(2);
+    const { result } = ready();
+    await openWithToken(result);
+    await waitFor(() => expect(result.current.unsent).toBe(words.notSent(2)));
+    expect(words.notSent(2)).toContain(copy.status.notSent(2));
+  });
+
+  it("ends the sending before it deletes, and removes them only once the account is gone", async () => {
+    store = fakeUploadStore(2);
+    const { result, leave } = ready();
+    await openWithToken(result);
+    act(() => result.current.setTyped("1204"));
+    expect(upload.door.stop).not.toHaveBeenCalled();
+    await act(() => result.current.remove());
+    const order = [upload.door.stop, vi.mocked(requestAccountDeletion), store.clearOnSignOut, leave].map((step) => step.mock.invocationCallOrder[0]!);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(store.state.unsent).toBe(0);
+  });
+
+  it("keeps them when the account is not deleted", async () => {
+    store = fakeUploadStore(2);
+    vi.mocked(requestAccountDeletion).mockResolvedValue({ error: words.failed });
+    const { result } = ready();
+    await openWithToken(result);
+    act(() => result.current.setTyped("1204"));
+    await act(() => result.current.remove());
+    expect(store.clearOnSignOut).not.toHaveBeenCalled();
+    expect(store.state.unsent).toBe(2);
   });
 
   it("starts afresh each time the sheet opens", async () => {

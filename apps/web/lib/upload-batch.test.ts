@@ -25,10 +25,9 @@ describe("upload batch boundary", () => {
   const root = join(import.meta.dirname, "..");
 
   it("treats the batch query as a hint and leaves year validation on the upload route", () => {
-    // The upload form lives in Me's sheet. Me reads the batch through lib/upload-entry.ts, which checks the year.
+    // The upload sheet is the member layout's. Me's address may ask for it, and reads the batch through lib/upload-entry.ts, which checks the year.
     const page = readFileSync(join(root, "app/(member)/me/page.tsx"), "utf8");
-    assert.match(page, /addRequest\(/);
-    assert.match(page, /batchYear=\{add\.batchYear\}/);
+    assert.match(page, /add=\{addRequest\(await searchParams\)\}/);
     const entry = readFileSync(join(root, "lib/upload-entry.ts"), "utf8");
     assert.match(entry, /uploadBatchPrefill\(/);
     // The query gives at most a batch year: the school number on Me's cards is the signed-in member's own.
@@ -41,8 +40,7 @@ describe("upload batch boundary", () => {
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
     assert.match(form, /<UploadDetails batchYear=\{batchYear\}/);
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
-    assert.match(details, /key=\{batchYear \?\? "empty"\}/);
-    assert.match(details, /defaultValue=\{batchYear \?\? ""\}/);
+    assert.match(details, /defaultValue=\{words\?\.batchYear \?\? batchYear \?\? ""\}/);
 
     const batch = readFileSync(join(root, "app/(member)/batch/[year]/page.tsx"), "utf8");
     assert.match(batch, /uploadBatchPrefill\(/);

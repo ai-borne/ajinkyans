@@ -4,12 +4,14 @@ import { useCallback, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchDeletionPreview } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
+import { useUploadDoor } from "@/components/upload-door";
 import { copy } from "@/content/copy";
 import { AFTER_ACCOUNT_DELETE_PATH, requestAccountDeletion } from "@/lib/account-delete-request";
-import { devicePhotos } from "@/lib/device-photos";
+import { clearDeviceOnSignOut } from "@/lib/clear-device";
 import { deletionLines } from "./account-deletion-lines";
 import type { TurnstileWidget } from "./upload-token";
 import { useSheet } from "./use-sheet";
+import { useUnsentCount } from "./use-unsent-count";
 
 const words = copy.settings.deleteAccount;
 
@@ -27,7 +29,9 @@ function leaveForHome() {
  */
 export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoolNumber: string; leave?: () => void }) {
   const client = useOptionalSupabase();
+  const { stop } = useUploadDoor();
   const sheet = useSheet();
+  const { count: unsent } = useUnsentCount(sheet.open);
   const [opening, setOpening] = useState(0);
   const [typed, setTyped] = useState("");
   const [token, setToken] = useState("");
@@ -72,12 +76,14 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
     setBusy(true);
     setMessage(null);
     setLeft(null);
+    // Nothing more may arrive while the server deletes. If it refuses, the photographs are still here and can be sent again.
+    stop();
     const answer = await requestAccountDeletion(
       { schoolNumber: typed.trim(), turnstileToken: token },
       { onProgress: setLeft },
     );
     if ("ok" in answer) {
-      await devicePhotos().clearOnSignOut();
+      await clearDeviceOnSignOut();
       leave();
       return;
     }
@@ -87,7 +93,7 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
     widget.current?.reset();
     sending.current = false;
     setBusy(false);
-  }, [canDelete, leave, token, typed]);
+  }, [canDelete, leave, stop, token, typed]);
 
   return {
     sheet: { ...sheet, show },
@@ -97,6 +103,7 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
       lines: preview ? deletionLines(preview) : [],
       lastAdmin: preview?.lastAdmin ?? false,
     },
+    unsent: unsent > 0 ? words.notSent(unsent) : null,
     typed,
     setTyped,
     matches,

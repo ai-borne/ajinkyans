@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captureFieldsFromExif, captureYearFromExif, readCaptureDate, readCaptureDay, readCaptureYear } from "./capture-year";
+import { captureFieldsFromExif, captureYearFromExif, loadDateReader, readCaptureDate, readCaptureDay, readCaptureYear } from "./capture-year";
 
 const now = new Date("2026-06-01T00:00:00Z");
 
@@ -70,6 +70,22 @@ describe("the capture day a phone sends with its resized copies", () => {
     for (const value of ["", "1998-02-30", "1899-01-01", "2028-01-01", "1998-06-21T10:00", "1998:06:21", " 1998-06-21", "x".repeat(10_000), null, undefined, 1998, {}]) {
       expect(readCaptureDay(value, now)).toEqual(none);
     }
+  });
+});
+
+describe("the reader itself", () => {
+  const now = new Date("2026-12-25T00:00:00Z");
+  const none = { capture_on: null, capture_year: null };
+
+  it("that does not load is an error, and never taken for a photograph with no date", async () => {
+    const missing = async () => Promise.reject(new TypeError("Failed to fetch dynamically imported module"));
+    await expect(readCaptureDate(jpegWithDateAndGps(), now, missing)).rejects.toThrow("Failed to fetch");
+  });
+
+  it("that loads and cannot make sense of a file gives no date", async () => {
+    const puzzled = async () => ({ parse: async () => Promise.reject(new Error("Unknown file format")) });
+    await expect(readCaptureDate(jpegWithDateAndGps(), now, puzzled)).resolves.toEqual(none);
+    expect(typeof (await loadDateReader()).parse).toBe("function");
   });
 });
 

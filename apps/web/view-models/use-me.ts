@@ -1,22 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { MyPhotosOwner } from "@ajinkyans/core/client";
+import { useUploadDoor } from "@/components/upload-door";
+import type { AddRequest } from "@/lib/upload-entry";
 import { useMyPhotos } from "./use-my-photos";
-import { useSheet } from "./use-sheet";
+import { useWhenAdded } from "./use-when-added";
 
-// The Me tab: the member's own photographs and the upload sheet. When the sheet closes the list is read again from the
-// newest, so whatever was just added shows at the top.
-export function useMe(owner: MyPhotosOwner, startAdding: boolean) {
+/** The Me tab: the member's own photographs. The upload is the member layout's, and is opened here when Me's address asks for it. */
+export function useMe(owner: MyPhotosOwner, add: AddRequest) {
   const photos = useMyPhotos(owner);
-  const sheet = useSheet({ initiallyOpen: startAdding });
-  const wasOpen = useRef(sheet.open);
-  const { refresh } = photos;
+  useWhenAdded(() => void photos.refresh(), photos.openPhoto != null);
 
+  const { open } = useUploadDoor();
   useEffect(() => {
-    if (wasOpen.current && !sheet.open) void refresh();
-    wasOpen.current = sheet.open;
-  }, [sheet.open, refresh]);
+    if (add.open) open(add.batchYear);
+  }, [add.open, add.batchYear, open]);
 
-  return { photos, sheet };
+  return photos;
 }

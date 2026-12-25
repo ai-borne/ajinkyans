@@ -57,6 +57,9 @@ export function useSheet({ initiallyOpen = false }: { initiallyOpen?: boolean } 
     else setOpen(false);
   }, []);
 
+  // For a sheet over every page (use-upload-host.ts), when a link in it has led to another one.
+  const dismiss = useCallback(() => setOpen(false), []);
+
   useEffect(() => {
     function onPopState(event: PopStateEvent) {
       if (!isSheetState(event.state)) setOpen(false);
@@ -111,5 +114,5 @@ export function useSheet({ initiallyOpen = false }: { initiallyOpen?: boolean } 
     };
   }, [open, close]);
 
-  return { open, show, close, dialogRef };
+  return { open, show, close, dismiss, dialogRef };
 }

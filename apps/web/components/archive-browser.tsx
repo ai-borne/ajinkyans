@@ -12,7 +12,6 @@ import { ArchiveSkeleton } from "./archive-skeleton";
 import { MemberGallery } from "./member-gallery";
 import { PhotoLayoutSwitch } from "./photo-layout-switch";
 import { ShareButton } from "./share-button";
-import { UploadFab } from "./upload-fab";
 
 // The Feed and a Batch page: a header with the title, the Grid or Single switch, Share and the Filter button, then the photographs.
 export function ArchiveBrowser({
@@ -77,13 +76,10 @@ export function ArchiveBrowser({
   }
 
   return frame(
-    <>
-      {presentation.clearLabel ? (
-        <ArchiveEmpty sentence={presentation.empty ?? ""} action={presentation.clearLabel} onAction={archive.clearFilters} />
-      ) : (
-        <MemberGallery photos={archive} empty={presentation.empty ?? ""} role={role} memberId={memberId} canRemove={canRemove} />
-      )}
-      <UploadFab batchYear={archive.batchYear} />
-    </>,
+    presentation.clearLabel ? (
+      <ArchiveEmpty sentence={presentation.empty ?? ""} action={presentation.clearLabel} onAction={archive.clearFilters} />
+    ) : (
+      <MemberGallery photos={archive} empty={presentation.empty ?? ""} role={role} memberId={memberId} canRemove={canRemove} />
+    ),
   );
 }

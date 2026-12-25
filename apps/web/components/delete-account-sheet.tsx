@@ -18,6 +18,7 @@ export function DeleteAccountSheet({
   loading,
   failed,
   lines,
+  unsent,
   lastAdmin,
   typed,
   onTyped,
@@ -34,6 +35,8 @@ export function DeleteAccountSheet({
   loading: boolean;
   failed: boolean;
   lines: readonly string[];
+  // The photographs that are not sent yet, or null when there are none.
+  unsent: string | null;
   lastAdmin: boolean;
   typed: string;
   onTyped: (text: string) => void;
@@ -63,6 +66,7 @@ export function DeleteAccountSheet({
             <li key={line}>{line}</li>
           ))}
         </ul>
+        {unsent ? <p className="text-base text-text">{unsent}</p> : null}
         <label className="grid gap-grid-1 text-base text-text">
           {words.confirmLabel}
           <Input value={typed} inputMode="numeric" autoComplete="off" onChange={(event) => onTyped(event.target.value)} />

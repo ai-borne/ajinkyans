@@ -1,19 +1,32 @@
-/** What the rest of the app may know of an upload: how many photographs are still to be added, and whether any waits to be tried again. */
-export type UploadStatus = { unsent: number; waiting: boolean };
+/** What the rest of the app may know of an upload. */
+export type UploadStatus = {
+  /** Photographs on their way, or waiting to go by themselves. */
+  unsent: number;
+  /** Whether any of those did not get through and waits to be tried again. */
+  waiting: boolean;
+  /** How many there are in this upload, the ones already added included. */
+  total: number;
+  /** Not added, and nothing more happens until the member asks for it. */
+  stopped: number;
+  /** Every photograph that is not added yet is kept on the device, so the app can be closed. */
+  kept: boolean;
+};
 
-export const NOTHING_SENDING: UploadStatus = { unsent: 0, waiting: false };
+export const NOTHING_SENDING: UploadStatus = { unsent: 0, waiting: false, total: 0, stopped: 0, kept: false };
+
+const PARTS = Object.keys(NOTHING_SENDING) as (keyof UploadStatus)[];
 
 let news = NOTHING_SENDING;
 const watchers = new Set<{ changed: () => void }>();
 
 /**
- * Told by the upload form (view-models/use-upload.ts) and shown by the band under the header. It is a notice and not the upload's own
- * state: Phase 11's lib/upload-store.ts will own the photographs, and will tell this in the form's place.
+ * Told by the upload (view-models/use-upload.ts), shown by the band under the header, and asked at sign-out. It is a notice and not the
+ * upload's own state: the photographs belong to that view-model, and on the device to lib/upload-store.ts.
  */
 export const uploadStatus = {
   now: () => news,
   tell(next: UploadStatus) {
-    if (next.unsent === news.unsent && next.waiting === news.waiting) return;
+    if (PARTS.every((part) => next[part] === news[part])) return;
     news = next;
     for (const { changed } of [...watchers]) changed();
   },

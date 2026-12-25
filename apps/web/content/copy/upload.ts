@@ -30,6 +30,10 @@ export const upload = {
   addedManyHeld: (count: number) =>
     `${count} photographs added. You can see them now. Your batch can see them once an admin approves them.`,
   heic: "This phone or computer cannot open HEIC, the kind of photograph an iPhone takes. Save it as a JPEG and choose that, or add it from the iPhone.",
+  // Only when the part of the app that reads dates did not arrive, though asked for again. A photograph that has no date is simply added.
+  dateNotRead: "The date of this photograph could not be read, so it was not added. Choose Retry. If that does not help, close the app, open it and choose the photograph again.",
+  // One kept since an earlier visit, when the phone itself has cleared it away.
+  copyGone: "This photograph is no longer on this phone. Choose it again to add it.",
   rowFailed: "That photograph was not added",
   retry: (count: number) => (count === 1 ? "Retry 1 photograph" : `Retry ${count} photographs`),
   notAdded: (count: number) => (count === 1 ? "1 photograph was not added." : `${count} photographs were not added.`),
@@ -57,6 +61,9 @@ export const upload = {
   checking: "Checking photograph…",
   tryingAgain: "It did not get through. Trying again soon…",
   waitingForLine: "Waiting for a connection…",
+  // Under the bar while photographs are being sent. The second is for as long as closing the app would lose one.
+  mayLeave: "You can close this and look around, or close the app. What is left is sent the next time you open it.",
+  stayOpen: "You can close this and look around, but keep the app open for now.",
   signedOut: "You are signed out. Sign in, then add this photograph again.",
   leftOut: (count: number) =>
     count === 1 ? "1 photograph could not be added. The reason is under it." : `${count} photographs could not be added. The reason is under each.`,

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import { choose, openUpload, send } from "./adding.ts";
 import { expect, live, test } from "./member.ts";
 import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
@@ -11,12 +12,9 @@ import { standInForUploads } from "./upload-route.ts";
 const NAMES = ["one.jpg", "two.jpg", "three.jpg", "four.jpg"];
 
 async function chooseAndSend(page: Page, picture: Buffer) {
-  await page.goto(MEMBER_PATHS.me);
-  await live(page);
-  await page.getByRole("button", { name: copy.profile.addPhotograph, exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: copy.upload.title, exact: true });
-  await sheet.locator('input[type="file"]').setInputFiles(NAMES.map((name) => ({ name, mimeType: "image/jpeg", buffer: picture })));
-  await sheet.getByRole("button", { name: copy.upload.submit, exact: true }).click();
+  const sheet = await openUpload(page, MEMBER_PATHS.me);
+  await choose(sheet, NAMES, picture);
+  await send(sheet);
   return sheet;
 }
 
@@ -43,10 +41,7 @@ test("aeroplane mode halfway through an upload ends with each photograph added e
 
 test("a photograph this browser cannot open has no broken picture, and gets its explanation and no Retry", async ({ memberPage: page }) => {
   await standInForBotCheck(page);
-  await page.goto(MEMBER_PATHS.me);
-  await live(page);
-  await page.getByRole("button", { name: copy.profile.addPhotograph, exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: copy.upload.title, exact: true });
+  const sheet = await openUpload(page, MEMBER_PATHS.me);
   // Not a picture at all, so WebKit, which does open HEIC, cannot open it either.
   await sheet.locator('input[type="file"]').setInputFiles({ name: "from-an-iphone.heic", mimeType: "image/heic", buffer: Buffer.from("made up") });
   await expect(sheet.locator("[data-no-preview]")).toBeVisible();
