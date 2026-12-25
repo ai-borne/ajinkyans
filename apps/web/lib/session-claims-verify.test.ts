@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { readSessionIdentity } from "./session-claims.ts";
+import { SessionNotChecked, readSessionIdentity } from "./session-claims.ts";
 
 // The real signature check, with a throwaway ES256 key pair standing in for the project's signing key: the same
 // algorithm the project's published key set uses (docs/audits/speed-and-flow-audit.md). No network is involved.
@@ -39,8 +39,12 @@ let right: CryptoKeyPair;
 let wrong: CryptoKeyPair;
 let jwks: { keys: JsonWebKey[] };
 
-function authFor(keys: { keys: JsonWebKey[] }) {
-  const client = createClient("https://example.supabase.co", "anon-key", { auth: { persistSession: false, autoRefreshToken: false } });
+// The sign-in service, which the library asks about a token whose key it does not know. This one refuses them all.
+const refuses = async () => Response.json({ code: 403, error_code: "bad_jwt", msg: "invalid JWT" }, { status: 403 });
+const outOfReach = () => Promise.reject(new TypeError("fetch failed"));
+
+function authFor(keys: { keys: JsonWebKey[] }, service: typeof fetch = refuses) {
+  const client = createClient("https://example.supabase.co", "anon-key", { global: { fetch: service }, auth: { persistSession: false, autoRefreshToken: false } });
   return { getClaims: (token?: string) => client.auth.getClaims(token, { jwks: keys as never }) };
 }
 
@@ -77,7 +81,9 @@ describe("session check on this server, with a real signature", () => {
   it("rejects a token that names no key, or one that is not a token at all", async () => {
     const head = base64url(JSON.stringify({ alg: "ES256", typ: "JWT" }));
     const body = base64url(JSON.stringify(memberClaims()));
-    assert.equal(await readSessionIdentity(authFor(jwks), `${head}.${body}.AAAA`), null);
+    const nameless = `${head}.${body}.AAAA`;
+    assert.equal(await readSessionIdentity(authFor(jwks), nameless), null);
+    await assert.rejects(readSessionIdentity(authFor(jwks, outOfReach), nameless), SessionNotChecked);
     for (const bad of ["", "abc", "a.b.c", "not.a.token.at.all"]) assert.equal(await readSessionIdentity(authFor(jwks), bad), null, bad);
   });
 

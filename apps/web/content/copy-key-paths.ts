@@ -37,6 +37,7 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "directory.span()",
   "directory.title",
   "directory.vouch()",
+  "errors.sessionNotChecked",
   "errors.signInRequired",
   "errors.supabaseMissing",
   "home.eyebrow",

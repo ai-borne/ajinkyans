@@ -37,8 +37,9 @@ export async function middleware(request: NextRequest) {
         },
       },
     });
-    // Checks the session on this server and, as before, refreshes the cookie when the token is near expiry.
-    await readSessionIdentity(supabase.auth);
+    // Checks the session on this server and, as before, refreshes the cookie when the token is near expiry. Whoever is asked next
+    // decides what a session that could not be checked means.
+    await readSessionIdentity(supabase.auth).catch(() => null);
   }
   return response;
 }

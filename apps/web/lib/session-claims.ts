@@ -5,7 +5,12 @@
 //    passes until its access token expires (about an hour), so it is only for reads.
 //  - verifySessionIdentity asks the sign-in service, so a signed-out or revoked session stops at once.
 //
+// Both say null for a session that is missing, ended or refused, and throw SessionNotChecked when they could not find out.
+// The two must not be mixed up: a phone that hears "signed out" wipes the photographs it still has to send.
+//
 // Nothing else on the server may call auth.getUser or auth.getClaims (lib/session-check-boundary.test.ts checks that).
+
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 export type SessionCheck = "network" | "local";
 
@@ -25,6 +30,18 @@ type UserAuth = {
     error: unknown;
   }>;
 };
+
+/** The sign-in service was out of reach, busy or broken, so nobody knows whether the member is signed in. */
+export class SessionNotChecked extends Error {}
+
+const TOO_MANY_REQUESTS = 429;
+const SERVER_FAULT = 500;
+
+function couldNotCheck(error: unknown): boolean {
+  if (isAuthRetryableFetchError(error)) return true;
+  const { name, status } = isRecord(error) ? error : {};
+  return name === "AuthUnknownError" || (typeof status === "number" && (status === TOO_MANY_REQUESTS || status >= SERVER_FAULT));
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,23 +66,19 @@ export function identityFromClaims(claims: unknown): SessionIdentity | null {
   return build(claims.sub, claims.email, claims.user_metadata);
 }
 
-// Any error, empty answer or exception means signed out.
+/** Asks one of the two ways. Whatever goes wrong means signed out, a cookie that cannot be read included, unless nobody could say. */
+async function ask<Answer extends { error: unknown }>(question: () => Promise<Answer>): Promise<Answer | null> {
+  const answer = await question().catch((error: unknown) => ({ error }) as Answer);
+  if (couldNotCheck(answer.error)) throw new SessionNotChecked();
+  return answer.error ? null : answer;
+}
+
 export async function readSessionIdentity(auth: ClaimsAuth, token?: string): Promise<SessionIdentity | null> {
-  try {
-    const { data, error } = await auth.getClaims(token);
-    if (error || !data) return null;
-    return identityFromClaims(data.claims);
-  } catch {
-    return null;
-  }
+  const answer = await ask(() => auth.getClaims(token));
+  return answer?.data ? identityFromClaims(answer.data.claims) : null;
 }
 
 export async function verifySessionIdentity(auth: UserAuth, token?: string): Promise<SessionIdentity | null> {
-  try {
-    const { data, error } = await auth.getUser(token);
-    if (error || !data.user) return null;
-    return build(data.user.id, data.user.email, data.user.user_metadata);
-  } catch {
-    return null;
-  }
+  const user = (await ask(() => auth.getUser(token)))?.data.user;
+  return user ? build(user.id, user.email, user.user_metadata) : null;
 }
