@@ -6,7 +6,7 @@ import { PHOTO_LAYOUTS } from "../lib/photo-layout.ts";
 import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { addButton, choose, openUpload, send, uploadSheet } from "./adding.ts";
 import { EMPTY_BATCH, FEED_PHOTOS, MEMBER } from "./fake-data.ts";
-import { expect, live, readOn, tab, test, tiles } from "./member.ts";
+import { avatar, expect, live, readOn, tab, test, tiles } from "./member.ts";
 import { hold } from "./still.ts";
 import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
@@ -82,9 +82,9 @@ test("a send goes on while the member looks at other tabs, and the band says how
   await send(sheet);
   await page.keyboard.press("Escape");
   await expect(page.getByText(copy.status.adding(1, 3))).toBeVisible();
-  for (const name of [copy.nav.me, copy.nav.settings, copy.nav.feed]) {
-    await tab(page, name).click();
-    await expect(tab(page, name)).toHaveAttribute("aria-current", "page");
+  for (const place of [tab(page, copy.nav.me), avatar(page), tab(page, copy.nav.feed)]) {
+    await place.click();
+    await expect(place).toHaveAttribute("aria-current", "page");
     await expect(page.getByText(copy.status.adding(1, 3))).toBeVisible();
   }
   expect(server.received).toEqual([]);

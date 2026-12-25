@@ -9,7 +9,7 @@ import { SupabaseContext } from "@/components/providers-context";
 export type FakeAnswer = { data?: unknown; error?: unknown } | "throws";
 type Answers = Record<string, FakeAnswer | (() => FakeAnswer | Promise<FakeAnswer>)>;
 
-const builderMethods = ["select", "insert", "upsert", "delete", "eq", "in", "is", "order"] as const;
+const builderMethods = ["select", "insert", "upsert", "update", "delete", "eq", "in", "is", "order"] as const;
 
 async function settle(answer: Answers[string] | undefined) {
   const given = typeof answer === "function" ? await answer() : (answer ?? {});

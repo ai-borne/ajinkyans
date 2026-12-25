@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useMemberTabs } from "@/view-models/use-member-tabs";
 import { tabIcons } from "./tab-icons";
 
-// The phone's four places, within reach of a thumb, padded clear of the home indicator. Wider screens show the same
+// The phone's three places, within reach of a thumb, padded clear of the home indicator. Wider screens show the same
 // list in the header. A tab only hides or shows a link: the server still checks every page it leads to.
 export function BottomTabs({ member, passoutYear }: { member: boolean; passoutYear: number | null }) {
   const tabs = useMemberTabs({ member, passoutYear });

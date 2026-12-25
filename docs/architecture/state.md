@@ -40,7 +40,9 @@ does, with a fresh bot check for each photograph.
 | Which photograph is open, and the step back that closes it | `view-models/use-lightbox.ts` | The same. Android's back button is the same step back |
 | The open viewer: zoom, where the photograph has been dragged to, controls shown or hidden, whether the full-size copy is wanted | `view-models/use-viewer.ts` | The same |
 | Sheets and menus | `view-models/use-sheet.ts`, `view-models/use-menu.ts` | The same |
-| What is typed into a form | That form's view-model (`use-report.ts`, `use-profile.ts` and so on) | The same |
+| What is typed into a form | That form's view-model (`use-report.ts`, `use-profile-edit.ts` and so on) | The same |
+| Whether a change is still unsaved, and the question before leaving it | `view-models/use-unsaved-changes.ts`, told by the form's view-model. What notices that the member is leaving is behind `lib/leave-guard.ts` | The same. The website's version (`lib/leave-guard-web.ts`) adds one step to the history, so Android's back button is stopped in the same way. Closing the app is not: only a browser can ask then |
+| The Settings list, while an outline that has none is on screen | `view-models/use-settings-list.ts`. What is in it is `lib/settings-sections.ts` | The same |
 
 ## The upload, which outlasts the screens
 

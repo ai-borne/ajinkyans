@@ -4,7 +4,7 @@ import { copy } from "@/content/copy";
 
 export default function Loading() {
   return (
-    <LoadingScreen title={copy.nav.settings}>
+    <LoadingScreen inMain>
       <SoftLines words={copy.settings.loading} />
     </LoadingScreen>
   );

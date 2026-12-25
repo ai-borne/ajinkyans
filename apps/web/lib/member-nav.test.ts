@@ -33,7 +33,7 @@ describe("the member header", () => {
     assert.match(button, /action="\/auth\/sign-out"/);
     assert.match(button, /method="post"/);
     assert.match(read("components/site-header.tsx"), /<SignOutButton/);
-    assert.match(read("app/(member)/settings/page.tsx"), /<SignOutButton/);
+    assert.match(read("components/settings-section.tsx"), /<SignOutButton/);
   });
 
   it("keeps review on its server gate, whatever the header or Settings show, and has no /admin page left", () => {
@@ -51,6 +51,8 @@ describe("the member header", () => {
       "components/upload-fab.tsx",
       "components/ui/sheet.tsx",
       "components/profile-form.tsx",
+      "components/profile-edit-form.tsx",
+      "components/settings-shell.tsx",
       "components/upload-form.tsx",
       "components/upload-details.tsx",
       "components/upload-picker.tsx",

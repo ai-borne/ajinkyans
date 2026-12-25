@@ -17,12 +17,7 @@ export default async function OnboardingPage() {
       <p className="max-w-reading text-text-muted">
         {viewer.vouchingEnabled ? copy.profile.onboardingLede : copy.profile.openOnboardingLede}
       </p>
-      <ProfileForm
-        mode="create"
-        profile={null}
-        suggestedName={viewer.suggestedName}
-        vouchingEnabled={viewer.vouchingEnabled}
-      />
+      <ProfileForm suggestedName={viewer.suggestedName} vouchingEnabled={viewer.vouchingEnabled} />
     </main>
   );
 }

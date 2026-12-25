@@ -92,6 +92,14 @@ function profilesAnswer(query: URLSearchParams, memberId: string): FakeAnswer | 
   return query.get("id") === `eq.${memberId}` ? answer(200, own ? [own] : []) : null;
 }
 
+// What the form in Settings may send, as the database allows it: never the school number, the role or the status.
+const OWN_COLUMNS = ["username", "joining_year", "passout_year", "junior_house", "senior_house", "girls_hostel", "city", "profession"];
+
+function profileSaved(query: URLSearchParams, body: Record<string, unknown>, memberId: string): FakeAnswer {
+  const allowed = query.get("id") === `eq.${memberId}` && Object.keys(body).every((column) => OWN_COLUMNS.includes(column));
+  return allowed ? answer(200, null) : answer(403, { message: "denied" });
+}
+
 export function fakeRest(request: FakeRequest, memberId: string | null): FakeAnswer | null {
   const { method, path, query, body, token } = request;
   const call = `${method} ${path}`;
@@ -119,6 +127,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return answer(200, [DELETION]);
     case "GET /rest/v1/profiles":
       return profilesAnswer(query, memberId);
+    case "PATCH /rest/v1/profiles":
+      return profileSaved(query, body, memberId);
     case "POST /rest/v1/photo_likes":
       return likeAnswer(body);
     case "DELETE /rest/v1/photo_likes":

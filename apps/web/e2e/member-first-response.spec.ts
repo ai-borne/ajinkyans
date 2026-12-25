@@ -5,7 +5,7 @@ import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { TOGETHER_EMAIL, UNLUCKY_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, NOTE_WITH_A_SCRIPT } from "./fake-data.ts";
-import { expect, feedReads, firstPageShown, live, tab, test, tiles } from "./member.ts";
+import { avatar, expect, feedReads, firstPageShown, live, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES, watchPlaces } from "./still.ts";
 import { openDetails } from "./viewer.ts";
 
@@ -149,7 +149,7 @@ test("Back to the Feed much later shows what the database says now, and not the 
   await page.clock.install();
   await page.goto(MEMBER_PATHS.feed);
   await live(page);
-  await tab(page, copy.nav.settings).click();
+  await avatar(page).click();
   await expect(tiles(page)).toHaveCount(0);
   await page.clock.fastForward("10:00");
   let answer: () => void = () => undefined;

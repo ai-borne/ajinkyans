@@ -2,7 +2,7 @@ import { copy } from "@/content/copy";
 import { uploadBatchPrefill } from "./upload-batch";
 
 export type MemberTab = {
-  id: "feed" | "batch" | "me" | "settings";
+  id: "feed" | "batch" | "me";
   label: string;
   href: string;
   current: boolean;
@@ -19,16 +19,19 @@ export const MEMBER_PATHS = {
 } as const;
 const BATCH_PREFIX = "/batch";
 
+const isUnder = (place: string, pathname: string): boolean => pathname === place || pathname.startsWith(`${place}/`);
+
+/** Whether a Settings page is open, the list or any section: the header's avatar, the one way there, is lit then. */
+export const inSettings = (pathname: string): boolean => isUnder(MEMBER_PATHS.settings, pathname);
+
 // A tab is current on its own address, and Batch on any batch's address, so it stays lit while a member looks round.
-function isCurrent(id: MemberTab["id"], href: string, pathname: string): boolean {
-  if (id === "batch") return pathname === BATCH_PREFIX || pathname.startsWith(`${BATCH_PREFIX}/`);
-  return pathname === href;
-}
+const isCurrent = (id: MemberTab["id"], href: string, pathname: string): boolean =>
+  id === "batch" ? isUnder(BATCH_PREFIX, pathname) : pathname === href;
 
 /**
- * The member's four places: Feed, Batch, Me and Settings. The phone draws them in its bottom bar and a wide screen in
- * its header, from this one list. Members only, and never the review, admin, directory or notices pages, which stay in
- * Settings or the header and behind the server's own gates. Feed keeps the /archive address so no old link breaks.
+ * The member's three places: Feed, Batch and Me. The phone draws them in its bottom bar and a wide screen in its header,
+ * from this one list. Members only, and never Settings, which the header's avatar opens, or the review, admin, directory or
+ * notices pages, which stay in Settings or the header and behind the server's own gates. Feed keeps the /archive address so no old link breaks.
  * Batch is the member's own pass-out year; with no valid year it is left out.
  */
 export function memberTabs(input: { member: boolean; passoutYear: number | null; pathname: string }): MemberTab[] {
@@ -44,6 +47,5 @@ export function memberTabs(input: { member: boolean; passoutYear: number | null;
     tab("feed", copy.nav.feed, MEMBER_PATHS.feed),
     ...(year == null ? [] : [tab("batch", copy.nav.batch, `${BATCH_PREFIX}/${year}`)]),
     tab("me", copy.nav.me, MEMBER_PATHS.me),
-    tab("settings", copy.nav.settings, MEMBER_PATHS.settings),
   ];
 }

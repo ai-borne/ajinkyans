@@ -6,10 +6,11 @@ import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { PUBLIC_PATHS } from "../lib/public-paths.ts";
 import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
-import { BLOCKED, DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
+import { DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
 import { addButton, choose, send, uploadSheet } from "./adding.ts";
-import { expect, live, tab, tiles } from "./member.ts";
+import { avatar, expect, live, tiles } from "./member.ts";
+import { changeCity, openAccount, SETTINGS_PAGES, settingsAddress, settingsRow } from "./settings.ts";
 import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
 import { openDetails } from "./viewer.ts";
@@ -212,14 +213,38 @@ export const SCREENS: readonly Screen[] = [
     },
   },
   {
-    name: "Settings",
+    name: "Settings, for an admin",
     path: MEMBER_PATHS.settings,
+    as: ADMIN_EMAIL,
     ready: async ({ page }) => {
       await expect(heading(page, copy.nav.settings)).toBeVisible();
-      await expect(page.getByLabel(copy.profile.username)).toHaveValue(MEMBER.username);
-      await expect(page.getByText(BLOCKED[0]!.username!)).toBeVisible();
-      await expect(page.getByText(copy.shared.linksEmpty)).toBeVisible();
-      await expect(page.getByRole("button", { name: copy.signOut })).toBeVisible();
+      await expect(settingsRow(page, copy.nav.review)).toBeVisible();
+      await expect(settingsRow(page, copy.nav.directory)).toBeVisible();
+    },
+  },
+  ...SETTINGS_PAGES.map(({ id, title, holds }) => ({
+    name: `Settings: ${title}`,
+    path: settingsAddress(id),
+    ready: async ({ page }: Opened) => {
+      await expect(heading(page, title)).toBeVisible();
+      await expect(holds(page)).toBeVisible();
+    },
+  })),
+  {
+    name: "Settings: a changed profile, with Save",
+    path: settingsAddress("profile"),
+    ready: async ({ page }) => {
+      await changeCity(page);
+      await expect(button(page, copy.profile.save)).toBeVisible();
+    },
+  },
+  {
+    name: "the question before leaving a changed profile",
+    path: settingsAddress("profile"),
+    ready: async ({ page }) => {
+      await changeCity(page);
+      await avatar(page).click();
+      await expect(sheet(page, copy.profile.unsaved.title).getByText(copy.profile.unsaved.body)).toBeVisible();
     },
   },
   {
@@ -238,14 +263,14 @@ export const SCREENS: readonly Screen[] = [
       await expect(uploadSheet(page).getByText(copy.upload.mayLeave)).toBeVisible();
       await button(uploadSheet(page), copy.nav.closeSheet).click();
       await expect(page.getByText(copy.status.adding(1, 1))).toBeVisible();
-      await tab(page, copy.nav.settings).click();
+      await openAccount(page);
       await button(page, copy.signOut).click();
       await expect(sheet(page, copy.leaving.title).getByText(copy.status.notSent(1))).toBeVisible();
     },
   },
   {
     name: "delete-account sheet",
-    path: MEMBER_PATHS.settings,
+    path: settingsAddress("account"),
     ready: async ({ page, picture }) => {
       const words = copy.settings.deleteAccount;
       await sheetFrom(words.open, words.title)({ page, picture });

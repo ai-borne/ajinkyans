@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { asksForWholePage, asksOnlyForPlaceholder } from "./placeholder-request.ts";
 import { APP_RSC_RENDER_MODE_PREFETCH_LOADING_SHELL } from "../node_modules/vinext/dist/server/app-rsc-render-mode.js";
@@ -34,16 +34,21 @@ describe("asksForWholePage", () => {
 });
 
 describe("pages whose gate stands aside for a placeholder", () => {
-  const gated = readdirSync(members, { recursive: true, encoding: "utf8" }).filter(
+  const every = readdirSync(members, { recursive: true, encoding: "utf8" });
+  const gated = every.filter(
     (path) => path.endsWith("layout.tsx") && read(path).match(/MemberGate|gateMember/),
   );
 
   it("each check the member for themselves, so a made-up marker opens nothing", () => {
     assert.ok(gated.length >= 7, `only ${gated.length} gated pages found`);
     for (const layout of gated) {
-      const page = layout.replace("layout.tsx", "page.tsx");
-      assert.ok(existsSync(join(members, page)), `${page} is missing`);
-      assert.match(read(page), /await requireVouched\(\)|const next = enterPath\(viewer\);\s+if \(next !== [^;]+redirect\(/, `${page} has no check of its own`);
+      // The page beside it, or, for a layout around several, every page under it.
+      const beside = layout.replace("layout.tsx", "page.tsx");
+      const pages = existsSync(join(members, beside)) ? [beside] : every.filter((path) => path.startsWith(dirname(layout)) && path.endsWith("page.tsx"));
+      assert.ok(pages.length > 0, `${beside} is missing`);
+      for (const page of pages) {
+        assert.match(read(page), /await requireVouched\(\)|const next = enterPath\(viewer\);\s+if \(next !== [^;]+redirect\(/, `${page} has no check of its own`);
+      }
     }
   });
 });

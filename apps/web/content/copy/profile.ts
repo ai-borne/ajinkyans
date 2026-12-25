@@ -10,6 +10,16 @@ export const profile = {
   profession: "Profession",
   saving: "Saving…",
   save: "Save profile",
+  // The two groups of the form in Settings.
+  school: "School",
+  now: "Now",
+  // Asked when a member leaves the form with a change they have not saved.
+  unsaved: {
+    title: "Leave without saving?",
+    body: "You have changed your profile and not saved it.",
+    stay: "Keep editing",
+    leave: "Leave without saving",
+  },
   check: "Check the form",
   signInAgain: "Sign in again",
   founderSkipped: "Profile saved. Founder promotion did not run.",

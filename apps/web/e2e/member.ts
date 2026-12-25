@@ -6,6 +6,7 @@ import { copy } from "../content/copy/index.ts";
 import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { samplePhotonImage } from "../lib/image-fixtures.ts";
+import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS, MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, test as base } from "./policy-reports.ts";
 
@@ -103,7 +104,10 @@ export async function readOn(page: Page, count: number): Promise<void> {
   }).toPass();
 }
 
-/** One of the four tabs, wherever this width shows them. */
+/** The avatar in the header, the one way into Settings. */
+export const avatar = (page: Page) => page.getByRole("banner").locator(`a[href="${MEMBER_PATHS.settings}"]`);
+
+/** One of the three tabs, wherever this width shows them. */
 export const tab = (page: Page, name: string) => page.getByRole("navigation", { name: copy.nav.tabsLabel }).getByRole("link", { name, exact: true }).locator("visible=true");
 
 /** The photographs are on the page before its script is, so a test that taps one waits until a tap would be heard. */

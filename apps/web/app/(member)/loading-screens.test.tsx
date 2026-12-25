@@ -8,11 +8,13 @@ import { filesUnder } from "@/lib/source-files";
 import { axe } from "@/screen-test/axe";
 
 // What a member sees between tapping a tab and the server's answer: the screen's own title, and words for a screen reader.
-const SCREENS: { page: string; title: string | null; words: string; load: () => Promise<{ default: ComponentType }> }[] = [
+const SCREENS: { page: string; title: string | null; within?: "div"; gate?: string; words: string; load: () => Promise<{ default: ComponentType }> }[] = [
   { page: "archive", title: copy.nav.feed, words: copy.archive.loading, load: () => import("./archive/loading") },
   { page: "batch/[year]", title: copy.nav.batch, words: copy.archive.loading, load: () => import("./batch/[year]/loading") },
   { page: "me", title: copy.profile.meTitle, words: copy.archive.loading, load: () => import("./me/loading") },
-  { page: "settings", title: copy.nav.settings, words: copy.settings.loading, load: () => import("./settings/loading") },
+  // Their titles, and the one <main>, are in the layouts beside them (settings/settings.test.tsx), so the list can stay as the pages change.
+  { page: "settings/(list)", gate: "settings", title: null, within: "div", words: copy.settings.loading, load: () => import("./settings/(list)/loading") },
+  { page: "settings/[section]", title: null, within: "div", words: copy.settings.loading, load: () => import("./settings/[section]/loading") },
   { page: "notifications", title: copy.notices.title, words: copy.notices.loading, load: () => import("./notifications/loading") },
   { page: "review", title: copy.review.title, words: copy.review.loading, load: () => import("./review/loading") },
   { page: "directory", title: copy.directory.title, words: copy.directory.loading, load: () => import("./directory/loading") },
@@ -20,13 +22,13 @@ const SCREENS: { page: string; title: string | null; words: string; load: () => 
 ];
 
 describe("the member screens' placeholders", () => {
-  for (const { page, title, words, load } of SCREENS) {
-    it(`${page} keeps its title, says it is loading, and passes the accessibility check`, async () => {
+  for (const { page, title, within = "main", words, load } of SCREENS) {
+    it(`${page} keeps any title of its own, says it is loading, and passes the accessibility check`, async () => {
       const { default: Loading } = await load();
       const { container } = render(<Loading />);
       if (title) expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent(words);
-      expect(container.querySelector("main[data-loading-screen]")).not.toBeNull();
+      expect(container.querySelector(`${within}[data-loading-screen]`)).not.toBeNull();
       expect(await axe(container)).toHaveNoViolations();
       cleanup();
     });
@@ -34,8 +36,8 @@ describe("the member screens' placeholders", () => {
 
   // The placeholder is sent before the page is finished, so a page that turns people away must do it above the placeholder.
   it("each have a layout beside them that checks first, so the server still answers with a real redirect or not-found", () => {
-    for (const { page } of SCREENS) {
-      const layout = readFileSync(join(import.meta.dirname, page, "layout.tsx"), "utf8");
+    for (const { page, gate = page } of SCREENS) {
+      const layout = readFileSync(join(import.meta.dirname, gate, "layout.tsx"), "utf8");
       expect(layout, page).toMatch(page === "batch/[year]" ? /notFound\(\)/ : /MemberGate|await (Promise\.all\(\[)?gateMember\(/);
     }
     const withPlaceholder = filesUnder(import.meta.dirname, (name) => name === "loading.tsx").map((path) => relative(import.meta.dirname, dirname(path)));
@@ -45,10 +47,10 @@ describe("the member screens' placeholders", () => {
   // Whatever a page would refuse after its first line has to be refused in that layout too (gates.test.tsx runs each one).
   it("refuse in that layout everything the page itself turns away", () => {
     const refusals = (path: string) => [...readFileSync(join(import.meta.dirname, path), "utf8").matchAll(/^.*\b(notFound|redirect)\(/gm)].map((found) => found[1]!);
-    for (const { page } of SCREENS) {
+    for (const { page, gate = page } of SCREENS) {
       // The Feed's own redirect is the member check, which its MemberGate makes.
       if (page === "archive") continue;
-      expect([...new Set(refusals(`${page}/layout.tsx`))], page).toEqual([...new Set(refusals(`${page}/page.tsx`))]);
+      expect([...new Set(refusals(`${gate}/layout.tsx`))], page).toEqual([...new Set(refusals(`${page}/page.tsx`))]);
     }
   });
 

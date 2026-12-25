@@ -26,6 +26,6 @@ describe("a member's call to the app's own routes", () => {
       .filter((path) => /\bfetch\(\s*(?:[`"']\/api\/|\w+Path\()|: Fetch = fetch\b|fetcher = fetch\b/.test(readFileSync(path, "utf8")))
       .map((path) => relative(root, path));
     // Signing in, the founder's check while signing up, and a family link's own list.
-    assert.deepEqual(direct.sort(), ["view-models/use-login.ts", "view-models/use-profile.ts", "view-models/use-shared.ts"]);
+    assert.deepEqual(direct.sort(), ["view-models/use-login.ts", "view-models/use-profile-create.ts", "view-models/use-shared.ts"]);
   });
 });

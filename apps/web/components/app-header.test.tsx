@@ -16,8 +16,8 @@ function header(unread = 0) {
 }
 
 describe("AppHeader screen", () => {
-  it("keeps the outline of the screen it is opened on, for each tab and the bell, and of no other screen", () => {
-    for (const path of ["/archive", "/batch/2001", "/me", "/settings", "/notifications", "/review", "/batch/1998", "/photo/1"]) {
+  it("keeps the outline of the screen it is opened on, for each tab, the bell and the avatar, and of no other screen", () => {
+    for (const path of ["/archive", "/batch/2001", "/me", "/settings", "/notifications", "/review", "/batch/1998", "/photo/1", "/settings/profile"]) {
       pathname = path;
       header().unmount();
     }
@@ -63,13 +63,26 @@ describe("AppHeader screen", () => {
     expect(link.querySelector("img")).toBeNull();
   });
 
-  it("puts the four tabs in the header on a wide screen only, from the same list as the phone's bar", () => {
+  // The avatar is the one way into Settings, so it says so while any of its pages is open, to the eye and to a screen reader.
+  it("lights the avatar on every Settings page, with no tab lit, and on no other page", () => {
+    for (const [path, lit] of [["/settings", true], ["/settings/account", true], ["/archive", false], ["/me", false], ["/settingsx", false]] as const) {
+      pathname = path;
+      const { container, unmount } = header();
+      const link = screen.getByRole("link", { name: copy.nav.avatar("RP") });
+      expect(link.getAttribute("aria-current"), path).toBe(lit ? "page" : null);
+      expect(container.querySelector("[data-avatar]")!.classList.contains("ring-action"), path).toBe(lit);
+      if (lit) expect(container.querySelectorAll("[aria-current]"), path).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  it("puts the three tabs in the header on a wide screen only, from the same list as the phone's bar", () => {
     pathname = "/me";
     header();
     const nav = screen.getByRole("navigation", { name: copy.nav.tabsLabel });
     expect(nav).toHaveClass("max-md:hidden");
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual([copy.nav.feed, copy.nav.batch, copy.nav.me, copy.nav.settings]);
+    expect(links.map((link) => link.textContent)).toEqual([copy.nav.feed, copy.nav.batch, copy.nav.me]);
     expect(within(nav).getByRole("link", { name: copy.nav.me })).toHaveAttribute("aria-current", "page");
   });
 
