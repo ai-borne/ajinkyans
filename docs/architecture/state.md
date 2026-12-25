@@ -40,6 +40,8 @@ does, with a fresh bot check for each photograph.
 | --- | --- | --- |
 | Which photograph is open, and the step back that closes it | `view-models/use-lightbox.ts` | The same. Android's back button is the same step back |
 | The open viewer: zoom, where the photograph has been dragged to, controls shown or hidden, whether the full-size copy is wanted | `view-models/use-viewer.ts` | The same |
+| Whether the top bar is out of the way over photographs | `view-models/use-top-bar.ts`, by the rule in `lib/bar-scroll.ts` | The same |
+| What the top bar's photograph buttons do on the screen that is open, and how many filters are on | The screen, which tells the bar through `view-models/use-photo-tools.ts`. Which buttons there are is worked out from the address (`lib/photo-screen.ts`), so the server draws them. The filters themselves stay in `view-models/use-archive.ts` | The same |
 | Sheets and menus | `view-models/use-sheet.ts`, `view-models/use-menu.ts` | The same |
 | What is typed into a form | That form's view-model (`use-report.ts`, `use-profile-edit.ts` and so on) | The same |
 | Whether a change is still unsaved, and the question before leaving it | `view-models/use-unsaved-changes.ts`, told by the form's view-model. What notices that the member is leaving is behind `lib/leave-guard.ts` | The same. The website's version (`lib/leave-guard-web.ts`) adds one step to the history, so Android's back button is stopped in the same way. Closing the app is not: only a browser can ask then |
@@ -77,7 +79,7 @@ Not state, but the same pattern.
 | Sharing and copying | `lib/native-share.ts` | In the same file | The phone's own share sheet |
 | The member's own photographs, to choose some to add | `lib/photo-source.ts`: choose up to so many, straight from a tap | `lib/photo-source-web.ts`, the browser's file chooser | The phone's own picker, handing over files with the date they were taken still in them |
 | The line: offline, data-saver, slow, and when it goes or comes back | `lib/connection.ts`. Screens follow it through `view-models/use-offline.ts` | `lib/connection-web.ts`. Safari tells only whether there is a line, so after a photograph that did not get through a send goes one at a time | The phone's network service |
-| The top of the page: whether the member is near it, and going there | `lib/page-top.ts` | In the same file | The app's own list |
+| The place in the page: how far down it is, being told when that changes, whether the top is near, and going there | `lib/page-top.ts` | In the same file | The app's own list |
 | Waiting a while | `lib/timers.ts` | `lib/timers-web.ts` | The same, until sending goes on behind a closed app: the phone's own background tasks then |
 
 ## Adding a version for an app

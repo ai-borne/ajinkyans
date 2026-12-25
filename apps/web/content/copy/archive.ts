@@ -7,11 +7,19 @@ export const archive = {
   empty: "No photographs in this filter yet.",
   invite: "There are no photographs yet, and the ones on your phone are how it starts.",
   batchInvite: (year: number) => `No photographs from ${year} yet. Yours could be the first.`,
+  decadeName: (year: number) => `${year}s`,
+  schoolNumberName: (value: string) => `School number ${value}`,
   // The two ways to lay the photographs out, and what a screen reader calls the choice.
   layout: "Show photographs as",
   layouts: { grid: "Grid", single: "Single" },
+  // The buttons in the top bar, and the one that shows the photographs the other way.
+  tools: "Photographs",
+  showAs: (layout: string) => `Show as ${layout}`,
   filter: "Filter",
   filterActive: (count: number) => `Filter, ${count} on`,
+  // The row of filters that are on, and taking one off.
+  filtersOn: "Filters that are on",
+  removeFilter: (label: string) => `Remove filter: ${label}`,
   filtersTitle: "Filter photographs",
   clearFilters: "Clear filters",
   showPhotographs: "Show photographs",

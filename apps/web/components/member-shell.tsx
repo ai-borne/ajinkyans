@@ -2,6 +2,7 @@
 
 import { type ReactNode, use, useState } from "react";
 import { PageShell } from "./page-shell";
+import { PhotoToolsRoom } from "./photo-tools-room";
 
 // The Feed and Batch layouts are part of their outlines, and this is the one script they need. Handed out from here, it comes
 // with the shell on every member page. From its own file it would be fetched after the first tap, and hold the outline back.
@@ -18,5 +19,9 @@ export function MemberShell({ frame, children }: { frame: Promise<MemberFrame> |
   const [kept, setKept] = useState(frame);
   if (frame && frame !== kept) setKept(frame);
   const shown = frame ?? kept;
-  return <PageShell {...(shown ? use(shown) : {})}>{children}</PageShell>;
+  return (
+    <PhotoToolsRoom>
+      <PageShell {...(shown ? use(shown) : {})}>{children}</PageShell>
+    </PhotoToolsRoom>
+  );
 }

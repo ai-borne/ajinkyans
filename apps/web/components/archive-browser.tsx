@@ -5,15 +5,18 @@ import type { FeedPost } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import type { ShareContext } from "@/lib/share-targets";
 import { useArchive } from "@/view-models/use-archive";
+import { useOfferPhotoTools } from "@/view-models/use-photo-tools";
+import { useShareSheet } from "@/view-models/use-share-sheet";
+import { useSheet } from "@/view-models/use-sheet";
 import { ArchiveEmpty } from "./archive-empty";
 import { ArchiveFilterSheet } from "./archive-filter-sheet";
-import { ArchiveHeader } from "./archive-header";
 import { ArchiveSkeleton } from "./archive-skeleton";
+import { FilterChips } from "./filter-chips";
 import { MemberGallery } from "./member-gallery";
-import { PhotoLayoutSwitch } from "./photo-layout-switch";
-import { ShareButton } from "./share-button";
+import { OpenShareSheet } from "./open-share-sheet";
+import { PhotoPageTitle } from "./photo-page-title";
 
-// The Feed and a Batch page: a header with the title, the Grid or Single switch, Share and the Filter button, then the photographs.
+// The Feed and a Batch page: the filters that are on, then the photographs. Its layout, Filter and Share buttons are in the top bar.
 export function ArchiveBrowser({
   title,
   presetBatch,
@@ -37,39 +40,42 @@ export function ArchiveBrowser({
 }) {
   const archive = useArchive(presetBatch, passoutYear, firstPosts);
   const presentation = archive.presentation;
-  // The header keeps its buttons while the photographs load, so the grid under it does not move when they arrive.
-  const offers = (button: boolean) => archive.client != null && (archive.blocked === "loading" || (archive.blocked == null && button));
   const shareContext: ShareContext = presetBatch != null ? { kind: "batch", year: presetBatch } : { kind: "archive" };
-  const header = (
-    <ArchiveHeader title={title}>
-      {offers(presentation.showShare) ? <PhotoLayoutSwitch /> : null}
-      {offers(presentation.showShare) ? <ShareButton context={shareContext} role={role} compact /> : null}
-      {offers(presentation.showFilters) ? (
-        <ArchiveFilterSheet
-          activeFilters={archive.activeFilters}
-          decades={archive.decades}
-          decade={archive.decade}
-          house={archive.house}
-          occasion={archive.occasion}
-          schoolNumber={archive.schoolNumber}
-          onDecade={archive.setDecade}
-          onHouse={archive.setHouse}
-          onOccasion={archive.setOccasion}
-          onSchoolNumber={archive.setSchoolNumber}
-          onClear={archive.clearFilters}
-        />
-      ) : null}
-    </ArchiveHeader>
-  );
+  const share = useShareSheet(shareContext, { role });
+  const filterSheet = useSheet();
+  // The buttons are there while the photographs load, and gone where there are none to lay out, filter or share.
+  const waiting = archive.blocked === "loading";
+  useOfferPhotoTools({
+    shown: archive.client != null && (waiting || (archive.blocked == null && presentation.showShare && presentation.showFilters)),
+    filters: archive.activeFilters,
+    onShare: share.sheet.show,
+    onFilter: filterSheet.show,
+  });
   const frame = (body: ReactNode) => (
-    <div className="flex flex-col gap-6">
-      {header}
+    <>
+      <PhotoPageTitle>{title}</PhotoPageTitle>
+      <FilterChips chips={archive.chips} />
       {body}
-    </div>
+      <ArchiveFilterSheet
+        sheet={filterSheet}
+        activeFilters={archive.activeFilters}
+        decades={archive.decades}
+        decade={archive.decade}
+        house={archive.house}
+        occasion={archive.occasion}
+        schoolNumber={archive.schoolNumber}
+        onDecade={archive.setDecade}
+        onHouse={archive.setHouse}
+        onOccasion={archive.setOccasion}
+        onSchoolNumber={archive.setSchoolNumber}
+        onClear={archive.clearFilters}
+      />
+      <OpenShareSheet share={share} />
+    </>
   );
 
   if (!archive.client) return frame(<p>{copy.archive.missingKeys}</p>);
-  if (archive.blocked === "loading") return frame(<ArchiveSkeleton />);
+  if (waiting) return frame(<ArchiveSkeleton />);
   if (archive.blocked === "error") return frame(<p className="text-action">{archive.error}</p>);
   if (presentation.mode === "invite" && presentation.invite && presentation.addLabel) {
     return frame(<ArchiveEmpty sentence={presentation.invite} action={presentation.addLabel} href={presentation.uploadHref} />);

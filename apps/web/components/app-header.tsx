@@ -7,21 +7,22 @@ import { cn } from "@/lib/utils";
 import { useAppHeader, type AppHeaderMember } from "@/view-models/use-app-header";
 import { useMemberTabs } from "@/view-models/use-member-tabs";
 import { useOwnOutline } from "@/view-models/use-own-outline";
+import { usePhotoTools } from "@/view-models/use-photo-tools";
 import { HeaderBar } from "./header-bar";
+import { headerControl } from "./header-control";
+import { PhotoTools } from "./photo-tools";
 import { placeholderClass } from "./placeholder-class";
 import { tabIcons } from "./tab-icons";
 
-const control =
-  "touch-target justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus";
-
 // A member's header: the brand, the three tabs on a wide screen (a phone has them at the bottom), the bell with the
-// unread count, and the avatar that opens Settings, ringed while Settings is open.
+// unread count, and the avatar that opens Settings, ringed while Settings is open. Over photographs it also has their buttons.
 export function AppHeader({ member, unread }: { member: AppHeaderMember; unread: number }) {
   const tabs = useMemberTabs({ member: true, passoutYear: member.passoutYear });
   const { bell, avatar } = useAppHeader({ member, unread });
+  const { title, tools } = usePhotoTools();
   useOwnOutline([...tabs.map(({ href }) => href), bell.href, avatar.href]);
   return (
-    <HeaderBar>
+    <HeaderBar title={title} crowded={tools.length > 0}>
       <nav aria-label={copy.nav.tabsLabel} className="max-md:hidden">
         <ul className="flex flex-wrap items-center gap-1">
           {tabs.map((tab) => {
@@ -44,8 +45,9 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
           })}
         </ul>
       </nav>
-      <div className="flex shrink-0 items-center gap-2 max-md:ml-auto">
-        <Link href={bell.href} aria-label={bell.label} className={cn(control, "relative p-3 text-text")}>
+      <div className="flex flex-wrap items-center justify-end md:gap-2 max-md:ml-auto">
+        <PhotoTools tools={tools} />
+        <Link href={bell.href} aria-label={bell.label} className={cn(headerControl, "relative p-3 text-text")}>
           <Bell aria-hidden="true" className="size-6" />
           {bell.badge ? (
             <span
@@ -57,7 +59,7 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
             </span>
           ) : null}
         </Link>
-        <Link href={avatar.href} aria-label={avatar.label} aria-current={avatar.current ? "page" : undefined} className={control}>
+        <Link href={avatar.href} aria-label={avatar.label} aria-current={avatar.current ? "page" : undefined} className={headerControl}>
           <span
             data-avatar=""
             aria-hidden="true"

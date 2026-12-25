@@ -1,12 +1,12 @@
-import { ArchiveHeaderOutline } from "@/components/archive-header";
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { LoadingScreen } from "@/components/loading-screen";
+import { PhotoPageTitle } from "@/components/photo-page-title";
 import { copy } from "@/content/copy";
 
 export default function Loading() {
   return (
     <LoadingScreen>
-      <ArchiveHeaderOutline title={copy.nav.batch} />
+      <PhotoPageTitle>{copy.nav.batch}</PhotoPageTitle>
       <ArchiveSkeleton />
     </LoadingScreen>
   );

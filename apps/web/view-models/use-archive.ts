@@ -6,7 +6,7 @@ import { feedCursorFrom, photoFiltersKey, postsQueryOptions, usePosts, type Feed
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
-import { archivePresentation, sheetFilterCount } from "@/lib/archive-presentation";
+import { archivePresentation, filterChips, sheetFilterCount } from "@/lib/archive-presentation";
 import { memberFetch } from "@/lib/member-fetch";
 import { pageOpenedAt } from "@/lib/page-opened";
 import { memberImages } from "./photo-images";
@@ -82,8 +82,10 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     };
   }
 
+  const setters = { decade: setDecade, house: setHouse, occasion: setOccasion, schoolNumber: setSchoolNumber };
+
   function clearFilters() {
-    for (const set of [setDecade, setHouse, setOccasion, setSchoolNumber]) set("");
+    for (const set of Object.values(setters)) set("");
     clearPage();
   }
 
@@ -97,6 +99,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     occasion,
     schoolNumber,
     activeFilters: sheetFilterCount(fields),
+    chips: filterChips(fields).map((chip) => ({ ...chip, onRemove: () => choose(setters[chip.field])("") })),
     imagesFor: memberImages,
     loading: query.isLoading,
     error: blocked === "error" ? copy.archive.loadFailed : null,

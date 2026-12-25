@@ -10,7 +10,7 @@ import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { EMPTY_BATCH, FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FAMILY_POSTS } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
-import { expect, live, readOn, tab, test, tiles } from "./member.ts";
+import { expect, live, readOn, scrollUpTo, showAs, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES } from "./still.ts";
 
 // Photographs as a grid or one at a time, in the real build: the choice is drawn by the server, kept from screen to screen and
@@ -18,8 +18,7 @@ import { hold, PICTURES } from "./still.ts";
 
 const remember = (context: BrowserContext, baseURL: string, value: string) => context.addCookies([{ name: PHOTO_LAYOUT_COOKIE, value, url: baseURL }]);
 const radio = (page: Page, layout: PhotoLayout) => page.getByRole("radio", { name: copy.archive.layouts[layout], exact: true });
-/** The radio itself is unseen: a member presses the words around it. */
-const choose = (page: Page, layout: PhotoLayout) => page.locator("label", { has: radio(page, layout) }).click();
+const choose = (page: Page, layout: PhotoLayout) => showAs(page, layout).click();
 const loadMore = (page: Page) => page.getByRole("button", { name: copy.archive.loadMore });
 const grid = (page: Page) => page.locator("ul.photo-grid");
 const column = (page: Page) => page.locator("ul.photo-column");
@@ -31,7 +30,15 @@ async function openFeed(page: Page) {
   await live(page);
 }
 
-/** Where a photograph and the row of buttons over it are on the screen. */
+/** Opens a family link, signed out. */
+async function asFamily(page: Page, baseURL: string, layout: PhotoLayout = "grid") {
+  await page.context().clearCookies();
+  await remember(page.context(), baseURL, layout);
+  await page.context().addCookies([{ name: SHARE_COOKIE, value: FAMILY_HASH, url: baseURL }]);
+  await page.goto("/shared");
+}
+
+/** Where a photograph and the bar over it are on the screen. */
 const standing = (page: Page, id: string) =>
   page.evaluate(
     ([id, bar]) => {
@@ -50,7 +57,8 @@ test.describe("with scripts off", () => {
       await page.goto(path);
       await expect(column(page)).toBeVisible();
       await expect(grid(page)).toHaveCount(0);
-      await expect(radio(page, "single")).toBeChecked();
+      await expect(showAs(page, "grid")).toBeVisible();
+      await expect(showAs(page, "single")).toHaveCount(0);
     });
   }
 
@@ -110,7 +118,7 @@ test("Like under a photograph answers at once, says its count, and moves nothing
 
 test("changing the layout keeps the photograph the member was at, there and back", async ({ memberPage: page }) => {
   await openFeed(page);
-  await scrollTo(page, 500);
+  await scrollUpTo(page, 500);
   const at = await page.evaluate((bar) => {
     const line = document.querySelector(`[${bar}]`)!.getBoundingClientRect().bottom;
     const photographs = [...document.querySelectorAll<HTMLElement>("button[data-photo-id]")];
@@ -128,8 +136,9 @@ test("changing the layout keeps the photograph the member was at, there and back
   }
 });
 
-test("the arrow keys change the layout, and the focus stays on the switch", async ({ memberPage: page }) => {
-  await openFeed(page);
+test("a family visitor has a switch, which the arrow keys change with the focus staying on it", async ({ memberPage: page, baseURL }) => {
+  await asFamily(page, baseURL!);
+  await live(page);
   await radio(page, "grid").focus();
   await page.keyboard.press("ArrowRight");
   await expect(radio(page, "single")).toBeChecked();
@@ -140,7 +149,7 @@ test("the arrow keys change the layout, and the focus stays on the switch", asyn
   await expect(grid(page)).toBeVisible();
 });
 
-test("a photograph reached by the keyboard is never under the row of buttons", async ({ memberPage: page }) => {
+test("a photograph reached by the keyboard is never under the top bar", async ({ memberPage: page }) => {
   await openFeed(page);
   await readOn(page, FEED_PHOTOS.length);
   await scrollTo(page, 600);
@@ -207,10 +216,7 @@ for (const layout of PHOTO_LAYOUTS) {
     });
 
     test("a family visitor sees no member's name and no Like, Share or Report", async ({ memberPage: page, baseURL }) => {
-      await page.context().clearCookies();
-      await remember(page.context(), baseURL!, layout);
-      await page.context().addCookies([{ name: SHARE_COOKIE, value: FAMILY_HASH, url: baseURL! }]);
-      await page.goto("/shared");
+      await asFamily(page, baseURL!, layout);
       await expect(tiles(page)).toHaveCount(FAMILY_POSTS.length);
       await expect(layout === "single" ? column(page) : grid(page)).toBeVisible();
       const list = page.locator("ul", { has: tiles(page) });
@@ -247,7 +253,7 @@ test("a next page that fails leaves the photographs where they are, says so, and
 test("a batch with no photographs invites the first, for that batch, and has no layout to choose", async ({ memberPage: page }) => {
   await page.goto(`/batch/${EMPTY_BATCH}`);
   await expect(page.getByText(copy.archive.batchInvite(EMPTY_BATCH))).toBeVisible();
-  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: copy.archive.tools })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("link", { name: copy.profile.addPhotograph })).toHaveAttribute("href", new RegExp(`batch=${EMPTY_BATCH}`));
 });
 
@@ -263,10 +269,9 @@ test("filters that match nothing are cleared from where the photographs would be
   await expect(tiles(page).first()).toBeVisible();
 });
 
-test("a sheet opened from the row of buttons, part-way down, lies over the tab bar and the Add button", async ({ memberPage: page }) => {
+test("a sheet opened from the top bar, part-way down, lies over the tab bar and the Add button", async ({ memberPage: page }) => {
   await openFeed(page);
-  await scrollTo(page, 600);
-  await expect(page.locator(`[${PHOTO_BAR}]`)).toBeInViewport();
+  await scrollUpTo(page, 600);
   await page.getByRole("button", { name: copy.archive.filter }).click();
   const sheet = page.getByRole("dialog", { name: copy.archive.filtersTitle });
   const show = sheet.getByRole("button", { name: copy.archive.showPhotographs });

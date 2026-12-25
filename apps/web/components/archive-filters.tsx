@@ -33,7 +33,7 @@ export function ArchiveFilters({
           <option value="">{copy.any}</option>
           {decades.map((value) => (
             <option key={value} value={value}>
-              {value}s
+              {copy.archive.decadeName(value)}
             </option>
           ))}
         </Select>

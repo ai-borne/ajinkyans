@@ -33,7 +33,7 @@ export type Measured = {
   sideways: number;
   /** The widest line of plain words. */
   widestLine: number;
-  /** The left edge of the site's name, the page and the footer, where the screen has them. */
+  /** The left edge of the header's first words, the page and the footer, where the screen has them. */
   leftEdges: number[];
   /** How far what the header holds runs into its right side margin. */
   pastHeaderMargin: number;
@@ -159,7 +159,7 @@ export async function measure(page: Page): Promise<Measured> {
     const bar = banner?.firstElementChild;
     const margin = bar ? bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight) : 0;
     const pastMargin = Math.max(0, ...[...(bar?.querySelectorAll("a, button") ?? [])].filter(shown).map((held) => held.getBoundingClientRect().right - margin));
-    const edges = [banner?.querySelector("a"), document.querySelector("main"), footer?.querySelector("nav")];
+    const edges = [[...(bar?.querySelectorAll("a, p") ?? [])].find(shown), document.querySelector("main"), footer?.querySelector("nav")];
     return {
       controls: [...targets].map(([element, name]) => {
         const { width, height } = element.getBoundingClientRect();

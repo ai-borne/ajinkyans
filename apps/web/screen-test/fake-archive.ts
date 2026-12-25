@@ -45,6 +45,7 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     occasion: "",
     schoolNumber: "",
     activeFilters: 0,
+    chips: [],
     tiles: archiveTiles(postsOf(archivePhotos), memberImages),
     imagesFor: memberImages,
     loading: false,

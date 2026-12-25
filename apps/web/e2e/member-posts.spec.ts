@@ -8,7 +8,7 @@ import { accessibilityProblems } from "./axe.ts";
 import { FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FEED_POSTS, TOGETHER_CAPTION, TOGETHER_COUNT, TOGETHER_COVER, TOGETHER_IDS } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
-import { expect, live, test, tiles } from "./member.ts";
+import { expect, live, showAs, test, tiles } from "./member.ts";
 import { besideReady, onPhoto, openDetails, touch, viewerOf } from "./viewer.ts";
 
 // One upload is one post, in the real build: one square in the grid with its count, and one card to swipe through, with its
@@ -41,7 +41,7 @@ for (const path of [MEMBER_PATHS.feed, `/batch/${MEMBER.passout_year}`, MEMBER_P
     await expect(photograph(page, TOGETHER_COVER.id)).toHaveAccessibleName(new RegExp(copy.post.photographs(TOGETHER_COUNT)));
     await expect(page.locator("[data-stack-badge]")).toHaveText([String(TOGETHER_COUNT)]);
     for (const id of TOGETHER_IDS.slice(1)) await expect(photograph(page, id)).toHaveCount(0);
-    await page.locator("label", { has: page.getByRole("radio", { name: copy.archive.layouts.single, exact: true }) }).click();
+    await showAs(page, "single").click();
     await expect(page.getByText(TOGETHER_CAPTION, { exact: true })).toHaveCount(1);
     await expect(place(page, 1)).toBeVisible();
   });
@@ -114,7 +114,7 @@ test("changing the layout from inside a post keeps the member at that post", asy
     await swipe(page, 1);
     await expect(place(page, at)).toBeVisible();
   }
-  await page.locator("label", { has: page.getByRole("radio", { name: copy.archive.layouts.grid, exact: true }) }).click();
+  await showAs(page, "grid").click();
   await expect(page.locator("ul.photo-grid")).toBeVisible();
   await expect(photograph(page, TOGETHER_COVER.id)).toBeInViewport();
 });

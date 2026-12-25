@@ -1,4 +1,6 @@
+import { OCCASIONS, PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { toPhotoFilters } from "./archive-filters";
 import { uploadBatchPrefill } from "./upload-batch";
 import { uploadEntryHref } from "./upload-entry";
 
@@ -29,7 +31,23 @@ export function archiveBatchYear(passoutYear: number | null, now = new Date()): 
 
 /** How many of the Filter sheet's own choices are on. The batch a page is fixed to is not one of them. */
 export function sheetFilterCount(fields: ArchiveFilterFields): number {
-  return [fields.decade, fields.house, fields.occasion, fields.schoolNumber].filter((value) => value !== "").length;
+  return filterChips(fields).length;
+}
+
+/** One filter that is on, in words. */
+export type FilterChip = { field: Exclude<keyof ArchiveFilterFields, "batch">; label: string };
+
+/** The Filter sheet's choices that are on, in the sheet's order. A school number counts once it is whole: until then nothing is filtered by it. */
+export function filterChips(fields: ArchiveFilterFields): FilterChip[] {
+  const { decade, house, occasion, schoolNumber } = toPhotoFilters({ ...fields, cursor: null });
+  const named = (options: readonly { value: string; label: string }[], chosen: string | null | undefined) => options.find(({ value }) => value === chosen)?.label;
+  const labels: [FilterChip["field"], string | null | undefined][] = [
+    ["decade", decade == null ? null : copy.archive.decadeName(decade)],
+    ["house", named(PHOTO_HOUSES, house)],
+    ["occasion", named(OCCASIONS, occasion)],
+    ["schoolNumber", schoolNumber && copy.archive.schoolNumberName(schoolNumber)],
+  ];
+  return labels.flatMap(([field, label]) => (label ? [{ field, label }] : []));
 }
 
 export function archivePresentation(

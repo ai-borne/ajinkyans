@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { YEAR_MIN, yearMax } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { archiveBatchYear, archivePresentation, sheetFilterCount } from "./archive-presentation.ts";
+import { toPhotoFilters } from "./archive-filters.ts";
+import { archiveBatchYear, archivePresentation, filterChips, sheetFilterCount } from "./archive-presentation.ts";
 import { batchGateCopy } from "./batch-gate.ts";
 import { uploadBatchPrefill } from "./upload-batch.ts";
 
@@ -100,6 +101,22 @@ describe("archive presentation", () => {
     assert.equal(sheetFilterCount({ ...clear, batch: "1978" }), 0);
     assert.equal(sheetFilterCount({ ...clear, decade: "1970", house: "karve" }), 2);
     assert.equal(sheetFilterCount({ batch: "1978", decade: "1970", house: "karve", occasion: "reunion", schoolNumber: "1204" }), 4);
+  });
+
+  it("names each filter that is on in the sheet's own words, one to take off at a time", () => {
+    assert.deepEqual(filterChips({ batch: "1978", decade: "1970", house: "karve", occasion: "reunion", schoolNumber: "1204" }), [
+      { field: "decade", label: copy.archive.decadeName(1970) },
+      { field: "house", label: "Karve" },
+      { field: "occasion", label: "Reunion" },
+      { field: "schoolNumber", label: copy.archive.schoolNumberName("1204") },
+    ]);
+  });
+
+  it("does not call a school number that is only half typed a filter: the list is not filtered by it yet", () => {
+    const half = { batch: "", decade: "", house: "", occasion: "", schoolNumber: "12a" };
+    assert.equal(toPhotoFilters({ ...half, cursor: null }).schoolNumber, null);
+    assert.deepEqual(filterChips(half), []);
+    assert.equal(sheetFilterCount(half), 0);
   });
 });
 

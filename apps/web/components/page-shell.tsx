@@ -25,7 +25,7 @@ export function PageShell({
   return (
     <div className={cn("has-[[data-home]]:flex has-[[data-home]]:min-h-svh has-[[data-home]]:flex-col", className)}>
       {header}
-      <div className="peer mx-auto min-h-[70vh] w-full max-w-6xl px-gutter py-8 has-[[data-home]]:flex has-[[data-home]]:min-h-0 has-[[data-home]]:grow has-[[data-home]]:py-4">
+      <div className="peer mx-auto min-h-[70vh] w-full max-w-6xl px-gutter py-8 photo-page-room has-[[data-home]]:flex has-[[data-home]]:min-h-0 has-[[data-home]]:grow has-[[data-home]]:py-4">
         {children}
       </div>
       {footer ? <SiteFooter notice={notice} /> : null}

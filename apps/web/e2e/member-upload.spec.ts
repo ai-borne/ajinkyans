@@ -52,7 +52,7 @@ test("a photograph this browser cannot open has no broken picture, and gets its 
   await post(sheet, 1);
   // The sheet is closed, so the band is what leads to the reason.
   await expect(page.getByText(copy.upload.leftOut(1))).toBeVisible();
-  await page.getByRole("button", { name: copy.status.show }).click();
+  await page.getByRole("button", { name: copy.status.show, exact: true }).click();
   await expect(sheet.getByText(copy.upload.problem(1, copy.upload.heic))).toBeVisible();
   await expect(sheet.getByRole("button", { name: copy.upload.submit(0), exact: true })).toBeDisabled();
 });
