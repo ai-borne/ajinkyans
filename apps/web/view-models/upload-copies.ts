@@ -1,4 +1,5 @@
 import { copy } from "@/content/copy";
+import { withinSignOutWait } from "@/lib/sign-out-wait";
 import { UploadFailure } from "@/lib/upload-failure";
 import type { UnsentPhoto, UploadStore } from "@/lib/upload-store";
 import type { PreparedUpload } from "./prepare-upload";
@@ -27,6 +28,8 @@ export function createUploadCopies({
   // By the photograph's own id in the list: what it is called on the device, and whether its file is still here to open again.
   const kept = new Map<string, { key: string; captureDay: string | null; hasFile: boolean }>();
   let ready = new Map<string, { made: Promise<PreparedUpload | null>; taken: () => void }>();
+  // What the device has been told to let go of, and has not answered about yet.
+  const leaving = new Set<Promise<void>>();
   let make: Make = () => Promise.reject(new UploadFailure("tryAgain", copy.upload.failed));
 
   /** Nothing once the device has it. */
@@ -95,8 +98,18 @@ export function createUploadCopies({
       ready.get(id)?.taken();
       const own = kept.get(id);
       kept.delete(id);
-      if (own) void store().forget(own.key);
+      if (!own) return;
+      const gone = store()
+        .forget(own.key)
+        .finally(() => leaving.delete(gone));
+      leaving.add(gone);
     },
+
+    /**
+     * The device has let go of all that was forgotten. Until then an app that is closed would send them again next time. It waits no
+     * longer than a sign-out does, for a device that does not answer.
+     */
+    forgotten: async (): Promise<void> => void (await withinSignOutWait(Promise.all(leaving), undefined)),
   };
 }
 

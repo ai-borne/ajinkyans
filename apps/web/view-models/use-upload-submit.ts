@@ -187,6 +187,8 @@ export function useUploadSubmit({
           if (value) setSending(true);
         },
       });
+      // Whoever hears that they are added may close the app at once.
+      await copies.forgotten();
       const next = settleAttempt({ failed: attempt.failed, added: saved.current.size });
       const notAdded = attempt.failed + attempt.refused;
       if (saved.current.size > addedBefore) onAdded?.();

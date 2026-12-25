@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { copy } from "../content/copy/index.ts";
+import { SIGN_OUT_WAITS_MS } from "../lib/sign-out-wait.ts";
 import { UploadFailure } from "../lib/upload-failure.ts";
 import { noUploadStore } from "../lib/upload-store.ts";
 import { settle } from "../screen-test/fake-line.ts";
@@ -124,6 +125,41 @@ describe("making photographs ready and keeping them until they are sent", () => 
     await assert.rejects(copies.take(kept), failure("cannotWork", copy.upload.copyGone));
     assert.equal(await master(await copies.take(item("a"))), "master of a.jpg");
     assert.deepEqual(opened, ["a.jpg", "a.jpg"]);
+  });
+
+  it("says they are forgotten only when the device has let go of every one, or the next visit would send it again", async () => {
+    const { store, copies, make } = await phone();
+    copies.start(["a", "b"].map(item), make);
+    await soon();
+    const forget = store.forget;
+    const slow: (() => void)[] = [];
+    store.forget = async (id) => {
+      await new Promise<void>((go) => slow.push(go));
+      await forget(id);
+    };
+    copies.forget("a");
+    copies.forget("b");
+    let said = false;
+    const waiting = copies.forgotten().then(() => (said = true));
+    slow[0]!();
+    await soon();
+    assert.equal(said, false);
+    slow[1]!();
+    await waiting;
+    assert.equal(await store.count(), 0);
+  });
+
+  it("does not wait for ever for a device that never answers", async (t) => {
+    const { store, copies, make } = await phone();
+    copies.start([item("a")], make);
+    await soon();
+    store.forget = () => new Promise<void>(() => undefined);
+    copies.forget("a");
+    mock.timers.enable({ apis: ["setTimeout"] });
+    t.after(() => mock.timers.reset());
+    const waiting = copies.forgotten();
+    mock.timers.tick(SIGN_OUT_WAITS_MS);
+    await waiting;
   });
 
   it("leaves nothing on the device of one taken out at the very moment it was being kept, or the next visit would send it", async () => {
