@@ -41,6 +41,21 @@ test("aeroplane mode halfway through an upload ends with each photograph added e
   expect({ key: distinct("key"), post: distinct("post"), position: distinct("position"), token: distinct("token") }).toEqual({ key: 4, post: 1, position: 4, token: 6 });
 });
 
+test("a photograph this browser cannot open has no broken picture, and gets its explanation and no Retry", async ({ memberPage: page }) => {
+  await standInForBotCheck(page);
+  await page.goto(MEMBER_PATHS.me);
+  await live(page);
+  await page.getByRole("button", { name: copy.profile.addPhotograph, exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: copy.upload.title, exact: true });
+  // Not a picture at all, so WebKit, which does open HEIC, cannot open it either.
+  await sheet.locator('input[type="file"]').setInputFiles({ name: "from-an-iphone.heic", mimeType: "image/heic", buffer: Buffer.from("made up") });
+  await expect(sheet.locator("[data-no-preview]")).toBeVisible();
+  await expect(sheet.locator("li img")).toHaveCount(0);
+  await sheet.getByRole("button", { name: copy.upload.submit, exact: true }).click();
+  await expect(sheet.getByText(copy.upload.heic)).toBeVisible();
+  await expect(sheet.getByRole("button", { name: copy.upload.submit, exact: true })).toBeDisabled();
+});
+
 test("the band under the header says that the phone is offline, and goes when it is back", async ({ memberPage: page, context }) => {
   await page.goto(MEMBER_PATHS.feed);
   await live(page);

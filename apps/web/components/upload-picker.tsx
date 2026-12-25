@@ -7,6 +7,7 @@ import { UPLOAD_ACCEPT } from "@/lib/upload-accept";
 import { cn } from "@/lib/utils";
 import { useDropZone } from "@/view-models/use-drop-zone";
 import { Button } from "./ui/button";
+import { UploadPreviewPicture } from "./upload-preview";
 
 export type UploadPreview = {
   id: string;
@@ -69,14 +70,7 @@ export function UploadPicker({
         <ul className="grid grid-cols-2 gap-grid-2 sm:grid-cols-3">
           {previews.map((item, index) => (
             <li key={item.id} className="grid content-start gap-grid-1">
-              <img
-                src={item.previewUrl}
-                alt=""
-                className={cn(
-                  "aspect-square w-full rounded-md object-cover",
-                  item.status === "error" ? "border-2 border-progress-failed" : "border border-border-subtle",
-                )}
-              />
+              <UploadPreviewPicture url={item.previewUrl} failed={item.status === "error"} />
               <div className="flex items-center gap-grid-1">
                 <p className="min-w-0 flex-1 truncate text-base text-text">{item.name}</p>
                 <Button

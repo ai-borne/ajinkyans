@@ -120,6 +120,19 @@ describe("UploadPicker screen", () => {
     expect(container.querySelector("img")).toHaveClass("border-progress-failed");
   });
 
+  it("shows a plain picture sign in place of a photograph this phone cannot draw, and only of that one", () => {
+    const { container } = draw({ previews: [preview(1, { status: "error", error: copy.upload.heic }), preview(2)] });
+    expect(container.querySelector("[data-no-preview]")).toBeNull();
+    fireEvent.error(container.querySelectorAll("img")[0]!);
+    const [cannot, can] = container.querySelectorAll("li");
+    expect(cannot!.querySelector("img")).toBeNull();
+    const sign = cannot!.querySelector("[data-no-preview]");
+    expect(sign).toHaveClass("aspect-square", "border-progress-failed");
+    expect(sign!.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(cannot).toHaveTextContent(copy.upload.heic);
+    expect(can!.querySelector("img")).not.toBeNull();
+  });
+
   it("has no accessibility violations, empty or with photographs in every state", async () => {
     const empty = draw();
     expect(await axe(empty.container)).toHaveNoViolations();
