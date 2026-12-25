@@ -82,6 +82,7 @@ test("filters that are on show a dot and a row of words, and each goes with a ta
   await expect(tools(page).getByRole("button", { name: copy.archive.filterActive(1) })).toBeVisible();
   const chip = chips(page).getByRole("button", { name: copy.archive.removeFilter(HOUSE.label) });
   const box = (await chip.boundingBox())!;
+  expect(box.y - (await bottomOf(page)), "right under the bar, though nothing matches").toBeLessThanOrEqual(16);
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
   await chip.click();
   await expect(chips(page)).toHaveCount(0);

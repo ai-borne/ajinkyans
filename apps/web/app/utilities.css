@@ -136,7 +136,7 @@
 
 /* A screen of photographs starts right under the top bar: no space of the page's own comes first. */
 @utility photo-page-room {
-  &:has([data-photo-page] ~ * :is([data-photo-id], [data-skeleton-tile])) {
+  &:has([data-photo-page] ~ * :is([data-photo-id], [data-skeleton-tile]), [data-photo-page] ~ [data-filter-chips]) {
     padding-top: 0;
     @media (width >= 48rem) {
       padding-top: var(--spacing-grid-2);
