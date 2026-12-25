@@ -1,0 +1,57 @@
+name: Repeat the browser tests
+
+# Runs every browser test many times over, on the machines CI uses, to find one that fails only now and then. Start it from GitHub's
+# Actions tab, on any branch, after a change to how the tests run or when CI failed on code that had passed. Nothing is retried: a test
+# that fails once in ten rounds is a fault to be found, in the test or in the app. lib/ci-repeat.test.ts keeps it the same as ci.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: How many times to run every browser test
+        type: choice
+        options: ["1", "3", "5", "10"]
+        default: "10"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repeat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser tests, again and again (${{ matrix.shard }} of ${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+      options: --init --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm, Node.js and the packages
+        uses: ./.github/actions/setup
+
+      - name: Build the web app
+        run: pnpm --filter web build
+
+      - name: Every browser test of this machine's share, round after round
+        shell: bash
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          failed=0
+          for round in $(seq "$ROUNDS"); do
+            echo "Round $round of $ROUNDS"
+            pnpm --filter web test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} || failed=$((failed + 1))
+          done
+          echo "$failed of $ROUNDS rounds failed"
+          test "$failed" -eq 0
