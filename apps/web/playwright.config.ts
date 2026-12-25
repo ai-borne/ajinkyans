@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { MEMBER_SPECS, memberProjects } from "./e2e/member-projects.ts";
-import { E2E_ADDRESSES, LOOPBACK, e2eMemberEnv, e2eServerEnv, secretNames, withoutSecrets } from "./lib/e2e-env.ts";
+import { E2E_ADDRESSES, LOOPBACK, NO_WAY_OUT, e2eMemberEnv, e2eServerEnv, secretNames, withoutSecrets } from "./lib/e2e-env.ts";
 
 // Browser tests. They run against the production build (pnpm --filter web build first), served twice by
 // vite.e2e.config.ts with Turnstile's test keys and every real secret empty: once with no database, for the signed-out
@@ -31,7 +31,7 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: [["list"]],
-  use: { serviceWorkers: "block", trace: "off" },
+  use: { serviceWorkers: "block", trace: "off", proxy: NO_WAY_OUT },
   projects: [
     { name: "chromium", testIgnore: [MEMBER_SPECS, DEV_SPEC], use: { ...devices["Desktop Chrome"], baseURL: E2E_ADDRESSES.signedOut } },
     { name: "dev-server", testMatch: DEV_SPEC, use: { ...devices["Desktop Chrome"], baseURL: E2E_ADDRESSES.devServer } },
