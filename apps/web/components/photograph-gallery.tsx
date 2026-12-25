@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { isFirstInSight } from "@/lib/photo-layout";
 import { tileImageSize, type TileModel } from "@/view-models/archive-tiles";
 import { cardDetailRows, type PhotoDetailRow } from "@/view-models/photo-details";
 import type { ImagePhoto, PhotoImageUrls } from "@/view-models/photo-images";
@@ -101,10 +102,11 @@ export function PhotographGallery({
       {error ? <p className="text-action">{error}</p> : null}
       {!first && layout === "single" ? (
         <ul className="photo-column">
-          {tiles.map(({ id, post }) => (
+          {tiles.map(({ id, post }, index) => (
             <PostCard
               key={id}
               post={postCardModel(post, imagesFor)}
+              first={isFirstInSight(layout, index)}
               wordsFor={(photo) => wordsFor(post, photo)}
               altFor={altFor}
               actionsFor={cardActionsFor}
@@ -117,11 +119,12 @@ export function PhotographGallery({
       {!first && layout === "grid" ? (
         <div data-grid-bleed="" className="photo-grid-room bleed-x">
           <ul className="photo-grid">
-            {tiles.map((tile) => (
+            {tiles.map((tile, index) => (
               <ArchiveTile
                 key={tile.id}
                 photoId={tile.photo.id}
                 url={tile.url}
+                first={isFirstInSight(layout, index)}
                 size={tileImageSize(tile)}
                 placeholder={tile.placeholder}
                 alt={altFor(tile.photo)}

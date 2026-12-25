@@ -19,6 +19,7 @@ const badge = "rounded-full border border-border-subtle bg-surface-raised text-t
 // moves as the member swipes: a photograph of another shape is shown whole, with soft colour around it.
 export function PostCard({
   post,
+  first = false,
   wordsFor,
   altFor,
   actionsFor,
@@ -26,6 +27,8 @@ export function PostCard({
   onReach,
 }: {
   post: PostCardModel;
+  // Among the first posts the member sees. Only its first photograph is in sight: the others are beside it.
+  first?: boolean;
   wordsFor: (photo: PhotoCard | null) => PostWords;
   altFor: (photo: PhotoCard) => string;
   actionsFor?: (photo: PhotoCard) => ReactNode;
@@ -52,7 +55,14 @@ export function PostCard({
         >
           {slides.map((slide, index) =>
             slide ? (
-              <Slide key={slide.id} slide={slide} alt={altFor(slide.photo)} place={count > 1 ? copy.post.place(index + 1, count) : null} onOpen={onOpen} />
+              <Slide
+                key={slide.id}
+                slide={slide}
+                first={first && index === 0}
+                alt={altFor(slide.photo)}
+                place={count > 1 ? copy.post.place(index + 1, count) : null}
+                onOpen={onOpen}
+              />
             ) : (
               <span key={index} data-slide-to-come="" className={cn("block", placeholderClass["placeholder-1"])} />
             ),
@@ -102,7 +112,7 @@ function PostHeader({ words }: { words: PostWords }) {
   );
 }
 
-function Slide({ slide, alt, place, onOpen }: { slide: PostSlide; alt: string; place: string | null; onOpen: (photoId: string) => void }) {
+function Slide({ slide, first, alt, place, onOpen }: { slide: PostSlide; first: boolean; alt: string; place: string | null; onOpen: (photoId: string) => void }) {
   const { id, url, size, placeholder } = slide;
   return (
     <button
@@ -112,7 +122,7 @@ function Slide({ slide, alt, place, onOpen }: { slide: PostSlide; alt: string; p
       aria-label={place ? copy.post.named([alt, place]) : url ? undefined : alt}
       className="block clear-of-photo-bar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
     >
-      <PhotoPicture url={url} size={size} placeholder={placeholder} alt={alt} fit="contain" />
+      <PhotoPicture url={url} size={size} placeholder={placeholder} alt={alt} first={first} fit="contain" />
     </button>
   );
 }

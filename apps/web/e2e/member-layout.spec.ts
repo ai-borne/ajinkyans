@@ -25,8 +25,9 @@ const column = (page: Page) => page.locator("ul.photo-column");
 const photograph = (page: Page, id: string) => page.locator(`button[data-photo-id="${id}"]`);
 const scrollTo = (page: Page, top: number) => page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), top);
 
-async function openFeed(page: Page) {
-  await page.goto(MEMBER_PATHS.feed);
+async function openFeed(page: Page, waitUntil?: "commit") {
+  await page.goto(MEMBER_PATHS.feed, { waitUntil });
+  if (waitUntil) await expect(tiles(page).first()).toBeAttached();
   await live(page);
 }
 
@@ -76,7 +77,7 @@ test.describe("with scripts off", () => {
 test("Single shows every photograph whole, in a box of its own shape that is there before the picture is", async ({ memberPage: page, baseURL }) => {
   await remember(page.context(), baseURL!, "single");
   const release = await hold(page, PICTURES);
-  await openFeed(page);
+  await openFeed(page, "commit");
   const boxes = () => tiles(page).evaluateAll((all) => all.slice(0, 6).map((one) => {
     const { top, width, height } = one.getBoundingClientRect();
     return { top: Math.round(top + window.scrollY), width: Math.round(width), height: Math.round(height) };

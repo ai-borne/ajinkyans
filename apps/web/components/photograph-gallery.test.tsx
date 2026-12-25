@@ -9,6 +9,8 @@ import { axe } from "@/screen-test/axe";
 import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
 import { laidOut } from "@/screen-test/photo-layout";
 import { cardId, photoCard } from "@/screen-test/photo-card";
+import { postOf } from "@/screen-test/photo-post";
+import { archiveTiles } from "@/view-models/archive-tiles";
 import { sharedImages, memberImages } from "@/view-models/photo-images";
 import { PhotographGallery } from "./photograph-gallery";
 
@@ -209,5 +211,22 @@ describe("PhotographGallery one photograph at a time", () => {
     const { container } = render(single({ loading: true }));
     expect(container.querySelector("ul")!.compareDocumentPosition(screen.getByRole("status")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("PhotographGallery what the browser asks for first", () => {
+  const posts = Array.from({ length: 9 }, (_, index) => postOf([index * 2 + 1, index * 2 + 2].map((n) => photoCard(cardId(n)))));
+  const props = galleryProps([], memberImages, { tiles: archiveTiles(posts, memberImages) });
+  const asked = () => screen.getAllByRole("img").map((image) => [image.getAttribute("fetchpriority"), image.getAttribute("loading")].join(" "));
+  const [now, later] = ["high eager", " lazy"];
+
+  it("is the top of the grid, before the app's scripts, and the rest only as the member comes near", () => {
+    render(<PhotographGallery {...props} />);
+    expect(asked()).toEqual([...Array<string>(6).fill(now), ...Array<string>(3).fill(later)]);
+  });
+
+  it("is one photograph where they are shown whole, not the others of its post, which are out of sight beside it", () => {
+    render(laidOut("single", <PhotographGallery {...props} />));
+    expect(asked()).toEqual([now, ...Array<string>(17).fill(later)]);
   });
 });

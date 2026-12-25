@@ -3,6 +3,7 @@ import { PHOTO_PAGE_SIZE } from "@ajinkyans/core";
 import { FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import { isFirstInSight } from "../lib/photo-layout.ts";
 import { TOGETHER_EMAIL, UNLUCKY_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, NOTE_WITH_A_SCRIPT } from "./fake-data.ts";
 import { avatar, expect, feedReads, firstPageShown, live, tab, test, tiles } from "./member.ts";
@@ -18,6 +19,8 @@ const SCREENS = [
   { path: MEMBER_PATHS.feed, title: copy.nav.feed, count: PHOTO_PAGE_SIZE, batch: undefined },
   { path: BATCH, title: copy.batch.title(MEMBER.passout_year), count: BATCH_COUNT, batch: MEMBER.passout_year },
 ] as const;
+
+const A_PICTURE = /\/photos\/[^/]+\/image\//;
 
 const places = (page: Page) =>
   tiles(page).evaluateAll((all) =>
@@ -86,9 +89,26 @@ test.describe("a member whose facts and photographs are given out only together"
   });
 });
 
+// On a slow line the photographs share it with the app's scripts, so the server says which of them the member sees first.
+for (const { path } of SCREENS) {
+  test(`${path} asks for the photographs in sight ahead of everything after them, and for each of them once`, async ({ memberPage: page }) => {
+    const asked: string[] = [];
+    page.on("request", (request) => void (A_PICTURE.test(request.url()) && asked.push(request.url())));
+    const response = (await page.goto(path))!;
+    // A header can be kept or sent ahead by whatever stands between, so no photograph's address, with its signed link, goes there.
+    expect((await response.headerValue("link")) ?? "").not.toMatch(A_PICTURE);
+    await live(page);
+    const marks = await tiles(page).locator("img").evaluateAll((all) => all.map((image) => [image.getAttribute("fetchpriority"), image.getAttribute("loading")]));
+    expect(marks).toEqual(marks.map((_, place) => (isFirstInSight("grid", place) ? ["high", "eager"] : [null, "lazy"])));
+    await page.waitForLoadState("networkidle");
+    expect(asked).toHaveLength(new Set(asked).size);
+  });
+}
+
 test("the squares are three, four or five across by the width, equal, and stay where they are as the pictures arrive", async ({ memberPage: page }) => {
   const release = await hold(page, PICTURES);
-  await page.goto(MEMBER_PATHS.feed);
+  await page.goto(MEMBER_PATHS.feed, { waitUntil: "commit" });
+  await expect(tiles(page).first()).toBeAttached();
   await live(page);
   const before = await places(page);
   const width = page.viewportSize()!.width;
