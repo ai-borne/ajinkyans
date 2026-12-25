@@ -5,7 +5,7 @@ import { FEED_PHOTOS } from "./fake-data.ts";
 import { TOGETHER_CAPTION, TOGETHER_COUNT, TOGETHER_COVER, TOGETHER_IDS } from "./fake-posts.ts";
 import { settled } from "./look.ts";
 import { expect, tab, test } from "./member.ts";
-import { onPhoto, openDetails, openInViewer, photoRoom, touch, viewerOf } from "./viewer.ts";
+import { besideReady, onPhoto, openDetails, openInViewer, photoRoom, touch, viewerOf } from "./viewer.ts";
 
 // The photo viewer in the real build: the photograph goes with the finger, zooms towards it and sharpens, and the controls keep out of
 // its way. Widths and what a browser does with a pointer cannot be seen anywhere else.
@@ -58,6 +58,7 @@ test("there is more room between two posts than between two photographs of one, 
   const first = await room();
   expect(first.before).toBeGreaterThan(first.after * 3);
   for (const id of TOGETHER_IDS.slice(1)) {
+    await besideReady(page);
     await page.keyboard.press("ArrowRight");
     await onPhoto(page, id);
   }

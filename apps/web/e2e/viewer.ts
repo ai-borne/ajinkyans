@@ -7,13 +7,19 @@ import { expect, live } from "./member.ts";
 export const viewerOf = (page: Page) => page.locator("[role=dialog][data-controls]");
 export const openPhoto = (page: Page) => viewerOf(page).locator("[data-viewer-photo]:not([aria-hidden])");
 
+/**
+ * A photograph is ready on each side of the open one. A list brings only a post's first photographs, and the viewer stays where it is
+ * until the rest have come, so nobody goes on before this.
+ */
+export const besideReady = (page: Page) => expect(viewerOf(page).locator("[data-viewer-photo]")).toHaveCount(3);
+
 /** Opens a photograph from its square, and waits until it is sharp and its neighbours are ready. */
 export async function openInViewer(page: Page, path: string, id: string): Promise<Locator> {
   await page.goto(path);
   await live(page);
   await page.locator(`button[data-photo-id="${id}"]`).click();
   await onPhoto(page, id);
-  await expect(viewerOf(page).locator("[data-viewer-photo]")).toHaveCount(3);
+  await besideReady(page);
   return viewerOf(page);
 }
 
