@@ -3,15 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_PHOTOS_PER_POST } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { resizePhoto } from "@/lib/photo-resizer";
+import { noUploadStore, type UploadStore } from "@/lib/upload-store";
 import { useUpload } from "./use-upload";
-import { withProviders } from "@/screen-test/fake-supabase";
+import { held, withProviders } from "@/screen-test/fake-supabase";
+import { fakeUnsentDevice } from "@/screen-test/fake-unsent-device";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 
 // The same setup as use-upload.test.tsx: the real hook, with only sign-in, navigation, messages, the bot check and
 // the picture resizer replaced. This file covers what happens while a send is running, and dropped files.
 const router = { push: vi.fn(), refresh: vi.fn() };
 const toastError = vi.fn();
-const getSession = vi.fn(async () => ({ data: { session: { access_token: "member-token" } } }));
+const getSession = vi.fn(async () => ({ data: { session: { access_token: "member-token", user: { id: "member-1" } } } }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({
@@ -19,6 +21,8 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSession } }) }));
 vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
+let store: UploadStore = noUploadStore;
+vi.mock("@/lib/upload-store", async (original) => ({ ...(await original<object>()), uploadStore: () => store }));
 vi.mock("./upload-token", () => ({
   createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
   tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn() }],
@@ -30,6 +34,7 @@ let opened: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   failNames = [];
+  store = noUploadStore;
   env = stubUploadEnvironment(() => failNames);
   vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
   opened = vi.fn();
@@ -190,5 +195,45 @@ describe("useUpload with dropped files", () => {
     expect(toastError.mock.calls).toEqual([[copy.upload.tooMany(MAX_PHOTOS_PER_POST)]]);
     act(() => result.current.onFiles([photo("one-more.jpg")]));
     expect(result.current.previews).toHaveLength(MAX_PHOTOS_PER_POST);
+  });
+});
+
+describe("the last photograph, saved but still on the device's list", () => {
+  /** A phone that takes its time to let go of a photograph, with one just saved. */
+  async function oneSaved() {
+    store = fakeUnsentDevice().open();
+    const { forget } = store;
+    const slow = held<undefined>();
+    store.forget = async (id) => {
+      await slow.promise;
+      await forget(id);
+    };
+    const onFinished = vi.fn();
+    const hook = renderHook(({ memberId }) => useUpload("site-key", { memberId, onFinished }), { wrapper: withProviders(null).Providers, initialProps: { memberId: "member-1" } });
+    act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
+    act(() => hook.result.current.onFiles([photo("a.jpg")]));
+    await act(async () => void hook.result.current.onSubmit(submitEvent(form())));
+    await vi.waitFor(() => expect(env.saved()).toEqual(["a.jpg"]));
+    await act(async () => undefined);
+    return { ...hook, onFinished, letGo: () => act(async () => slow.release(undefined)) };
+  }
+
+  it("is not said to be added until the device has let go of it, or closing the app at that moment would send it again", async () => {
+    const { result, onFinished, letGo } = await oneSaved();
+    expect(await store.count()).toBe(1);
+    expect(onFinished).not.toHaveBeenCalled();
+    expect(result.current.busy).toBe(true);
+    await letGo();
+    await vi.waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
+    expect(await store.count()).toBe(0);
+  });
+
+  it("is not spoken of to another member who has signed in meanwhile", async () => {
+    const { result, rerender, onFinished, letGo } = await oneSaved();
+    rerender({ memberId: "member-2" });
+    await letGo();
+    await vi.waitFor(() => expect(result.current.busy).toBe(false));
+    expect(onFinished).not.toHaveBeenCalled();
+    expect(result.current.finished).toBeNull();
   });
 });
