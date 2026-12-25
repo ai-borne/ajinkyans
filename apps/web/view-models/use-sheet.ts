@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { holdPage } from "@/lib/page-hold";
 import { stepBack, steppingBack } from "@/lib/step-back";
 
 // The one thing a sheet writes into the browser's history: a marker that a sheet is open. Nothing about what is in it.
@@ -70,8 +71,7 @@ export function useSheet({ initiallyOpen = false }: { initiallyOpen?: boolean } 
     if (!opener.current && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       opener.current = document.activeElement;
     }
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const letGo = holdPage();
     const dialog = dialogRef.current;
     if (dialog) (controlsIn(dialog)[0] ?? dialog).focus();
 
@@ -105,7 +105,7 @@ export function useSheet({ initiallyOpen = false }: { initiallyOpen?: boolean } 
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      letGo();
       opener.current?.focus();
       opener.current = null;
     };

@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
-import { freshPage, openFirst } from "@/screen-test/viewer-page";
+import { freshPage, openDetails, openFirst } from "@/screen-test/viewer-page";
 
 beforeEach(freshPage);
 
@@ -63,5 +63,20 @@ describe("ArchiveLightbox closing and focus", () => {
     expect(document.body.style.overflow).toBe("hidden");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(document.body.style.overflow).toBe(""));
+  });
+
+  it("lets the page scroll again when it goes away with its details still open, as when the photograph is removed or its page opened", async () => {
+    const { user, unmount } = await openFirst();
+    await openDetails(user);
+    unmount();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("keeps the page still when only its details close", async () => {
+    const { user } = await openFirst();
+    await openDetails(user);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: copy.photo.details })).not.toBeInTheDocument());
+    expect(document.body.style.overflow).toBe("hidden");
   });
 });
