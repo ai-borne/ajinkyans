@@ -101,10 +101,19 @@ async function keptPhoto(name) {
   return response && !tooOld(response) ? response : null;
 }
 
+// Safari asks for a page's first photographs twice over, and two saves of one at the same moment can leave it in the list twice.
+const saving = new Set();
 async function keepPhoto(name, response) {
+  const store = PHOTO_CACHE_PREFIX + response.headers.get(PHOTO_FOR);
+  const one = store + name;
+  if (saving.has(one)) return;
+  saving.add(one);
+  await savePhoto(store, name, response).finally(() => saving.delete(one));
+}
+
+async function savePhoto(store, name, response) {
   const type = response.headers.get("content-type") || "";
   if (!type.startsWith("image/")) return;
-  const store = PHOTO_CACHE_PREFIX + response.headers.get(PHOTO_FOR);
   // Read to its end first, so a download that was cut short is never kept.
   const picture = await response.blob();
   const headers = {
@@ -166,12 +175,15 @@ function tidyPhotos() {
 // A cache lists its names oldest first.
 async function tidyStore(cache) {
   const count = { thumb: 0, display: 0 };
-  const seen = new Set();
+  const newest = new Map();
   const kept = [];
   for (const { url } of (await cache.keys()).reverse()) {
     const [, , size, id] = new URL(url).pathname.split("/");
-    const replaced = seen.has(size + id);
-    seen.add(size + id);
+    const newer = newest.get(size + id);
+    // The same name twice is one photograph, not an outdated copy of it: deleting by name would delete it altogether.
+    if (newer === url) continue;
+    const replaced = newer !== undefined;
+    if (!replaced) newest.set(size + id, url);
     if (replaced || ++count[size] > PHOTO_LIMITS[size]) await cache.delete(url);
     else kept.push(url);
   }

@@ -251,6 +251,37 @@ describe("keeping the photographs to one member", () => {
   });
 });
 
+// Safari asks for a page's first photographs twice over. Two saves of one photograph at the same moment can leave it in a cache's
+// list twice where the cache is on a disk, and deleting either by its name deletes the photograph.
+describe("a photograph asked for twice at once", () => {
+  it("is saved once, and stays kept", async () => {
+    const worker = await ready();
+    const store = await openStore(worker.device);
+    const saved: unknown[] = [];
+    worker.device.caches.open = async () => ({ ...store, put: async (asked, response) => (saved.push(asked), store.put(asked, response)) }) as Cache;
+    await Promise.all([worker.see(address()), worker.see(address())]);
+    assert.deepEqual(saved, [name()]);
+    assert.deepEqual(kept(worker), [name()]);
+  });
+
+  it("can be saved again later, when it has gone in between", async () => {
+    const worker = await ready();
+    await worker.see(address());
+    await (await openStore(worker.device)).delete(name());
+    await worker.see(address());
+    assert.deepEqual(kept(worker), [name()]);
+  });
+
+  it("is not taken for an outdated copy of itself where a cache already lists it twice", async () => {
+    const worker = await ready();
+    const store = await openStore(worker.device);
+    worker.device.caches.open = async () => ({ ...store, keys: async () => (await store.keys()).flatMap((one) => [one, one]) }) as Cache;
+    await worker.see(address(1));
+    await worker.see(address(2));
+    assert.deepEqual(kept(worker), [name(1), name(2)]);
+  });
+});
+
 describe("a phone that will not keep photographs", () => {
   it("still shows them when it is full", async () => {
     const worker = await ready();
