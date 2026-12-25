@@ -14,6 +14,41 @@ for (const path of ["/", "/login", "/archive", "/api/v1/shared/photos"]) {
   });
 }
 
+// While a deploy spreads, a page can ask for a script that is not there yet. A phone that keeps that answer cannot open the site again.
+for (const path of ["/_next/static/chunks/not-there-yet.js", "/_next/static/css/not-there-yet.css"]) {
+  test(`${path}, which is missing, is never kept`, async ({ request }) => {
+    const response = await request.get(path);
+    expect(response.status()).toBe(404);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  });
+}
+
+test("every script and stylesheet of a page is kept, and by a name no phone holds from before 25 December 2026", async ({ request }) => {
+  const page = await (await request.get("/login")).text();
+  const files = new Set(page.match(/\/_next\/static\/(?:chunks|css)\/[^"'\\ ]+\.(?:js|css)/g));
+  expect(files.size).toBeGreaterThan(5);
+  for (const file of files) {
+    const response = await request.get(file);
+    expect(response.status(), file).toBe(200);
+    expect(response.headers()["cache-control"], file).toContain("immutable");
+    expect(file).toMatch(/\/v2-[^/]+$/);
+  }
+});
+
+for (const path of ["/sw.js", "/icon.svg", "/fonts/inter-latin.woff2", "/manifest.webmanifest"]) {
+  test(`${path}, a public file, still goes through the worker`, async ({ request }) => {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["x-frame-options"]).toBe("DENY");
+  });
+}
+
+for (const path of ["/.vite/manifest.json", "/vinext-client-entry-manifest.json", "/_headers", "/.assetsignore"]) {
+  test(`${path}, a file of the build itself, is not handed out`, async ({ request }) => {
+    expect((await request.get(path)).status()).toBe(404);
+  });
+}
+
 for (const host of ALIAS_HOSTS) {
   test(`${host} leads to the same page at the real address`, async ({ request }) => {
     const response = await request.get("/login?next=1", { headers: { Host: host }, maxRedirects: 0 });

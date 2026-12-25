@@ -20,9 +20,21 @@ const siteAddresses: Plugin = {
   load: (id) => (id === SITE_ADDRESSES ? readFileSync(SITE_ADDRESSES, "utf8") : null),
 };
 
+// The names of the built scripts, stylesheets and other files are vinext's own with a mark in front. On 25 December 2026 a deploy left
+// some phones holding "not found" for names without it, for a year (cloudflare.config.ts), so with it every file has a name no phone
+// has met. Do not take it away before 2028.
+const BUILT = "_next/static";
+const MARK = "v2-";
+const FILE_NAMES = {
+  entryFileNames: `${BUILT}/chunks/${MARK}[hash].js`,
+  chunkFileNames: `${BUILT}/chunks/${MARK}[hash].js`,
+  assetFileNames: ({ names }: { names: string[] }) =>
+    names.some((name) => name.endsWith(".css")) ? `${BUILT}/css/${MARK}[hash][extname]` : `${BUILT}/media/${MARK}[name].[hash][extname]`,
+};
+
 export function siteConfig(server: Pick<PluginConfig, "remoteBindings" | "persistState" | "inspectorPort">): UserConfig {
   return {
-    environments: { rsc: sharedPackages, ssr: sharedPackages },
+    environments: { client: { build: { rolldownOptions: { output: FILE_NAMES } } }, rsc: sharedPackages, ssr: sharedPackages },
     resolve: {
       dedupe: ["react", "react-dom"],
     },

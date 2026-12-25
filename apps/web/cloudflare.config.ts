@@ -23,7 +23,23 @@ export default defineConfig({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      // The worker answers for the files in public/, so they carry the safety headers and lead to the real address. Cloudflare looks
+      // for anything else among the files first, which is all a script needs, and asks the worker when there is none. Leave no path
+      // out with "!": Cloudflare then answers for a missing script too, and the phone keeps that answer for a year. That happened on
+      // 25 December 2026 to phones that opened the site while a deploy was spreading.
+      runWorkerFirst: [
+        "/favicon.ico",
+        "/apple-touch-icon.png",
+        "/icon.svg",
+        "/icon-192.png",
+        "/icon-512.png",
+        "/icon-maskable-512.png",
+        "/og.png",
+        "/manifest.webmanifest",
+        "/sw.js",
+        "/fonts/*",
+        "/vinext-client-entry-manifest.json",
+      ],
     },
     env: {
       ASSETS: bindings.assets(),

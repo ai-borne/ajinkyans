@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 import config from "../cloudflare.config.ts";
 import { ALIAS_HOSTS, SITE_HOST, SITE_ORIGIN } from "./site-origin.ts";
+import { filesUnder } from "./source-files.ts";
 
-type Worker = { domains?: string[]; workersDev?: boolean; previewUrls?: boolean; placement?: unknown; observability?: Record<string, unknown> };
+type Worker = { domains?: string[]; workersDev?: boolean; previewUrls?: boolean; placement?: unknown; observability?: Record<string, unknown>; assets?: { runWorkerFirst?: string[] } };
 
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -25,6 +26,24 @@ describe("how the deployed worker is reached", () => {
     const code = read("worker.ts");
     assert.match(code, /canonicalRedirect\(/);
     assert.match(code, /withSecurityHeaders\(/);
+  });
+});
+
+describe("what answers for a file", () => {
+  const first = worker.assets?.runWorkerFirst ?? [];
+  const covers = (path: string) => first.some((rule) => (rule.endsWith("/*") ? path.startsWith(rule.slice(0, -1)) : path === rule));
+
+  it("is the worker for every file in public/, so each carries the safety headers and leads to the real address", () => {
+    const files = filesUnder(join(root, "public")).map((file) => `/${relative(join(root, "public"), file)}`);
+    assert.ok(files.length > 5);
+    for (const file of files) assert.ok(covers(file), file);
+  });
+
+  // Cloudflare answers for a path left out with "!" all by itself, a missing file too, and lets a phone keep that answer for a year.
+  it("is the worker for a script that is missing, so no path is left out of its reach", () => {
+    assert.ok(first.length > 0);
+    for (const rule of first) assert.ok(!rule.startsWith("!"), rule);
+    assert.equal(covers("/_next/static/chunks/a.js"), false);
   });
 });
 
