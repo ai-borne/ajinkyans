@@ -3,7 +3,7 @@ import { settings } from "./settings";
 
 const amount = (count: number) => count.toLocaleString("en-IN");
 
-// The privacy page (public, static). A draft for Sunil to approve; every app store asks for one. It names only what
+// The privacy page (public, static). Every app store asks for one. Sunil approved the words in December 2026. It names only what
 // the app really does, and the services it really uses. The contact address itself comes from content/contact.ts.
 export const privacy = {
   title: "Privacy",
@@ -22,7 +22,6 @@ export const privacy = {
       title: "Photographs",
       body: "Location data is stripped from photographs before they are kept, and the archive is not offered to search engines. A photograph can be held for an admin to look at, either by an automatic check when it is added or after reports from members. Cloudflare may keep a copy of a photograph for up to a day after it is viewed, so it opens faster. It is only ever sent to a signed-in member.",
     },
-    // Draft, December 2026: Sunil has not approved this wording yet.
     {
       title: settings.devicePhotos.title,
       body: `So that a photograph you have seen opens at once, the app keeps copies on the phone or computer you use: up to ${amount(DEVICE_PHOTO_LIMITS.thumb)} small ones and ${amount(DEVICE_PHOTO_LIMITS.display)} larger ones, for up to ${DEVICE_PHOTO_DAYS} days, and never the original. They are removed when you sign out, when your account is deleted, and when another member signs in on the same device. You can remove them yourself, or switch this off, in Settings. Photographs opened from a family link are kept by the browser for at most an hour.`,
