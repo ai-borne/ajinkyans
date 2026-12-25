@@ -2,7 +2,7 @@ import type { Locator, Page, Request } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { MEMBER } from "./fake-data.ts";
-import { expect, tab } from "./member.ts";
+import { avatar, expect, tab } from "./member.ts";
 
 // For the tests that time how soon a tap shows something.
 
@@ -11,7 +11,6 @@ export const RESPONDS_WITHIN_MS = 100;
 
 export const TABS = [
   { label: copy.nav.me, path: MEMBER_PATHS.me, title: copy.profile.meTitle },
-  { label: copy.nav.settings, path: MEMBER_PATHS.settings, title: copy.nav.settings },
   { label: copy.nav.batch, path: `/batch/${MEMBER.passout_year}`, title: copy.batch.title(MEMBER.passout_year) },
   { label: copy.nav.feed, path: MEMBER_PATHS.feed, title: copy.nav.feed },
 ] as const;
@@ -19,9 +18,17 @@ export const TABS = [
 export const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 export const bell = (page: Page) => page.getByRole("banner").locator(`a[href="${MEMBER_PATHS.notifications}"]`);
 
-/** Everywhere the frame around a member's page leads: the four tabs and the bell. */
-export const PLACES: readonly { path: string; title: string; link: (page: Page) => Locator }[] = [
+type Place = { path: string; title: string; link: (page: Page) => Locator };
+
+/** Where a tap in the frame lights what was tapped: the three tabs, and the avatar for Settings. */
+export const LIT_PLACES: readonly Place[] = [
   ...TABS.map(({ label, path, title }) => ({ path, title, link: (page: Page) => tab(page, label) })),
+  { path: MEMBER_PATHS.settings, title: copy.nav.settings, link: avatar },
+];
+
+/** Everywhere the frame around a member's page leads: those and the bell. */
+export const PLACES: readonly Place[] = [
+  ...LIT_PLACES,
   { path: MEMBER_PATHS.notifications, title: copy.notices.title, link: bell },
 ];
 

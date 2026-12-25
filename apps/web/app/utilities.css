@@ -13,7 +13,7 @@
   padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
 }
 
-/* A tab's label grows with large letters until it fills its quarter of the bar, as in a phone's own apps. */
+/* A tab's label grows with large letters until it fills its share of the bar, as in a phone's own apps. */
 @utility tab-label {
   font-size: min(var(--text-small), 5.5vw);
   line-height: var(--text-small--line-height);
@@ -26,6 +26,27 @@
   @media (width >= 48rem) {
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) * 2);
     right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap) * 2);
+  }
+}
+
+/* The bar with Save, which comes with a change to a long form: in reach at the bottom of the screen, above a phone's tab bar. */
+@utility save-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  @media (width >= 48rem) {
+    bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Room for that bar under the form, and a box the keyboard moves to comes to rest above it. */
+@utility save-bar-room {
+  --save-bar-room: calc(var(--spacing-touch) + var(--spacing-grid-4));
+  padding-bottom: var(--save-bar-room);
+  & :is(input, select) {
+    scroll-margin-bottom: calc(var(--save-bar-room) + var(--spacing-tabs));
   }
 }
 

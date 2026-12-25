@@ -24,6 +24,17 @@ describe("PageTitle and SectionTitle screens", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveAttribute("id", "details");
   });
 
+  it("look the same when the title is not the page's own, and are then no first heading", () => {
+    render(<PageTitle as="h2">{copy.settings.profile}</PageTitle>);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveClass("text-title", "text-heading");
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it("carry the heading style themselves when they are no heading at all, since only headings are given it", () => {
+    render(<PageTitle as="p">{copy.nav.settings}</PageTitle>);
+    expect(screen.getByText(copy.nav.settings)).toHaveClass("type-heading", "text-title", "text-heading");
+  });
+
   it("have no accessibility violations", async () => {
     const { container } = render(
       <main>

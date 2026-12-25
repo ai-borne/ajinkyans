@@ -113,7 +113,8 @@ describe("join boundary", () => {
     assert.match(form, /copy\.profile\.passoutExample/);
     assert.match(form, /copy\.profile\.numberLocks/);
     assert.match(form, /copy\.profile\.addPhotograph/);
-    assert.match(form, /mode === "edit" \? <ProfileDetails/);
+    // A new member is asked for as little as can be: the rest waits in Settings.
+    assert.doesNotMatch(form, /joining|junior|senior|hostel|city|profession/i);
     assert.equal(form.includes(SCHOOL_NUMBER_EXAMPLE), false);
     assert.equal(form.includes(PASSOUT_EXAMPLE), false);
     assert.equal(form.includes("Add a photograph"), false);
@@ -125,7 +126,7 @@ describe("join boundary", () => {
   });
 
   it("has the profile hook call the pure functions and the create schema, without a second username rule", () => {
-    const hook = readFileSync(join(root, "view-models/use-profile.ts"), "utf8");
+    const hook = readFileSync(join(root, "view-models/use-profile-create.ts"), "utf8");
     assert.match(hook, /profileCreateFields\(/);
     assert.match(hook, /profileWriteError\(/);
     assert.match(hook, /afterCreatePath\(/);

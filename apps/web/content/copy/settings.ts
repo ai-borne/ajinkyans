@@ -1,8 +1,11 @@
 import { status } from "./status.ts";
 
-// The Settings tab's sections. Its title is the tab's own name, copy.nav.settings.
+// Settings: a list, and a page for each section. The list's own title is copy.nav.settings.
 export const settings = {
   loading: "Loading your settings…",
+  // What a screen reader calls the list, and the way back to it from a section on a phone.
+  list: "Settings sections",
+  back: "Back to Settings",
   profile: "Profile",
   appearance: "Appearance",
   account: "Account",
@@ -20,10 +23,8 @@ export const settings = {
     unsupported: "This browser cannot keep photographs.",
     remove: "Remove them now",
   },
-  // The name of the list of links to the pages a member's role opens (directory, review).
-  places: "More places",
   // The rules, the privacy page and the contact address, for every member.
-  help: "Rules and privacy",
+  help: "Help",
   contact: "Questions or concerns? Write to",
   // Account, "Delete my account": the sheet that says what will go, asks for the school number, and deletes. The counts
   // come from the database's preview, photographs first. The last-admin sentence is also the server's refusal.

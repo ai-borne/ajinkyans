@@ -15,6 +15,7 @@ import { askedFor, emptyStorage, everythingKept, fillStorage, inBrowserCache, ph
 import { expect, live, signIn, test } from "./member.ts";
 import { heading, RESPONDS_WITHIN_MS } from "./taps.ts";
 import { openInViewer, openPhoto } from "./viewer.ts";
+import { settingsAddress } from "./settings.ts";
 
 // The photographs kept on the device, in the real build with the real service worker, server and local storage. What matters most:
 // nothing of one member's is ever there for the next person on the same phone.
@@ -40,7 +41,7 @@ async function seenByMember(page: Page): Promise<void> {
 }
 
 async function signOut(page: Page): Promise<void> {
-  await page.goto(MEMBER_PATHS.settings);
+  await page.goto(settingsAddress("account"));
   await live(page);
   await page.getByRole("button", { name: copy.signOut }).click();
   await expect(page.locator("[data-home]")).toBeVisible();
@@ -128,7 +129,7 @@ test("with the service worker running, a page still reaches nothing outside this
 
 test("switched off in Settings, nothing is kept, and switched on again it is", async ({ memberPage: page, picture }) => {
   await seenByMember(page);
-  await page.goto(MEMBER_PATHS.settings);
+  await page.goto(settingsAddress("device-photos"));
   await live(page);
   const theSwitch = page.getByRole("switch", { name: words.keep });
   const status = page.getByText(words.none);
@@ -141,7 +142,7 @@ test("switched off in Settings, nothing is kept, and switched on again it is", a
   expect(new Set(asked).size).toBe(FEED_PHOTOS.length);
   expect(await photosKept(page)).toEqual({});
 
-  await page.goto(MEMBER_PATHS.settings);
+  await page.goto(settingsAddress("device-photos"));
   await live(page);
   await expect(theSwitch).not.toBeChecked();
   await page.getByText(words.keep).click();
@@ -149,7 +150,7 @@ test("switched off in Settings, nothing is kept, and switched on again it is", a
   await seeAll(page, MEMBER_PATHS.feed);
   await expect.poll(() => kept(page, MEMBER.id)).toEqual(THUMBNAILS);
 
-  await page.goto(MEMBER_PATHS.settings);
+  await page.goto(settingsAddress("device-photos"));
   await live(page);
   await page.getByRole("button", { name: words.remove }).click();
   await expect(status).toBeVisible();
@@ -157,7 +158,7 @@ test("switched off in Settings, nothing is kept, and switched on again it is", a
 });
 
 test("the limits hold, the oldest going first", async ({ memberPage: page }) => {
-  await page.goto(MEMBER_PATHS.settings);
+  await page.goto(settingsAddress("device-photos"));
   await live(page);
   await workerReady(page);
   await expect.poll(() => photosKept(page)).toEqual({ [MEMBER.id]: [] });

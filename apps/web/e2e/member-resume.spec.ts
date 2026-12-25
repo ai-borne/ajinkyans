@@ -7,6 +7,7 @@ import { MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, live, signIn, test } from "./member.ts";
 import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
+import { openAccount } from "./settings.ts";
 
 // Closing the app halfway through an upload, in a real browser with its own database and locks: the rest is sent at the next opening,
 // once, and only ever by the member whose photographs they are. Only Cloudflare's widget and the route at the other end are stand-ins.
@@ -93,7 +94,7 @@ test("signing out says that some are not sent yet, lets the member wait, and rem
   await expect(sheet.getByText(copy.upload.mayLeave)).toBeVisible();
   await expect.poll(() => server.received.length).toBe(2);
   await sheet.getByRole("button", { name: copy.nav.closeSheet }).click();
-  await page.getByRole("navigation", { name: copy.nav.tabsLabel }).getByRole("link", { name: copy.nav.settings, exact: true }).locator("visible=true").click();
+  await openAccount(page);
 
   const leaving = page.getByRole("dialog", { name: copy.leaving.title });
   await page.getByRole("button", { name: copy.signOut, exact: true }).click();

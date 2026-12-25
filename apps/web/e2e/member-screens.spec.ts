@@ -5,6 +5,7 @@ import { doubleTheLetters, lookAt, measure } from "./look.ts";
 import { expect, test } from "./member.ts";
 import { SCHEMES } from "./schemes.ts";
 import { SCREENS, type Screen } from "./screens.ts";
+import { settingsAddress } from "./settings.ts";
 
 // Every screen in the real build, signed in as a made-up member of a made-up database (e2e/fake-backend.ts), in Chromium and
 // WebKit at every size in e2e/member-projects.ts. Each also fails on anything the content policy would stop
@@ -59,7 +60,7 @@ for (const scheme of SCHEMES) {
     test.use({ colorScheme: scheme });
 
     test("sign-out goes to the home page and closes the member screens", async ({ memberPage: page }) => {
-      await page.goto(MEMBER_PATHS.settings);
+      await page.goto(settingsAddress("account"));
       await page.getByRole("button", { name: copy.signOut }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/");
       await expect(page.getByRole("heading", { level: 1, name: copy.home.title, exact: true })).toBeVisible();

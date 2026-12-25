@@ -59,14 +59,14 @@ describe("raw HTML in the app", () => {
   });
 });
 
-describe("the Settings tab", () => {
+describe("Settings", () => {
   it("shows the Light, Dark and System choice", () => {
-    assert.match(read("app/(member)/settings/page.tsx"), /<ThemePicker \/>/);
+    assert.match(read("components/settings-section.tsx"), /<ThemePicker \/>/);
   });
 
-  it("is the only page that shows it", () => {
-    const users = appSourceFiles(root).filter((path) => path.includes("/app/") && read(relative(path)).includes("<ThemePicker"));
-    assert.deepEqual(users.map(relative), ["app/(member)/settings/page.tsx"]);
+  it("is the only place that shows it", () => {
+    const users = appSourceFiles(root).filter((path) => read(relative(path)).includes("<ThemePicker"));
+    assert.deepEqual(users.map(relative), ["components/settings-section.tsx"]);
   });
 });
 

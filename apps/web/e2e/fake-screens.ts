@@ -2,7 +2,7 @@ import { NOTICE_KINDS, type Database } from "@ajinkyans/core";
 import { ACCOUNTS } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
 
-// What the screens beyond the four tabs read: the notices page, the directory, the admins' Review and a family link's view.
+// What the screens beyond the three tabs read: the notices page, the directory, the admins' Review and a family link's view.
 
 type Functions = Database["public"]["Functions"];
 

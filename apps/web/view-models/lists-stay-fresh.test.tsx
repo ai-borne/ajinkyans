@@ -1,25 +1,27 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
-import type { FormEvent, ReactNode } from "react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LISTS_FRESH_MS } from "@ajinkyans/core";
+import { ProfileEditForm } from "@/components/profile-edit-form";
 import { SupabaseContext } from "@/components/providers-context";
+import { copy } from "@/content/copy";
 import { makeQueryClient, queryClient } from "@/lib/query-client";
 import { FEED_PATH } from "@ajinkyans/core/client";
 import { fakeFeed } from "@/screen-test/fake-feed";
 import { fakeSupabase } from "@/screen-test/fake-supabase";
 import { useArchive } from "./use-archive";
 import { useDeletePhoto } from "./use-photo-actions";
-import { useProfileForm } from "./use-profile";
 import { useShareLinks } from "./use-share-links";
 
 // A list read in the last minute is shown again without asking. That only holds while nothing the member did has changed it:
 // each action that changes a list must make the next look at it a fresh one.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const PHOTO = "7d3f5a52-0c2e-4f6e-9a55-000000000001";
-const PROFILE = { id: "m1", username: "Asha", school_number: "1204" } as never;
+const PROFILE = { id: "m1", username: "Asha", school_number: "1204", passout_year: 1998 } as never;
 
 let queries: QueryClient;
 let database: ReturnType<typeof fakeSupabase>;
@@ -86,18 +88,12 @@ describe("lists kept in memory", () => {
   });
 
   it("are read again after the member changes their name, which each of their cards carries", async () => {
-    const updated = { update: () => ({ eq: async () => ({ error: null }) }) };
-    database.client.from = (() => updated) as never;
+    database = fakeSupabase({ profiles: {} });
     await visitFeed();
-    const { result } = renderHook(() => useProfileForm("edit", PROFILE), { wrapper: Providers });
-    const form = document.createElement("form");
-    for (const [name, value] of Object.entries({ username: "Asha P", passoutYear: "1998" })) {
-      const input = document.createElement("input");
-      Object.assign(input, { name, value });
-      form.appendChild(input);
-    }
-    await act(() => result.current.onSubmit({ preventDefault: vi.fn(), currentTarget: form } as unknown as FormEvent<HTMLFormElement>));
-    expect(result.current.error).toBeNull();
+    render(<ProfileEditForm profile={PROFILE} />, { wrapper: Providers });
+    await userEvent.type(screen.getByLabelText(copy.profile.username), " P");
+    await userEvent.click(screen.getByRole("button", { name: copy.profile.save }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: copy.profile.save })).not.toBeInTheDocument());
     await visitFeed();
     expect(reads()).toBe(2);
   });

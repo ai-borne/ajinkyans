@@ -14,12 +14,12 @@ import { tabIcons } from "./tab-icons";
 const control =
   "touch-target justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus";
 
-// A member's header: the brand, the four tabs on a wide screen (a phone has them at the bottom), the bell with the
-// unread count, and the avatar that opens Settings.
+// A member's header: the brand, the three tabs on a wide screen (a phone has them at the bottom), the bell with the
+// unread count, and the avatar that opens Settings, ringed while Settings is open.
 export function AppHeader({ member, unread }: { member: AppHeaderMember; unread: number }) {
   const tabs = useMemberTabs({ member: true, passoutYear: member.passoutYear });
   const { bell, avatar } = useAppHeader({ member, unread });
-  useOwnOutline([...tabs.map(({ href }) => href), bell.href]);
+  useOwnOutline([...tabs.map(({ href }) => href), bell.href, avatar.href]);
   return (
     <HeaderBar>
       <nav aria-label={copy.nav.tabsLabel} className="max-md:hidden">
@@ -57,11 +57,15 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
             </span>
           ) : null}
         </Link>
-        <Link href={avatar.href} aria-label={avatar.label} className={control}>
+        <Link href={avatar.href} aria-label={avatar.label} aria-current={avatar.current ? "page" : undefined} className={control}>
           <span
             data-avatar=""
             aria-hidden="true"
-            className={cn("inline-flex size-avatar items-center justify-center rounded-full text-small font-medium text-text", placeholderClass[avatar.tone])}
+            className={cn(
+              "inline-flex size-avatar items-center justify-center rounded-full text-small font-medium text-text",
+              placeholderClass[avatar.tone],
+              avatar.current && "ring-2 ring-action ring-offset-2 ring-offset-surface",
+            )}
           >
             {avatar.initials}
           </span>

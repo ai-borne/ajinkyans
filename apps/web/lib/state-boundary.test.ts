@@ -25,6 +25,7 @@ const WEB_VERSIONS: Record<string, readonly string[]> = {
   // The server draws the first screen, so the two layouts that hold photographs read the choice there. A packaged app has no server.
   "lib/connection-web": ["lib/connection.ts"],
   "lib/timers-web": ["lib/timers.ts"],
+  "lib/leave-guard-web": ["lib/leave-guard.ts"],
   "lib/photo-layout-server": ["app/(member)/layout.tsx", "app/shared/layout.tsx"],
 };
 const importsOf = (path: string) => [...staticImports(read(path)), ...[...read(path).matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map(([, name]) => name!)];

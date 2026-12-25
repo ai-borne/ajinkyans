@@ -6,80 +6,62 @@ import { PUBLIC_PATHS } from "./public-paths";
 
 export type HelpLink = { id: "rules" | "privacy"; title: string; href: string };
 
-export type SettingsSection =
-  | { kind: "profile"; id: "profile"; title: string }
-  | { kind: "appearance"; id: "appearance"; title: string }
-  | { kind: "device-photos"; id: "device-photos"; title: string }
-  | { kind: "blocked"; id: "blocked"; title: string }
-  | { kind: "family-links"; id: "family-links"; title: string }
-  | { kind: "link"; id: "directory" | "review"; title: string; href: string }
-  | {
+type PlainId = "profile" | "appearance" | "device-photos" | "blocked" | "family-links";
+type Row<Id extends string> = { id: Id; title: string; href: string };
+
+/** A section with a page of its own under /settings. */
+export type SettingsPage =
+  | { [Id in PlainId]: { kind: Id } & Row<Id> }[PlainId]
+  | ({
       kind: "help";
-      id: "help";
-      title: string;
       links: HelpLink[];
       contact: { label: string; address: string; href: string };
       // The independence notice, which every page that has a footer says there.
       notice: string;
-    }
-  | { kind: "account"; id: "account"; title: string; signOut: string };
+    } & Row<"help">)
+  | ({ kind: "account"; signOut: string } & Row<"account">);
 
-function link(id: "directory" | "review", title: string, href: string): SettingsSection {
-  return { kind: "link", id, title, href };
-}
+export type SettingsSection = SettingsPage | ({ kind: "link" } & Row<"directory" | "review">);
 
-const help: SettingsSection = {
-  kind: "help",
-  id: "help",
-  title: copy.settings.help,
-  links: [
-    { id: "rules", title: copy.rules.title, href: PUBLIC_PATHS.rules },
-    { id: "privacy", title: copy.privacy.title, href: PUBLIC_PATHS.privacy },
-  ],
-  contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
-  notice: DISCLAIMER,
-};
+const page = <Id extends SettingsPage["id"]>(id: Id, title: string) => ({ kind: id, id, title, href: `${MEMBER_PATHS.settings}/${id}` });
+
+// Every member has all of these.
+const PAGES: readonly SettingsPage[] = [
+  page("profile", copy.settings.profile),
+  page("appearance", copy.settings.appearance),
+  page("device-photos", copy.settings.devicePhotos.title),
+  page("blocked", copy.block.listTitle),
+  page("family-links", copy.shared.linksTitle),
+  {
+    ...page("help", copy.settings.help),
+    links: [
+      { id: "rules", title: copy.rules.title, href: PUBLIC_PATHS.rules },
+      { id: "privacy", title: copy.privacy.title, href: PUBLIC_PATHS.privacy },
+    ],
+    contact: { label: copy.settings.contact, address: CONTACT_EMAIL, href: contactHref },
+    notice: DISCLAIMER,
+  },
+  { ...page("account", copy.settings.account), signOut: copy.signOut },
+];
+
+/** The part of the signed-in member (lib/viewer.ts) that decides what they are shown. */
+type Member = { profile: { role: string } | null; vouchingEnabled: boolean };
 
 /**
- * What the Settings tab holds, in order: the member's profile, the theme, the photographs kept on this device, the members they have blocked, their own
- * family links (Phase 11), the pages their role opens, the rules, privacy and contact, and last the account with Sign
- * out. Presentation only: /directory and /review check the member again on the server, and so do the family-link
- * routes and the block rules. There is no Admin section: the old whole-archive link can no longer be replaced.
+ * What Settings holds, in order: the member's profile, the theme, the photographs kept on this device, the members they have
+ * blocked, their own family links (Phase 11), the pages their role opens, help (the rules, privacy and contact), and last the
+ * account with Sign out. The one source of the list, of each section's address and of which addresses exist. Presentation
+ * only: /directory and /review check the member again on the server, and so do the family-link routes and the block rules.
+ * There is no Admin section: the old whole-archive link can no longer be replaced.
  */
-export function settingsSections(input: { role: string; vouchingEnabled: boolean }): SettingsSection[] {
-  const admin = isAdmin(input.role);
+export function settingsSections({ profile, vouchingEnabled }: Member): SettingsSection[] {
   const places: SettingsSection[] = [];
-  if (input.vouchingEnabled) places.push(link("directory", copy.nav.directory, "/directory"));
-  if (admin) places.push(link("review", copy.nav.review, MEMBER_PATHS.review));
-  return [
-    { kind: "profile", id: "profile", title: copy.settings.profile },
-    { kind: "appearance", id: "appearance", title: copy.settings.appearance },
-    { kind: "device-photos", id: "device-photos", title: copy.settings.devicePhotos.title },
-    { kind: "blocked", id: "blocked", title: copy.block.listTitle },
-    { kind: "family-links", id: "family-links", title: copy.shared.linksTitle },
-    ...places,
-    help,
-    { kind: "account", id: "account", title: copy.settings.account, signOut: copy.signOut },
-  ];
+  if (vouchingEnabled) places.push({ kind: "link", id: "directory", title: copy.nav.directory, href: "/directory" });
+  if (isAdmin(profile?.role)) places.push({ kind: "link", id: "review", title: copy.nav.review, href: MEMBER_PATHS.review });
+  return PAGES.flatMap((section) => (section.kind === "help" ? [...places, section] : [section]));
 }
 
-type SettingsLink = Extract<SettingsSection, { kind: "link" }>;
-
-export type SettingsBlock =
-  | Exclude<SettingsSection, SettingsLink>
-  | { kind: "places"; id: "places"; title: string; links: SettingsLink[] };
-
-/** What the Settings page draws: the sections in order, with the role's pages gathered into one named list. */
-export function settingsBlocks(input: Parameters<typeof settingsSections>[0]): SettingsBlock[] {
-  const blocks: SettingsBlock[] = [];
-  for (const section of settingsSections(input)) {
-    if (section.kind !== "link") {
-      blocks.push(section);
-      continue;
-    }
-    const last = blocks.at(-1);
-    if (last?.kind === "places") last.links.push(section);
-    else blocks.push({ kind: "places", id: "places", title: copy.settings.places, links: [section] });
-  }
-  return blocks;
+/** The section at /settings/<id>, or null when there is none: the server answers not-found then. */
+export function settingsPage(id: string): SettingsPage | null {
+  return PAGES.find((section) => section.id === id) ?? null;
 }

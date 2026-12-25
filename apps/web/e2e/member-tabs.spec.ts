@@ -3,10 +3,11 @@ import { copy, DISCLAIMER } from "../content/copy/index.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
-import { expect, feedReads, live, tab, test, tiles } from "./member.ts";
-import { bell, heading, isPrefetch, RESPONDS_WITHIN_MS, TABS, timeToPlaceholder } from "./taps.ts";
+import { avatar, expect, feedReads, live, tab, test, tiles } from "./member.ts";
+import { SETTINGS_ADDRESSES } from "./settings.ts";
+import { bell, heading, isPrefetch, LIT_PLACES, PLACES, RESPONDS_WITHIN_MS, timeToPlaceholder } from "./taps.ts";
 
-// Moving between the four tabs in the real build. A tab must answer the tap itself, with the server still working, and a
+// Moving between the three tabs, and to Settings by the avatar, in the real build. Each must answer the tap itself, with the server still working, and a
 // list read a moment ago must not be read again.
 
 const NO_SUCH_PHOTO = uuid(2, 999);
@@ -21,8 +22,8 @@ async function openFeed(page: Page) {
   await page.waitForLoadState("networkidle");
 }
 
-for (const { label, path, title } of TABS) {
-  test(`${label} shows its placeholder at once while the server is held, then the page`, async ({ memberPage: page }) => {
+for (const { path, title, link } of LIT_PLACES) {
+  test(`${path} shows its placeholder at once while the server is held, then the page`, async ({ memberPage: page }) => {
     // Feed is where the others start, so it is reached from Me.
     if (path === MEMBER_PATHS.feed) {
       await page.goto(MEMBER_PATHS.me);
@@ -37,9 +38,9 @@ for (const { label, path, title } of TABS) {
       await route.continue();
     });
 
-    expect(await timeToPlaceholder(page, tab(page, label))).toBeLessThan(RESPONDS_WITHIN_MS);
+    expect(await timeToPlaceholder(page, link(page))).toBeLessThan(RESPONDS_WITHIN_MS);
     await expect(page).toHaveURL((url) => url.pathname === path);
-    await expect(tab(page, label)).toHaveAttribute("aria-current", "page");
+    await expect(link(page)).toHaveAttribute("aria-current", "page");
     // The placeholder brings no header of its own: the one on screen stays.
     await expect(bell(page)).toBeVisible();
 
@@ -56,8 +57,8 @@ test("coming back to Feed inside a minute shows its photographs without asking t
   page.on("response", (response) => {
     if (new URL(response.url()).pathname === MEMBER_PATHS.feed) answers.push(response.headerValue("server-timing"));
   });
-  await tab(page, copy.nav.settings).click();
-  await expect(page.getByText(copy.shared.linksEmpty)).toBeVisible();
+  await avatar(page).click();
+  await expect(page.getByRole("navigation", { name: copy.settings.list })).toBeVisible();
   await tab(page, copy.nav.feed).click();
   await expect(tiles(page).first()).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -73,7 +74,7 @@ test("fetching the placeholders ahead asks the database nothing", async ({ membe
   });
   await openFeed(page);
   const answers = await Promise.all(timings);
-  expect(answers.length).toBeGreaterThanOrEqual(TABS.length - 1);
+  expect(answers.length).toBeGreaterThanOrEqual(PLACES.length - 1);
   for (const answer of answers) {
     expect(answer).toContain("total");
     expect(answer).not.toContain("rpc-");
@@ -81,7 +82,7 @@ test("fetching the placeholders ahead asks the database nothing", async ({ membe
 });
 
 test("a made-up request for a placeholder opens no member page to a signed-out visitor", async ({ request }) => {
-  for (const path of [MEMBER_PATHS.feed, MEMBER_PATHS.me, MEMBER_PATHS.settings, MEMBER_PATHS.review]) {
+  for (const path of [MEMBER_PATHS.feed, MEMBER_PATHS.me, ...SETTINGS_ADDRESSES, MEMBER_PATHS.review]) {
     for (const rsc of [{}, { rsc: "1" }] as Record<string, string>[]) {
       const response = await request.get(path, { maxRedirects: 0, headers: { ...rsc, "x-vinext-rsc-render-mode": "prefetch-loading-shell" } });
       const body = await response.text();
@@ -93,7 +94,7 @@ test("a made-up request for a placeholder opens no member page to a signed-out v
 });
 
 // A placeholder is sent before the page is finished, so the check has to come first or the answer would be a plain 200.
-const GATED = [MEMBER_PATHS.feed, MEMBER_PATHS.me, MEMBER_PATHS.settings, MEMBER_PATHS.notifications, MEMBER_PATHS.review, "/directory", `/photo/${FEED_PHOTOS[0]!.id}`, "/enter"];
+const GATED = [MEMBER_PATHS.feed, MEMBER_PATHS.me, ...SETTINGS_ADDRESSES, `${MEMBER_PATHS.settings}/nothing`, MEMBER_PATHS.notifications, MEMBER_PATHS.review, "/directory", `/photo/${FEED_PHOTOS[0]!.id}`, "/enter"];
 
 test("a signed-out visitor is still sent to sign in by the server itself, with no member screen drawn", async ({ request }) => {
   for (const path of GATED) {

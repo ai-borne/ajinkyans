@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { copy } from "@/content/copy";
-import { memberTabs, type MemberTab } from "./member-nav.ts";
+import { inSettings, memberTabs, type MemberTab } from "./member-nav.ts";
 
 describe("member tabs", () => {
   const member = { member: true, passoutYear: 2001, pathname: "/archive" };
@@ -12,14 +12,13 @@ describe("member tabs", () => {
     return { id, label, href, current };
   }
 
-  it("gives a member Feed, Batch, Me and Settings, in that order, from the content file", () => {
+  it("gives a member Feed, Batch and Me, in that order, from the content file", () => {
     assert.deepEqual(memberTabs(member), [
       tab("feed", copy.nav.feed, "/archive", true),
       tab("batch", copy.nav.batch, "/batch/2001"),
       tab("me", copy.nav.me, "/me"),
-      tab("settings", copy.nav.settings, "/settings"),
     ]);
-    assert.deepEqual([copy.nav.feed, copy.nav.batch, copy.nav.me, copy.nav.settings], ["Feed", "Batch", "Me", "Settings"]);
+    assert.deepEqual([copy.nav.feed, copy.nav.batch, copy.nav.me], ["Feed", "Batch", "Me"]);
   });
 
   it("has no Add tab: adding a photograph starts from the Feed's button or from Me", () => {
@@ -32,9 +31,9 @@ describe("member tabs", () => {
     assert.deepEqual(memberTabs({ ...member, member: false }), []);
   });
 
-  it("never makes a tab of the review, admin, directory or notices pages", () => {
+  it("never makes a tab of Settings, which the avatar opens, or of the review, admin, directory or notices pages", () => {
     const hrefs = memberTabs(member).map((item) => item.href);
-    for (const outside of ["/review", "/admin", "/directory", "/notifications"]) assert.equal(hrefs.includes(outside), false, outside);
+    for (const outside of ["/settings", "/review", "/admin", "/directory", "/notifications"]) assert.equal(hrefs.includes(outside), false, outside);
   });
 
   it("marks exactly the tab for the page the member is on", () => {
@@ -42,7 +41,7 @@ describe("member tabs", () => {
     assert.deepEqual(current("/archive"), ["feed"]);
     assert.deepEqual(current("/batch/2001"), ["batch"]);
     assert.deepEqual(current("/me"), ["me"]);
-    assert.deepEqual(current("/settings"), ["settings"]);
+    assert.deepEqual(current("/settings"), []);
     assert.deepEqual(current("/photo/abc"), []);
     assert.deepEqual(current("/notifications"), []);
   });
@@ -59,9 +58,16 @@ describe("member tabs", () => {
     for (const passoutYear of [null, 1800, 3000]) {
       assert.deepEqual(
         memberTabs({ ...member, passoutYear }).map((item) => item.id),
-        ["feed", "me", "settings"],
+        ["feed", "me"],
       );
     }
+  });
+});
+
+describe("inSettings, which lights the avatar", () => {
+  it("is true on the list and on every page of it, and on no look-alike address", () => {
+    for (const pathname of ["/settings", "/settings/profile", "/settings/account"]) assert.equal(inSettings(pathname), true, pathname);
+    for (const pathname of ["/archive", "/settingsx", "/me/settings", "/"]) assert.equal(inSettings(pathname), false, pathname);
   });
 });
 
