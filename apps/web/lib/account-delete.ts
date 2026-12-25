@@ -42,10 +42,10 @@ async function matchesOwnNumber(client: MemberClient, userId: string, typed: unk
   return own != null && typed.trim() === own;
 }
 
-// The answer once the account is gone: the browser forgets the member's cookies and the photographs it kept.
+// The answer once the account is gone: the browser forgets the member's cookies. Never the cache as well (lib/signed-out-response.ts).
 function deleted(): Response {
   const response = json({ ok: true });
-  response.headers.set("Clear-Site-Data", '"cache", "cookies"');
+  response.headers.set("Clear-Site-Data", '"cookies"');
   return response;
 }
 

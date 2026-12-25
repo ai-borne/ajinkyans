@@ -6,6 +6,7 @@ export const common = {
   brand: "Ajinkyans",
   signIn: "Sign in",
   signOut: "Sign out",
+  signingOut: "Signing out…",
   any: "Any",
   none: "None",
   notFound: "Not found",
