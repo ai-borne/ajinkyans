@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { error: (message: string) => toastError(message) } }));
 vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSession } }) }));
 vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
-vi.mock("@/lib/capture-day", () => ({ captureDayOf: async () => null }));
+vi.mock("@/lib/capture-day", () => ({ captureDayOf: async () => null, fetchDateReader: vi.fn() }));
 
 let env: ReturnType<typeof stubUploadEnvironment>;
 let checks: number;
@@ -137,13 +137,13 @@ describe("a phone that goes offline", () => {
     expect(result.current.busy).toBe(false);
   });
 
-  it("makes no photograph ready while it is offline, when the part that reads its date may not load", async () => {
+  it("makes the photographs ready meanwhile, so they are kept on the device, and sends them when it is back", async () => {
     line.goOffline();
     await press(["a.jpg"]);
-    expect(resizePhoto).not.toHaveBeenCalled();
+    expect(resizePhoto).toHaveBeenCalledOnce();
+    expect(env.sent).toHaveLength(0);
     act(() => line.comeBack());
     await pass(0);
-    expect(resizePhoto).toHaveBeenCalledOnce();
     expect(env.saved()).toEqual(["a.jpg"]);
   });
 });
@@ -221,12 +221,12 @@ describe("what the rest of the app is told", () => {
   it("is how many photographs are still to be added, and whether one waits", async () => {
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
     await press(["a.jpg", "b.jpg"], { "b.jpg": ["dropped"] });
-    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true });
+    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, total: 2, stopped: 0, kept: false });
     await pass(RETRY_AFTER_MS[0]);
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
   });
 
-  it("is nothing once the form is left, which also ends every wait, and the member is told what was not added", async () => {
+  it("is nothing once the member pages are left, which also ends every wait. What is kept on the device goes on at the next opening", async () => {
     const { unmount } = await press(["a.jpg", "b.jpg"], { "a.jpg": ["dropped"], "b.jpg": ["dropped"] });
     unmount();
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
@@ -234,6 +234,12 @@ describe("what the rest of the app is told", () => {
     expect(env.sent).toHaveLength(2);
     expect(line.watching()).toBe(0);
     expect(clock.left()).toEqual([]);
-    expect(toastError.mock.calls).toEqual([[copy.upload.notAdded(2)]]);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("is how many need the member, once every try has failed", async () => {
+    await press(["a.jpg", "b.jpg"], { "a.jpg": Array<Fate>(5).fill("dropped") });
+    await pass(allTries);
+    expect(uploadStatus.now()).toEqual({ unsent: 0, waiting: false, total: 0, stopped: 1, kept: false });
   });
 });

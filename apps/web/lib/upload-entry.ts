@@ -1,8 +1,9 @@
+import { MEMBER_PATHS } from "./member-nav";
 import { uploadBatchPrefill } from "./upload-batch";
 
-// Adding a photograph happens in Me, in a sheet. Every way in (the Feed's Add button, an empty archive, a new profile,
-// the old /upload address) builds its address here, and Me reads it back here, so the two cannot drift apart.
-const ME = "/me";
+// Adding a photograph happens in a sheet over any member page. The floating button opens it where the member is. Every other way in (an
+// empty batch, a new profile, the old /upload address) builds an address here that opens it over Me, and Me reads it back here, so the
+// two cannot drift apart.
 const ADD = "add";
 const BATCH = "batch";
 
@@ -23,7 +24,7 @@ export function uploadEntryHref(batchYear: number | null, now = new Date()): str
   const year = batchYear != null && Number.isInteger(batchYear) ? validBatch(String(batchYear), now) : null;
   const query = new URLSearchParams({ [ADD]: "1" });
   if (year != null) query.set(BATCH, String(year));
-  return `${ME}?${query.toString()}`;
+  return `${MEMBER_PATHS.me}?${query.toString()}`;
 }
 
 /** The old /upload address: on to Me's upload sheet, keeping only a valid batch year. Always a path on this site. */
@@ -32,11 +33,20 @@ export function uploadRedirect(searchParams: Query, now = new Date()): string {
 }
 
 /** What Me's address asks for: whether to open the upload sheet, and the batch to fill in. */
-export function addRequest(searchParams: Query, now = new Date()): { open: boolean; batchYear: number | null } {
+export type AddRequest = { open: boolean; batchYear: number | null };
+
+export function addRequest(searchParams: Query, now = new Date()): AddRequest {
   return { open: single(searchParams[ADD]) === "1", batchYear: validBatch(single(searchParams[BATCH]), now) };
 }
 
-/** The Feed's floating Add button: shown on the Feed only, carrying the batch the Feed is showing. */
-export function uploadFabHref(pathname: string, batchYear: number | null, now = new Date()): string | null {
-  return pathname === "/archive" ? uploadEntryHref(batchYear, now) : null;
+const BATCH_PAGE = /^\/batch\/(\d{4})$/;
+
+/**
+ * The floating Add button: on the Feed, a Batch page and Me, and nowhere else. It opens the sheet over the page with the batch shown
+ * there, if any. `href` leads to the same sheet, for a tap that comes before the script does.
+ */
+export function uploadFab(pathname: string, now = new Date()): { batchYear: number | null; href: string } | null {
+  const batchYear = validBatch(BATCH_PAGE.exec(pathname)?.[1] ?? null, now);
+  if (batchYear == null && pathname !== MEMBER_PATHS.feed && pathname !== MEMBER_PATHS.me) return null;
+  return { batchYear, href: uploadEntryHref(batchYear, now) };
 }

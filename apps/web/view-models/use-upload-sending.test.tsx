@@ -106,10 +106,8 @@ describe("useUpload while sending", () => {
     act(() => {
       pending = result.current.onSubmit(submitEvent(form()));
     });
-    await vi.waitFor(() => expect(env.sent.map((item) => item.name)).toEqual(["b.jpg"]));
-    const preparing = result.current.previews.find((item) => item.id === scanId)!;
-    expect(preparing.canRemove).toBe(true);
-    expect(result.current.previews.find((item) => item.name === "b.jpg")!.canRemove).toBe(false);
+    await vi.waitFor(() => expect(resizePhoto).toHaveBeenCalledOnce());
+    expect(result.current.previews.map(({ canRemove }) => canRemove)).toEqual([true, true, true]);
 
     act(() => result.current.onRemove(scanId));
     expect(result.current.previews.map((item) => item.name)).toEqual(["b.jpg", "c.jpg"]);
@@ -118,6 +116,8 @@ describe("useUpload while sending", () => {
     finishResize(copiesOf(photo("scan.jpg")));
     // The removed photograph's turn passes to the next one, which is then sent.
     await vi.waitFor(() => expect(env.sent.map((item) => item.name).sort()).toEqual(["b.jpg", "c.jpg"]));
+    await act(async () => undefined);
+    expect(result.current.previews.map(({ canRemove }) => canRemove)).toEqual([false, false]);
     await act(async () => {
       env.release();
       await pending;

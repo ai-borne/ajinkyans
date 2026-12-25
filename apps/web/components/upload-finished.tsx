@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type MouseEvent } from "react";
 import Link from "next/link";
 import { copy } from "@/content/copy";
 import { Button } from "./ui/button";
@@ -11,7 +11,7 @@ export type UploadFinishedView = {
   canShare: boolean;
 };
 
-export function UploadFinished({ finished, onShare }: { finished: UploadFinishedView; onShare: () => void }) {
+export function UploadFinished({ finished, onShare, onSee }: { finished: UploadFinishedView; onShare: () => void; onSee: (event: MouseEvent) => void }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="grid gap-grid-2 rounded-md border border-border-subtle bg-surface-raised p-grid-3">
@@ -33,7 +33,7 @@ export function UploadFinished({ finished, onShare }: { finished: UploadFinished
       ) : null}
       {finished.path && finished.linkLabel ? (
         <Button asChild variant="outline" className="w-full sm:w-fit">
-          <Link href={finished.path}>{finished.linkLabel}</Link>
+          <Link href={finished.path} onClick={onSee}>{finished.linkLabel}</Link>
         </Button>
       ) : null}
     </section>

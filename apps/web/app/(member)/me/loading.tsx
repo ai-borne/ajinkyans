@@ -1,4 +1,4 @@
-import { AddFace, ArchiveHeaderOutline } from "@/components/archive-header";
+import { ArchiveHeaderOutline } from "@/components/archive-header";
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { LoadingScreen } from "@/components/loading-screen";
 import { copy } from "@/content/copy";
@@ -6,7 +6,7 @@ import { copy } from "@/content/copy";
 export default function Loading() {
   return (
     <LoadingScreen>
-      <ArchiveHeaderOutline title={copy.profile.meTitle} last={AddFace} />
+      <ArchiveHeaderOutline title={copy.profile.meTitle} filter={false} />
       <ArchiveSkeleton />
     </LoadingScreen>
   );

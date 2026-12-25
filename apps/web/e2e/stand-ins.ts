@@ -10,13 +10,15 @@ import { expect } from "./policy-reports.ts";
 export const BOT_CHECK_WORDS = "Made-up check";
 export const GOOGLE_WORDS = "Google stand-in";
 
-// A script that draws a frame and hands back a token, as Cloudflare's does: each widget answers for itself, never twice the same.
+// A script that draws a frame and hands back a token, as Cloudflare's does: each widget answers for itself, never twice the same. One
+// that shows itself only when it has something to ask is never seen here, for it asks nothing.
 const BOT_CHECK_SCRIPT = `const answers = [];
 let given = 0;
 window.turnstile = {
   render(host, options) {
     const frame = document.createElement("iframe");
     frame.src = "${BOT_CHECK}/made-up";
+    frame.hidden = options.appearance === "interaction-only";
     host.append(frame);
     return String(answers.push(options.callback) - 1);
   },
@@ -26,7 +28,7 @@ window.turnstile = {
 };`;
 
 /** Answers for the bot check. `held` keeps its script back until it settles. */
-export async function standInForBotCheck(page: Page, held: Promise<void> = Promise.resolve()) {
+export async function standInForBotCheck(page: Page | BrowserContext, held: Promise<void> = Promise.resolve()) {
   await page.route(`${BOT_CHECK}/**`, async (route: Route) => {
     if (route.request().resourceType() !== "script") return route.fulfill({ contentType: "text/html", body: `<p>${BOT_CHECK_WORDS}</p>` });
     await held;

@@ -21,9 +21,12 @@ export function keepFinishedRows<T extends Outcome>(rows: readonly T[]): T[] {
   return rows.filter(isSettledRow);
 }
 
+/** The photographs that did not get through and can be tried again. */
+export const retryable = <T extends Outcome>(rows: readonly T[]): T[] => rows.filter((row) => row.status === "error" && !isRefusedRow(row));
+
 export function hasFailedRow(items: readonly { id: string }[], rows: readonly ProgressRow[]): boolean {
   const ids = new Set(items.map((item) => item.id));
-  return rows.some((row) => row.status === "error" && !isRefusedRow(row) && ids.has(row.id));
+  return retryable(rows).some((row) => ids.has(row.id));
 }
 
 // True once the last photograph left to send is gone and at least one was added.

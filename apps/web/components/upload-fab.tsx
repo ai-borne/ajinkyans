@@ -5,22 +5,25 @@ import { Plus } from "lucide-react";
 import { copy } from "@/content/copy";
 import { useUploadFab } from "@/view-models/use-upload-fab";
 
-// The Feed's floating Add button: it opens the upload sheet in Me, carrying the batch the Feed is showing. It floats
-// above the tab bar and the home indicator on a phone, and in the corner on a wide screen.
-export function UploadFab({ batchYear }: { batchYear: number | null }) {
-  const href = useUploadFab(batchYear);
-  if (!href) return null;
+// The floating Add button on the Feed, a Batch page and Me: it opens the upload sheet over the page, carrying the batch shown there. It
+// floats above the tab bar and the home indicator on a phone, and in the corner on a wide screen. Before the script is here it is a link
+// to the same sheet.
+export function UploadFab() {
+  const fab = useUploadFab();
+  if (!fab) return null;
   return (
-    <>
-      {/* Room at the end of the list, so the last photograph and its buttons can come clear of the floating button. */}
-      <div aria-hidden="true" data-fab-room="" className="h-fab" />
+    <section aria-label={copy.profile.addPhotograph}>
+      {/* Room at the end of the page, so the last photograph and its buttons can come clear of the floating button, with the same gap as it has below it. */}
+      <div aria-hidden="true" data-fab-room="" className="box-content h-fab pb-fab-gap" />
       <Link
-        href={href}
+        href={fab.href}
+        onClick={fab.onClick}
         aria-label={copy.profile.addPhotograph}
+        data-upload-fab=""
         className="fixed fab-offset z-40 inline-flex size-fab items-center justify-center rounded-full bg-fab text-on-fab shadow-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         <Plus aria-hidden="true" className="size-7" />
       </Link>
-    </>
+    </section>
   );
 }

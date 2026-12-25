@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
 import { PHOTO_BAR } from "@/lib/photo-place";
 import { axe } from "@/screen-test/axe";
-import { AddFace, ArchiveHeader, ArchiveHeaderOutline, FilterFace, ShareFace } from "./archive-header";
+import { ArchiveHeader, ArchiveHeaderOutline, FilterFace, ShareFace } from "./archive-header";
 import { PhotoLayoutSwitch } from "./photo-layout-switch";
 import { Button } from "./ui/button";
 
@@ -23,14 +23,13 @@ describe("ArchiveHeader screen", () => {
 
   it("keeps whole names for a screen reader where a phone has room for less", async () => {
     const { container } = render(
-      <ArchiveHeader title={copy.profile.meTitle}>
+      <ArchiveHeader title={copy.nav.feed}>
         <PhotoLayoutSwitch />
         <Button><ShareFace compact /></Button>
         <Button><FilterFace /></Button>
-        <Button><AddFace /></Button>
       </ArchiveHeader>,
     );
-    for (const name of [copy.share.open, copy.archive.filter, copy.profile.addPhotograph]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    for (const name of [copy.share.open, copy.archive.filter]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });
@@ -43,5 +42,11 @@ describe("ArchiveHeaderOutline", () => {
       expect(screen.getByText(words).closest("[aria-hidden='true']")).toHaveClass("invisible");
     }
     expect(container.querySelectorAll("button, input, a, [tabindex]")).toHaveLength(0);
+  });
+
+  it("keeps no room for a filter on Me, which has none", () => {
+    render(<ArchiveHeaderOutline title={copy.profile.meTitle} filter={false} />);
+    expect(screen.getByText(copy.share.open)).toBeInTheDocument();
+    expect(screen.queryByText(copy.archive.filter)).not.toBeInTheDocument();
   });
 });

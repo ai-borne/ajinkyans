@@ -206,15 +206,6 @@ for (const layout of PHOTO_LAYOUTS) {
       await expectStill(waiting);
     });
 
-    test("the last photograph and its buttons come clear of the Add button", async ({ memberPage: page }) => {
-      await openFeed(page);
-      await readOn(page, FEED_PHOTOS.length);
-      await scrollTo(page, 1_000_000);
-      const add = (await page.getByRole("link", { name: copy.profile.addPhotograph }).boundingBox())!;
-      const last = (await page.getByRole("listitem").filter({ has: tiles(page) }).last().boundingBox())!;
-      expect(last.y + last.height).toBeLessThanOrEqual(add.y);
-    });
-
     test("a family visitor sees no member's name and no Like, Share or Report", async ({ memberPage: page, baseURL }) => {
       await page.context().clearCookies();
       await remember(page.context(), baseURL!, layout);

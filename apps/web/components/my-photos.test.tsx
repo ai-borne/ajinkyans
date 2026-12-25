@@ -6,10 +6,12 @@ import type { CoreClient } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { fakeFeed } from "@/screen-test/fake-feed";
+import { fakeUploadDoor } from "@/screen-test/fake-upload-door";
 import { laidOut } from "@/screen-test/photo-layout";
 import { openDetails } from "@/screen-test/viewer-page";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
+import { UploadDoorContext } from "./upload-door";
 
 const owner = { id: "11111111-1111-4111-8111-111111111111" };
 
@@ -40,15 +42,15 @@ const signedIn = {} as CoreClient;
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-function meScreen(rows: unknown[], startAdding = false, canRemove = false) {
+const noAdd = { open: false, batchYear: null };
+
+function meScreen(rows: unknown[], add: { open: boolean; batchYear: number | null } = noAdd, canRemove = false) {
   fakeFeed(() => rows);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
     <QueryClientProvider client={queries}>
       <SupabaseContext.Provider value={signedIn}>
-        <MyPhotos owner={owner} role="alumnus" startAdding={startAdding} canRemove={canRemove}>
-          <p>{copy.upload.lede}</p>
-        </MyPhotos>
+        <MyPhotos owner={owner} role="alumnus" add={add} canRemove={canRemove} />
       </SupabaseContext.Provider>
     </QueryClientProvider>
   );
@@ -92,22 +94,45 @@ describe("Me screen", () => {
     expect(await screen.findByText(copy.profile.meEmpty)).toBeInTheDocument();
   });
 
-  it("opens the upload form in a sheet from the Add button in Me's header, and gives the focus back after", async () => {
-    const user = userEvent.setup();
-    me([]);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const add = screen.getByRole("button", { name: copy.profile.addPhotograph });
-    await user.click(add);
-    const dialog = await screen.findByRole("dialog", { name: copy.upload.title });
-    expect(within(dialog).getByText(copy.upload.lede)).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(add).toHaveFocus();
+  it("has no Add button of its own: the floating one is on every tab", async () => {
+    me([row(1, "clear")]);
+    await screen.findAllByRole("listitem");
+    expect(screen.queryByRole("button", { name: copy.profile.addPhotograph })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: copy.profile.addPhotograph })).not.toBeInTheDocument();
   });
 
-  it("opens the upload sheet straight away when the address asks for it", async () => {
-    me([], true);
-    expect(await screen.findByRole("dialog", { name: copy.upload.title })).toBeInTheDocument();
+  it("opens the upload when the address asks for it, once, with the batch the address gives", () => {
+    const { door, Door } = fakeUploadDoor();
+    const screenOf = (add: { open: boolean; batchYear: number | null }) => <Door>{meScreen([], add)}</Door>;
+    const view = render(screenOf({ open: true, batchYear: 2001 }));
+    view.rerender(screenOf({ open: true, batchYear: 2001 }));
+    expect(door.open.mock.calls).toEqual([[2001]]);
+  });
+
+  it("leaves the upload closed when the address does not ask", () => {
+    const { door, Door } = fakeUploadDoor();
+    render(<Door>{meScreen([])}</Door>);
+    expect(door.open).not.toHaveBeenCalled();
+  });
+
+  it("shows what was just added at the top, without the member asking", async () => {
+    let rows = [row(1, "clear")];
+    const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    fakeFeed(() => rows);
+    const Page = ({ added }: { added: number }) => (
+      <UploadDoorContext.Provider value={{ ...fakeUploadDoor().door, added }}>
+        <QueryClientProvider client={queries}>
+          <SupabaseContext.Provider value={signedIn}>
+            <MyPhotos owner={owner} role="alumnus" add={noAdd} />
+          </SupabaseContext.Provider>
+        </QueryClientProvider>
+      </UploadDoorContext.Provider>
+    );
+    const view = render(<Page added={0} />);
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
+    rows = [row(2, "clear"), row(1, "clear")];
+    view.rerender(<Page added={1} />);
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
   });
 
   it("offers the tag form in the open photograph's details, and Remove only to someone who may remove it", async () => {
@@ -120,7 +145,7 @@ describe("Me screen", () => {
     expect(within(sheet).getByRole("button", { name: copy.post.remove })).toBeInTheDocument();
     view.unmount();
     window.history.replaceState(null, "");
-    me([row(1, "clear")], false, true);
+    me([row(1, "clear")], noAdd, true);
     await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
     expect(within(await openDetails(user)).getByRole("button", { name: copy.photo.remove })).toBeInTheDocument();
   });

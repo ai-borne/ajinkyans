@@ -17,6 +17,7 @@ function sheet(over: Partial<ComponentProps<typeof DeleteAccountSheet>> = {}) {
     loading: false,
     failed: false,
     lines,
+    unsent: null,
     lastAdmin: false,
     typed: "",
     onTyped: vi.fn(),
@@ -39,6 +40,13 @@ describe("DeleteAccountSheet screen", () => {
     const list = within(dialog).getByRole("list", { name: words.listLabel });
     expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual(lines);
     expect(within(dialog).getByText("turnstile check")).toBeInTheDocument();
+  });
+
+  it("says which photographs are not sent yet, below what will go, and nothing when there are none", () => {
+    const { props, rerender } = sheet();
+    expect(screen.queryByText(words.notSent(2))).not.toBeInTheDocument();
+    rerender(<DeleteAccountSheet {...props} unsent={words.notSent(2)} />);
+    expect(screen.getByText(words.notSent(2))).toBeInTheDocument();
   });
 
   it("keeps the delete button disabled until the view-model says it can, and hands it every keystroke", async () => {

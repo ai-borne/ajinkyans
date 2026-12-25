@@ -23,6 +23,7 @@ export function DeleteAccount({ schoolNumber, siteKey }: { schoolNumber: string;
         loading={account.preview.loading}
         failed={account.preview.failed}
         lines={account.preview.lines}
+        unsent={account.unsent}
         lastAdmin={account.preview.lastAdmin}
         typed={account.typed}
         onTyped={account.setTyped}

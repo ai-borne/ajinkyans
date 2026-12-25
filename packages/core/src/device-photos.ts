@@ -10,6 +10,9 @@ export type DevicePhotoVariant = keyof typeof DEVICE_PHOTO_LIMITS;
 
 export const DEVICE_PHOTO_DAYS = 30;
 
+/** How long a photograph the member has added, and that could not be sent yet, waits on their device before it is given up. */
+export const UNSENT_PHOTO_DAYS = 7;
+
 /** The server's mark on a photograph that may be kept: whose device it is for. Without it nothing is ever kept. */
 export const DEVICE_PHOTO_FOR = "x-device-photo";
 /** Who added the photograph, so that blocking them can forget everything of theirs. */

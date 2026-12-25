@@ -43,18 +43,23 @@ export function sendWithProgress(input: {
   createRequest?: () => RequestLike;
   connection?: DeviceConnection;
   timers?: Timers;
+  /** The member's own end to it, such as signing out. */
+  signal?: AbortSignal;
 }): Promise<SendResult> {
   if (!SAME_SITE_PATH.test(input.url)) return Promise.reject(new Error("Uploads go to a path on the same site only"));
+  if (input.signal?.aborted) return Promise.reject(new Error(copy.upload.failed));
   const request = (input.createRequest ?? (() => new XMLHttpRequest() as unknown as RequestLike))();
   const { connection = deviceConnection(), timers = deviceTimers() } = input;
   return new Promise<SendResult>((resolve, reject) => {
     const cutOff = () => request.abort();
     const stopWatching = connection.watch(() => connection.now().offline && cutOff());
+    input.signal?.addEventListener("abort", cutOff);
     let furthest = 0;
     let callOff = timers.after(SEND_STALLS_AFTER_MS, cutOff);
     const ended = () => {
       callOff();
       stopWatching();
+      input.signal?.removeEventListener("abort", cutOff);
     };
     request.open("POST", input.url);
     for (const [name, value] of Object.entries(input.headers ?? {})) request.setRequestHeader(name, value);

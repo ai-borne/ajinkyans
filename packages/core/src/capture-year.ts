@@ -73,12 +73,18 @@ export async function readCaptureYear(file: ExifSource, now = new Date()): Promi
   return stamped.capture_year;
 }
 
-// The reader is fetched only when a file is read, so a page that merely imports this package never loads it.
-export async function readCaptureDate(file: ExifSource, now = new Date()): Promise<CaptureStamp> {
+/** The part of the app that reads what a camera wrote into a photograph. */
+export type DateReader = { parse: (file: ExifSource, options: typeof captureParseOptions) => Promise<unknown> };
+
+/** Fetched only when a file is read, so a page that merely imports this package never loads it. Asked again, it is fetched again. */
+export const loadDateReader = async (): Promise<DateReader> => (await import("exifr")).default;
+
+// A file the reader makes no sense of has no date. A reader that did not arrive says nothing about the file, so that is an error,
+// for whoever asked to deal with.
+export async function readCaptureDate(file: ExifSource, now = new Date(), load = loadDateReader): Promise<CaptureStamp> {
+  const reader = await load();
   try {
-    const { default: exifr } = await import("exifr");
-    const parsed = await exifr.parse(file, captureParseOptions);
-    return captureFieldsFromExif(parsed, now);
+    return captureFieldsFromExif(await reader.parse(file, captureParseOptions), now);
   } catch {
     return emptyCapture();
   }

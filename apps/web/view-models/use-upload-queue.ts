@@ -81,6 +81,12 @@ export function useUploadQueue({
     setPicker((value) => value + 1);
   }
 
+  // Photographs kept on the device since an earlier visit. There is no file of theirs any more, only their small copy to show.
+  function restore(photos: readonly { id: string; name: string; thumb: Blob }[]) {
+    const found = photos.map(({ id, name, thumb }) => ({ id, file: new File([thumb], name, { type: thumb.type }), previewUrl: URL.createObjectURL(thumb) }));
+    setItems((current) => [...found, ...current]);
+  }
+
   const previews = attachRowStatus(items, rows).map((item) => ({
     id: item.id,
     name: item.file.name,
@@ -89,7 +95,7 @@ export function useUploadQueue({
     error: item.error,
   }));
 
-  return { items, rows, picker, previews, setRows, onFiles, remove, release };
+  return { items, rows, picker, previews, setRows, onFiles, remove, release, restore };
 }
 
 export type UploadQueue = ReturnType<typeof useUploadQueue>;

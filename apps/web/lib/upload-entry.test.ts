@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addRequest, uploadEntryHref, uploadFabHref, uploadRedirect } from "./upload-entry.ts";
+import { addRequest, uploadEntryHref, uploadFab, uploadRedirect } from "./upload-entry.ts";
 
 const now = new Date("2026-12-19T00:00:00Z");
 
@@ -55,16 +55,16 @@ describe("addRequest, read by Me", () => {
   });
 });
 
-describe("uploadFabHref", () => {
-  it("is shown on the Feed only", () => {
-    assert.equal(uploadFabHref("/archive", null), "/me?add=1");
-    for (const pathname of ["/me", "/settings", "/batch/1998", "/photo/abc", "/notifications", "/archive/x"]) {
-      assert.equal(uploadFabHref(pathname, null), null, pathname);
-    }
+describe("where the floating Add button is", () => {
+  it("is on the Feed, a batch and Me, and carries the batch that is on screen", () => {
+    assert.deepEqual(uploadFab("/archive", now), { batchYear: null, href: "/me?add=1" });
+    assert.deepEqual(uploadFab("/batch/2001", now), { batchYear: 2001, href: "/me?add=1&batch=2001" });
+    assert.deepEqual(uploadFab("/me", now), { batchYear: null, href: "/me?add=1" });
   });
 
-  it("carries the Feed's batch when the Feed is filtered to one", () => {
-    assert.equal(uploadFabHref("/archive", 2001, now), "/me?add=1&batch=2001");
-    assert.equal(uploadFabHref("/archive", 1800, now), "/me?add=1");
+  it("is nowhere else: not on Settings, a photograph, the bell's page, an admin's page or a public one", () => {
+    for (const pathname of ["/", "/settings", "/photo/abc", "/notifications", "/review", "/directory", "/onboarding", "/waiting", "/login", "/rules", "/privacy", "/shared", "/batch", "/batch/1800", "/batch/2001/x", "/archive/x", "/me/x"]) {
+      assert.equal(uploadFab(pathname, now), null, pathname);
+    }
   });
 });

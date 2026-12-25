@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { MAX_COPY_BYTES, MAX_SHRINK_SOURCE_BYTES, type MadeCopies } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { megabytes } from "../lib/megabytes.ts";
+import { UploadFailure } from "../lib/upload-failure.ts";
 import { prepareUpload, sentBytes } from "./prepare-upload.ts";
 import { runUploadQueue, type UploadRow } from "./upload-queue.ts";
 
@@ -53,8 +54,14 @@ describe("preparing a photograph on the phone", () => {
     assert.ok(Object.values(prepared.copies).every((part) => part !== file));
   });
 
-  it("sends a photograph with no date, and one whose date cannot be read", async () => {
+  it("sends a photograph that has no date", async () => {
     assert.equal((await prepareUpload(fileOfSize(1000), phone(undefined, null).tools)).captureDay, null);
+  });
+
+  it("does not make one ready whose date could not be looked for, so it is never added without a word", async () => {
+    const { tools } = phone();
+    const why = new UploadFailure("tryAgain", copy.upload.dateNotRead);
+    await assert.rejects(prepareUpload(fileOfSize(1000), { ...tools, captureDay: async () => Promise.reject(why) }), why);
   });
 
   it("counts the bytes of all three copies, for the progress bar", async () => {

@@ -35,8 +35,7 @@ describe("resizing happens on the member's device", () => {
 
   it("keeps picture work out of the hook, behind the one resizer an Android or iPhone app can replace", () => {
     const hook = readUploadHook(root);
-    assert.match(hook, /prepareUpload\(file, \{ resize: resizePhoto, captureDay: captureDayOf \}\)/);
-    assert.match(hook, /await recovery\.ready\(\);\s*return prepareUpload\(/);
+    assert.match(hook, /prepareUpload\(file, \{ resize: resizePhoto, captureDay: \(chosen\) => captureDayOf\(chosen, \{ ready: recovery\.ready \}\) \}\)/);
     assert.doesNotMatch(hook, /createImageBitmap|canvas|toBlob/);
     for (const file of ["image-sizes.ts", "photo-resize.ts", "photo-copies.ts", "jpeg.ts", "photo-files.ts"]) {
       assert.doesNotMatch(core(file), /\b(document|window|navigator|canvas|createImageBitmap|Buffer)\b\s*[.(]/, file);
@@ -66,12 +65,12 @@ describe("retry boundary", () => {
     assert.match(hook, /pendingItems\(items, rows\)/);
     assert.match(hook, /runUploadAttempt\(\{\s*items: snapshot,\s*rows,/);
     assert.match(hook, /keepFinishedRows\(/);
-    assert.match(hook, /onSaved: \(id, accepted\) => \{\s*saved\.current\.set\(id, accepted\);\s*listsChanged\(\);/);
+    assert.match(hook, /onSaved: \(id, accepted\) => \{\s*saved\.current\.set\(id, accepted\);\s*copies\.forget\(id\);\s*listsChanged\(\);/);
     assert.match(hook, /settleAttempt\(\{/);
     assert.match(hook, /addSelection\(itemsRef\.current, incoming, floor\)/);
     assert.match(hook, /stampFloor\.current = nextStamp\(/);
     assert.match(hook, /finishedUpload\(\[\.\.\.saved\.current\.values\(\)\]/);
-    const submit = hook.slice(hook.indexOf("async function onSubmit"), hook.indexOf("function finish"));
+    const submit = hook.slice(hook.indexOf("async function send("), hook.indexOf("function clearAll"));
     assert.ok(submit.length > 0);
     assert.doesNotMatch(submit, /setRows\(\[\]\)|runUploadQueue|saved\.current\.clear/);
   });
@@ -92,10 +91,10 @@ describe("retry boundary", () => {
   it("still verifies one fresh bot check for every photograph, on the server and in the hook", () => {
     const hook = readUploadHook(root);
     const route = read("app/api/v1/uploads/route.ts");
-    const post = hook.slice(hook.indexOf("async function postFile"), hook.indexOf("const pending"));
-    assert.match(post, /await tokens\.nextToken\(\)/);
-    assert.match(post, /uploadFormData\(\{ name: file\.name, photo, details, uploadKey, post: plan\.fieldsFor\(id\), token \}\)/);
-    assert.match(hook, /tokens\.begin\(pending\.length\)/);
+    const send = read("view-models/send-photo.ts");
+    assert.match(send, /const token = await tokens\.nextToken\(\);\s*const response = await sendWithProgress\(/);
+    assert.match(send, /uploadFormData\(\{ name, photo, details, uploadKey, post, token \}\)/);
+    assert.match(hook, /tokens\.begin\(toSend\.length\)/);
     assert.match(hook, /finally \{\s*tokens\.end\(\)/);
     assert.match(route, /verifyTurnstile\(\{\s*token,\s*action: "upload"/);
     assert.doesNotMatch(route + read("lib/upload-photo.ts"), /clearance|batchToken|skipTurnstile/i);
@@ -118,12 +117,14 @@ describe("duplicate-upload boundary", () => {
 
   it("makes the phone send one key per photograph, keeps it across retries, and drops it with the photograph", () => {
     const hook = readUploadHook(root);
-    assert.match(hook, /uploadKeyFor\(keys\.current, id, /);
-    assert.match(hook, /keys\.current\.delete\(id\)/);
-    assert.match(hook, /keys\.current\.clear\(\)/);
-    const submit = hook.slice(hook.indexOf("async function onSubmit"), hook.indexOf("function finish"));
-    assert.doesNotMatch(submit, /keys\.current\.clear/);
-    assert.match(hook, /upload: \(file, photo, id\) => recovery\.send\(id, \(\) => postFile\(file, photo, id, shared\)\)/);
+    assert.match(hook, /job: jobs\.of\(id\)/);
+    assert.match(hook, /jobs\.forget\(id\)/);
+    assert.match(hook, /jobs\.clear\(\)/);
+    // The copies on the device go by the same key, so one sent twice from there is still saved once.
+    assert.match(hook, /\{ uploadKey, details, post \} = jobs\.of\(id\);\s*return \{ id: uploadKey,/);
+    const submit = hook.slice(hook.indexOf("async function send("), hook.indexOf("function clearAll"));
+    assert.doesNotMatch(submit, /jobs\.clear/);
+    assert.match(hook, /upload: \(file, photo, id\) => recovery\.send\(id, \(\) => \{/);
   });
 
   it("enforces the rule in the database, and the shape of the key lives in one place", () => {

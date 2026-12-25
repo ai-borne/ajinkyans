@@ -1,5 +1,5 @@
-import { Plus, SlidersHorizontal, Share2 } from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import { SlidersHorizontal, Share2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { copy } from "@/content/copy";
 import { PHOTO_LAYOUTS, type PhotoLayout } from "@/lib/photo-layout";
 import { PHOTO_BAR } from "@/lib/photo-place";
@@ -18,7 +18,7 @@ export const layoutChoiceClass: Record<PhotoLayout, string> = {
 };
 
 // The title over a list of photographs on the Feed, a Batch page and Me, then its buttons: how the photographs are laid out,
-// Share, and Filter or Add. The buttons stay at the top of the screen as the photographs go by (photo-bar). On a phone the title
+// Share, and Filter where there is one. The buttons stay at the top of the screen as the photographs go by (photo-bar). On a phone the title
 // has a line of its own, and the buttons are close together and short of words: whether they fit one line must not hang on a
 // pixel or two, or the grid jumps when the app's own font arrives.
 export function ArchiveHeader({ title, children }: HeaderProps & { children: ReactNode }) {
@@ -51,20 +51,8 @@ export function FilterFace() {
   );
 }
 
-export function AddFace() {
-  return (
-    <>
-      <Plus aria-hidden="true" className="size-5" />
-      <span className="max-lg:sr-only">{copy.profile.addPhotograph}</span>
-      <span aria-hidden="true" className="lg:hidden">
-        {copy.profile.add}
-      </span>
-    </>
-  );
-}
-
 // The same row before the screen is here. The buttons' room is kept, unseen and unheard, so the grid below starts where it stays.
-export function ArchiveHeaderOutline({ title, last: Last = FilterFace }: HeaderProps & { last?: ComponentType }) {
+export function ArchiveHeaderOutline({ title, filter = true }: HeaderProps & { filter?: boolean }) {
   return (
     <ArchiveHeader title={title}>
       <div aria-hidden="true" className="invisible flex">
@@ -74,7 +62,7 @@ export function ArchiveHeaderOutline({ title, last: Last = FilterFace }: HeaderP
           </span>
         ))}
       </div>
-      {[CompactShareFace, Last].map((Face, index) => (
+      {(filter ? [CompactShareFace, FilterFace] : [CompactShareFace]).map((Face, index) => (
         <Button key={index} asChild variant="outline" className="invisible">
           <span aria-hidden="true">
             <Face />

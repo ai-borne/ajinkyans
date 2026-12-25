@@ -155,6 +155,7 @@ describe("upload screen boundary", () => {
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
     const disclosure = readFileSync(join(root, "components/ui/disclosure.tsx"), "utf8");
     const page = readFileSync(join(root, "app/(member)/me/page.tsx"), "utf8");
+    const host = readFileSync(join(root, "components/upload-host.tsx"), "utf8");
     const me = readFileSync(join(root, "components/my-photos.tsx"), "utf8");
     const route = readFileSync(join(root, "lib/upload-photo.ts"), "utf8");
     const gate = readFileSync(join(root, "lib/upload-gate.ts"), "utf8");
@@ -166,11 +167,11 @@ describe("upload screen boundary", () => {
     assert.match(hook, /removeSelection\(/);
     assert.match(hook, /applyProgressRow\(/);
     assert.match(hook, /uploadProgress\(/);
-    assert.match(hook, /canSubmit\(\{\s*fileCount: pending\.length,\s*turnstileReady,\s*busy,\s*\}\)/);
+    assert.match(hook, /canSubmit\(\{\s*fileCount: pending\.length,\s*turnstileReady,\s*busy,?\s*\}\)/);
     assert.match(hook, /runUploadAttempt\(/);
     assert.doesNotMatch(hook, /runUploadQueue/);
     assert.match(hook, /createTokenPool\(/);
-    assert.match(hook, /sessionHeaders\(supabase\)/);
+    assert.match(hook, /uploaderHeaders\(client, memberId\)/);
     assert.match(hook, /uploadFormData\(/);
     assert.match(hook, /acceptedUploadDecision\(/);
     assert.match(hook, /finishedUpload\(/);
@@ -182,14 +183,18 @@ describe("upload screen boundary", () => {
     assert.doesNotMatch(hook, /console\./);
     assert.doesNotMatch(hook, /file\.type/);
 
-    assert.match(me, /title=\{copy\.upload\.title\}/);
-    assert.match(page, /addRequest\(/);
-    assert.match(page, /batchYear=\{add\.batchYear\}/);
+    assert.match(host, /title=\{copy\.upload\.title\}/);
+    assert.match(page, /add=\{addRequest\(await searchParams\)\}/);
+    // One upload for the whole app, in the member layout.
+    assert.doesNotMatch(me, /UploadForm|useUpload\b/);
+    assert.match(readFileSync(join(root, "app/(member)/layout.tsx"), "utf8"), /<UploadHost siteKey=/);
 
     assert.ok(form.indexOf("<UploadPicker") < form.indexOf("<UploadDetails"));
-    assert.ok(form.indexOf("<UploadDetails") < form.indexOf("<TurnstileField"));
-    assert.match(form, /action="upload"/);
-    assert.match(form, /execution="execute"/);
+    // The bot checks outlive the sheet, so they are not in the form.
+    assert.doesNotMatch(form, /<TurnstileField/);
+    assert.match(host, /action="upload"/);
+    assert.match(host, /execution="execute"/);
+    assert.match(host, /upload\.botCheck && siteKey \?/);
     assert.match(form, /disabled=\{!upload\.submitEnabled\}/);
     assert.match(form, /upload\.progress/);
 
@@ -211,8 +216,7 @@ describe("upload screen boundary", () => {
 
     assert.match(details, /copy\.upload\.shared/);
     assert.match(details, /name="batchYear"/);
-    assert.match(details, /key=\{batchYear \?\? "empty"\}/);
-    assert.match(details, /defaultValue=\{batchYear \?\? ""\}/);
+    assert.match(details, /defaultValue=\{words\?\.batchYear \?\? batchYear \?\? ""\}/);
     assert.match(details, /copy\.upload\.details/);
     assert.match(details, /copy\.upload\.house/);
     assert.match(details, /copy\.upload\.occasion/);

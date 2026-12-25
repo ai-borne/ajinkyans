@@ -1,120 +1,216 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent, type MutableRefObject } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { applyProgressRow, canSubmit } from "@/lib/upload-selection";
-import { uploadKeyFor } from "@/lib/upload-key";
-import { createUploadPlan } from "@/lib/upload-plan";
+import { createUploadJobs } from "@/lib/upload-jobs";
 import { captureDayOf } from "@/lib/capture-day";
 import { deviceConnection } from "@/lib/connection";
 import { resizePhoto } from "@/lib/photo-resizer";
-import { noteSessionEnd } from "@/lib/member-fetch";
-import { sendWithProgress } from "@/lib/send-with-progress";
 import { deviceTimers } from "@/lib/timers";
-import { refusedUpload } from "@/lib/upload-failure";
-import { uploadFormData, type UploadDetails } from "@/lib/upload-form-data";
-import { acceptedUploadDecision, finishedUpload, readUploadReply, type FinishedUpload, type UploadResult } from "@/lib/upload-outcome";
+import { uploadDetailsFrom, type UploadDetails } from "@/lib/upload-form-data";
+import { finishedUpload, type FinishedUpload, type UploadResult } from "@/lib/upload-outcome";
 import { createRecovery, type Recovery } from "@/lib/upload-recovery";
 import { isRefusedRow, keepFinishedRows, pendingItems, retryNotice, settleAttempt } from "@/lib/upload-retry";
-import { prepareUpload, sentBytes, type PreparedUpload } from "./prepare-upload";
-import { sessionHeaders } from "./session-headers";
+import { uploadStore } from "@/lib/upload-store";
+import { prepareUpload, sentBytes } from "./prepare-upload";
+import { sendPhoto } from "./send-photo";
 import { openBatchShare } from "./share-batch";
 import { runUploadAttempt } from "./upload-attempt";
+import { createUploadCopies } from "./upload-copies";
 import { UPLOAD_CONCURRENCY } from "./upload-queue";
-import { createTokenPool, tokenSlots } from "./upload-token";
+import { useBotChecks } from "./use-bot-checks";
 import { useListsChanged } from "./use-lists-changed";
+import { useUnsentPhotos } from "./use-unsent-photos";
 import type { UploadItem, UploadQueue } from "./use-upload-queue";
 import type { UploadTransfer } from "./use-upload-transfer";
 
-// What submit needs from the queue: the list, a way to record rows, and a way to empty the list.
-type SubmitQueue = Pick<UploadQueue, "items" | "rows" | "setRows" | "release">;
+/** What the sending asks of whoever shows it. */
+export type UploadHost = {
+  /** Whose photographs these are. Until that is known nothing is kept on the device, and nothing kept there is sent. */
+  memberId?: string | null;
+  /** Whether the member has the upload in front of them, with its Retry button. */
+  watched?: () => boolean;
+  onFinished?: (finished: FinishedUpload) => void;
+  /** Some were added, whatever became of the rest. */
+  onAdded?: () => void;
+};
 
-// Sends the chosen photographs: resizing on the device, bot check, one upload per photograph, getting them through a bad line
-// (lib/upload-recovery.ts), retry of the ones that failed, and the finished state shown to the member. `busyRef` is shared with the queue so photographs cannot be added during a send.
-// `transfer` records the bytes sent for each photograph and which ones a member can no longer take out.
+// What submit needs from the queue: the list, a way to record rows, and ways to fill and empty the list.
+type SubmitQueue = Pick<UploadQueue, "items" | "rows" | "setRows" | "release" | "restore">;
+
+// Sends the chosen photographs: resizing on the device, keeping the copies there until they are sent (upload-copies.ts), bot check, one
+// upload per photograph, getting them through a bad line (lib/upload-recovery.ts), retry of the ones that failed, and the finished state
+// shown to the member. What an earlier visit left on the device goes on by itself. `busyRef` is shared with the queue so photographs
+// cannot be added during a send. `transfer` records the bytes sent for each photograph and which ones a member can no longer take out.
 export function useUploadSubmit({
   siteKey,
   queue,
   busyRef,
   transfer,
+  host: { memberId = null, watched = () => true, onFinished, onAdded },
 }: {
   siteKey: string;
   queue: SubmitQueue;
   busyRef: MutableRefObject<boolean>;
   transfer: UploadTransfer;
+  host: UploadHost;
 }) {
   const supabase = useSupabase();
   const router = useRouter();
   const listsChanged = useListsChanged();
-  const [busy, setBusy] = useState(false);
-  const [turnstileReady, setTurnstileReady] = useState(false);
+  const { tokens, slots: turnstileSlots, ready: turnstileReady } = useBotChecks();
+  const [sending, setSending] = useState(false);
+  // Photographs of an earlier visit are here, and go on as soon as the bot check is.
+  const [resuming, setResuming] = useState(false);
   const [finished, setFinished] = useState<FinishedUpload | null>(null);
-  const [tokens] = useState(() => createTokenPool({ failed: copy.upload.failed }));
-  const [slots] = useState(() => tokenSlots(tokens));
+  // The photographs that closing the app would not lose.
+  const [kept, setKept] = useState<readonly string[]>([]);
   // What the server already accepted, by photograph. It survives a failed attempt so a retry skips those photographs.
   const saved = useRef(new Map<string, UploadResult>());
-  // One upload key per photograph, made on its first send and kept across retries so the server saves it only once.
-  const keys = useRef(new Map<string, string>());
   // The photographs in the list that can never be added as they are.
   const refused = useRef(new Set<string>());
-  // What gets the send in progress through a bad line. It ends with the screen.
-  const recovering = useRef<Recovery | null>(null);
-  const left = useRef(false);
-  // The post these photographs go in: one for the whole upload, kept across retries.
-  const [plan] = useState(() => createUploadPlan(() => crypto.randomUUID()));
-  // The pass-out year of the last submit. The share link names that batch.
-  const sharedYear = useRef("");
-  const { items, rows, setRows, release } = queue;
+  // What gets the send in progress through a bad line, and what cuts off the photographs on their way.
+  const going = useRef<{ recovery: Recovery; cut: AbortController } | null>(null);
+  // The member has ended it, so there is nothing to tell them.
+  const ended = useRef(false);
+  const member = useUnsentPhotos({
+    memberId,
+    onFound(photos) {
+      for (const photo of photos) {
+        jobs.restore(photo);
+        copies.restore(photo);
+      }
+      restore(photos);
+      setKept((current) => [...current, ...photos.map(({ id }) => id)]);
+      busyRef.current = true;
+      ended.current = false;
+      setResuming(true);
+    },
+    onOtherMember() {
+      stop();
+      release(items);
+      clearAll();
+    },
+  });
+  // The key, words and post of each photograph, kept across retries.
+  const [jobs] = useState(() => createUploadJobs(() => crypto.randomUUID()));
+  const [copies] = useState(() =>
+    createUploadCopies({
+      store: uploadStore,
+      describe: ({ id, file }) => {
+        const { uploadKey, details, post } = jobs.of(id);
+        return { id: uploadKey, memberId: member.current ?? "", name: file.name, details, post };
+      },
+      isRemoved: transfer.wasRemoved,
+      onKept: (id) => setKept((current) => (current.includes(id) ? current : [...current, id])),
+    }),
+  );
+  const { items, rows, setRows, release, restore } = queue;
+  const busy = sending || resuming;
+
+  const stop = useCallback(() => {
+    ended.current = true;
+    going.current?.recovery.stop();
+    going.current?.cut.abort();
+  }, []);
 
   useEffect(() => {
-    left.current = false;
+    ended.current = false;
     return () => {
-      left.current = true;
-      recovering.current?.stop();
+      ended.current = true;
+      going.current?.recovery.stop();
     };
   }, []);
 
-  const turnstileSlots = useMemo(
-    () =>
-      slots.map((slot) => ({
-        ...slot,
-        onReady: (widget: Parameters<typeof slot.onReady>[0]) => {
-          slot.onReady(widget);
-          setTurnstileReady(true);
-        },
-      })),
-    [slots],
-  );
+  const pending = pendingItems(items, rows);
+  const submitEnabled = canSubmit({ fileCount: pending.length, turnstileReady, busy });
 
-  // One try. Each has a bot check of its own and the session of that moment, and all of a photograph's tries have the same keys.
-  async function postFile(file: File, photo: PreparedUpload, id: string, details: UploadDetails) {
-    // From here the photograph can no longer be taken out of the list, and its bytes are counted as they go.
-    transfer.begin(id, sentBytes(photo));
-    const headers = await sessionHeaders(supabase);
-    const token = await tokens.nextToken();
-    const uploadKey = uploadKeyFor(keys.current, id, () => crypto.randomUUID());
-    const response = await sendWithProgress({
-      url: "/api/v1/uploads",
-      body: uploadFormData({ name: file.name, photo, details, uploadKey, post: plan.fieldsFor(id), token }),
-      headers,
-      onProgress: (loaded) => transfer.report(id, loaded),
+  // One press of the button, or, with no details, the rest of what an earlier visit began.
+  async function send(details: UploadDetails | null) {
+    const snapshot = details ? items : items.filter(({ id }) => jobs.knows(id));
+    const toSend = pendingItems(snapshot, rows);
+    const recovery = createRecovery({
+      connection: deviceConnection(),
+      timers: deviceTimers(),
+      atOnce: UPLOAD_CONCURRENCY,
+      onWaiting: transfer.wait,
     });
-    noteSessionEnd(response.status);
-    const payload = readUploadReply(response.payload);
-    const decision = acceptedUploadDecision(payload);
-    if (!response.ok || !decision) throw refusedUpload(response.status, payload);
-    return decision;
+    const cut = new AbortController();
+    const addedBefore = saved.current.size;
+    going.current = { recovery, cut };
+    // The member may have ended the rest of an earlier visit's before the bot check let it begin. Then it stops here, and is kept.
+    if (details) ended.current = false;
+    else if (ended.current) recovery.stop();
+    jobs.begin(details, toSend.map(({ id }) => id));
+    busyRef.current = true;
+    setSending(true);
+    setResuming(false);
+    setRows((current) => keepFinishedRows(current));
+    // Start every photograph's bot check now, so they solve while the images are prepared.
+    tokens.begin(toSend.length);
+    copies.start(toSend, async (file) => {
+      // After a stop, or with the session gone, there is nobody to make it ready for. After a limit it is kept for later.
+      const why = recovery.over();
+      if (why && why.kind !== "wait") throw why;
+      return prepareUpload(file, { resize: resizePhoto, captureDay: (chosen) => captureDayOf(chosen, { ready: recovery.ready }) });
+    });
+    try {
+      const attempt = await runUploadAttempt({
+        items: snapshot,
+        rows,
+        prepare: (file, id) => copies.take({ id, file }),
+        upload: (file, photo, id) => recovery.send(id, () => {
+            // From here the photograph can no longer be taken out of the list, and its bytes are counted as they go.
+            transfer.begin(id, sentBytes(photo));
+            const onProgress = (loaded: number) => transfer.report(id, loaded);
+            return sendPhoto({ client: supabase, memberId: member.current, tokens, name: file.name, photo, job: jobs.of(id), onProgress, signal: cut.signal });
+          }),
+        onRow: (row) => {
+          if (isRefusedRow(row)) {
+            refused.current.add(row.id);
+            copies.forget(row.id);
+          }
+          setRows((current) => applyProgressRow(current, row));
+        },
+        isRemoved: (id) => transfer.wasRemoved(id),
+        onSaved: (id, accepted) => {
+          saved.current.set(id, accepted);
+          copies.forget(id);
+          listsChanged();
+        },
+        onBusy: (value) => {
+          // The queue clears its flag when its last photograph settles. Stay busy until this handler finishes.
+          if (value) setSending(true);
+        },
+      });
+      const next = settleAttempt({ failed: attempt.failed, added: saved.current.size });
+      const notAdded = attempt.failed + attempt.refused;
+      if (saved.current.size > addedBefore) onAdded?.();
+      if (next === "finish") finish(snapshot);
+      else if (ended.current) return;
+      // With the sheet closed there is no Retry to speak of, and nor is there for a photograph that can never be added.
+      else if (next === "retry" && watched()) toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
+      else if (notAdded > 0) toast.error(copy.upload.notAdded(notAdded));
+    } catch {
+      toast.error(copy.upload.failed);
+    } finally {
+      tokens.end();
+      recovery.stop();
+      transfer.endAttempt();
+      going.current = null;
+      busyRef.current = false;
+      setSending(false);
+    }
   }
 
-  const pending = pendingItems(items, rows);
-  const submitEnabled = canSubmit({
-    fileCount: pending.length,
-    turnstileReady,
-    busy,
-  });
+  const resume = useEffectEvent(() => void send(null));
+  useEffect(() => {
+    if (resuming && turnstileReady) return deviceTimers().after(0, resume);
+  }, [resuming, turnstileReady]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,85 +223,31 @@ export function useUploadSubmit({
       if (items.length === 0) toast.error(copy.upload.choose);
       return;
     }
-    const data = new FormData(event.currentTarget);
-    const shared: UploadDetails = {
-      batchYear: String(data.get("batchYear") ?? ""),
-      house: String(data.get("house") ?? ""),
-      occasion: String(data.get("occasion") ?? ""),
-      occasionNote: String(data.get("occasionNote") ?? ""),
-      schoolNumbers: String(data.get("schoolNumbers") ?? ""),
-    };
-    const snapshot = items;
-    const recovery = createRecovery({
-      connection: deviceConnection(),
-      timers: deviceTimers(),
-      atOnce: UPLOAD_CONCURRENCY,
-      onWaiting: transfer.wait,
-    });
-    recovering.current = recovery;
-    sharedYear.current = shared.batchYear;
-    plan.begin(shared, pending.map(({ id }) => id));
-    busyRef.current = true;
-    setBusy(true);
-    setRows((current) => keepFinishedRows(current));
-    // Start every photograph's bot check now, so they solve while the images are prepared.
-    tokens.begin(pending.length);
-    try {
-      const attempt = await runUploadAttempt({
-        items: snapshot,
-        rows,
-        prepare: async (file) => {
-          // The part of the app that reads the day a photograph was taken may have to be fetched first.
-          await recovery.ready();
-          return prepareUpload(file, { resize: resizePhoto, captureDay: captureDayOf });
-        },
-        upload: (file, photo, id) => recovery.send(id, () => postFile(file, photo, id, shared)),
-        onRow: (row) => {
-          if (isRefusedRow(row)) refused.current.add(row.id);
-          setRows((current) => applyProgressRow(current, row));
-        },
-        isRemoved: (id) => transfer.wasRemoved(id),
-        onSaved: (id, accepted) => {
-          saved.current.set(id, accepted);
-          listsChanged();
-        },
-        onBusy: (value) => {
-          // The queue clears its flag when its last photograph settles. Stay busy until this handler finishes.
-          if (value) setBusy(true);
-        },
-      });
-      const next = settleAttempt({ failed: attempt.failed, added: saved.current.size });
-      const notAdded = attempt.failed + attempt.refused;
-      // Once the form is gone there is no Retry to speak of, and nor is there for a photograph that can never be added.
-      if (notAdded > 0 && (left.current || (next !== "retry" && saved.current.size === 0))) toast.error(copy.upload.notAdded(notAdded));
-      else if (next === "retry") toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
-      else if (next === "finish") finish(snapshot);
-    } catch {
-      toast.error(copy.upload.failed);
-    } finally {
-      tokens.end();
-      recovery.stop();
-      transfer.endAttempt();
-      busyRef.current = false;
-      setBusy(false);
-    }
+    await send(uploadDetailsFrom(new FormData(event.currentTarget)));
+  }
+
+  function clearAll() {
+    saved.current.clear();
+    jobs.clear();
+    transfer.clear();
+    setKept([]);
   }
 
   function finish(snapshot: readonly UploadItem[]) {
-    // The page stays on the form and shows what happened, with a way to the photographs and the share button.
+    // The sheet stays on the form and shows what happened, with a way to the photographs and the share button.
     const added = snapshot.filter(({ id }) => saved.current.has(id));
-    const share = { rawBatchYear: sharedYear.current, origin: window.location.origin };
-    setFinished(finishedUpload([...saved.current.values()], share, refused.current.size));
-    saved.current.clear();
-    keys.current.clear();
-    plan.clear();
-    transfer.clear();
+    const share = { rawBatchYear: jobs.batchYear(added.map(({ id }) => id)), origin: window.location.origin };
+    const done = finishedUpload([...saved.current.values()], share, refused.current.size);
+    setFinished(done);
+    onFinished?.(done);
+    clearAll();
     release(added);
     router.refresh();
   }
 
   return {
     busy,
+    resuming,
     submitEnabled,
     turnstileSlots,
     finished,
@@ -214,12 +256,22 @@ export function useUploadSubmit({
     onShare: () => openBatchShare(finished?.shareLink, (url, target, features) => window.open(url, target, features)),
     onSubmit,
     finish,
+    stop,
     // Nothing is kept of a removed photograph.
     forget: (id: string) => {
-      keys.current.delete(id);
+      copies.forget(id);
+      jobs.forget(id);
       refused.current.delete(id);
+    },
+    // The last photograph of an earlier visit was taken out before it went on.
+    nothingToResume: () => {
+      busyRef.current = false;
+      setResuming(false);
     },
     // How many photographs the server has accepted across every attempt so far.
     savedCount: () => saved.current.size,
+    kept,
+    /** What the form says when it is opened again during an upload. */
+    words: jobs.words(),
   };
 }

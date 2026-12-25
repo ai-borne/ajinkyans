@@ -75,6 +75,9 @@ export type PostsInHand = { posts: readonly FeedPost[]; readAt: number };
 export function usePosts(ask: AskServer | null, filters: FeedFilters, inHand?: PostsInHand) {
   return useQuery({
     ...postsQueryOptions(ask as AskServer, filters),
+    // A reader that is off may share its list with one that is on. With no way to read of its own, it leaves the other's alone when the
+    // list is read again.
+    ...(ask ? {} : { queryFn: undefined }),
     enabled: Boolean(ask),
     ...(inHand ? { initialData: [...inHand.posts], initialDataUpdatedAt: inHand.readAt } : {}),
   });

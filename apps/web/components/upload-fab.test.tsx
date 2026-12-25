@@ -1,60 +1,67 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { fakeUploadDoor } from "@/screen-test/fake-upload-door";
 import { UploadFab } from "./upload-fab";
 
 let pathname = "/archive";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
-describe("UploadFab screen", () => {
-  it("is shown on the Feed, named from the content file, and opens upload in Me", () => {
-    pathname = "/archive";
-    render(<UploadFab batchYear={null} />);
-    const fab = screen.getByRole("link", { name: copy.profile.addPhotograph });
-    expect(fab).toHaveAttribute("href", "/me?add=1");
-    expect(fab.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-  });
+function fabOn(where: string) {
+  pathname = where;
+  const { door, Door } = fakeUploadDoor();
+  return { door, ...render(<UploadFab />, { wrapper: Door }) };
+}
+const fab = () => screen.getByRole("link", { name: copy.profile.addPhotograph });
 
-  it("carries the Feed's batch along", () => {
-    pathname = "/archive";
-    render(<UploadFab batchYear={2001} />);
-    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveAttribute("href", "/me?add=1&batch=2001");
+beforeEach(() => void (pathname = "/archive"));
+
+describe("the floating Add button", () => {
+  for (const [where, batchYear] of [["/archive", null], ["/batch/2001", 2001], ["/me", null]] as const) {
+    it(`opens the upload over ${where}, with the batch shown there, and leaves the page where it is`, async () => {
+      const { door } = fabOn(where);
+      const followed = vi.fn((event: MouseEvent) => event.defaultPrevented);
+      document.addEventListener("click", followed);
+      await userEvent.setup().click(fab());
+      document.removeEventListener("click", followed);
+      expect(door.open.mock.calls).toEqual([[batchYear]]);
+      expect(followed).toHaveReturnedWith(true);
+    });
+  }
+
+  it("leads to the same upload before the script is here", () => {
+    fabOn("/batch/2001");
+    expect(fab()).toHaveAttribute("href", "/me?add=1&batch=2001");
+    expect(fab().querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("is not shown anywhere else", () => {
-    for (const where of ["/me", "/settings", "/batch/2001", "/photo/abc"]) {
-      pathname = where;
-      const { container, unmount } = render(<UploadFab batchYear={2001} />);
+    for (const where of ["/settings", "/photo/abc", "/notifications", "/review"]) {
+      const { container, unmount } = fabOn(where);
       expect(container).toBeEmptyDOMElement();
       unmount();
     }
   });
 
   it("floats above the tab bar and the home indicator on a phone, in the Add button's own colours, bigger than a finger needs", () => {
-    pathname = "/archive";
-    render(<UploadFab batchYear={null} />);
-    expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveClass(
-      "fixed",
-      "fab-offset",
-      "z-40",
-      "bg-fab",
-      "text-on-fab",
-      "size-fab",
-      "focus-visible:ring-2",
-    );
+    fabOn("/archive");
+    expect(fab()).toHaveClass("fixed", "fab-offset", "z-40", "bg-fab", "text-on-fab", "size-fab", "focus-visible:ring-2");
   });
 
-  it("leaves room at the end of the list, so it never lies over the last photograph's buttons", () => {
-    pathname = "/archive";
-    const { container } = render(<UploadFab batchYear={null} />);
-    expect(container.querySelector("[data-fab-room]")).toHaveClass("h-fab");
+  it("leaves room at the end of the page, so it never lies over the last photograph's buttons", () => {
+    const { container } = fabOn("/me");
+    expect(container.querySelector("[data-fab-room]")).toHaveClass("box-content", "h-fab", "pb-fab-gap");
     expect(container.querySelector("[data-fab-room]")).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("stands in a part of the page that a screen reader can name and jump to, for it is outside the page itself", () => {
+    fabOn("/archive");
+    expect(screen.getByRole("region", { name: copy.profile.addPhotograph })).toContainElement(fab());
+  });
+
   it("passes the accessibility check", async () => {
-    pathname = "/archive";
-    const { container } = render(<UploadFab batchYear={null} />);
-    expect(await axe(container)).toHaveNoViolations();
+    expect(await axe(fabOn("/archive").container)).toHaveNoViolations();
   });
 });

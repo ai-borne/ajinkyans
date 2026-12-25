@@ -112,6 +112,8 @@ export function createRecovery({
   return {
     ready,
     send,
+    /** Why nothing more is sent, or null while there may be. */
+    over: () => over,
     /** The member has left, or the last photograph is settled. */
     stop: () => end(new UploadFailure("tryAgain", copy.upload.failed)),
   };

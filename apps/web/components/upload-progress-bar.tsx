@@ -7,11 +7,13 @@ export type UploadProgressView = {
   valueText: string;
   // Why nothing is moving, when the line is gone or a photograph waits to be tried again.
   note: string | null;
+  // Whether the member may close the sheet, or the app, while it goes on.
+  hint: string | null;
   failedText: string | null;
 };
 
 // One bar for the whole batch. The words under it change once per photograph, so a screen reader is not told every percent.
-export function UploadProgressBar({ percent, text, valueText, note, failedText }: UploadProgressView) {
+export function UploadProgressBar({ percent, text, valueText, note, hint, failedText }: UploadProgressView) {
   return (
     <div className="grid gap-grid-1">
       <div
@@ -32,6 +34,7 @@ export function UploadProgressBar({ percent, text, valueText, note, failedText }
         <p>{text}</p>
         {note ? <p>{note}</p> : null}
       </div>
+      {hint ? <p className="text-base text-text-muted">{hint}</p> : null}
       {failedText ? <p className="text-base text-progress-failed">{failedText}</p> : null}
     </div>
   );

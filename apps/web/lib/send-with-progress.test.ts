@@ -40,6 +40,24 @@ function start(extra: Partial<Parameters<typeof sendWithProgress>[0]> = {}) {
   return { request, body, promise, line, clock };
 }
 
+describe("a send the member puts an end to", () => {
+  it("is cut off at once, so nothing more of the photograph leaves the phone", async () => {
+    const stop = new AbortController();
+    const { request, promise, line, clock } = start({ signal: stop.signal });
+    stop.abort();
+    assert.equal(request.aborted, 1);
+    await assert.rejects(promise);
+    assert.equal(line.watching(), 0);
+    assert.deepEqual(clock.left(), []);
+  });
+
+  it("is never begun when the end came first", async () => {
+    const { request, promise } = start({ signal: AbortSignal.abort() });
+    await assert.rejects(promise);
+    assert.equal(request.opened, null);
+  });
+});
+
 describe("send with progress", () => {
   it("posts the form to the given path with the given headers, and sets no content type of its own", async () => {
     const { request, body, promise } = start({ headers: { authorization: "Bearer member-token" } });
