@@ -48,7 +48,8 @@ test("a member who chooses nothing is where they were, with no sheet", async ({ 
 test("the sheet begins with the photographs in one row and the caption, and all of it is in sight", async ({ memberPage: page, picture }) => {
   const sheet = await openAndAdd(page, ["one.jpg", "two.jpg", "three.jpg"], picture);
   await expect(sheet.getByRole("listitem")).toHaveCount(4);
-  const tops = await sheet.locator("li").evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+  // Their places in the layout, not on the screen: the sheet may still be sliding up, and moves between one reading and the next.
+  const tops = await sheet.locator("li").evaluateAll((all) => all.map((one) => (one as HTMLElement).offsetTop));
   expect(new Set(tops).size).toBe(1);
   await expect(sheet.getByText(/\.jpg/)).toHaveCount(0);
   await expect(sheet.getByRole("textbox")).toHaveCount(1);
