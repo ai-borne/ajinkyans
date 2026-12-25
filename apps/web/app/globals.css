@@ -181,6 +181,8 @@
   --viewer-shade: color-mix(in srgb, var(--color-viewer) 80%, transparent);
   /* The gap between two photographs in the viewer, seen only while one gives way to the next. */
   --spacing-viewer-gap: 1rem;
+  /* The same between two posts: plainly wider, so the member sees that somebody else's photograph is coming. */
+  --spacing-viewer-post-gap: 4rem;
 
   /* A sheet slides up from the bottom edge on a phone. People who ask for less motion get no slide. */
   --animate-sheet-up: sheet-up 200ms ease-out;

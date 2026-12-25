@@ -51,6 +51,32 @@ describe("the picture in the viewer", () => {
   });
 });
 
+describe("the room between two photographs", () => {
+  const places = () => [...stage().querySelectorAll<HTMLElement>("[data-viewer-photo]")].map((photograph) => photograph.style.transform);
+  const [between, betweenPosts] = ["var(--spacing-viewer-gap)", "var(--spacing-viewer-post-gap)"];
+
+  it("is wider on the side where another post begins, so the member sees it coming", async () => {
+    const { user } = await openFirst({ edges: { previous: false, next: true } });
+    await user.keyboard("{ArrowRight}");
+    const [before, , after] = places();
+    expect(before).toContain(between);
+    expect(after).toContain(betweenPosts);
+  });
+
+  it("is the same on both sides inside one post", async () => {
+    const { user } = await openFirst();
+    await user.keyboard("{ArrowRight}");
+    expect(places()).toHaveLength(3);
+    for (const place of places()) expect(place).not.toContain(betweenPosts);
+  });
+
+  it("does not stop a swipe: it goes on into the next post", async () => {
+    await openFirst({ edges: { previous: false, next: true } });
+    fingers.swipe([250, 100], [50, 100]);
+    expect(shown()).toHaveAttribute("src", viewerUrl(1));
+  });
+});
+
 describe("the photograph under a finger", () => {
   it("follows the finger, and springs back when it is let go too soon", async () => {
     await openFirst();
