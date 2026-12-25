@@ -41,7 +41,12 @@ for (const [name, path] of [
       const bar = [...document.querySelectorAll("nav")].find((nav) => getComputedStyle(nav).position === "fixed" && nav.getClientRects().length > 0);
       // A tablet on its side and a laptop have their tabs in the header.
       const edge = bar ? bar.getBoundingClientRect().top : window.innerHeight;
-      const below = (one: HTMLElement) => one.getBoundingClientRect().bottom - edge;
+      // Going to a text box, a browser shows where the typing starts: Safari's engine leaves the empty space under the words out of
+      // sight on some computers. So a text box counts by the line in its middle, and everything else by its lower edge.
+      const below = (one: HTMLElement) => {
+        const { bottom, height } = one.getBoundingClientRect();
+        return (one.matches("input[type=text], input:not([type]), textarea") ? bottom - height / 2 : bottom) - edge;
+      };
       const frame = () => new Promise(requestAnimationFrame);
       const reachable = [...document.querySelectorAll<HTMLElement>("main :is(a[href], button, input, select, textarea)")].filter((one) => one.getClientRects().length > 0);
       const behind: string[] = [];
