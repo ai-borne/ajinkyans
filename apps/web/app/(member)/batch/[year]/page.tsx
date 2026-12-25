@@ -5,10 +5,13 @@ import { hasArchiveAccess } from "@ajinkyans/core";
 import { ArchiveScreen } from "@/components/archive-screen";
 import { copy } from "@/content/copy";
 import { batchGateCopy } from "@/lib/batch-gate";
+import { TAB_KEPT_SECONDS } from "@/lib/kept-tabs";
 import { socialImageTag } from "@/lib/site-metadata";
 import { uploadBatchPrefill } from "@/lib/upload-batch";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/ui/page-title";
+
+export const unstable_dynamicStaleTime = TAB_KEPT_SECONDS;
 
 function validYear(year: string) {
   return uploadBatchPrefill(year);

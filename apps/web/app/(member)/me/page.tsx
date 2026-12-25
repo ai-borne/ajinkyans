@@ -1,10 +1,12 @@
 import { MyPhotos } from "@/components/my-photos";
 import { copy } from "@/content/copy";
+import { TAB_KEPT_SECONDS } from "@/lib/kept-tabs";
 import { canDeletePhoto } from "@/lib/photo-access";
 import { addRequest } from "@/lib/upload-entry";
 import { requireVouched } from "@/lib/viewer";
 
 export const metadata = { title: copy.profile.meTitle, robots: { index: false, follow: false } };
+export const unstable_dynamicStaleTime = TAB_KEPT_SECONDS;
 
 type Query = Record<string, string | string[] | undefined>;
 

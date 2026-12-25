@@ -2,10 +2,11 @@ import type { Page, Request } from "@playwright/test";
 import { copy, DISCLAIMER } from "../content/copy/index.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import { settingsPage } from "../lib/settings-sections.ts";
 import { FEED_PHOTOS, MEMBER, uuid } from "./fake-data.ts";
 import { avatar, expect, feedReads, live, tab, test, tiles } from "./member.ts";
-import { SETTINGS_ADDRESSES } from "./settings.ts";
-import { bell, heading, isPrefetch, LIT_PLACES, PLACES, RESPONDS_WITHIN_MS, timeToPlaceholder } from "./taps.ts";
+import { changeCity, SETTINGS_ADDRESSES, settingsRow } from "./settings.ts";
+import { bell, heading, isPrefetch, LIT_PLACES, PLACES, RESPONDS_WITHIN_MS, TABS, timeToPlaceholder, untilQuiet } from "./taps.ts";
 
 // Moving between the three tabs, and to Settings by the avatar, in the real build. Each must answer the tap itself, with the server still working, and a
 // list read a moment ago must not be read again.
@@ -65,6 +66,41 @@ test("coming back to Feed inside a minute shows its photographs without asking t
   // Neither the browser, which was given the first page with the Feed itself, nor the server on its behalf.
   expect(reads).toEqual([]);
   for (const answer of await Promise.all(answers)) expect(answer).not.toContain("rpc-feed_posts");
+});
+
+/** Opens every tab once, so that each has been seen, and ends on the Feed. Then no page comes from the server until the test ends. */
+async function seeEveryTab(page: Page) {
+  const quiet = untilQuiet(page);
+  await openFeed(page);
+  for (const { label } of TABS) {
+    await tab(page, label).click();
+    await expect(tiles(page).first().getByRole("img")).toHaveCSS("opacity", "1");
+    await quiet();
+  }
+}
+
+test("a tab seen a moment ago is back with its photographs at once, with the server still working", async ({ memberPage: page }) => {
+  await seeEveryTab(page);
+  await page.route((url) => url.searchParams.has("_rsc"), () => new Promise<void>(() => undefined));
+  for (const { label, title } of [...TABS, ...TABS]) {
+    await tab(page, label).click();
+    await expect(heading(page, title)).toBeVisible();
+    await expect(tiles(page).first().getByRole("img")).toHaveCSS("opacity", "1");
+    await expect(page.locator("[data-loading-screen]")).toHaveCount(0);
+  }
+});
+
+test("a change that is saved makes the tabs come from the server again", async ({ memberPage: page }) => {
+  await seeEveryTab(page);
+  await avatar(page).click();
+  await settingsRow(page, settingsPage("profile")!.title).click();
+  await changeCity(page);
+  await page.getByRole("button", { name: copy.profile.save, exact: true }).click();
+  await expect(page.getByText(copy.profile.updated)).toBeVisible();
+  // The message about the save can lie over the Me tab for a moment on a tablet, and never over this one.
+  const asked = page.waitForRequest((request) => isPage(request) && new URL(request.url()).pathname === MEMBER_PATHS.feed);
+  await tab(page, copy.nav.feed).click();
+  await asked;
 });
 
 test("fetching the placeholders ahead asks the database nothing", async ({ memberPage: page }) => {

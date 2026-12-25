@@ -8,7 +8,7 @@ Pixel 9 (Android 17, Chrome 159, the installed app), Airtel mobile data on LTE w
 
 | | Target | Before the plan | Middle | Worst | Runs | |
 |---|---|---|---|---|---|---|
-| A tab, from the tap to its screen | 100 ms | 614 to 739 ms | **52 ms** | 73 ms | 24 | met |
+| A tab, from the tap to the outline of its screen | 100 ms | 614 to 739 ms | **52 ms** | 73 ms | 24 | met, for the outline only (see below) |
 | A photograph seen before, full size | 100 ms | | **72 ms** | 88 ms | 30 | met |
 | First Feed photograph, the Feed opened again | 1.5 s | about 1.7 s | **1.23 s** | 1.53 s | 10 | the middle met, the worst not |
 | First Feed photograph, new to the phone, the app kept | 1.5 s | about 1.7 s | **1.84 s** | 2.88 s | 10 | **not met** |
@@ -19,6 +19,20 @@ Pixel 9 (Android 17, Chrome 159, the installed app), Airtel mobile data on LTE w
 - With Settings and the bell counted too, 56 taps had a middle of 59 ms and a worst of 89 ms.
 - None of the 30 photographs seen before came from the network.
 - On Wi-Fi one first tap on Batch took 324 ms. Five repeats took about 50 ms. A tap made before the outline of that screen has reached the phone still waits for the server.
+
+### Going back to a tab: the photographs came long after the outline
+
+The first row counts to the outline of the next screen, not to its photographs, so it hid a wait that members do feel. The phone was not at hand when this was found, so it was timed on a computer: the real build, Chromium at phone size with the processor slowed four times, and 600 ms added to each request for a page or a list. Every tab had been seen before.
+
+| Going back to Feed, Batch or Me | Before | After |
+|---|---|---|
+| The outline | 12 to 25 ms | none is needed |
+| The first photograph, fully shown | 935 to 941 ms (9 taps) | 19 to 39 ms (16 taps) |
+
+- **The page was asked for again at every tap**, although it holds only who the member is. That was the whole 600 ms. A tab's page is now kept for 5 minutes (`apps/web/lib/kept-tabs.ts`). Its list is still read again behind what is on show once it is a minute old, saving a change drops the kept pages, and signing out loads a new page.
+- **Every photograph faded in over 0.3 seconds**, even one already on the phone. One that is there within 0.1 seconds now shows at once.
+
+The first tap on a tab in a visit still waits for its page and then its list: 1.3 to 1.5 seconds in this test, 1.6 to 1.9 before. The bell's count can be up to 5 minutes old while a member only goes between tabs already seen.
 
 ### Why the Feed misses its target
 
@@ -79,5 +93,6 @@ Every deploy turned the `Server-Timing` header on. It is a measuring tool that v
 - **A real iPhone.** It cannot be measured over the cable from here. Safari was tested in Apple's simulator (the thumbnails) and as WebKit in the browser tests.
 - **An iPad and older phones.** Only their screen sizes were tested.
 - **Screen readers.** The names, roles and announcements are tested, but nobody has listened to the app with VoiceOver or TalkBack.
+- **Going back to a tab, on the phone.** Those times are from a computer.
 - **This version live.** The numbers above are of the version before it.
 - **Clearing a phone when a member signs out**, with two real members on both phones, and **the test with older alumni**: both need people.
