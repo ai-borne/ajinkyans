@@ -120,6 +120,14 @@ Sunil runs it because it reads the secrets in `apps/web/.dev.vars`, which Claude
 - takes `SITE_URL`, `TURNSTILE_HOSTNAMES` and `SERVER_TIMING=on` from the code, not from the local file;
 - refuses a missing secret, Turnstile's test keys, a short salt or a Supabase address that is not https.
 
+**Do not open the site on a phone until it says "ready to open on phones".** Once the app is sent, the command checks the live site from this computer, every 5 seconds for up to 5 minutes or a little more:
+
+- a made-up script name under `/_next/static/chunks/` must answer 404 with `no-store`, so that no phone can keep "not found";
+- the login page must be the new version's;
+- every script and stylesheet of the new version must answer 200, the login page's and the members' alike.
+
+Three rounds in a row must be clean, because one place can answer from the old version and the new in turn. If the time runs out it stops with an error and lists what is wrong. It sees the site from where this computer enters Cloudflare, so a phone on another network may be a moment behind; reloading there is then enough.
+
 The secrets go up with the app and not one at a time, because Cloudflare refuses a first deploy whose declared secrets are missing. To change one later, edit `.dev.vars` and run the same command.
 
 The certificates take a few minutes. A security warning straight after the first deploy is normal; try again before changing anything.
@@ -185,6 +193,8 @@ These live only in Cloudflare, not in the code. The two domains are on Cloudflar
 
 - **A later deploy is bad:** Cloudflare dashboard, Workers & Pages, `ajinkyans`, Deployments, the previous version, Rollback. The database is not rolled back, so check first that the older app still fits it.
 - **The first deploy is bad** and there is no earlier version: in the Worker's Settings, Domains & Routes, remove the four domains. The site is off within a minute. Deploying again puts them back.
+- **"The live site is NOT ready" at the end of a deploy:** the new version was sent, and something it lists did not answer in time. Run the deploy command again. If the list says that a made-up script can be kept, or the same script stays missing, roll back as above: phones that open the site now may not be able to open it again.
+- **"This page couldn't load" on a phone while a computer opens the site:** the phone may hold an old "not found" for a script, as on 25 December 2026. Clearing the site's data on that phone cures it, and signs it out. The mark on built file names (`apps/web/vite.site.ts`) cures every phone at once: change it and deploy.
 - **"Authentication error [code: 10000]" near the end of a deploy:** nothing was changed on the live site. The Cloudflare sign-in lasts an hour and probably ran out on the way. Run the deploy command again. If it repeats, run `pnpm --filter web exec cf auth login --profile ajinkyans --force` first.
 - **Hostinger's parking page still shows:** that network remembers the old nameservers, for up to a day after step 7. Try mobile data, or restart the router. Compare with `dig ajinkyans.com @1.1.1.1`.
 - **Errors:** the Worker's Observability tab holds the app's own log lines and errors. Requests are deliberately not logged, because their addresses can hold a family link or a sign-in code. Do not turn invocation logs on.
