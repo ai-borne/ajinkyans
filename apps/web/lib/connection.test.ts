@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { connection, mayFetchAhead, type ConnectionNavigator } from "./connection.ts";
+import { mayFetchAhead } from "./connection.ts";
+import { webConnection, type ConnectionNavigator } from "./connection-web.ts";
 
-const ahead = (nav: ConnectionNavigator | null) => mayFetchAhead(connection(nav));
+const said = (nav: ConnectionNavigator | null) => webConnection(nav, null).now();
+const ahead = (nav: ConnectionNavigator | null) => mayFetchAhead(said(nav));
 
-describe("what the device says of its connection", () => {
+describe("what the browser says of its connection", () => {
   it("reports offline, data-saver and slow, each on its own", () => {
-    assert.deepEqual(connection({ onLine: false }), { offline: true, savesData: false, slow: false });
-    assert.deepEqual(connection({ onLine: true, connection: { saveData: true, effectiveType: "4g" } }), { offline: false, savesData: true, slow: false });
-    assert.deepEqual(connection({ onLine: true, connection: { saveData: false, effectiveType: "2g" } }), { offline: false, savesData: false, slow: true });
+    assert.deepEqual(said({ onLine: false }), { offline: true, savesData: false, slow: false });
+    assert.deepEqual(said({ onLine: true, connection: { saveData: true, effectiveType: "4g" } }), { offline: false, savesData: true, slow: false });
+    assert.deepEqual(said({ onLine: true, connection: { saveData: false, effectiveType: "2g" } }), { offline: false, savesData: false, slow: true });
   });
 
   it("lets the next page load early on a good connection, and on a device that cannot say, as an iPhone cannot", () => {
@@ -27,5 +29,9 @@ describe("what the device says of its connection", () => {
     assert.equal(ahead({ onLine: true, connection: { saveData: true, effectiveType: "4g" } }), false);
     for (const effectiveType of ["slow-2g", "2g"]) assert.equal(ahead({ onLine: true, connection: { effectiveType } }), false, effectiveType);
     assert.equal(ahead(null), false);
+  });
+
+  it("can be watched where there is no page, as on the server, and says nothing", () => {
+    assert.doesNotThrow(() => webConnection(null, null).watch(() => assert.fail())());
   });
 });

@@ -147,6 +147,12 @@ describe("finished upload", () => {
     assert.equal(many.path, "/archive");
   });
 
+  it("says how many could not be added, after the ones that were", () => {
+    const added = [{ id: clearId, moderation: "clear" as const }];
+    assert.deepEqual(finishedUpload(added, input, 1).sentences, [copy.upload.addedArchive, copy.upload.leftOut(1)]);
+    assert.deepEqual(finishedUpload(added, input, 0).sentences, [copy.upload.addedArchive]);
+  });
+
   it("offers nothing to share when the site address is not a plain web address", () => {
     const bad = finishedUpload([{ id: clearId, moderation: "clear" }], { rawBatchYear: "1978", origin: "javascript:alert(1)" });
     assert.equal(bad.shareLink, null);
@@ -160,7 +166,8 @@ describe("upload reply", () => {
       moderation: "clear",
       error: "No",
     });
-    assert.deepEqual(readUploadReply({ id: 5, error: { text: "x" }, moderation: null }), {});
+    assert.deepEqual(readUploadReply({ error: "No", reason: "details" }), { error: "No", reason: "details" });
+    assert.deepEqual(readUploadReply({ id: 5, error: { text: "x" }, moderation: null, reason: 1 }), {});
   });
 
   it("reads anything that is not an object as no answer", () => {

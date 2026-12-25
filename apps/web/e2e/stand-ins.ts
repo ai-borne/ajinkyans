@@ -10,16 +10,17 @@ import { expect } from "./policy-reports.ts";
 export const BOT_CHECK_WORDS = "Made-up check";
 export const GOOGLE_WORDS = "Google stand-in";
 
-// A script that draws a frame and hands back a token, as Cloudflare's does.
-const BOT_CHECK_SCRIPT = `window.turnstile = {
+// A script that draws a frame and hands back a token, as Cloudflare's does: each widget answers for itself, never twice the same.
+const BOT_CHECK_SCRIPT = `const answers = [];
+let given = 0;
+window.turnstile = {
   render(host, options) {
     const frame = document.createElement("iframe");
     frame.src = "${BOT_CHECK}/made-up";
     host.append(frame);
-    this.done = options.callback;
-    return "made-up";
+    return String(answers.push(options.callback) - 1);
   },
-  execute() { this.done("made-up-token"); },
+  execute(id) { answers[id]("made-up-token-" + (given += 1)); },
   reset() {},
   remove() {},
 };`;

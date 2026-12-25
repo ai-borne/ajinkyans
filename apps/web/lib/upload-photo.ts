@@ -14,6 +14,7 @@ import { discardPhotoCopies, storePhotoCopies, type PhotoStore } from "./photo-s
 import { photoObjectKeys } from "./r2";
 import { json } from "./responses";
 import { readUploadCopies, readUploadForm } from "./upload-form";
+import { REFUSAL, type Refusal } from "./upload-failure";
 import { assessUpload, savedUploadError } from "./upload-gate";
 import { joinPost, readUploadPost } from "./upload-post";
 import { findSavedUpload, isDuplicateKeyError, readUploadKey, replayResult } from "./upload-replay";
@@ -30,7 +31,8 @@ export type UploadWorld = {
   mark: (photoId: string, status: ModerationDecision) => Promise<void>;
 };
 
-const refuse = (status: number, error: string) => json({ error }, status);
+// The phone sorts a refusal by its status and reason (lib/upload-failure.ts): whether to try again, and when.
+const refuse = (status: number, error: string, reason?: Refusal) => json({ error, reason }, status);
 
 // Adds one photograph. The member's own device has already made the three copies, so this only checks them, stores them
 // and saves the row: it never decodes a picture, which is what lets it fit the Workers Free plan's CPU and memory.
@@ -40,7 +42,7 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
   const read = await readUploadForm(request);
   if (!read.ok) return refuse(read.status, read.error);
   const { form } = read;
-  if (!(await world.human(form.get("turnstileToken")))) return refuse(403, apiErrors.uploadCheckFailed);
+  if (!(await world.human(form.get("turnstileToken")))) return refuse(403, apiErrors.uploadCheckFailed, REFUSAL.botCheck);
 
   // A retry of a photograph that is already saved gets that photograph back. It stores nothing and sends nothing again.
   const key = readUploadKey(form.get("uploadKey"));
@@ -59,7 +61,7 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
     auth.client.rpc("vouching_enabled"),
     auth.client.rpc("upload_burst_count"),
   ]);
-  if (burst.error || typeof burst.data !== "number") return refuse(400, apiErrors.saveFailed);
+  if (burst.error || typeof burst.data !== "number") return refuse(503, apiErrors.saveFailed);
 
   const captured = readCaptureDay(form.get(CAPTURE_DAY_FIELD));
   const assessed = assessUpload({
@@ -69,7 +71,7 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
     recentUploads: burst.data,
     fields: { captureYear: captured.capture_year, ...detailsOf(form) },
   });
-  if (!assessed.ok) return refuse(assessed.status, assessed.error);
+  if (!assessed.ok) return refuse(assessed.status, assessed.error, assessed.reason);
   const { fields, copies, width, height } = assessed;
 
   // Before anything is stored, so a post that is gone leaves no files behind. The caption is saved there, once.

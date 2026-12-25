@@ -6,6 +6,7 @@ import type { DELETE_ACCOUNT_ACTION } from "@/lib/account-delete-request";
 import { afterPaint } from "@/lib/after-paint";
 import { type TurnstileApi, loadBotCheck } from "@/lib/bot-check";
 import type { TurnstileWidget } from "@/view-models/upload-token";
+import { useOffline } from "@/view-models/use-offline";
 
 export function TurnstileField({
   siteKey,
@@ -27,7 +28,9 @@ export function TurnstileField({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [turnstile, setTurnstile] = useState<TurnstileApi | null>(null);
+  const offline = useOffline();
 
+  // Asked for again when the line comes back: without one it cannot have arrived.
   useEffect(() => {
     if (!siteKey || turnstile) return;
     let left = false;
@@ -43,7 +46,7 @@ export function TurnstileField({
       left = true;
       cancel?.();
     };
-  }, [onToken, siteKey, turnstile, wanted]);
+  }, [offline, onToken, siteKey, turnstile, wanted]);
 
   useEffect(() => {
     if (!turnstile || !host.current) return;

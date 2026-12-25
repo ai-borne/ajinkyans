@@ -4,6 +4,7 @@ import { BottomTabs } from "@/components/bottom-tabs";
 import { DevicePhotosKeeper } from "@/components/device-photos-keeper";
 import { type MemberFrame, MemberShell } from "@/components/member-shell";
 import { SiteHeader } from "@/components/site-header";
+import { StatusRibbon } from "@/components/status-ribbon";
 import { hasArchiveAccess } from "@ajinkyans/core";
 import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
@@ -13,7 +14,8 @@ import { getViewer } from "@/lib/viewer";
 
 export const dynamic = "force-dynamic";
 
-// The header (the app header with the bell and avatar for members, the next step for anyone else), and the tab bar with
+// The header (the app header with the bell and avatar for members, the next step for anyone else) with the band that says when
+// the phone is offline or photographs wait, and the tab bar with
 // room left under the page for it and the phone's bottom edge. With the header comes the keeper of the photographs on the device,
 // so they always belong to the member the server just looked up.
 async function memberFrame(): Promise<MemberFrame> {
@@ -33,6 +35,7 @@ async function memberFrame(): Promise<MemberFrame> {
         ) : (
           <SiteHeader signedIn={viewer.userId != null} hasProfile={profile != null} />
         )}
+        <StatusRibbon />
       </>
     ),
     tabs: <BottomTabs member={open} passoutYear={passoutYear} />,

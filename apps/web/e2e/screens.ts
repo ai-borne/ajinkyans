@@ -109,6 +109,16 @@ export const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "Feed, offline",
+    path: MEMBER_PATHS.feed,
+    ready: async ({ page }) => {
+      await photographsShown(page);
+      await live(page);
+      await page.context().setOffline(true);
+      await expect(page.getByText(copy.status.offline, { exact: true })).toBeVisible();
+    },
+  },
+  {
     name: "Feed, one photograph at a time",
     path: MEMBER_PATHS.feed,
     before: oneAtATime,

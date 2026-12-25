@@ -108,7 +108,7 @@ describe("useUploadSubmit", () => {
   it("clears the bytes counted for the batch, and every lock, when the batch is finished", async () => {
     const { result } = submit(["a.jpg"]);
     await act(() => result.current.onSubmit(submitEvent(form())));
-    expect(result.current.transfer.state).toEqual({ sizes: {}, sent: {}, locked: [] });
+    expect(result.current.transfer.state).toEqual({ sizes: {}, sent: {}, locked: [], waiting: [] });
     expect(result.current.transfer.state.sizes).toEqual({});
     expect(result.current.transfer.state.locked).toEqual([]);
   });
@@ -133,13 +133,13 @@ describe("useUploadSubmit", () => {
 
   it("makes one post of an upload, keeps it for the retry, and starts another for the next upload", async () => {
     failNames = ["b.jpg"];
-    const { result, items } = submit(["a.jpg", "b.jpg", "c.jpg"]);
+    const { result } = submit(["a.jpg", "b.jpg", "c.jpg"]);
     await act(() => result.current.onSubmit(submitEvent(form())));
+    failNames = [];
     await act(() => result.current.onSubmit(submitEvent(form())));
     const placed = env.sent.map(({ name, position }) => `${name} ${position}`);
     expect([...new Set(placed)].sort()).toEqual(["a.jpg 0", "b.jpg 1", "c.jpg 2"]);
     expect(new Set(env.sent.map(({ post }) => post)).size).toBe(1);
-    act(() => result.current.finish(items));
     await act(() => result.current.onSubmit(submitEvent(form())));
     expect(new Set(env.sent.map(({ post }) => post)).size).toBe(2);
   });

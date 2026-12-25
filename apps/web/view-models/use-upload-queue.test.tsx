@@ -123,6 +123,21 @@ describe("useUploadQueue", () => {
     expect(result.current.picker).toBe(1);
   });
 
+  it("release keeps the photographs it was not given, with what is said of them", () => {
+    const { result } = queue();
+    act(() => result.current.onFiles([photo("a.jpg"), photo("b.heic")]));
+    const [a, b] = result.current.items;
+    act(() =>
+      result.current.setRows([
+        { id: a!.id, name: "a.jpg", status: "done", error: null },
+        { id: b!.id, name: "b.heic", status: "error", error: "x", failure: "cannotWork" },
+      ]),
+    );
+    act(() => result.current.release([a!]));
+    expect(env.revoked).toEqual(["blob:photo-1"]);
+    expect(result.current.previews.map(({ name, error }) => [name, error])).toEqual([["b.heic", "x"]]);
+  });
+
   it("lets go of the remaining preview addresses when the page is left", () => {
     const hook = queue();
     act(() => hook.result.current.onFiles([photo("a.jpg")]));

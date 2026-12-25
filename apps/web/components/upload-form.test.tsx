@@ -34,6 +34,7 @@ function model(over: Partial<Upload> = {}): Upload {
     finished: null,
     submitEnabled: false,
     submitLabel: copy.upload.submit,
+    signInHref: null,
     turnstileSlots: [],
     onFiles: vi.fn(),
     onRemove: vi.fn(),
@@ -47,6 +48,7 @@ const progress = {
   percent: 40,
   text: copy.upload.progress(1, 3),
   valueText: copy.upload.progressValue(40, 1, 3),
+  note: null,
   failedText: null,
 };
 
@@ -127,6 +129,20 @@ describe("UploadForm screen", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "66");
   });
 
+  it("says beside the bar, and to screen readers, why nothing is moving", () => {
+    fake = model({ busy: true, progress: { ...progress, note: copy.status.offlineUnsent(2) }, submitLabel: copy.upload.waitingForLine });
+    draw();
+    expect(screen.getByText(copy.status.offlineUnsent(2)).closest('[role="status"]')).not.toBeNull();
+  });
+
+  it("offers the way to sign in only when the session has ended", () => {
+    draw().unmount();
+    expect(screen.queryByRole("link", { name: copy.signIn })).not.toBeInTheDocument();
+    fake = model({ signInHref: "/login" });
+    draw();
+    expect(screen.getByRole("link", { name: copy.signIn })).toHaveAttribute("href", "/login");
+  });
+
   it("colours the bar with the progress tokens only", () => {
     fake = model({ busy: true, progress });
     const { container } = draw();
@@ -168,7 +184,7 @@ describe("UploadForm screen", () => {
   it("hands dropped files, removals and the submit to the view-model", async () => {
     const onRemove = vi.fn();
     fake = model({
-      previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", status: "idle", error: null, canRemove: true }],
+      previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", status: "idle", error: null, note: null, canRemove: true }],
       onRemove,
       submitEnabled: true,
     });
@@ -184,6 +200,8 @@ describe("UploadForm screen", () => {
       model(),
       model({ busy: true, progress, submitLabel: copy.upload.busy }),
       model({ progress: { ...progress, failedText: copy.upload.notAdded(1) }, submitLabel: copy.upload.retry(1) }),
+      model({ busy: true, progress: { ...progress, note: copy.status.waiting(2) }, submitLabel: copy.upload.busy }),
+      model({ signInHref: "/login", submitLabel: copy.upload.retry(1) }),
       model({ finished: cleared }),
       model({ finished: held }),
     ]) {

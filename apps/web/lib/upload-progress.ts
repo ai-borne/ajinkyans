@@ -1,3 +1,4 @@
+import { isRefusedRow } from "./upload-retry";
 import { isAddedRow, type ProgressRow } from "./upload-selection";
 
 export type PhotoState = "waiting" | "sending" | "saved" | "failed";
@@ -41,15 +42,18 @@ function stateOf(row: ProgressRow | undefined): PhotoState {
 
 // Joins the chosen photographs, their rows and the bytes sent into the list the maths above reads.
 // `sizes` holds the size actually sent, known once a photograph has been made ready; before that the chosen file's size is used.
+// One that can never be added is not in the count.
 export function photoTransfers(input: {
   items: readonly { id: string; file: { size: number } }[];
   rows: readonly ProgressRow[];
   sent: Readonly<Record<string, number>>;
   sizes: Readonly<Record<string, number>>;
 }): PhotoTransfer[] {
-  return input.items.map((item) => {
-    const state = stateOf(input.rows.find((row) => row.id === item.id));
+  return input.items.flatMap((item) => {
+    const row = input.rows.find(({ id }) => id === item.id);
+    if (row && isRefusedRow(row)) return [];
+    const state = stateOf(row);
     const size = input.sizes[item.id] ?? item.file.size;
-    return { id: item.id, size, sent: state === "saved" ? size : (input.sent[item.id] ?? 0), state: state };
+    return [{ id: item.id, size, sent: state === "saved" ? size : (input.sent[item.id] ?? 0), state }];
   });
 }

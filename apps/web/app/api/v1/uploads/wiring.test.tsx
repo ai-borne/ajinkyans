@@ -93,7 +93,7 @@ describe("POST /api/v1/uploads", () => {
   it("stores nothing when the bot check fails", async () => {
     outside.turnstile.mockResolvedValueOnce(false);
     const response = await POST(uploadRequest());
-    expect([response.status, await response.json()]).toEqual([403, { error: apiErrors.uploadCheckFailed }]);
+    expect([response.status, await response.json()]).toEqual([403, { error: apiErrors.uploadCheckFailed, reason: "bot-check" }]);
     expect(held.size).toBe(0);
   });
 });

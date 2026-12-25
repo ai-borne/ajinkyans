@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { MAX_COPY_BYTES, MAX_TAGS_PER_PHOTO, OCCASION_NOTE_MAX, UPLOAD_BURST_LIMIT, cleanJpeg, schemaMessages } from "@ajinkyans/core";
 import { apiErrors } from "../content/api.ts";
 import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
+import { REFUSAL } from "./upload-failure.ts";
 import { assessUpload, savedUploadError } from "./upload-gate.ts";
 
 const now = new Date("2026-06-01T00:00:00Z");
@@ -78,11 +79,19 @@ describe("upload gate", () => {
     assert.deepEqual(savedUploadError("P4291", "post is full"), { status: 400, error: apiErrors.postFull });
   });
 
-  it("tells a member in plain words when a photograph has too many tags or a caption that is too long", () => {
+  it("says that trying again may help when the database had trouble, and that it will not when a rule refused the row", () => {
+    // No code is a call that never reached the database; the others are its own trouble, a timeout and a restart among them.
+    for (const code of [undefined, "", "XX000", "57014", "57P01", "53300", "08006", "40001", "PGRST002"]) {
+      assert.deepEqual(savedUploadError(code, "detail"), { status: 503, error: apiErrors.saveFailed }, String(code));
+    }
+    for (const code of ["22001", "23514", "42501", "P0001"]) assert.equal(savedUploadError(code, "detail").status, 400, code);
+  });
+
+  it("tells a member in plain words when a photograph has too many tags or a caption that is too long, and marks it as theirs to correct", () => {
     const tags = Array.from({ length: MAX_TAGS_PER_PHOTO + 1 }, (_, index) => String(1000 + index));
-    assert.deepEqual(assess({ fields: { schoolNumbers: tags } }), { ok: false, status: 400, error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) });
+    assert.deepEqual(assess({ fields: { schoolNumbers: tags } }), { ok: false, status: 400, error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO), reason: REFUSAL.details });
     const note = "a".repeat(OCCASION_NOTE_MAX + 1);
-    assert.deepEqual(assess({ fields: { occasionNote: note } }), { ok: false, status: 400, error: schemaMessages.textTooLong(OCCASION_NOTE_MAX) });
+    assert.deepEqual(assess({ fields: { occasionNote: note } }), { ok: false, status: 400, error: schemaMessages.textTooLong(OCCASION_NOTE_MAX), reason: REFUSAL.details });
   });
 
   it("refuses a request with a huge list of school numbers quickly and with one short message", () => {

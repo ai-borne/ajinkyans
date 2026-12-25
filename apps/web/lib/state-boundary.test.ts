@@ -7,6 +7,7 @@ import { appSourceFiles } from "./source-files.ts";
 
 // What is kept on a device is kept differently by a browser and by a phone's own app. So screens and view-models know only the
 // interfaces (lib/device-photos.ts, lib/photo-layout-store.ts), never the service worker, the browser's storage or the cookie behind them.
+// The same goes for the phone's line and its clock (lib/connection.ts, lib/timers.ts).
 // docs/architecture/state.md says who owns each piece of state.
 
 const root = join(import.meta.dirname, "..");
@@ -20,6 +21,8 @@ const WEB_VERSIONS: Record<string, readonly string[]> = {
   "lib/device-photo-stores": ["lib/device-photos-web.ts", "lib/clear-device-photos.ts"],
   "lib/photo-layout-cookie": ["lib/photo-layout-server.ts", "lib/photo-layout-store.ts"],
   // The server draws the first screen, so the two layouts that hold photographs read the choice there. A packaged app has no server.
+  "lib/connection-web": ["lib/connection.ts"],
+  "lib/timers-web": ["lib/timers.ts"],
   "lib/photo-layout-server": ["app/(member)/layout.tsx", "app/shared/layout.tsx"],
 };
 const importsOf = (path: string) => [...staticImports(read(path)), ...[...read(path).matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map(([, name]) => name!)];
@@ -27,6 +30,7 @@ const names = (specifier: string, module: string) => specifier === `@/${module}`
 
 const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
 const BROWSER_STORAGE = /\bserviceWorker\b|\bdocument\.cookie\b|\bwindow\.caches\b|\bcaches\.(?:open|match|keys|delete|has)\b|\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/;
+const LINE = /\bonLine\b|\bnavigator\.connection\b|addEventListener\(\s*["'](?:online|offline)["']|\beffectiveType\b/;
 const reaches = (source: string) => BROWSER_STORAGE.test(code(source));
 
 describe("what is kept on the device", () => {
@@ -39,6 +43,12 @@ describe("what is kept on the device", () => {
 
   it("is never reached by a screen or a view-model itself", () => {
     assert.deepEqual(screens.filter((path) => reaches(read(path))), []);
+  });
+
+  it("nor is the phone's line, by anything but its own file", () => {
+    assert.deepEqual(shipped.filter((path) => LINE.test(code(read(path)))), ["lib/connection-web.ts"]);
+    for (const line of ["if (navigator.onLine) go();", "navigator.connection?.saveData", 'window.addEventListener("offline", stop);', 'addEventListener("online", go);'])
+      assert.ok(LINE.test(line), line);
   });
 
   it("the check sees each way there is of reaching it", () => {
@@ -62,8 +72,8 @@ describe("what is kept on the device", () => {
 
 describe("the interfaces themselves", () => {
   it("name nothing of the browser, so an app can put its own version behind them", () => {
-    for (const path of ["lib/device-photos.ts", "lib/photo-layout.ts", "lib/photo-layout-store.ts"]) {
-      assert.doesNotMatch(code(read(path)), /\bnavigator\b|\bwindow\b|\bdocument\b|\bCache(?:Storage)?\b|\bcookie\b(?!")/i, path);
+    for (const path of ["lib/device-photos.ts", "lib/photo-layout.ts", "lib/photo-layout-store.ts", "lib/connection.ts", "lib/timers.ts", "lib/upload-recovery.ts", "lib/upload-status.ts"]) {
+      assert.doesNotMatch(code(read(path)), /\bsetTimeout\b|\bnavigator\b|\bwindow\b|\bdocument\b|\bCache(?:Storage)?\b|\bcookie\b(?!")/i, path);
     }
   });
 
@@ -81,9 +91,17 @@ describe("the interfaces themselves", () => {
       "view-models/use-lightbox.ts",
       "view-models/use-upload-queue.ts",
       "lib/upload-store.ts",
+      "lib/upload-status.ts",
+      "lib/upload-recovery.ts",
+      "lib/connection.ts",
+      "lib/connection-web.ts",
+      "lib/timers.ts",
+      "lib/timers-web.ts",
       "lib/native-share.ts",
       "screen-test/device-photos-contract.ts",
       "screen-test/photo-layout-contract.ts",
+      "screen-test/connection-contract.ts",
+      "screen-test/timers-contract.ts",
     ]) assert.ok(page.includes(name), `${name} is not in the page`);
   });
 });

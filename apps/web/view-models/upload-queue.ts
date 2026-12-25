@@ -1,11 +1,7 @@
-import { progressRowId, removeSelection } from "@/lib/upload-selection";
+import { asUploadFailure } from "@/lib/upload-failure";
+import { progressRowId, removeSelection, type ProgressRow } from "@/lib/upload-selection";
 
-export type UploadRow = {
-  id: string;
-  name: string;
-  status: "uploading" | "done" | "error";
-  error: string | null;
-};
+export type UploadRow = ProgressRow & { name: string };
 
 export const UPLOAD_CONCURRENCY = 2;
 
@@ -58,8 +54,8 @@ export async function runUploadQueue<Prepared>(options: {
             options.onRow({ ...row, status: "done", error: null });
           } catch (error) {
             if (options.cancelled?.(index)) continue;
-            const message = error instanceof Error ? error.message : "";
-            options.onRow({ ...row, status: "error", error: message || null });
+            const { kind, message } = asUploadFailure(error);
+            options.onRow({ ...row, status: "error", error: message, failure: kind });
           }
         }
       }),

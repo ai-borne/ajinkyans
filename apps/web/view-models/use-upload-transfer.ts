@@ -2,15 +2,18 @@
 
 import { useRef, useState } from "react";
 
-// What a send has recorded about each photograph: the size that is actually sent, the bytes sent so far, and which
-// photographs can no longer be taken out because their send has begun.
+// What a send has recorded about each photograph: the size that is actually sent, the bytes sent so far, which photographs can
+// no longer be taken out because their send has begun, and which of those did not get through and wait to be tried again.
 export type Transfer = {
   sizes: Record<string, number>;
   sent: Record<string, number>;
   locked: string[];
+  waiting: string[];
 };
 
-const EMPTY: Transfer = { sizes: {}, sent: {}, locked: [] };
+const EMPTY: Transfer = { sizes: {}, sent: {}, locked: [], waiting: [] };
+
+const without = (ids: string[], id: string) => ids.filter((entry) => entry !== id);
 
 // The bookkeeping of one send, kept apart from the list (use-upload-queue) and from the network (use-upload-submit).
 // The latest value is also kept in a ref, so a button press can ask "has this one started?" without waiting for a render.
@@ -34,7 +37,15 @@ export function useUploadTransfer() {
         sizes: { ...current.sizes, [id]: size },
         sent: { ...current.sent, [id]: 0 },
         locked: current.locked.includes(id) ? current.locked : [...current.locked, id],
+        waiting: without(current.waiting, id),
       });
+    },
+    // It did not get through. The next try starts from its first byte, and until then it waits. It stays locked: the server may
+    // have it already, with only the answer lost.
+    wait: (id: string) => {
+      const current = latest.current;
+      const sent = id in current.sent ? { ...current.sent, [id]: 0 } : current.sent;
+      commit({ ...current, sent, waiting: [...without(current.waiting, id), id] });
     },
     // Bytes sent so far. Never more than the photograph's size, and nothing is recorded for a send that has not begun.
     report: (id: string, loaded: number) => {
@@ -52,12 +63,12 @@ export function useUploadTransfer() {
     endAttempt: () => {
       removed.current.clear();
       const current = latest.current;
-      if (current.locked.length > 0) commit({ ...current, locked: [] });
+      if (current.locked.length > 0 || current.waiting.length > 0) commit({ ...current, locked: [], waiting: [] });
     },
     forget: (id: string) => {
       const { [id]: _size, ...sizes } = latest.current.sizes;
       const { [id]: _sent, ...sent } = latest.current.sent;
-      commit({ sizes, sent, locked: latest.current.locked.filter((entry) => entry !== id) });
+      commit({ sizes, sent, locked: without(latest.current.locked, id), waiting: without(latest.current.waiting, id) });
     },
     clear: () => {
       removed.current.clear();

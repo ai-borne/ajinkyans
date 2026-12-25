@@ -76,6 +76,20 @@ describe("preparing a photograph on the phone", () => {
     await assert.rejects(prepareUpload(fileOfSize(1000), broken), { message: copy.upload.unreadable });
     await assert.rejects(prepareUpload(fileOfSize(1000, "a.heic", "image/heic"), broken), { message: copy.upload.heic });
     await assert.rejects(prepareUpload(fileOfSize(1000), phone(async () => null).tools), { message: copy.upload.shrinkFailed });
+    assert.match(copy.upload.heic, /JPEG/, "an Android phone's owner is told what to do instead");
+  });
+
+  it("never lets one be sent again that this device cannot make ready", async () => {
+    const broken = phone(async () => Promise.reject(new Error("decode"))).tools;
+    const refused = [
+      prepareUpload(fileOfSize(1000, "a.heic", "image/heic"), broken),
+      prepareUpload(fileOfSize(1000), broken),
+      prepareUpload(fileOfSize(1000), phone(async () => null).tools),
+      prepareUpload(fileOfSize(0), broken),
+      prepareUpload(fileOfSize(MAX_SHRINK_SOURCE_BYTES + 1), broken),
+      prepareUpload(fileOfSize(10, "a.svg", "image/svg+xml"), broken),
+    ];
+    for (const attempt of refused) await assert.rejects(attempt, { kind: "cannotWork" });
   });
 });
 

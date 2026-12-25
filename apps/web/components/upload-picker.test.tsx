@@ -7,7 +7,7 @@ import { axe } from "@/screen-test/axe";
 import { UploadPicker, type UploadPreview } from "./upload-picker";
 
 function preview(n: number, over: Partial<UploadPreview> = {}): UploadPreview {
-  return { id: `${n}:p${n}.jpg`, name: `p${n}.jpg`, previewUrl: `blob:p${n}`, status: "idle", error: null, canRemove: true, ...over };
+  return { id: `${n}:p${n}.jpg`, name: `p${n}.jpg`, previewUrl: `blob:p${n}`, status: "idle", error: null, note: null, canRemove: true, ...over };
 }
 
 function draw(props: Partial<Parameters<typeof UploadPicker>[0]> = {}) {
@@ -102,13 +102,13 @@ describe("UploadPicker screen", () => {
     draw({
       previews: [
         preview(1, { status: "done" }),
-        preview(2, { status: "uploading" }),
+        preview(2, { status: "uploading", note: copy.upload.checking }),
         preview(3, { status: "error", error: "Too big" }),
         preview(4, { status: "error", error: null }),
       ],
     });
     expect(screen.getByText(copy.upload.added)).toBeInTheDocument();
-    expect(screen.getByText(copy.upload.busy)).toBeInTheDocument();
+    expect(screen.getByText(copy.upload.checking)).toBeInTheDocument();
     expect(screen.getByText("Too big")).toBeInTheDocument();
     expect(screen.getByText(copy.upload.rowFailed)).toBeInTheDocument();
   });

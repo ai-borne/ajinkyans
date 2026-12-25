@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import type { TurnstileApi } from "@/lib/bot-check";
+import { fakeLine } from "@/screen-test/fake-line";
 import { LoginForm } from "./login-form";
 import { TurnstileField } from "./turnstile-field";
 
@@ -19,6 +20,8 @@ const { loadBotCheck, afterPaint, painted } = vi.hoisted(() => {
   };
 });
 vi.mock("@/lib/bot-check", async (original) => ({ ...(await original<object>()), loadBotCheck }));
+let line = fakeLine();
+vi.mock("@/lib/connection", async (original) => ({ ...(await original<object>()), deviceConnection: () => line.connection }));
 vi.mock("@/lib/after-paint", () => ({ afterPaint }));
 
 const signInWithOAuth = vi.fn();
@@ -41,6 +44,7 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
   painted.run = null;
+  line = fakeLine();
   api.render.mockClear();
   api.remove.mockClear();
   loadBotCheck.mockReset().mockImplementation(
@@ -80,6 +84,19 @@ describe("the bot check", () => {
     await act(async () => arrive());
     stayed.unmount();
     expect(api.remove).toHaveBeenCalledWith("widget");
+  });
+
+  it("is asked for again when the line is back, if there was none to load it over", async () => {
+    render(<TurnstileField siteKey="key" action="upload" onToken={vi.fn()} />);
+    act(() => line.goOffline());
+    act(() => painted.run!());
+    await act(async () => fail());
+    painted.run = null;
+    act(() => line.comeBack());
+    expect(painted.run).not.toBeNull();
+    act(() => painted.run!());
+    await act(async () => arrive());
+    expect(api.render).toHaveBeenCalledOnce();
   });
 
   it("says so in words when there is no site key, and asks for nothing", () => {
