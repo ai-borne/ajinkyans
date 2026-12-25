@@ -95,11 +95,11 @@ export const LISTS_FRESH_MS = 60 * 1000;
 export const FIRST_PHOTOS_TIMEOUT_MS = 2 * 1000;
 // The home page says how many alumni have joined only from this many on. Below it nothing is said; from it, the real number.
 export const PUBLIC_COUNTS_MIN_ALUMNI = 100;
-// How long the landing page's two public facts (the counts, and whether vouching is on) are kept before they are asked for
-// again, so a crowd of visitors costs the database one question of each kind every few minutes.
+// How long the landing page's public fact (the counts) is kept before it is asked for again, so a crowd of visitors costs the
+// database one question every few minutes.
 export const PUBLIC_FACTS_CACHE_SECONDS = 5 * 60;
 export const PUBLIC_FACTS_CACHE_MS = PUBLIC_FACTS_CACHE_SECONDS * 1000;
-// How long the landing page waits for either before it is drawn without it.
+// How long the landing page waits for it before it is drawn without it.
 export const PUBLIC_FACTS_TIMEOUT_MS = 5 * 1000;
 
 export const JUNIOR_HOUSES = [

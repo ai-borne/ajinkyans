@@ -13,10 +13,9 @@ const environment = {
 let env: Record<string, string> = environment;
 let signedIn: Promise<null>;
 const counts = vi.fn();
-const flag = vi.fn();
-const rpc = vi.fn((name: string) => (name === "public_counts" ? counts() : flag()));
-const asked = () => rpc.mock.calls.map(([name]) => name).sort();
-const BOTH = ["public_counts", "vouching_enabled"];
+const rpc = vi.fn((_name: string) => counts());
+const asked = () => rpc.mock.calls.map(([name]) => name);
+const ONCE = ["public_counts"];
 const createClient = vi.fn((_url: string, _key: string, _options: unknown) => ({ rpc }));
 
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
@@ -36,7 +35,6 @@ beforeEach(() => {
   env = environment;
   signedIn = Promise.resolve(null);
   counts.mockReset();
-  flag.mockReset().mockResolvedValue({ data: true, error: null });
   rpc.mockClear();
   createClient.mockClear();
 });
@@ -51,22 +49,20 @@ describe("landing page counts", () => {
     expect(createClient.mock.calls.flat()).not.toContain(environment.SUPABASE_SERVICE_ROLE_KEY);
   });
 
-  it("asks its two questions together, once each, without waiting to learn who is looking", async () => {
+  it("asks its one question once, without waiting to learn who is looking", async () => {
     const waiting: (() => void)[] = [];
     const hold = (data: unknown) => () => new Promise((resolve) => waiting.push(() => resolve({ data, error: null })));
     counts.mockImplementation(hold([{ alumni: 700, batches: 30 }]));
-    flag.mockImplementation(hold(false));
     let tell: (value: null) => void = () => undefined;
     signedIn = new Promise((resolve) => (tell = resolve));
     const page = open();
-    // Neither has been answered, and nobody has said who is looking, yet both are on their way.
-    await vi.waitFor(() => expect(asked()).toEqual(BOTH));
+    // Nobody has said who is looking, yet it is on its way.
+    await vi.waitFor(() => expect(asked()).toEqual(ONCE));
     for (const release of waiting) release();
     tell(null);
     await page;
-    expect(asked()).toEqual(BOTH);
+    expect(asked()).toEqual(ONCE);
     expect(screen.getByText(copy.home.counts(700, 30))).toBeInTheDocument();
-    for (const line of copy.home.lines) expect(screen.getByText(line)).toBeInTheDocument();
   });
 
   it("asks again for the next visitor when the last answer was a failure", async () => {
@@ -82,7 +78,7 @@ describe("landing page counts", () => {
     const { default: HomePage } = await import("./page");
     render(await HomePage());
     render(await HomePage());
-    expect(asked()).toEqual(BOTH);
+    expect(asked()).toEqual(ONCE);
   });
 
   it("shows no counts line while 99 or fewer have joined, and the exact figures at 100", async () => {

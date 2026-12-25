@@ -4,7 +4,7 @@
 // and one nav key with the retired batch role, and made review.lede and upload.addedHeld plain sentences. Phase 11
 // removed the glance keys for making, copying and replacing the whole-archive family link, which can no longer be made. Speed fix 5
 // removed the rest of the glance keys with that link. The new home page (fast plan, Phase 12) removed
-// home.lede and home.points: it says the same in fewer words.
+// home.lede, home.lines and home.points: it says less, in Sunil's own words.
 export const COPY_KEY_PATHS: readonly string[] = [
   "DISCLAIMER",
   "any",
@@ -41,7 +41,6 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "errors.supabaseMissing",
   "home.eyebrow",
   "home.finish",
-  "home.lines",
   "home.title",
   "login.checkFailed",
   "login.continue",

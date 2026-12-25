@@ -141,7 +141,7 @@
   --text-title: var(--text-2xl);
   --text-title--line-height: 1.2;
   /* The front page's title: a phone's like any other, and larger where there is room. */
-  --text-front: var(--text-2xl);
+  --text-front: 1.875rem;
   --text-front--line-height: 1.2;
   --text-4xl: 2.25rem;
   --text-4xl--line-height: 1.2;

@@ -8,7 +8,7 @@ export const metadata: Metadata = siteMetadata;
 export const viewport: Viewport = siteViewport;
 
 // The page's outermost frame and nothing more: no providers, no sign-in lookup, no member header. Each group of pages
-// adds what it needs in its own layout: (public), (member) and shared. Two small scripts run everywhere. The first sits
+// adds what it needs in its own layout: (home), (public), (member) and shared. Two small scripts run everywhere. The first sits
 // in the head and puts a saved Light or Dark choice on the html element before the first paint (lib/theme-script.ts,
 // a fixed piece of text). The second registers the service worker. The html element suppresses the hydration warning
 // because the first script adds data-theme before React starts.

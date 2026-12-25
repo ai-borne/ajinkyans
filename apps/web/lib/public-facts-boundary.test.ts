@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { appSourceFiles, filesUnder, isTestFile } from "./source-files.ts";
 
 // Cloudflare's cache is shared by everyone who visits, so only what everyone may see goes in it: how many members and
-// batches there are, and whether vouching is on. This fails if anything about a photograph or a member could reach it.
+// batches there are. This fails if anything about a photograph or a member could reach it.
 // The one exception has a cache of its own: small copies of photographs, which only the members' image route can look in, and
 // only for a member it has already allowed to see that very photograph (lib/edge-photos.ts, lib/photo-image-linked.test.ts).
 const root = join(import.meta.dirname, "..");
@@ -23,7 +23,7 @@ const CACHE = "lib/public-fact-cache.ts";
 const DEVICE = ["lib/device-photo-stores.ts", "lib/device-photos-web.ts"];
 const EDGE = "lib/edge-photos.ts";
 const READER = "lib/public-facts-server.ts";
-const HOME = "app/(public)/page.tsx";
+const HOME = "app/(home)/page.tsx";
 
 describe("what may enter the cache every visitor shares", () => {
   it("is put there and read from there in one file", () => {
@@ -33,7 +33,7 @@ describe("what may enter the cache every visitor shares", () => {
     assert.deepEqual(holding(/\bcacheEverything\b|\bcacheTtl\b|\bunstable_cache\b|["']use cache/), []);
   });
 
-  it("is used by the public facts' reader alone, and the reader by the home page alone", () => {
+  it("is used by the counts' reader alone, and the reader by the home page alone", () => {
     assert.deepEqual(holding(/["'(][^"']*\/public-fact-cache["']/), [READER]);
     assert.deepEqual(holding(/["'(][^"']*\/public-facts-server["']/), [HOME]);
   });
@@ -44,10 +44,10 @@ describe("what may enter the cache every visitor shares", () => {
     assert.ok(names.every(Boolean) && names[0] !== names[1], String(names));
   });
 
-  it("is the two public facts and no third", () => {
-    assert.match(code(join(root, CACHE)), /type PublicFact = "public-counts" \| "vouching-enabled";/);
+  it("is the counts and nothing else", () => {
+    assert.match(code(join(root, CACHE)), /type PublicFact = "public-counts";/);
     const asked = [...code(join(root, READER)).matchAll(/\.rpc\("([^"]+)"\)|\b(fetch[A-Z]\w+)\(/g)].map((match) => match[1] ?? match[2]);
-    assert.deepEqual(asked.sort(), ["fetchPublicCounts", "vouching_enabled"]);
+    assert.deepEqual(asked.sort(), ["fetchPublicCounts"]);
   });
 
   it("is asked for with the public key and no visitor's session, so the answer is the same for everyone", () => {

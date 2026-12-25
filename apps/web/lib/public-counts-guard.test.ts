@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 // least that is shown has its one place in packages/core/src/constants.ts, and decides only whether the line is there) and do no arithmetic on a count, so whatever the screen says is what the database returned. That nothing
 // but the parse makes a RealCounts is held for the whole repository by packages/core/src/public-counts.test.ts.
 const root = join(import.meta.dirname, "..");
-const COUNT_FILES = ["lib/public-fact-cache.ts", "lib/public-facts-server.ts", "lib/landing-counts.ts", "view-models/home-screen.ts", "app/(public)/page.tsx"];
+const COUNT_FILES = ["lib/public-fact-cache.ts", "lib/public-facts-server.ts", "lib/landing-counts.ts", "view-models/home-screen.ts", "app/(home)/page.tsx"];
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
@@ -59,9 +59,9 @@ describe("where the counts come from", () => {
   });
 
   it("reach the screen as they are: the server's answer goes straight to the counts line, and its words to the page", () => {
-    const page = read("app/(public)/page.tsx");
+    const page = read("app/(home)/page.tsx");
     assert.match(page, /readPublicCounts\(\)/);
-    assert.match(page, /homeScreen\(\{ counts, /);
+    assert.match(page, /homeScreen\(await counts\)/);
     assert.match(page, /\{screen\.counts\}/);
     assert.match(read("view-models/home-screen.ts"), /counts: countsLine\(counts\)/);
   });

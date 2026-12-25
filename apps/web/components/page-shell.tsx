@@ -9,6 +9,7 @@ export function PageShell({
   tabs,
   className,
   footer = true,
+  notice,
   children,
 }: {
   header?: ReactNode;
@@ -16,13 +17,15 @@ export function PageShell({
   className?: string;
   // A member's screens have no footer: a list there goes on as it is read, and Settings holds what the footer says.
   footer?: boolean;
+  // The footer's sentence, when a page has its own in place of the independence notice.
+  notice?: string;
   children: ReactNode;
 }) {
   return (
     <div className={cn(className)}>
       {header}
       <div className="peer mx-auto min-h-[70vh] max-w-6xl px-gutter py-8 has-[[data-home]]:min-h-0 has-[[data-home]]:py-4">{children}</div>
-      {footer ? <SiteFooter /> : null}
+      {footer ? <SiteFooter notice={notice} /> : null}
       {tabs}
     </div>
   );

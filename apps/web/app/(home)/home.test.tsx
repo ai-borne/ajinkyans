@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy, DISCLAIMER } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
-import PublicLayout from "./layout";
+import HomeLayout from "./layout";
 import HomePage from "./page";
 
 // The real landing page and the real sign-in form, with only the outside world made up: who is looking (the viewer),
@@ -11,7 +11,6 @@ import HomePage from "./page";
 // Supabase's browser client.
 const member = { userId: "member-1", email: null, profile: { status: "vouched" }, vouchingEnabled: true, suggestedName: null };
 let viewer: Record<string, unknown> | null = null;
-let vouching: boolean | null = true;
 let environment: Record<string, string> = {};
 const signInWithOAuth = vi.fn();
 const fetchMock = vi.fn();
@@ -27,11 +26,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/browser-client", () => ({ browserClient: () => ({ auth: { signInWithOAuth } }) }));
 // The counts have their own page test (home-counts.test.tsx), on the real server reader; here there is no answer.
-vi.mock("@/lib/public-facts-server", () => ({ readPublicCounts: async () => null, readVouchingFlag: async () => vouching }));
+vi.mock("@/lib/public-facts-server", () => ({ readPublicCounts: async () => null }));
 
 beforeEach(() => {
   viewer = null;
-  vouching = true;
   environment = { SUPABASE_URL: "https://project.supabase.test", SUPABASE_ANON_KEY: "public-anon-key", TURNSTILE_SITE_KEY: "site-key" };
   signInWithOAuth.mockResolvedValue({ error: null });
   fetchMock.mockResolvedValue({ ok: true });
@@ -55,43 +53,21 @@ async function open() {
 }
 
 describe("landing page", () => {
-  const needs = () => within(screen.getByRole("list", { name: copy.home.need.title })).getAllByRole("listitem").map((item) => item.textContent);
-
-  it("shows the title, the two lines and then the button, before what a new member will need", async () => {
+  it("shows the title, then the button, then the one line", async () => {
     await open();
     const inOrder = [
       screen.getByRole("heading", { level: 1, name: copy.home.title }),
-      ...copy.home.lines.map((line) => screen.getByText(line)),
       screen.getByRole("button", { name: copy.login.continue }),
-      screen.getByRole("heading", { level: 2, name: copy.home.need.title }),
+      screen.getByText(copy.home.line),
     ];
     for (const [index, element] of inOrder.slice(1).entries()) {
       expect(inOrder[index]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING, element.textContent!).toBeTruthy();
     }
   });
 
-  it("lists what a new member will need, without an alumnus to vouch when vouching is off", async () => {
-    vouching = false;
-    await open();
-    expect(needs()).toEqual([...copy.home.need.items]);
-  });
-
-  it("says an alumnus must vouch when vouching is on, and when the database gave no answer, the careful choice", async () => {
-    for (const answer of [true, null]) {
-      vouching = answer;
-      const { unmount } = await open();
-      expect(needs()).toEqual([...copy.home.need.items, copy.home.need.vouch]);
-      unmount();
-    }
-  });
-
-  it("never tells a visitor the archive has no photographs, whichever words are shown", async () => {
-    for (const vouchingEnabled of [true, false]) {
-      vouching = vouchingEnabled;
-      const { container, unmount } = await open();
-      expect(container.textContent).not.toMatch(/no photographs|photographs yet/i);
-      unmount();
-    }
+  it("never tells a visitor the archive has no photographs", async () => {
+    const { container } = await open();
+    expect(container.textContent).not.toMatch(/no photographs|photographs yet/i);
   });
 
   it("sends a signed-in member straight to their own page, in one hop, before drawing anything", async () => {
@@ -109,9 +85,13 @@ describe("landing page", () => {
     expect(container.querySelector("[data-landing-counts]")).toBeNull();
   });
 
-  it("still says, on the landing page itself, that the archive is not affiliated with the school", async () => {
-    render(<PublicLayout>{await HomePage()}</PublicLayout>);
-    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+  // Sunil's choice: his own short line here. The full notice stays under every other public page (site-footer.test.tsx).
+  it("has its own short line in the footer in place of the independence notice, beside the rules and privacy links", async () => {
+    render(<HomeLayout>{await HomePage()}</HomeLayout>);
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByText(copy.home.notice)).toBeInTheDocument();
+    expect(screen.queryByText(DISCLAIMER)).not.toBeInTheDocument();
+    for (const name of [copy.footer.rules, copy.footer.privacy]) expect(footer.getByRole("link", { name })).toBeInTheDocument();
   });
 
   it("passes the accessibility check", async () => {

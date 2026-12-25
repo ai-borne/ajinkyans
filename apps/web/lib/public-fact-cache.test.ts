@@ -8,7 +8,7 @@ import { SITE_ORIGIN } from "./site-origin.ts";
 const store = new Map<string, Response>();
 const opened: string[] = [];
 const parse = (value: unknown) => (typeof value === "boolean" ? value : null);
-const fact = () => sharedFact("vouching-enabled", parse);
+const fact = () => sharedFact("public-counts", parse);
 
 beforeEach(() => {
   store.clear();

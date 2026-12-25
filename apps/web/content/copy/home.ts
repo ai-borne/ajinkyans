@@ -9,13 +9,9 @@ export const home = {
   counts: (alumni: number, batches: number) =>
     `${alumni === 1 ? "1 alumnus" : `${alumni} alumni`} from ${batches === 1 ? "1 batch" : `${batches} batches`} ${alumni === 1 ? "has" : "have"} joined.`,
   eyebrow: "Sainik School Satara alumni",
-  title: "The archive of Ajinkyans",
-  lines: ["Photographs of Sainik School Satara, kept by its alumni.", "It is free and private. The school does not run it."],
-  need: {
-    title: "What you will need",
-    items: ["A Google account", "Your school number", "The year you passed out"],
-    // Only while vouching is on.
-    vouch: "One verified alumnus to confirm your school number",
-  },
+  title: "You still remember your school number…",
+  line: "Free and private archive.",
+  // In this page's footer alone, where every other public page has DISCLAIMER.
+  notice: "An alumni-built archive.",
   finish: "Add your school number",
 } as const;

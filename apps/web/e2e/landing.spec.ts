@@ -94,6 +94,23 @@ for (const view of FIRST_VIEWS) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(view.width);
     });
 
+    test("breaks the title in two, before the school number", async ({ page }) => {
+      await page.setViewportSize(view);
+      await page.goto("/");
+      await page.evaluate("document.fonts.ready");
+      const lines = await page.getByRole("heading", { level: 1 }).evaluate((title) => {
+        const words = title.firstChild as Text;
+        const tops = [...words.data.matchAll(/\S+/g)].map(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(words, index);
+          range.setEnd(words, index + word.length);
+          return { word, top: Math.round(range.getBoundingClientRect().top) };
+        });
+        return [...new Set(tops.map(({ top }) => top))].map((line) => tops.filter(({ top }) => top === line).map(({ word }) => word).join(" "));
+      });
+      expect(lines).toEqual(["You still remember", "your school number…"]);
+    });
+
     test(`has the fort drawing ${view.beside ? "to the right of" : "above"} the title, with the fort, flag and sun whole`, async ({ page }) => {
       await page.setViewportSize(view);
       await page.goto("/");
