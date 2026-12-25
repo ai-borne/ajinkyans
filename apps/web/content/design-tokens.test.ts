@@ -193,6 +193,7 @@ describe("the shared look", () => {
       "components/ui/button.tsx",
       "components/ui/choice.tsx",
       "components/ui/input.tsx",
+      "components/upload-photo-row.tsx",
       "components/upload-picker.tsx",
       "components/upload-progress-bar.tsx",
     ]);

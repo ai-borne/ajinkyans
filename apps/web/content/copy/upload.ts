@@ -2,20 +2,25 @@ const addedCount = (done: number, total: number) =>
   `${done} of ${total} ${total === 1 ? "photograph" : "photographs"} added`;
 
 export const upload = {
-  title: "Add photographs from this phone",
-  lede: "The original file stays on your device. Only smaller copies, without location or camera details, are sent and stored privately.",
+  title: "New post",
+  // In full until the first upload from this device, and in one line after that. Both lead to the privacy page.
+  privacy: "The original file stays on your device. Only smaller copies, without location or camera details, are sent and stored privately.",
+  privacyShort: "Sent without the location.",
+  privacyLink: "Privacy",
   pick: "Choose photographs",
-  shared: "These details apply to every chosen photograph.",
-  details: "Add a house or occasion",
-  people: "Tag people, if you remember their numbers",
+  pickMore: "Add more photographs",
+  details: "More details",
   drop: "Drop photographs here, or choose files",
-  date: "The capture date is read from each photograph.",
   batch: "Batch (pass-out year)",
+  // The batch filled in, on one line, and the way to another.
+  batchLine: (year: string) => `Batch ${year}`,
+  change: "Change",
+  changeBatch: "Change the batch",
   house: "House",
   occasion: "Occasion",
   note: "Caption",
   notePlaceholder: "Shown with the photograph",
-  tags: "Tag school numbers",
+  tags: "Tag people by school number",
   tagPlaceholder: "1204, 1188",
   choose: "Choose a photograph",
   tooLarge: (megabytes: number) => `Photographs must be ${megabytes} MB or smaller`,
@@ -35,6 +40,8 @@ export const upload = {
   // One kept since an earlier visit, when the phone itself has cleared it away.
   copyGone: "This photograph is no longer on this phone. Choose it again to add it.",
   rowFailed: "That photograph was not added",
+  // Under the row of photographs, for one that has something wrong with it.
+  problem: (position: number, reason: string) => `Photograph ${position}: ${reason}`,
   retry: (count: number) => (count === 1 ? "Retry 1 photograph" : `Retry ${count} photographs`),
   notAdded: (count: number) => (count === 1 ? "1 photograph was not added." : `${count} photographs were not added.`),
   keptAdded: (count: number) =>
@@ -54,6 +61,8 @@ export const upload = {
       : `${count} files were left out because they are not photographs.`,
   tooMany: (limit: number) => `One post holds ${limit} photographs. Add the others in another post.`,
   finishedTitle: "All done",
+  // In the message at the end, with the sheet closed.
+  view: "View",
   viewArchive: "Open the archive",
   viewPhoto: "Open the photograph",
   busy: "Uploading…",
@@ -66,6 +75,8 @@ export const upload = {
   stayOpen: "You can close this and look around, but keep the app open for now.",
   signedOut: "You are signed out. Sign in, then add this photograph again.",
   leftOut: (count: number) =>
-    count === 1 ? "1 photograph could not be added. The reason is under it." : `${count} photographs could not be added. The reason is under each.`,
-  submit: "Add photograph",
+    count === 1 ? "1 photograph could not be added." : `${count} photographs could not be added.`,
+  // Photographs chosen while the ones of an earlier visit had just begun to go.
+  notNow: "Your earlier photographs are still being added. Choose these again when they are done.",
+  submit: (count: number) => (count === 0 ? "Post" : `Post ${count} ${count === 1 ? "photograph" : "photographs"}`),
 } as const;

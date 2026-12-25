@@ -1,161 +1,120 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { usePathname } from "next/navigation";
-import { useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { add, band, batchLine, chooser, closeSheet, dialog, goTo, openApp, OWN_BATCH, pick, post, pressAdd, theSheet, told, widgets, world } from "@/screen-test/upload-app";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { resizePhoto } from "@/lib/photo-resizer";
-import type { UploadStore } from "@/lib/upload-store";
 import { axe } from "@/screen-test/axe";
-import { withProviders } from "@/screen-test/fake-supabase";
-import { fakeUnsentDevice } from "@/screen-test/fake-unsent-device";
-import { copiesOf, photo, stubUploadEnvironment } from "@/view-models/upload-hook-fixtures";
-import { StatusRibbon } from "./status-ribbon";
-import { useUploadDoor } from "./upload-door";
-import { UploadFab } from "./upload-fab";
-import { UploadHost, UploadsOf } from "./upload-host";
 
-// The member layout with its band, its floating button and the upload over whatever page is open. The upload is the real one; only the
-// server, the resizer and Cloudflare's widget are made up.
-const MEMBER = "11111111-1111-4111-8111-111111111111";
+// The + button, the sheet and the band, as a member uses them.
 
-// The address, which a test changes as the member would.
-const address = vi.hoisted(() => {
-  const watchers = new Set<() => void>();
-  const watch = (changed: () => void) => {
-    watchers.add(changed);
-    return () => void watchers.delete(changed);
-  };
-  return { at: "/archive", watch, watchers };
-});
-function goTo(path: string) {
-  address.at = path;
-  for (const changed of address.watchers) changed();
-}
-vi.mock("next/navigation", async () => {
-  const { useSyncExternalStore } = await import("react");
-  return { usePathname: () => useSyncExternalStore(address.watch, () => address.at), useRouter: () => ({ refresh: vi.fn() }) };
-});
-const told = { success: vi.fn(), error: vi.fn() };
-vi.mock("sonner", () => ({ toast: { success: (words: string) => told.success(words), error: (words: string) => told.error(words) } }));
-vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }) }));
-vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
-vi.mock("@/lib/capture-day", () => ({ captureDayOf: async () => null, fetchDateReader: vi.fn() }));
-let store: UploadStore;
-vi.mock("@/lib/upload-store", async (original) => ({ ...(await original<object>()), uploadStore: () => store }));
-const widgets: Record<string, unknown>[] = [];
-vi.mock("./turnstile-field", async () => {
-  const { useEffect } = await import("react");
-  return {
-    TurnstileField: (props: { onReady: (widget: object) => void; onToken: (token: string) => void }) => {
-      const { onReady, onToken } = props;
-      widgets.push(props);
-      useEffect(() => onReady({ execute: () => queueMicrotask(() => onToken("token")), reset: () => undefined }), [onReady, onToken]);
-      return <div data-check="" />;
-    },
-  };
+describe("the + button", () => {
+  it("opens the photographs in the same tap, with no sheet until some are chosen", async () => {
+    const { user } = openApp();
+    await pressAdd(user);
+    expect(chooser()).not.toBeNull();
+    expect(theSheet()).not.toBeInTheDocument();
+    await pick(user, ["a.jpg", "b.jpg"]);
+    await waitFor(() => expect(dialog().querySelectorAll("li img")).toHaveLength(2));
+    expect(chooser()).toBeNull();
+  });
+
+  it("opens nothing for a member who closes the photographs again", async () => {
+    const { user } = openApp();
+    await pressAdd(user);
+    fireEvent(chooser()!, new Event("cancel"));
+    await waitFor(() => expect(chooser()).toBeNull());
+    expect(theSheet()).not.toBeInTheDocument();
+  });
+
+  it("opens nothing for files that are not photographs, and says so", async () => {
+    const { user } = openApp();
+    await pressAdd(user);
+    fireEvent.change(chooser()!, { target: { files: [new File(["x"], "notes.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect(told.error).toHaveBeenCalledWith(copy.upload.skipped(1)));
+    expect(theSheet()).not.toBeInTheDocument();
+  });
+
+  // The upload takes no new photographs while it is sending, so choosing some then would lose them without a word.
+  it("shows the upload instead while one is going on", async () => {
+    world.env.hold();
+    const { user } = openApp();
+    await add(user, ["a.jpg"]);
+    await post(user, 1);
+    await pressAdd(user);
+    expect(chooser()).toBeNull();
+    expect(within(dialog()).getByRole("button", { name: copy.upload.busy })).toBeDisabled();
+  });
 });
 
-// A page that asks for the sheet as it arrives, as Me does for ?add=1.
-function Asking() {
-  const { open } = useUploadDoor();
-  useEffect(() => open(null), [open]);
-  return null;
-}
-function Added() {
-  return <output>{useUploadDoor().added}</output>;
-}
-function App() {
-  const at = usePathname();
-  return (
-    <UploadHost siteKey="site-key">
-      <UploadsOf memberId={MEMBER} />
-      <StatusRibbon />
-      <main key={at}>{at.endsWith("?add") ? <Asking /> : at}</main>
-      <Added />
-      <UploadFab />
-    </UploadHost>
-  );
-}
-
-let env: ReturnType<typeof stubUploadEnvironment>;
-let failNames: string[];
-beforeEach(() => {
-  window.history.replaceState(null, "");
-  address.at = "/archive";
-  failNames = [];
-  widgets.length = 0;
-  store = fakeUnsentDevice().open();
-  env = stubUploadEnvironment(() => failNames);
-  vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
-  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
+describe("a way in that comes from a page's address", () => {
+  it("has a button for the photographs, for the browser opens them only at a tap", async () => {
+    const { user } = openApp();
+    act(() => goTo("/me?add"));
+    expect(chooser()).toBeNull();
+    await user.click(within(dialog()).getByRole("button", { name: copy.upload.pick }));
+    await pick(user, ["a.jpg"]);
+    await waitFor(() => expect(dialog().querySelectorAll("li img")).toHaveLength(1));
+    expect(within(dialog()).queryByRole("button", { name: copy.upload.pick })).not.toBeInTheDocument();
+  });
 });
 
-const openApp = () => ({ user: userEvent.setup(), ...render(<App />, { wrapper: withProviders(null).Providers }) });
-const dialog = () => screen.getByRole("dialog", { name: copy.upload.title });
-const openSheet = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole("link", { name: copy.profile.addPhotograph }));
-  return within(dialog());
-};
-const choose = (user: ReturnType<typeof userEvent.setup>, names: string[]) =>
-  user.upload(dialog().querySelector<HTMLInputElement>('input[type="file"]')!, names.map((name) => photo(name)));
-const closeSheet = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-};
-const band = () => screen.getAllByRole("status")[0]!;
+describe("the batch", () => {
+  it("is the member's own on the Feed and Me", async () => {
+    const { user } = openApp();
+    for (const path of ["/archive", "/me"]) {
+      act(() => goTo(path));
+      expect((await add(user, ["a.jpg"])).getByText(batchLine(OWN_BATCH))).toBeInTheDocument();
+      await closeSheet(user);
+    }
+  });
+
+  it("is the page's on a Batch page, and is what is sent", async () => {
+    const { user } = openApp();
+    act(() => goTo("/batch/2001"));
+    expect((await add(user, ["a.jpg"])).getByText(batchLine(2001))).toBeInTheDocument();
+    await post(user, 1);
+    await waitFor(() => expect(world.env.sent.map(({ batchYear }) => batchYear)).toEqual(["2001"]));
+  });
+});
 
 describe("the upload, over whatever page is open", () => {
-  it("goes on when the sheet is closed and the member changes tabs, and the band says how far it is", async () => {
-    env.hold();
+  it("closes the sheet at Post, goes on while the member changes tabs, and the band says how far it is", async () => {
+    world.env.hold();
     const { user } = openApp();
-    const sheet = await openSheet(user);
-    await choose(user, ["a.jpg", "b.jpg", "c.jpg"]);
-    await user.click(sheet.getByRole("button", { name: copy.upload.submit }));
-    await waitFor(() => expect(env.sent).toHaveLength(2));
-    await closeSheet(user);
+    await add(user, ["a.jpg", "b.jpg", "c.jpg"]);
+    await post(user, 3);
     expect(band()).toHaveTextContent(copy.status.adding(1, 3));
+    await waitFor(() => expect(world.env.sent).toHaveLength(2));
     act(() => goTo("/settings"));
     expect(screen.queryByRole("link", { name: copy.profile.addPhotograph })).not.toBeInTheDocument();
-    env.release();
-    await waitFor(() => expect(env.saved().sort()).toEqual(["a.jpg", "b.jpg", "c.jpg"]));
-    await waitFor(() => expect(told.success.mock.calls).toEqual([[copy.upload.addedManyArchive(3)]]));
+    world.env.release();
+    await waitFor(() => expect(world.env.saved().sort()).toEqual(["a.jpg", "b.jpg", "c.jpg"]));
+    await waitFor(() => expect(told.success.mock.calls.map(([words]) => words)).toEqual([copy.upload.addedManyArchive(3)]));
     expect(band()).toBeEmptyDOMElement();
   });
 
   it("shows the same upload when the sheet is opened again, with the words that were typed", async () => {
-    env.hold();
+    world.env.hold();
     const { user } = openApp();
-    let sheet = await openSheet(user);
-    await choose(user, ["a.jpg"]);
+    let sheet = await add(user, ["a.jpg"]);
+    await user.type(sheet.getByRole("textbox", { name: copy.upload.note }), "By the well");
+    await user.click(sheet.getByRole("button", { name: copy.upload.changeBatch }));
+    await user.clear(sheet.getByRole("textbox", { name: copy.upload.batch }));
     await user.type(sheet.getByRole("textbox", { name: copy.upload.batch }), "1998");
-    await user.click(sheet.getByRole("button", { name: copy.upload.submit }));
-    await waitFor(() => expect(env.sent).toHaveLength(1));
-    await closeSheet(user);
+    await post(user, 1);
     act(() => goTo("/batch/2001"));
-    sheet = await openSheet(user);
+    await pressAdd(user);
+    sheet = within(dialog());
     expect(sheet.getAllByRole("listitem")).toHaveLength(1);
-    expect(sheet.getByRole("textbox", { name: copy.upload.batch })).toHaveValue("1998");
-    expect(sheet.getByRole("button", { name: copy.upload.busy })).toBeDisabled();
-  });
-
-  it("fills in the batch on screen, and nothing on the Feed", async () => {
-    const { user } = openApp();
-    expect((await openSheet(user)).getByRole("textbox", { name: copy.upload.batch })).toHaveValue("");
-    await closeSheet(user);
-    act(() => goTo("/batch/2001"));
-    expect((await openSheet(user)).getByRole("textbox", { name: copy.upload.batch })).toHaveValue("2001");
+    expect(sheet.getByText(batchLine(1998))).toBeInTheDocument();
+    expect(sheet.getByRole("textbox", { name: copy.upload.note })).toHaveValue("By the well");
   });
 
   it("closes the sheet when a link in it leads to another page", async () => {
     const { user } = openApp();
-    await openSheet(user);
+    await add(user, ["a.jpg"]);
     act(() => goTo("/photo/abc"));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(theSheet()).not.toBeInTheDocument();
   });
 
   it("opens over a page whose address asks for it, though the member came there from another one", async () => {
@@ -164,43 +123,57 @@ describe("the upload, over whatever page is open", () => {
     expect(dialog()).toBeInTheDocument();
   });
 
-  it("says that it is done in the sheet if that is open, and takes the member to the top of the Feed they are already on", async () => {
+  it("says that it is done in the sheet if the member has opened that again, and takes them to the top of the Feed they are on", async () => {
+    world.env.hold();
     const { user } = openApp();
-    const sheet = await openSheet(user);
-    await choose(user, ["a.jpg", "b.jpg"]);
-    await user.click(sheet.getByRole("button", { name: copy.upload.submit }));
-    const link = await sheet.findByRole("link", { name: copy.upload.viewArchive });
+    await add(user, ["a.jpg", "b.jpg"]);
+    await post(user, 2);
+    await pressAdd(user);
+    world.env.release();
+    const link = await within(dialog()).findByRole("link", { name: copy.upload.viewArchive });
     expect(told.success).not.toHaveBeenCalled();
     expect(screen.getByText("1", { selector: "output" })).toBeInTheDocument();
     await user.click(link);
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(theSheet()).not.toBeInTheDocument());
     await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 })));
     expect(screen.getByText("2", { selector: "output" })).toBeInTheDocument();
   });
 
   it("leads back to the photographs that were not sent, from any tab", async () => {
-    failNames = ["a.jpg"];
+    world.failNames = ["a.jpg"];
     const { user } = openApp();
-    const sheet = await openSheet(user);
-    await choose(user, ["a.jpg"]);
-    await user.click(sheet.getByRole("button", { name: copy.upload.submit }));
-    await sheet.findByRole("button", { name: copy.upload.retry(1) });
-    await closeSheet(user);
+    await add(user, ["a.jpg"]);
+    await post(user, 1);
     act(() => goTo("/settings"));
-    expect(band()).toHaveTextContent(copy.status.notSent(1));
+    await waitFor(() => expect(band()).toHaveTextContent(copy.status.notSent(1)));
+    expect(told.error).toHaveBeenCalledWith(copy.upload.notAdded(1));
     await user.click(within(band()).getByRole("button", { name: copy.status.show }));
-    failNames = [];
+    world.failNames = [];
     await user.click(within(dialog()).getByRole("button", { name: copy.upload.retry(1) }));
-    await waitFor(() => expect(env.saved()).toEqual(["a.jpg"]));
+    await waitFor(() => expect(world.env.saved()).toEqual(["a.jpg"]));
+  });
+
+  // Nothing can be tried again, so without the band the reason would stay behind a closed sheet.
+  it("leads back to the reason a photograph could not be added, and lets go of it once that was seen", async () => {
+    vi.mocked(resizePhoto).mockRejectedValue(new Error("cannot be opened"));
+    const { user } = openApp();
+    await add(user, ["a.jpg"]);
+    await post(user, 1);
+    await waitFor(() => expect(band()).toHaveTextContent(copy.upload.leftOut(1)));
+    await user.click(within(band()).getByRole("button", { name: copy.status.show }));
+    expect(within(dialog()).getByText(copy.upload.problem(1, copy.upload.unreadable))).toBeInTheDocument();
+    await closeSheet(user);
+    expect(band()).toBeEmptyDOMElement();
   });
 });
 
 describe("Cloudflare's bot check", () => {
   it("is not on any page until a photograph is chosen, and then outside the sheet, so closing that does not end it", async () => {
     const { user, container } = openApp();
-    await openSheet(user);
+    await pressAdd(user);
     expect(widgets).toHaveLength(0);
-    await choose(user, ["a.jpg"]);
+    await pick(user, ["a.jpg"]);
+    await screen.findByRole("dialog");
     await waitFor(() => expect(container.querySelectorAll("[data-check]").length).toBeGreaterThan(0));
     expect(dialog().querySelector("[data-check]")).toBeNull();
     // One place between them, so whichever has something to ask, it is asked there.
@@ -209,31 +182,30 @@ describe("Cloudflare's bot check", () => {
   });
 
   it("closes the sheet when it has something to ask, so that it can be reached", async () => {
-    env.hold();
+    world.env.hold();
     const { user } = openApp();
-    const sheet = await openSheet(user);
-    await choose(user, ["a.jpg"]);
-    await user.click(sheet.getByRole("button", { name: copy.upload.submit }));
+    await add(user, ["a.jpg"]);
+    await post(user, 1);
+    await pressAdd(user);
     act(() => (widgets.at(-1)!.onAsking as () => void)());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(band()).toHaveTextContent(copy.status.adding(1, 1));
   });
 });
 
-describe("the Add button in the sheet", () => {
+describe("the Post button in the sheet", () => {
   it("stays in view under what scrolls, and sends the form", async () => {
-    const { user } = openApp();
-    const sheet = await openSheet(user);
-    const add = sheet.getByRole("button", { name: copy.upload.submit });
-    expect(add.closest("[data-sheet-body]")).toBeNull();
-    expect(add).toHaveAttribute("form", dialog().querySelector("form")!.id);
-    expect(add).toBeDisabled();
+    openApp();
+    act(() => goTo("/me?add"));
+    const button = within(dialog()).getByRole("button", { name: copy.upload.submit(0) });
+    expect(button.closest("[data-sheet-body]")).toBeNull();
+    expect(button).toHaveAttribute("form", dialog().querySelector("form")!.id);
+    expect(button).toBeDisabled();
   });
 
   it("is in a sheet that passes the accessibility check", async () => {
     const { user, container } = openApp();
-    await openSheet(user);
-    await choose(user, ["a.jpg"]);
+    await add(user, ["a.jpg"]);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

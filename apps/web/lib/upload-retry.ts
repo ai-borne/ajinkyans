@@ -45,8 +45,8 @@ export function submitLabel(input: {
   rows: readonly ProgressRow[];
 }): string {
   if (input.busy) return input.offline ? copy.upload.waitingForLine : copy.upload.busy;
-  if (hasFailedRow(input.items, input.rows)) return copy.upload.retry(pendingItems(input.items, input.rows).length);
-  return copy.upload.submit;
+  const count = pendingItems(input.items, input.rows).length;
+  return hasFailedRow(input.items, input.rows) ? copy.upload.retry(count) : copy.upload.submit(count);
 }
 
 // What is said beside a photograph on its way. `size` is what is sent for it, not known until it has been made ready.

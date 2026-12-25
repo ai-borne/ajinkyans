@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { choose, openUpload, send } from "./adding.ts";
+import { openAndAdd, post } from "./adding.ts";
 import { ACCOUNTS, ADMIN_EMAIL } from "./fake-accounts.ts";
 import { MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, live, signIn, test } from "./member.ts";
@@ -30,13 +30,11 @@ async function openApp(context: BrowserContext, path: string = MEMBER_PATHS.feed
 async function closeHalfway(page: Page, context: BrowserContext, picture: Buffer) {
   await standInForBotCheck(context);
   const server = await standInForUploads(context, { "two.jpg": "savedUnanswered", "three.jpg": "lost" });
-  const sheet = await openUpload(page);
-  await choose(sheet, NAMES, picture);
-  await sheet.getByText(copy.upload.details).click();
+  const sheet = await openAndAdd(page, NAMES, picture);
   await sheet.getByRole("textbox", { name: copy.upload.note }).fill(CAPTION);
-  await send(sheet);
-  await expect(sheet.getByText(copy.upload.progress(1, 4))).toBeVisible();
-  await expect(sheet.getByText(copy.upload.mayLeave)).toBeVisible();
+  await post(sheet, NAMES.length);
+  // These words alone: while the app has to stay open, the band says that too.
+  await expect(page.getByText(copy.status.adding(2, 4), { exact: true })).toBeVisible();
   await expect.poll(() => server.received.length).toBe(3);
   await page.close();
   return server;
@@ -88,12 +86,9 @@ test("another member who signs in on the same device never sends them, and they 
 test("signing out says that some are not sent yet, lets the member wait, and removes them only when told to", async ({ memberPage: page, context, picture }) => {
   await standInForBotCheck(context);
   const server = await standInForUploads(context, { "one.jpg": "lost", "two.jpg": "lost" });
-  const sheet = await openUpload(page);
-  await choose(sheet, ["one.jpg", "two.jpg"], picture);
-  await send(sheet);
-  await expect(sheet.getByText(copy.upload.mayLeave)).toBeVisible();
+  await post(await openAndAdd(page, ["one.jpg", "two.jpg"], picture), 2);
+  await expect(page.getByText(copy.status.adding(1, 2), { exact: true })).toBeVisible();
   await expect.poll(() => server.received.length).toBe(2);
-  await sheet.getByRole("button", { name: copy.nav.closeSheet }).click();
   await openAccount(page);
 
   const leaving = page.getByRole("dialog", { name: copy.leaving.title });

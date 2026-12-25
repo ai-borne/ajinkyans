@@ -141,6 +141,20 @@
   }
 }
 
+/* The photographs of a new post: small and in one row, which is swiped when there are more of them than it has room for. */
+@utility photo-row {
+  display: flex;
+  gap: var(--spacing-grid-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  & > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
 /* The tallest a whole photograph may be: most of the screen, so the words under it are in sight with it. */
 @utility max-h-whole-photo {
   max-height: 80svh;

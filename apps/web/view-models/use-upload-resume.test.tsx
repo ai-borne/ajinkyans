@@ -164,7 +164,7 @@ describe("an upload that the app was closed in the middle of", () => {
     const after = await openApp(A, { botCheck: false });
     expect(after.result.current.previews.map(({ name }) => name)).toEqual(["a.jpg"]);
     expect(after.result.current.busy).toBe(true);
-    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, total: 1, stopped: 0, kept: true });
+    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, total: 1, stopped: 0, refused: 0, kept: true });
     expect(sentOf("a.jpg")).toHaveLength(1);
     await after.cloudflareArrives();
     expect(env.saved()).toEqual(["a.jpg"]);

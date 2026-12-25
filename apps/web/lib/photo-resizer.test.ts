@@ -12,6 +12,7 @@ function browser(options: { type?: string; noContext?: boolean; size?: { width: 
   const contexts: unknown[] = [];
   const canvases: { width: number; height: number }[] = [];
   let closed = 0;
+  let frames = 0;
   const picture: OpenPicture = {
     image: {} as CanvasImageSource,
     ...(options.size ?? { width: 4000, height: 3000 }),
@@ -19,6 +20,7 @@ function browser(options: { type?: string; noContext?: boolean; size?: { width: 
   };
   const env: ResizeEnvironment = {
     openers: [async () => picture],
+    askForFrame: () => void (frames += 1),
     createCanvas: () => {
       const canvas = {
         width: 0,
@@ -36,7 +38,7 @@ function browser(options: { type?: string; noContext?: boolean; size?: { width: 
       return canvas as unknown as HTMLCanvasElement;
     },
   };
-  return { env, writes, contexts, canvases, picture, closed: () => closed };
+  return { env, writes, contexts, canvases, picture, closed: () => closed, frames: () => frames };
 }
 const file = new Blob([new Uint8Array(3)], { type: "image/jpeg" });
 
@@ -51,6 +53,12 @@ describe("resizing a photograph in the browser", () => {
     ]);
     assert.deepEqual({ width: made?.width, height: made?.height }, { width: 4000, height: 3000 });
     for (const copy of Object.values(made!.copies)) assert.equal(copy.type, "image/jpeg");
+  });
+
+  it("asks for a frame for every copy, so a still page does not make the member wait a second for each", async () => {
+    const { env, writes, frames } = browser();
+    await webResizer(env)(file);
+    assert.equal(frames(), writes.length);
   });
 
   it("draws on a canvas with no see-through layer, because a JPEG has none", async () => {
@@ -106,6 +114,7 @@ describe("the browser's own ways to open a photograph", () => {
             },
       createImage: () => ({ src: "", naturalWidth: 30, naturalHeight: 40, decode: options.decode ?? (async () => undefined) }) as unknown as HTMLImageElement,
       createCanvas: () => ({}) as HTMLCanvasElement,
+      askForFrame: () => undefined,
       url: { createObjectURL: () => "blob:one", revokeObjectURL: (address) => revoked.push(address) },
     });
     return { env, asked, revoked };

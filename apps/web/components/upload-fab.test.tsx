@@ -20,13 +20,14 @@ beforeEach(() => void (pathname = "/archive"));
 
 describe("the floating Add button", () => {
   for (const [where, batchYear] of [["/archive", null], ["/batch/2001", 2001], ["/me", null]] as const) {
-    it(`opens the upload over ${where}, with the batch shown there, and leaves the page where it is`, async () => {
+    it(`goes straight to the photographs over ${where}, with the batch shown there, and leaves the page where it is`, async () => {
       const { door } = fabOn(where);
       const followed = vi.fn((event: MouseEvent) => event.defaultPrevented);
       document.addEventListener("click", followed);
       await userEvent.setup().click(fab());
       document.removeEventListener("click", followed);
-      expect(door.open.mock.calls).toEqual([[batchYear]]);
+      expect(door.choose.mock.calls).toEqual([[batchYear]]);
+      expect(door.open).not.toHaveBeenCalled();
       expect(followed).toHaveReturnedWith(true);
     });
   }

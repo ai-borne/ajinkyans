@@ -32,7 +32,7 @@ async function memberFrame(): Promise<MemberFrame> {
     header: (
       <>
         <DevicePhotosKeeper memberId={open ? viewer.userId : null} />
-        <UploadsOf memberId={open ? viewer.userId : null} />
+        <UploadsOf memberId={open ? viewer.userId : null} passoutYear={passoutYear} />
         {open && profile ? (
           <AppHeader member={{ id: profile.id, username: profile.username, passoutYear }} unread={unread} />
         ) : (

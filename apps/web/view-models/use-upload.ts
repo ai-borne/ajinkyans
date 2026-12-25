@@ -36,13 +36,14 @@ export function useUpload(siteKey: string, host: UploadHost = {}) {
   const waiting = submit.resuming || transfer.state.waiting.length > 0;
   const total = submit.busy ? working.length + items.length - rows.length : 0;
   const stopped = submit.busy ? 0 : retryable(rows).length;
+  const refused = submit.busy ? 0 : rows.filter(isRefusedRow).length;
   const kept = submit.busy && pending.every(({ id }) => submit.kept.includes(id));
   // Cloudflare's script comes with the first photograph there is to send, and then stays.
   const [botCheck, setBotCheck] = useState(false);
   if (pending.length > 0 && !botCheck) setBotCheck(true);
 
   // The band under the header says it too.
-  useEffect(() => uploadStatus.tell({ unsent, waiting, total, stopped, kept }), [unsent, waiting, total, stopped, kept]);
+  useEffect(() => uploadStatus.tell({ unsent, waiting, total, stopped, refused, kept }), [unsent, waiting, total, stopped, refused, kept]);
   useEffect(() => () => uploadStatus.tell(NOTHING_SENDING), []);
 
   // Chosen and dropped photographs take the same way in: only photographs are kept, as many as

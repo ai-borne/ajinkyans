@@ -8,11 +8,13 @@ export type UploadStatus = {
   total: number;
   /** Not added, and nothing more happens until the member asks for it. */
   stopped: number;
+  /** Could not be added, and never can be as they are. Each has its reason in the sheet. */
+  refused: number;
   /** Every photograph that is not added yet is kept on the device, so the app can be closed. */
   kept: boolean;
 };
 
-export const NOTHING_SENDING: UploadStatus = { unsent: 0, waiting: false, total: 0, stopped: 0, kept: false };
+export const NOTHING_SENDING: UploadStatus = { unsent: 0, waiting: false, total: 0, stopped: 0, refused: 0, kept: false };
 
 const PARTS = Object.keys(NOTHING_SENDING) as (keyof UploadStatus)[];
 

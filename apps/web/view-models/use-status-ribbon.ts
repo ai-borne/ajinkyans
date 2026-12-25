@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useUploadDoor } from "@/components/upload-door";
-import { bandLine } from "@/lib/status-line";
+import { bandLine, needsMember } from "@/lib/status-line";
 import { NOTHING_SENDING, uploadStatus } from "@/lib/upload-status";
 import { useOffline } from "./use-offline";
 
@@ -13,5 +13,5 @@ export function useStatusRibbon(): { line: string | null; onShow: (() => void) |
   const offline = useOffline();
   const { open } = useUploadDoor();
   const upload = useSyncExternalStore(uploadStatus.watch, uploadStatus.now, onServer);
-  return { line: bandLine({ offline, ...upload }), onShow: upload.unsent === 0 && upload.stopped > 0 ? () => open(null) : null };
+  return { line: bandLine({ offline, ...upload }), onShow: needsMember(upload) ? () => open(null) : null };
 }

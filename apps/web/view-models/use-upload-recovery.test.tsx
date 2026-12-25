@@ -171,7 +171,7 @@ describe("a photograph that can never be added", () => {
     const { result } = await press(["a.jpg", "b.heic"]);
     expect(result.current.finished?.sentences).toEqual([copy.upload.addedArchive, copy.upload.leftOut(1)]);
     expect(result.current.previews.map(({ name, status, error }) => [name, status, error])).toEqual([["b.heic", "error", copy.upload.heic]]);
-    expect(result.current.submitLabel).toBe(copy.upload.submit);
+    expect(result.current.submitLabel).toBe(copy.upload.submit(0));
     expect(result.current.submitEnabled).toBe(false);
     expect(result.current.progress).toBeNull();
     expect(toastError).not.toHaveBeenCalled();
@@ -183,8 +183,11 @@ describe("a photograph that can never be added", () => {
     expect(result.current.finished).toBeNull();
     expect(result.current.submitEnabled).toBe(false);
     expect(toastError.mock.calls).toEqual([[copy.upload.notAdded(1)]]);
+    // So the band leads to its explanation. It is not one that sign-out would lose.
+    expect(uploadStatus.now()).toEqual({ ...NOTHING_SENDING, refused: 1 });
     act(() => result.current.onRemove(result.current.previews[0]!.id));
     expect(result.current.previews).toEqual([]);
+    expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
     expect(result.current.finished).toBeNull();
   });
 
@@ -192,7 +195,7 @@ describe("a photograph that can never be added", () => {
     cannotOpen();
     const { result } = await press(["b.heic"]);
     act(() => result.current.onFiles([photo("c.jpg")]));
-    expect(result.current.submitLabel).toBe(copy.upload.submit);
+    expect(result.current.submitLabel).toBe(copy.upload.submit(1));
     await act(() => result.current.onSubmit(submitEvent(form())));
     expect(env.saved()).toEqual(["c.jpg"]);
     expect(result.current.previews.map(({ name }) => name)).toEqual(["b.heic"]);
@@ -221,7 +224,7 @@ describe("what the rest of the app is told", () => {
   it("is how many photographs are still to be added, and whether one waits", async () => {
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
     await press(["a.jpg", "b.jpg"], { "b.jpg": ["dropped"] });
-    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, total: 2, stopped: 0, kept: false });
+    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, total: 2, stopped: 0, refused: 0, kept: false });
     await pass(RETRY_AFTER_MS[0]);
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
   });
@@ -240,6 +243,6 @@ describe("what the rest of the app is told", () => {
   it("is how many need the member, once every try has failed", async () => {
     await press(["a.jpg", "b.jpg"], { "a.jpg": Array<Fate>(5).fill("dropped") });
     await pass(allTries);
-    expect(uploadStatus.now()).toEqual({ unsent: 0, waiting: false, total: 0, stopped: 1, kept: false });
+    expect(uploadStatus.now()).toEqual({ unsent: 0, waiting: false, total: 0, stopped: 1, refused: 0, kept: false });
   });
 });

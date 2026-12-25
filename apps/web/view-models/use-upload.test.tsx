@@ -55,7 +55,7 @@ describe("useUpload", () => {
       ["a.jpg", "blob:photo-1", "idle"],
       ["b.jpg", "blob:photo-2", "idle"],
     ]);
-    expect(result.current.submitLabel).toBe(copy.upload.submit);
+    expect(result.current.submitLabel).toBe(copy.upload.submit(2));
     expect(result.current.submitEnabled).toBe(true);
     expect(result.current.progress).toBeNull();
     expect(result.current.finished).toBeNull();

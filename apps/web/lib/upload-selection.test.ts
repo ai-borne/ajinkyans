@@ -139,11 +139,9 @@ describe("upload screen boundary", () => {
 
   it("keeps the phone upload decisions in the selection module and the existing upload contract", () => {
     assert.equal(copy.upload.added, "Photograph added");
-    assert.equal(copy.upload.title, "Add photographs from this phone");
+    assert.equal(copy.upload.title, "New post");
     assert.equal(copy.upload.pick, "Choose photographs");
-    assert.equal(copy.upload.shared, "These details apply to every chosen photograph.");
-    assert.equal(copy.upload.details, "Add a house or occasion");
-    assert.equal(copy.upload.people, "Tag people, if you remember their numbers");
+    assert.equal(copy.upload.details, "More details");
     assert.equal(copy.upload.removePhoto(3), "Remove photo 3");
     assert.equal(copy.upload.tagPlaceholder, "1204, 1188");
     assert.equal(copy.upload.progress(2, 5), "2 of 5 photographs added");
@@ -152,6 +150,8 @@ describe("upload screen boundary", () => {
     const hook = readUploadHook(root);
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
     const picker = readFileSync(join(root, "components/upload-picker.tsx"), "utf8");
+    const row = readFileSync(join(root, "components/upload-photo-row.tsx"), "utf8");
+    const source = readFileSync(join(root, "lib/photo-source-web.ts"), "utf8");
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
     const disclosure = readFileSync(join(root, "components/ui/disclosure.tsx"), "utf8");
     const page = readFileSync(join(root, "app/(member)/me/page.tsx"), "utf8");
@@ -198,47 +198,37 @@ describe("upload screen boundary", () => {
     assert.match(form, /disabled=\{!upload\.submitEnabled\}/);
     assert.match(form, /upload\.progress/);
 
-    assert.match(picker, /type="file"/);
-    assert.match(picker, /multiple/);
-    assert.match(picker, /accept=\{UPLOAD_ACCEPT\}/);
+    // The device's photographs are behind lib/photo-source.ts, so no screen has a file field of its own.
+    assert.match(source, /field\.type = "file"/);
+    assert.match(source, /field\.accept = UPLOAD_ACCEPT/);
+    for (const screen of [picker, row, form, host]) assert.doesNotMatch(screen, /type="file"|UPLOAD_ACCEPT/);
     assert.match(readFileSync(join(root, "lib/upload-accept.ts"), "utf8"), /UPLOAD_ACCEPT = "image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif"/);
     assert.match(picker, /copy\.upload\.pick/);
-    assert.match(picker, /copy\.upload\.removePhoto/);
-    assert.match(picker, /onRemove\(item\.id\)/);
-    assert.match(picker, /item\.status === "error"/);
-    assert.match(picker, /copy\.upload\.rowFailed/);
-    assert.match(picker, /aria-label=\{copy\.upload\.removePhoto\(index \+ 1\)\}/);
+    assert.match(row, /onRemove\(id\)/);
+    assert.match(row, /status === "error"/);
+    assert.match(row, /copy\.upload\.rowFailed/);
+    assert.match(row, /aria-label=\{copy\.upload\.removePhoto\(index \+ 1\)\}/);
     assert.match(picker, /useDropZone\(/);
     assert.match(picker, /hidden[^"]*sm:block[\s\S]*copy\.upload\.drop/);
     assert.ok(picker.indexOf("copy.upload.pick") < picker.indexOf("copy.upload.drop"));
-    assert.ok(picker.indexOf("copy.upload.drop") < picker.indexOf("copy.upload.removePhoto"));
-    assert.doesNotMatch(picker, /name="batchYear"|schoolNumbers|occasionNote|file\.type/);
+    for (const screen of [picker, row]) assert.doesNotMatch(screen, /name="batchYear"|schoolNumbers|occasionNote|file\.type/);
 
-    assert.match(details, /copy\.upload\.shared/);
     assert.match(details, /name="batchYear"/);
-    assert.match(details, /defaultValue=\{words\?\.batchYear \?\? batchYear \?\? ""\}/);
+    assert.match(details, /useUploadBatch\(words\?\.batchYear \?\? String\(batchYear \?\? ""\)\)/);
     assert.match(details, /copy\.upload\.details/);
     assert.match(details, /copy\.upload\.house/);
     assert.match(details, /copy\.upload\.occasion/);
-    assert.match(details, /copy\.upload\.note/);
-    assert.match(details, /copy\.upload\.people/);
+    assert.match(details, /copy\.upload\.note\}/);
     assert.match(details, /name="schoolNumbers"/);
     assert.match(details, /placeholder=\{copy\.upload\.tagPlaceholder\}/);
-    assert.equal((details.match(/<Disclosure/g) ?? []).length, 2);
+    assert.equal((details.match(/<Disclosure/g) ?? []).length, 1);
     assert.match(disclosure, /<details/);
     assert.doesNotMatch(disclosure, /<details[^>]*\sopen/);
     assert.doesNotMatch(details, /type="file"/);
-    const batchAt = details.indexOf("copy.upload.batch");
-    const detailsAt = details.indexOf("copy.upload.details");
-    const houseAt = details.indexOf("copy.upload.house");
-    const peopleAt = details.indexOf("copy.upload.people");
-    const tagsAt = details.indexOf("copy.upload.tagPlaceholder");
-    assert.ok(batchAt !== -1 && batchAt < detailsAt);
-    assert.ok(detailsAt < houseAt);
-    assert.ok(houseAt < details.indexOf("copy.upload.occasion"));
-    assert.ok(details.indexOf("copy.upload.occasion") < details.indexOf("copy.upload.note"));
-    assert.ok(details.indexOf("copy.upload.note") < peopleAt);
-    assert.ok(peopleAt < tagsAt);
+    // The caption first, then the batch, and the rest under one line.
+    const order = ["copy.upload.note}", "copy.upload.batchLine", "copy.upload.details", "copy.upload.house", "copy.upload.occasion}", "copy.upload.tags}"].map((words) => details.indexOf(words));
+    assert.ok(!order.includes(-1));
+    assert.deepEqual(order, order.toSorted((one, other) => one - other));
 
     assert.match(route, /world\.human\(/);
     assert.match(route, /assessUpload\(/);

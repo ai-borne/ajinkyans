@@ -24,6 +24,7 @@ Each is behind one interface. The website's version is in a file of its own, and
 | Photographs already seen | `lib/device-photos.ts`: open, save, get, forget, clear, clear on sign-out | `lib/device-photos-web.ts`, with the service worker (`public/sw.js`) keeping and answering | Their own version on the phone's file storage. An iPhone app's screens cannot count on a service worker |
 | The member's own photographs that are not sent yet: the smaller copies, with the location already removed, the words typed with them, and the key and post each belongs to | `lib/upload-store.ts`: open, keep, reword, copies, count, forget, let go, clear, clear on sign-out | `lib/upload-store-web.ts`, on the browser's database and locks (`lib/unsent-records.ts`). It holds a lock for each photograph a page is sending, so two open pages never send the same one | Their own version on the phone's file storage |
 | Grid or Single | `lib/photo-layout-store.ts`: read, write | `lib/photo-layout-cookie.ts`. A cookie, so the server draws the right layout first (`lib/photo-layout-server.ts`) | The phone's own settings. A packaged app draws its first screen on the device and asks `read()` before it does |
+| Whether the member has been told in full how photographs are kept | `lib/privacy-note.ts`, which is handed the storage it uses | The browser's local storage: only that it was told, and nothing about the member | The same |
 | Light, Dark or System | `lib/theme.ts`, which is handed the storage it uses | The browser's local storage, read before the first paint by `lib/theme-script.ts` | The same: an app's screens have local storage too |
 
 When a session ends, however it ends, both kinds of photograph go together, through `lib/clear-device.ts`. A signed-out page must stay
@@ -48,8 +49,11 @@ does, with a fresh bot check for each photograph.
 
 There is one upload for the whole visit. It lives in the member layout (`view-models/use-upload-host.ts`, drawn by
 `components/upload-host.tsx`), so it goes on while the member looks at other tabs, and the sheet opens over any of them. A screen only
-knocks on its door (`components/upload-door.ts`): open the sheet, say whose photographs these are, end it all, or be told that some were
-added (`view-models/use-when-added.ts`).
+knocks on its door (`components/upload-door.ts`): ask for photographs and open the sheet once some are chosen, open the sheet at once,
+say whose photographs these are, end it all, or be told that some were added (`view-models/use-when-added.ts`).
+
+The sheet closes when the member posts. From then on the band under the header says how far the upload is and leads back to whatever
+needs the member, and a message says how it ended (`components/upload-news.tsx`).
 
 | State | Owner | In the apps |
 | --- | --- | --- |
@@ -71,6 +75,7 @@ Not state, but the same pattern.
 | What | Interface | Website | Apps |
 | --- | --- | --- | --- |
 | Sharing and copying | `lib/native-share.ts` | In the same file | The phone's own share sheet |
+| The member's own photographs, to choose some to add | `lib/photo-source.ts`: choose up to so many, straight from a tap | `lib/photo-source-web.ts`, the browser's file chooser | The phone's own picker, handing over files with the date they were taken still in them |
 | The line: offline, data-saver, slow, and when it goes or comes back | `lib/connection.ts`. Screens follow it through `view-models/use-offline.ts` | `lib/connection-web.ts`. Safari tells only whether there is a line, so after a photograph that did not get through a send goes one at a time | The phone's network service |
 | The top of the page: whether the member is near it, and going there | `lib/page-top.ts` | In the same file | The app's own list |
 | Waiting a while | `lib/timers.ts` | `lib/timers-web.ts` | The same, until sending goes on behind a closed app: the phone's own background tasks then |

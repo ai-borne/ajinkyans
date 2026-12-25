@@ -5,9 +5,10 @@ import { Plus } from "lucide-react";
 import { copy } from "@/content/copy";
 import { useUploadFab } from "@/view-models/use-upload-fab";
 
-// The floating Add button on the Feed, a Batch page and Me: it opens the upload sheet over the page, carrying the batch shown there. It
+// The floating Add button on the Feed, a Batch page and Me: it leads straight to the member's
+// photographs, and to the sheet over the page once some are chosen, carrying the batch shown there. It
 // floats above the tab bar and the home indicator on a phone, and in the corner on a wide screen. Before the script is here it is a link
-// to the same sheet.
+// to the sheet, which has a button for the photographs.
 export function UploadFab() {
   const fab = useUploadFab();
   if (!fab) return null;

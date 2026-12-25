@@ -57,6 +57,16 @@ describe("the band under the header", () => {
     expect(door.open).toHaveBeenCalledTimes(1);
   });
 
+  // The sheet closed when they were posted, so nothing else says why one was left out.
+  it("has the same button to the reason a photograph could not be added", async () => {
+    const { door, Door } = fakeUploadDoor();
+    render(<StatusRibbon />, { wrapper: Door });
+    tell({ refused: 1 });
+    expect(ribbon()).toHaveTextContent(copy.upload.leftOut(1));
+    await userEvent.setup().click(screen.getByRole("button", { name: copy.status.show }));
+    expect(door.open).toHaveBeenCalledTimes(1);
+  });
+
   it("stops following the line and the upload when it goes", () => {
     const { unmount } = render(<StatusRibbon />);
     expect(line.watching()).toBe(1);

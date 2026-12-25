@@ -9,11 +9,14 @@ export function statusLine({ offline, unsent, waiting }: { offline: boolean } & 
   return waiting ? words.waiting(unsent) : null;
 }
 
+/** Whether photographs wait for the member, now that nothing is on its way. */
+export const needsMember = ({ unsent, stopped, refused }: UploadStatus): boolean => unsent === 0 && stopped + refused > 0;
+
 /** What the band under the header says, on whichever tab the member is. Null when there is nothing to say. */
 export function bandLine({ offline, ...upload }: { offline: boolean } & UploadStatus): string | null {
-  const { unsent, total, stopped, kept } = upload;
+  const { unsent, total, stopped, refused, kept } = upload;
   const line = statusLine({ offline, ...upload });
-  if (unsent === 0 && stopped > 0) return [line, words.notSent(stopped)].filter(Boolean).join(" ");
+  if (needsMember(upload)) return [line, stopped > 0 && words.notSent(stopped), refused > 0 && copy.upload.leftOut(refused)].filter(Boolean).join(" ");
   if (line || unsent === 0) return line;
   const adding = words.adding(total - unsent + 1, total);
   return kept ? adding : `${adding}. ${words.keepOpen}`;

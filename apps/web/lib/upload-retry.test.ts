@@ -75,7 +75,7 @@ describe("a photograph that can never be added as it is", () => {
   it("is not sent again, and not in what the button says it will send", () => {
     assert.deepEqual(pendingItems([a, b, c], rows), [c]);
     assert.equal(submitLabel({ busy: false, offline: false, items: [a, b, c], rows }), copy.upload.retry(1));
-    assert.equal(submitLabel({ busy: false, offline: false, items: [b], rows: [refused(b.id)] }), copy.upload.submit, "never a Retry");
+    assert.equal(submitLabel({ busy: false, offline: false, items: [b], rows: [refused(b.id)] }), copy.upload.submit(0), "never a Retry");
   });
 
   it("keeps its explanation while the others are sent again", () => {
@@ -116,10 +116,17 @@ describe("button label and notice", () => {
   });
 
   it("keeps the usual labels when nothing failed, and shows uploading while busy", () => {
-    assert.equal(submitLabel({ busy: false, offline: false, items: [a, b], rows: [] }), copy.upload.submit);
+    assert.equal(submitLabel({ busy: false, offline: false, items: [a, b], rows: [] }), copy.upload.submit(2));
     assert.equal(submitLabel({ busy: true, offline: false, items: [a, b], rows: [row(b.id, "error")] }), copy.upload.busy);
     assert.equal(submitLabel({ busy: true, offline: true, items: [a, b], rows: [] }), copy.upload.waitingForLine);
-    assert.equal(submitLabel({ busy: false, offline: true, items: [a, b], rows: [] }), copy.upload.submit);
+    assert.equal(submitLabel({ busy: false, offline: true, items: [a, b], rows: [] }), copy.upload.submit(2));
+  });
+
+  it("counts what the button will post, and counts nothing while there is nothing", () => {
+    assert.equal(copy.upload.submit(3), "Post 3 photographs");
+    assert.equal(copy.upload.submit(1), "Post 1 photograph");
+    assert.equal(copy.upload.submit(0), "Post");
+    assert.equal(submitLabel({ busy: false, offline: false, items: [a], rows: [] }), copy.upload.submit(1));
   });
 
   it("tells a member what failed, what is safe, and what a retry does", () => {
