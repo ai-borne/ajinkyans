@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { holdPage } from "@/lib/page-hold";
 import { sheetOnTop } from "./use-sheet";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -26,11 +27,10 @@ export function useViewerDialog(photoId: string) {
 
   useEffect(() => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const letGo = holdPage();
     dialogRef.current?.focus();
     return () => {
-      document.body.style.overflow = previousOverflow;
+      letGo();
       // The tile of the photograph the viewer ended on, so the page does not jump back to where it opened.
       (tileFor(latestPhoto.current) ?? opener.current)?.focus();
     };

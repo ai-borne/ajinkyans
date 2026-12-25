@@ -1,7 +1,9 @@
 import { expect, test as base, type BrowserContext } from "@playwright/test";
+import { stuckPages } from "./page-scrolls.ts";
 
 // Every browser test starts from here, so a screen that does something the content policy does not allow fails its own test.
 // The browser reports what the policy stops, or would stop while it is only watched (lib/content-policy.ts holds the setting).
+// So does a test that leaves a page a member could not scroll (page-scrolls.ts).
 
 const REPORT = "policyReport";
 type ReportWindow = Record<string, (report: string) => Promise<void>>;
@@ -22,7 +24,7 @@ export async function watchPolicy(context: BrowserContext): Promise<string[]> {
   return reports;
 }
 
-export const test = base.extend<{ policyWatched: void }>({
+export const test = base.extend<{ policyWatched: void; pageScrolls: void }>({
   policyWatched: [
     async ({ context }, provide) => {
       const reports = await watchPolicy(context);
@@ -30,6 +32,13 @@ export const test = base.extend<{ policyWatched: void }>({
       // One round trip to each page still open, so a report on its way has arrived.
       await Promise.all(context.pages().map((page) => page.evaluate(() => document.readyState).catch(() => null)));
       expect(reports, "things the content policy stops").toEqual([]);
+    },
+    { auto: true },
+  ],
+  pageScrolls: [
+    async ({ context }, provide) => {
+      await provide();
+      await expect.poll(() => stuckPages(context), "pages left held still with nothing open over them").toEqual([]);
     },
     { auto: true },
   ],

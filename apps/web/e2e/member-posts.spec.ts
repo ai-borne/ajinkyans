@@ -145,6 +145,8 @@ test("a member can remove their own post, after being asked once, and only their
   await details.getByRole("button", { name: copy.review.removeYes }).click();
   await expect(photograph(page, TOGETHER_COVER.id)).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The viewer and its details went away together, and the Feed left behind them scrolls.
+  await expect(page.locator("body")).toHaveCSS("overflow-y", "visible");
   expect(removals).toEqual([`/api/v1/posts/${TOGETHER.id}/delete`]);
 });
 

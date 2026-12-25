@@ -4,8 +4,8 @@ import { FULL_SIZE_PAST } from "../lib/viewer-gestures.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
 import { TOGETHER_CAPTION, TOGETHER_COUNT, TOGETHER_COVER, TOGETHER_IDS } from "./fake-posts.ts";
 import { settled } from "./look.ts";
-import { expect, test } from "./member.ts";
-import { onPhoto, openInViewer, photoRoom, touch, viewerOf } from "./viewer.ts";
+import { expect, tab, test } from "./member.ts";
+import { onPhoto, openDetails, openInViewer, photoRoom, touch, viewerOf } from "./viewer.ts";
 
 // The photo viewer in the real build: the photograph goes with the finger, zooms towards it and sharpens, and the controls keep out of
 // its way. Widths and what a browser does with a pointer cannot be seen anywhere else.
@@ -187,6 +187,19 @@ test("the post's words are under its photograph, and which one it is over it", a
   await page.keyboard.press("ArrowRight");
   await onPhoto(page, TOGETHER_IDS[1]!);
   await expect(viewer.getByRole("status")).toHaveText(copy.post.place(2, TOGETHER_COUNT));
+});
+
+test("the photograph's own page, opened from its details, scrolls, and so does the Feed after it", async ({ memberPage: page }) => {
+  await openInViewer(page, FEED, SECOND);
+  // The details sheet and the viewer under it both hold the page still, and the link takes the two away at once.
+  await (await openDetails(page)).getByRole("link", { name: copy.archive.open }).click();
+  await expect(page).toHaveURL(new RegExp(`/photo/${SECOND}$`));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("body")).toHaveCSS("overflow-y", "visible");
+  await tab(page, copy.nav.feed).click();
+  await expect(page).toHaveURL(new RegExp(`${FEED}$`));
+  await expect(page.locator(`button[data-photo-id="${SECOND}"]`)).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("overflow-y", "visible");
 });
 
 test.describe("for someone who has asked for less motion", () => {
