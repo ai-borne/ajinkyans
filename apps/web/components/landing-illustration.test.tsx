@@ -13,7 +13,7 @@ import { LandingIllustration } from "./landing-illustration";
 const tokens = parseTokens(readFileSync(join(__dirname, "../app/globals.css"), "utf8"));
 
 const SHAPES = new Set(["svg", "title", "desc", "g", "rect", "circle", "path"]);
-const ATTRIBUTES = new Set(["viewBox", "role", "class", "aria-labelledby", "aria-describedby", "id", "d", "x", "y", "width", "height", "cx", "cy", "r", "opacity"]);
+const ATTRIBUTES = new Set(["viewBox", "preserveAspectRatio", "role", "class", "aria-labelledby", "aria-describedby", "id", "d", "x", "y", "width", "height", "cx", "cy", "r", "opacity"]);
 
 function drawing() {
   render(<LandingIllustration />);

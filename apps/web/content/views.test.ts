@@ -31,7 +31,7 @@ describe("screen copy", () => {
       hits.map((path) => path.slice(root.length + 1)),
       ["content/copy/common.ts"],
     );
-    const renders = product.filter((path) => readFileSync(path, "utf8").includes("{DISCLAIMER}"));
+    const renders = product.filter((path) => readFileSync(path, "utf8").includes("notice = DISCLAIMER"));
     assert.deepEqual(
       renders.map((path) => path.slice(root.length + 1)),
       ["components/site-footer.tsx"],

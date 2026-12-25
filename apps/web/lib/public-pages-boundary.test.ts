@@ -15,7 +15,8 @@ const MEMBER_ONLY_FILES = ["components/providers.tsx", "components/providers-con
 const publicEntries = [
   app("layout.tsx"),
   app("(public)/layout.tsx"),
-  app("(public)/page.tsx"),
+  app("(home)/layout.tsx"),
+  app("(home)/page.tsx"),
   app("(public)/login/page.tsx"),
   app("(public)/rules/page.tsx"),
   app("(public)/privacy/page.tsx"),

@@ -2,6 +2,7 @@ import type { Page, Response } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { LANDING_FOLDER } from "../lib/landing-photos.ts";
 import { loadBudget } from "../lib/performance-budget.ts";
+import { FIRST_VIEWS, signInIsInFirstView } from "./first-view.ts";
 import { accessibilityScore } from "./lighthouse.ts";
 import { SCHEMES } from "./schemes.ts";
 import { expect, test } from "./policy-reports.ts";
@@ -85,6 +86,51 @@ test.describe("landing page pictures and counts", () => {
     expect(inline + fetched.landingImageBytes).toBeLessThanOrEqual(budget.landingImageBytes);
   });
 });
+
+for (const view of FIRST_VIEWS) {
+  test.describe(`home at ${view.width}×${view.height}`, () => {
+    test("shows the whole sign-in button without scrolling, and fits the width", async ({ page }) => {
+      await signInIsInFirstView(page, view);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(view.width);
+    });
+
+    test("breaks the title in two, before the school number", async ({ page }) => {
+      await page.setViewportSize(view);
+      await page.goto("/");
+      await page.evaluate("document.fonts.ready");
+      const lines = await page.getByRole("heading", { level: 1 }).evaluate((title) => {
+        const words = title.firstChild as Text;
+        const tops = [...words.data.matchAll(/\S+/g)].map(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(words, index);
+          range.setEnd(words, index + word.length);
+          return { word, top: Math.round(range.getBoundingClientRect().top) };
+        });
+        return [...new Set(tops.map(({ top }) => top))].map((line) => tops.filter(({ top }) => top === line).map(({ word }) => word).join(" "));
+      });
+      expect(lines).toEqual(["You still remember", "your school number…"]);
+    });
+
+    test(`has the fort drawing ${view.beside ? "to the right of" : "above"} the title, with the fort, flag and sun whole`, async ({ page }) => {
+      await page.setViewportSize(view);
+      await page.goto("/");
+      const art = page.getByRole("img", { name: copy.home.art.title });
+      const picture = (await art.boundingBox())!;
+      const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      if (view.beside) expect(picture.x).toBeGreaterThanOrEqual(title.x + title.width);
+      else expect(picture.y + picture.height).toBeLessThanOrEqual(title.y);
+      // The drawing is cropped to the room it has. The crop may take sky and hill, never these.
+      const outside = await art.evaluate((svg) => {
+        const frame = svg.getBoundingClientRect();
+        return [...svg.querySelectorAll("circle, g, rect.fill-text, path.fill-action")].filter((shape) => {
+          const box = shape.getBoundingClientRect();
+          return box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom;
+        }).length;
+      });
+      expect(outside, "shapes cut by the crop").toBe(0);
+    });
+  });
+}
 
 // The page runs edge to edge so the app shell can pad itself for the notch and the home indicator, zoom stays free,
 // and the phone's own bar takes the page colour of each theme (the values are checked against the tokens in

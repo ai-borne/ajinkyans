@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 
 // Sunil's decision: the landing page shows the real figures from public_counts() and nothing else. These files carry
-// the figures from the database to the screen. They may hold no number but 0 and 1 (no floor, no head start, no
-// multiplier) and do no arithmetic on a count, so whatever the screen says is what the database returned. That nothing
+// the figures from the database to the screen. They may hold no number but 0 and 1 (no head start, no multiplier; the
+// least that is shown has its one place in packages/core/src/constants.ts, and decides only whether the line is there) and do no arithmetic on a count, so whatever the screen says is what the database returned. That nothing
 // but the parse makes a RealCounts is held for the whole repository by packages/core/src/public-counts.test.ts.
 const root = join(import.meta.dirname, "..");
-const COUNT_FILES = ["lib/public-fact-cache.ts", "lib/public-facts-server.ts", "lib/landing-counts.ts", "components/landing-counts.tsx", "app/(public)/page.tsx"];
+const COUNT_FILES = ["lib/public-fact-cache.ts", "lib/public-facts-server.ts", "lib/landing-counts.ts", "view-models/home-screen.ts", "app/(home)/page.tsx"];
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
@@ -58,9 +58,11 @@ describe("where the counts come from", () => {
     }
   });
 
-  it("reach the screen as they are: the page hands the server's answer straight to the counts line", () => {
-    const page = read("app/(public)/page.tsx");
+  it("reach the screen as they are: the server's answer goes straight to the counts line, and its words to the page", () => {
+    const page = read("app/(home)/page.tsx");
     assert.match(page, /readPublicCounts\(\)/);
-    assert.match(page, /<LandingCounts counts=\{counts\} \/>/);
+    assert.match(page, /homeScreen\(await counts\)/);
+    assert.match(page, /\{screen\.counts\}/);
+    assert.match(read("view-models/home-screen.ts"), /counts: countsLine\(counts\)/);
   });
 });

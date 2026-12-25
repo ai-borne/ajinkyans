@@ -48,10 +48,18 @@ export function e2eAddresses(part: number) {
 }
 
 /** Inside the web app: where the servers store pictures, and where the development server keeps the packages it prepared. */
-export const e2eFolders = (part: number) => ({ storage: `.cloudflare/e2e/part-${part}`, devCache: `node_modules/.vite/e2e/part-${part}` }) as const;
+export const e2eFolders = (part: number) =>
+  ({
+    storage: `.cloudflare/e2e/part-${part}`,
+    signedOutStorage: `.cloudflare/e2e/part-${part}-signed-out`,
+    devCache: `node_modules/.vite/e2e/part-${part}`,
+  }) as const;
 
 export const E2E_ADDRESSES = e2eAddresses(e2ePart(process.env));
 export const E2E_FOLDERS = e2eFolders(e2ePart(process.env));
+
+/** Where a server on the build stores things. The one with no database has its own place, or it would read what the other cached. */
+export const e2eStorage = (env: Record<string, string | undefined>): string => (env.SUPABASE_URL ? E2E_FOLDERS.storage : E2E_FOLDERS.signedOutStorage);
 
 // Words, not keys: they open nothing but the fake backend.
 export const FAKE_KEYS = { anon: "made-up-anon-key", service: "made-up-service-key" } as const;

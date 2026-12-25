@@ -2,9 +2,9 @@ import { PUBLIC_FACTS_CACHE_SECONDS } from "@ajinkyans/core";
 import { SITE_ORIGIN } from "./site-origin.ts";
 import type { Kept, SharedMemory } from "./timed-cache.ts";
 
-// The one door to Cloudflare's cache, which every visitor to a data centre shares. Only these two facts go through it, and
-// both are the same for everyone. Nothing about a photograph or a member may (lib/public-facts-boundary.test.ts).
-export type PublicFact = "public-counts" | "vouching-enabled";
+// The one door to Cloudflare's cache, which every visitor to a data centre shares. Only this one fact goes through it, and
+// it is the same for everyone. Nothing about a photograph or a member may (lib/public-facts-boundary.test.ts).
+export type PublicFact = "public-counts";
 
 // Its own named cache, kept apart from the one pages and fetches use.
 const NAME = "public-facts";

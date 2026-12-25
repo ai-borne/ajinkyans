@@ -11,6 +11,12 @@ describe("SiteFooter screen", () => {
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 
+  it("says the page's own line in its place when it is given one", () => {
+    render(<SiteFooter notice="the page's own line" />);
+    expect(screen.getByText("the page's own line")).toBeInTheDocument();
+    expect(screen.queryByText(DISCLAIMER)).not.toBeInTheDocument();
+  });
+
   it("links to the community rules and the privacy page, named from the content file", () => {
     render(<SiteFooter />);
     const links = screen.getByRole("navigation", { name: copy.footer.label });

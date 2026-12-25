@@ -163,10 +163,10 @@ describe("the shared look", () => {
     for (const width of [...TABLETS, ...LAPTOPS]) assert.deepEqual([px("--text-title", width), px("--text-section", width)], [36, 26]);
   });
 
-  it("gives the front page alone a larger title, and only where there is room for it", () => {
-    for (const width of PHONES) assert.equal(px("--text-front", width), 26);
+  it("gives the front page alone a larger title: 30px on a phone, where its two lines still fit the narrowest, and 48px from a tablet up", () => {
+    for (const width of PHONES) assert.equal(px("--text-front", width), 30);
     for (const width of [...TABLETS, ...LAPTOPS]) assert.equal(px("--text-front", width), 48);
-    assert.deepEqual(filesWith(/\btext-front\b/), ["app/(public)/page.tsx"]);
+    assert.deepEqual(filesWith(/\btext-front\b/), ["app/(home)/page.tsx"]);
   });
 
   it("draws every page's title and every section's with the one part for it", () => {

@@ -1,7 +1,7 @@
 import { photoObjectKeys } from "@ajinkyans/core";
 import { FAKE_KEYS } from "../lib/e2e-env.ts";
 import { profileOf } from "./fake-accounts.ts";
-import { BLOCKED, DELETION, UNREAD } from "./fake-data.ts";
+import { BLOCKED, DELETION, JOINED, UNREAD } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { onePhoto } from "./fake-lookups.ts";
 import { ALL_PHOTOS, FAMILY_PHOTO_IDS, FAMILY_POSTS, FEED_POSTS, inAList } from "./fake-posts.ts";
@@ -102,7 +102,7 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
   if (FAMILY_CALLS.includes(call)) return answer(403, { message: "denied" });
   // Anyone may ask these two, signed in or not.
   if (path === "/rest/v1/rpc/vouching_enabled") return answer(200, true);
-  if (path === "/rest/v1/rpc/public_counts") return answer(200, [{ alumni: 0, batches: 0 }]);
+  if (path === "/rest/v1/rpc/public_counts") return answer(200, [JOINED]);
   if (!memberId) return answer(401, { message: "Not signed in" });
   const profile = profileOf(memberId);
   if (ADMIN_ONLY.includes(call)) return profile?.role === "admin" ? adminAnswer(call) : answer(403, { message: "Admins only" });

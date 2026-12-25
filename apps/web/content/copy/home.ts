@@ -9,18 +9,9 @@ export const home = {
   counts: (alumni: number, batches: number) =>
     `${alumni === 1 ? "1 alumnus" : `${alumni} alumni`} from ${batches === 1 ? "1 batch" : `${batches} batches`} ${alumni === 1 ? "has" : "have"} joined.`,
   eyebrow: "Sainik School Satara alumni",
-  title: "The archive of Ajinkyans",
-  lede: "A school-number index of photographs from the houses, parades, and batches of Sainik School Satara. Browsing and uploading stay free. Outsiders stay out until one verified alumnus recognises your school number.",
-  lines: [
-    "Ajinkyans is a private photograph archive built by alumni of Sainik School Satara.",
-    "It is free. The school does not run it.",
-    "The photographs on your phone are how it grows.",
-    "You will need your school number and the year you passed out.",
-  ],
+  title: "You still remember your school number…",
+  line: "Free and private archive.",
+  // In this page's footer alone, where every other public page has DISCLAIMER.
+  notice: "An alumni-built archive.",
   finish: "Add your school number",
-  points: [
-    { title: "Peer vouch", body: "A new member waits until one verified Ajinkyan confirms their school number." },
-    { title: "Batch years", body: "Every pass-out year has a stable address, ready for a reunion." },
-    { title: "Private photographs", body: "Pictures are stripped of location data and are not offered to search engines." },
-  ],
 } as const;

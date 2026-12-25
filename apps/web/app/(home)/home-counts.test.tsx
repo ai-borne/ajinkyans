@@ -13,10 +13,9 @@ const environment = {
 let env: Record<string, string> = environment;
 let signedIn: Promise<null>;
 const counts = vi.fn();
-const flag = vi.fn();
-const rpc = vi.fn((name: string) => (name === "public_counts" ? counts() : flag()));
-const asked = () => rpc.mock.calls.map(([name]) => name).sort();
-const BOTH = ["public_counts", "vouching_enabled"];
+const rpc = vi.fn((_name: string) => counts());
+const asked = () => rpc.mock.calls.map(([name]) => name);
+const ONCE = ["public_counts"];
 const createClient = vi.fn((_url: string, _key: string, _options: unknown) => ({ rpc }));
 
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
@@ -36,7 +35,6 @@ beforeEach(() => {
   env = environment;
   signedIn = Promise.resolve(null);
   counts.mockReset();
-  flag.mockReset().mockResolvedValue({ data: true, error: null });
   rpc.mockClear();
   createClient.mockClear();
 });
@@ -51,44 +49,47 @@ describe("landing page counts", () => {
     expect(createClient.mock.calls.flat()).not.toContain(environment.SUPABASE_SERVICE_ROLE_KEY);
   });
 
-  it("asks its two questions together, once each, without waiting to learn who is looking", async () => {
+  it("asks its one question once, without waiting to learn who is looking", async () => {
     const waiting: (() => void)[] = [];
     const hold = (data: unknown) => () => new Promise((resolve) => waiting.push(() => resolve({ data, error: null })));
-    counts.mockImplementation(hold([{ alumni: 7, batches: 3 }]));
-    flag.mockImplementation(hold(false));
+    counts.mockImplementation(hold([{ alumni: 700, batches: 30 }]));
     let tell: (value: null) => void = () => undefined;
     signedIn = new Promise((resolve) => (tell = resolve));
     const page = open();
-    // Neither has been answered, and nobody has said who is looking, yet both are on their way.
-    await vi.waitFor(() => expect(asked()).toEqual(BOTH));
+    // Nobody has said who is looking, yet it is on its way.
+    await vi.waitFor(() => expect(asked()).toEqual(ONCE));
     for (const release of waiting) release();
     tell(null);
     await page;
-    expect(asked()).toEqual(BOTH);
-    expect(screen.getByText(copy.home.counts(7, 3))).toBeInTheDocument();
-    for (const line of copy.home.lines) expect(screen.getByText(line)).toBeInTheDocument();
+    expect(asked()).toEqual(ONCE);
+    expect(screen.getByText(copy.home.counts(700, 30))).toBeInTheDocument();
   });
 
   it("asks again for the next visitor when the last answer was a failure", async () => {
-    counts.mockResolvedValueOnce({ data: null, error: { message: "down" } }).mockResolvedValue({ data: [{ alumni: 7, batches: 3 }], error: null });
+    counts.mockResolvedValueOnce({ data: null, error: { message: "down" } }).mockResolvedValue({ data: [{ alumni: 700, batches: 30 }], error: null });
     const { default: HomePage } = await import("./page");
     render(await HomePage()).unmount();
     render(await HomePage());
-    expect(screen.getByText(copy.home.counts(7, 3))).toBeInTheDocument();
+    expect(screen.getByText(copy.home.counts(700, 30))).toBeInTheDocument();
   });
 
   it("asks the database once for many visitors inside the memory window", async () => {
-    counts.mockResolvedValue({ data: [{ alumni: 7, batches: 3 }], error: null });
+    counts.mockResolvedValue({ data: [{ alumni: 700, batches: 30 }], error: null });
     const { default: HomePage } = await import("./page");
     render(await HomePage());
     render(await HomePage());
-    expect(asked()).toEqual(BOTH);
+    expect(asked()).toEqual(ONCE);
   });
 
-  it("shows no counts line when the database says no one has joined", async () => {
-    counts.mockResolvedValue({ data: [{ alumni: 0, batches: 0 }], error: null });
-    const { container } = await open();
-    expect(container.querySelector("[data-landing-counts]")).toBeNull();
+  it("shows no counts line while 99 or fewer have joined, and the exact figures at 100", async () => {
+    for (const [alumni, batches, line] of [[0, 0, null], [99, 23, null], [100, 23, "100 alumni from 23 batches have joined."]] as const) {
+      vi.resetModules();
+      counts.mockResolvedValue({ data: [{ alumni, batches }], error: null });
+      const { container, unmount } = await open();
+      expect(container.querySelector("[data-landing-counts]")?.textContent ?? null).toBe(line);
+      if (!line) expect(container.textContent).not.toMatch(/\d/);
+      unmount();
+    }
   });
 
   it("shows no counts line, and still the page, when the database fails or answers oddly", async () => {

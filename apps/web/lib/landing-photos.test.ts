@@ -42,7 +42,7 @@ describe("the landing images list", () => {
   it("points at an illustration that exists, and only the landing page draws it", () => {
     for (const image of LANDING_IMAGES) assert.ok(existsSync(join(root, image.file)), image.file);
     const users = appSourceFiles(root).filter((path) => readFileSync(path, "utf8").includes("@/components/landing-illustration"));
-    assert.deepEqual(users.map((path) => relative(root, path)), ["app/(public)/page.tsx"]);
+    assert.deepEqual(users.map((path) => relative(root, path)), ["app/(home)/page.tsx"]);
   });
 });
 

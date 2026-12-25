@@ -11,6 +11,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export const MEMBER_EMAIL = "member@example.org";
 export const UNREAD = 3;
+// The fewest alumni whose number the home page shows, so its first view is tested with that line there.
+export const JOINED: Functions["public_counts"]["Returns"][number] = { alumni: 100, batches: 23 };
 
 export const MEMBER: Profile = {
   id: uuid(1, 1),
