@@ -6,13 +6,16 @@
 //
 // The secrets come from .dev.vars, read as a file so that a value exported in the shell can never replace one. Which ones are
 // sent, and which take a live value instead, is in lib/production-deploy.ts. Names are printed, values never. The Cloudflare
-// account is CLOUDFLARE_ACCOUNT_ID in .env. How to undo a deploy: docs/runbooks/first-deploy.md.
+// account is CLOUDFLARE_ACCOUNT_ID in .env. At the end it asks the live site for its scripts until the new version is everywhere, and
+// only then says that phones may open it (lib/live-site.ts). How to undo a deploy: docs/runbooks/first-deploy.md.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { parseEnv } from "node:util";
 import config from "../cloudflare.config.ts";
+import { builtFiles, liveSiteProblems, untilReady, type Ask } from "../lib/live-site";
 import { checkoutProblems, parseDeployArgs, planSecrets, secretNamesOf, withSecretsFile } from "../lib/production-deploy";
 import { SITE_ORIGIN } from "../lib/site-origin";
 
@@ -64,14 +67,26 @@ const cfBin = join(dirname(cfPackage), (JSON.parse(readFileSync(cfPackage, "utf8
 const env = { ...process.env, [ACCOUNT]: account };
 
 // Ctrl-C reaches the step that is running and stops it. This process stays just long enough to delete the secrets file.
-for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => undefined);
+const SIGNALS = ["SIGINT", "SIGTERM"] as const;
+const stayAlive = () => undefined;
+for (const signal of SIGNALS) process.on(signal, stayAlive);
+
+const askLive: Ask = async (path) => {
+  const response = await fetch(`${SITE_ORIGIN}${path}`, { redirect: "manual", signal: AbortSignal.timeout(20_000) });
+  return { status: response.status, cacheControl: response.headers.get("cache-control"), text: () => response.text() };
+};
 
 try {
   await run("pnpm", ["build"], env);
   await withSecretsFile(plan.secrets, (path) =>
     run(process.execPath, [cfBin, "deploy", "--prebuilt", "--mode", "production", "--message", head, "--secrets-file", path], env),
   );
-  console.log(`Deployed: ${SITE_ORIGIN}`);
+  for (const signal of SIGNALS) process.off(signal, stayAlive);
+  console.log(`Sent to ${SITE_ORIGIN}. Do not open it on a phone yet: checking that the new version is everywhere.`);
+  const built = builtFiles(join(root, ".cloudflare/output/v1/workers/default/assets"));
+  const wrong = await untilReady({ look: () => liveSiteProblems(askLive, built), wait, say: console.log });
+  if (wrong.length > 0) throw new Error(["The new version was sent, but the live site is NOT ready:", ...wrong, "What to do: docs/runbooks/first-deploy.md, \"If something is wrong after a deploy\"."].join("\n"));
+  console.log(`Deployed: ${SITE_ORIGIN} is ready to open on phones.`);
 } catch (error) {
   stop([error instanceof Error ? error.message : "The deploy stopped."]);
 }
