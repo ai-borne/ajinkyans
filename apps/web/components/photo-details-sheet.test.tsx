@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
-import { ViewerPage, viewerUrl } from "@/screen-test/viewer-page";
+import { ViewerPage, openDetails as openFromMenu, viewerUrl } from "@/screen-test/viewer-page";
 
 beforeEach(() => {
   window.history.replaceState(null, "");
@@ -15,7 +15,7 @@ async function openDetails(actions?: React.ReactNode) {
   const user = userEvent.setup();
   render(<ViewerPage actions={actions} />);
   await user.click(screen.getByRole("button", { name: "Tile 1" }));
-  await user.click(screen.getByRole("button", { name: copy.photo.details }));
+  await openFromMenu(user);
   return { user, sheet: () => screen.getByRole("dialog", { name: copy.photo.details }) };
 }
 
@@ -34,13 +34,13 @@ describe("PhotoDetailsSheet from the viewer", () => {
     expect(sheet()).not.toHaveTextContent("1001");
   });
 
-  it("closes with the back button and leaves the viewer open on the same photograph, with the focus back on Details", async () => {
+  it("closes with the back button and leaves the viewer open on the same photograph, with the focus back on the menu it came from", async () => {
     await openDetails();
     act(() => window.history.back());
     await waitFor(() => expect(screen.queryByRole("dialog", { name: copy.photo.details })).not.toBeInTheDocument());
     expect(viewer()).toBeInTheDocument();
     expect(shown()).toHaveAttribute("src", viewerUrl(0));
-    expect(screen.getByRole("button", { name: copy.photo.details })).toHaveFocus();
+    expect(screen.getByRole("button", { name: copy.photo.more })).toHaveFocus();
   });
 
   it("closes on Escape without closing the viewer behind it", async () => {

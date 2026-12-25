@@ -9,6 +9,7 @@ import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { BLOCKED, DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
 import { expect, live, tiles } from "./member.ts";
+import { openDetails } from "./viewer.ts";
 
 // Every screen the app has, and how a test gets to it: who is looking, the address, and what must be there before it is
 // measured. The checks that hold for all of them (e2e/member-screens.spec.ts) go through this one list.
@@ -57,11 +58,16 @@ async function openMenu(page: Page): Promise<Locator> {
   return viewer;
 }
 
-/** A sheet opened by a button on a page, or in the viewer. */
-const sheetFrom = (opener: string, title: string, inViewer = false) => async ({ page }: Opened) => {
+/** A sheet opened by a button on a page. */
+const sheetFrom = (opener: string, title: string) => async ({ page }: Opened) => {
   await live(page);
-  await button(inViewer ? await openViewer(page) : page, opener).click();
+  await button(page, opener).click();
   await expect(sheet(page, title).getByRole("heading", { name: title })).toBeVisible();
+};
+
+const viewerDetails = async ({ page }: Opened) => {
+  await openViewer(page);
+  await expect((await openDetails(page)).getByRole("heading", { name: copy.photo.details })).toBeVisible();
 };
 
 export const SCREENS: readonly Screen[] = [
@@ -146,7 +152,7 @@ export const SCREENS: readonly Screen[] = [
     },
   },
   { name: "viewer", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openViewer(page)) },
-  { name: "viewer's details", path: MEMBER_PATHS.feed, ready: sheetFrom(copy.photo.details, copy.photo.details, true) },
+  { name: "viewer's details", path: MEMBER_PATHS.feed, ready: viewerDetails },
   { name: "viewer's menu", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openMenu(page)) },
   {
     name: "Report sheet",

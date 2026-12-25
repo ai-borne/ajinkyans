@@ -43,6 +43,16 @@ export function placeInPost(posts: readonly FeedPost[], photoId: string | null):
   return { position: post.photos.findIndex((photo) => photo.id === photoId) + 1, count: post.photo_count };
 }
 
+/** On which sides of the open photograph another post begins. */
+export type PostEdges = { previous: boolean; next: boolean };
+type Neighbour = { id: string } | null;
+
+/** It goes by the photographs in hand, not by how many the post should have: one whose others cannot be read ends as well. */
+export function postEdges(post: Pick<FeedPost, "photos"> | undefined, previous: Neighbour, next: Neighbour): PostEdges {
+  const outside = (neighbour: Neighbour) => post != null && neighbour != null && !post.photos.some(({ id }) => id === neighbour.id);
+  return { previous: outside(previous), next: outside(next) };
+}
+
 /** The posts worth having whole while the viewer is open: the one it is on and its two neighbours, if they are not already. */
 export function postsAround(posts: readonly FeedPost[], photoId: string | null): string[] {
   const at = postIndexOf(posts, photoId);

@@ -4,6 +4,7 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { doubleTheLetters, measure, settled } from "./look.ts";
 import { expect, live, tab, test, tiles } from "./member.ts";
 import { SCREENS } from "./screens.ts";
+import { openDetails } from "./viewer.ts";
 
 // How the sheets behave under a finger, at every size in e2e/member-projects.ts. How each one looks at rest is in
 // e2e/member-screens.spec.ts, and both open them through the one list in e2e/screens.ts.
@@ -35,8 +36,7 @@ test.describe("closing twice at once", () => {
     await page.goto(MEMBER_PATHS.feed);
     await live(page);
     await tiles(page).first().click();
-    await page.getByRole("button", { name: copy.photo.details }).click();
-    await expect(page.getByRole("dialog", { name: copy.photo.details })).toBeVisible();
+    await openDetails(page);
     await escapeTwice(page);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${MEMBER_PATHS.feed}$`));

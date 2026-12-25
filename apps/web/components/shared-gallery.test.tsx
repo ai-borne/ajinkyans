@@ -8,7 +8,7 @@ import { laidOut } from "@/screen-test/photo-layout";
 import { cardId, photoCard } from "@/screen-test/photo-card";
 import { postsOf } from "@/screen-test/photo-post";
 import { archiveTiles } from "@/view-models/archive-tiles";
-import { viewerDialog } from "@/screen-test/viewer-page";
+import { openDetails, viewerDialog } from "@/screen-test/viewer-page";
 import { sharedImages } from "@/view-models/photo-images";
 import { useShared } from "@/view-models/use-shared";
 import { SharedGallery } from "./shared-gallery";
@@ -57,8 +57,7 @@ describe("SharedGallery screen", () => {
     for (const name of [copy.likes.like, copy.share.open, copy.report.open]) {
       expect(within(viewer).queryByRole("button", { name: new RegExp(`^${name}`) })).not.toBeInTheDocument();
     }
-    await userEvent.setup().click(within(viewer).getByRole("button", { name: copy.photo.details }));
-    const details = screen.getByRole("dialog", { name: copy.photo.details });
+    const details = await openDetails(userEvent.setup());
     expect(within(details).getByText(copy.photo.detailLabels.taken)).toBeInTheDocument();
     expect(within(details).queryByText(copy.photo.detailLabels.uploadedBy)).not.toBeInTheDocument();
     expect(within(details).queryByText(copy.photo.anonymous)).not.toBeInTheDocument();

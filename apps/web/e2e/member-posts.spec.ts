@@ -9,7 +9,7 @@ import { FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FEED_POSTS, TOGETHER_CAPTION, TOGETHER_COUNT, TOGETHER_COVER, TOGETHER_IDS } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
 import { expect, live, test, tiles } from "./member.ts";
-import { onPhoto, touch, viewerOf } from "./viewer.ts";
+import { onPhoto, openDetails, touch, viewerOf } from "./viewer.ts";
 
 // One upload is one post, in the real build: one square in the grid with its count, and one card to swipe through, with its
 // caption said once, on every screen that lists photographs.
@@ -132,14 +132,13 @@ test("a member can remove their own post, after being asked once, and only their
   const details = page.getByRole("dialog", { name: copy.photo.details });
   const remove = details.getByRole("button", { name: copy.post.remove, exact: true });
   await tiles(page).nth(1).click();
-  await page.getByRole("button", { name: copy.photo.details }).click();
-  await expect(details).toBeVisible();
+  await openDetails(page);
   await expect(remove).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await photograph(page, TOGETHER_COVER.id).click();
   await onPhoto(page, TOGETHER_COVER.id);
-  await page.getByRole("button", { name: copy.photo.details }).click();
+  await openDetails(page);
   await remove.click();
   await expect(details.getByText(copy.post.removeAsk(TOGETHER_COUNT))).toBeVisible();
   expect(removals).toEqual([]);

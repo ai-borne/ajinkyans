@@ -7,6 +7,7 @@ import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { fakeFeed } from "@/screen-test/fake-feed";
 import { laidOut } from "@/screen-test/photo-layout";
+import { openDetails } from "@/screen-test/viewer-page";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
 
@@ -113,8 +114,7 @@ describe("Me screen", () => {
     const user = userEvent.setup();
     const view = me([row(1, "clear")]);
     await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
-    await user.click(screen.getByRole("button", { name: copy.photo.details }));
-    const sheet = screen.getByRole("dialog", { name: copy.photo.details });
+    const sheet = await openDetails(user);
     expect(within(sheet).getByRole("textbox", { name: copy.photo.tagLabel })).toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: copy.photo.remove })).not.toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: copy.post.remove })).toBeInTheDocument();
@@ -122,8 +122,7 @@ describe("Me screen", () => {
     window.history.replaceState(null, "");
     me([row(1, "clear")], false, true);
     await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
-    await user.click(screen.getByRole("button", { name: copy.photo.details }));
-    expect(within(screen.getByRole("dialog", { name: copy.photo.details })).getByRole("button", { name: copy.photo.remove })).toBeInTheDocument();
+    expect(within(await openDetails(user)).getByRole("button", { name: copy.photo.remove })).toBeInTheDocument();
   });
 
   it("has a Share button in Me's header that offers the Feed to members but no family link of one's own photographs, and one in the viewer", async () => {

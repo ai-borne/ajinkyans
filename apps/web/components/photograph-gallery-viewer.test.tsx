@@ -2,11 +2,14 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
+import type { FeedCard } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import { PhotographGallery } from "./photograph-gallery";
 import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
 import { CARD_UPDATED_AT, cardId, photoCard } from "@/screen-test/photo-card";
-import { fingers } from "@/screen-test/viewer-page";
+import { postOf } from "@/screen-test/photo-post";
+import { fingers, openDetails } from "@/screen-test/viewer-page";
+import { archiveTiles } from "@/view-models/archive-tiles";
 import { sharedImages, memberImages } from "@/view-models/photo-images";
 
 const photos = [photoCard(cardId(1)), photoCard(cardId(2))];
@@ -20,10 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function details() {
-  await userEvent.setup().click(screen.getByRole("button", { name: copy.photo.details }));
-  return screen.getByRole("dialog", { name: copy.photo.details });
-}
+const details = () => openDetails(userEvent.setup());
 
 describe.each(sources)("PhotographGallery viewer on %s", (_name, imagesFor, pathFor) => {
   it("opens a photograph from its versioned display address", () => {
@@ -43,6 +43,17 @@ describe.each(sources)("PhotographGallery viewer on %s", (_name, imagesFor, path
     const sheet = await details();
     expect(sheet).toHaveTextContent("Vikram");
     expect(sheet).toHaveTextContent("Meera");
+  });
+});
+
+describe("PhotographGallery viewer from one post to the next", () => {
+  it("leaves more room before another post's photograph than before the same post's next one", () => {
+    const [first, second, third] = [1, 2, 3].map((n) => photoCard(cardId(n))) as [FeedCard, FeedCard, FeedCard];
+    const tiles = archiveTiles([postOf([first, second]), postOf([third])], memberImages);
+    render(<PhotographGallery {...galleryProps([], memberImages, { tiles, previousPhoto: first, openPhoto: second, nextPhoto: third })} />);
+    const [before, , after] = [...document.querySelectorAll<HTMLElement>("[data-viewer-photo]")].map((photograph) => photograph.style.transform);
+    expect(before).toContain("--spacing-viewer-gap");
+    expect(after).toContain("--spacing-viewer-post-gap");
   });
 });
 

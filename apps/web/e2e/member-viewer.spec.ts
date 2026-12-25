@@ -47,6 +47,27 @@ test("a pull let go too soon springs back, and the first photograph stays", asyn
   await onPhoto(page, SECOND);
 });
 
+test("there is more room between two posts than between two photographs of one, and a swipe goes on across it", async ({ memberPage: page }) => {
+  await openInViewer(page, FEED, TOGETHER_COVER.id);
+  const { width } = page.viewportSize()!;
+  const room = async () => {
+    await settled(page);
+    const [before, open, after] = await Promise.all([0, 1, 2].map(async (n) => (await viewerOf(page).locator("[data-viewer-photo]").nth(n).boundingBox())!));
+    return { before: open!.x - before!.x - width, after: after!.x - open!.x - width };
+  };
+  const first = await room();
+  expect(first.before).toBeGreaterThan(first.after * 3);
+  for (const id of TOGETHER_IDS.slice(1)) {
+    await page.keyboard.press("ArrowRight");
+    await onPhoto(page, id);
+  }
+  const end = await room();
+  expect(end.before).toBeCloseTo(first.after, 0);
+  expect(end.after).toBeCloseTo(first.before, 0);
+  await touch(page, [[{ x: width * 0.8, y: 300 }], [{ x: width * 0.5, y: 300 }], [{ x: width * 0.2, y: 300 }]]);
+  await expect(viewerOf(page).getByRole("status")).toBeEmpty();
+});
+
 test("two fingers zoom towards the spot between them", async ({ memberPage: page }) => {
   await openInViewer(page, FEED, SECOND);
   const before = await photoRoom(page);

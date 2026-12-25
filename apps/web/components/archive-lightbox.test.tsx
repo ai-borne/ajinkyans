@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
-import { ViewerPage, freshPage, openFirst, shown, viewerUrl } from "@/screen-test/viewer-page";
+import { ViewerPage, freshPage, openDetails, openFirst, shown, viewerUrl } from "@/screen-test/viewer-page";
 import { ShareButton } from "./share-button";
 
 beforeEach(freshPage);
@@ -18,11 +18,9 @@ describe("ArchiveLightbox screen", () => {
     expect(screen.queryByText("21 Jun 1997")).not.toBeInTheDocument();
   });
 
-  it("has a Details button, named from the content file, that opens the photograph's details over the viewer", async () => {
+  it("has Details in its menu, named from the content file, which opens the photograph's details over the viewer", async () => {
     const { user } = await openFirst();
-    await user.click(screen.getByRole("button", { name: copy.photo.details }));
-    const sheet = screen.getByRole("dialog", { name: copy.photo.details });
-    expect(sheet).toHaveTextContent("21 Jun 1997");
+    expect(await openDetails(user)).toHaveTextContent("21 Jun 1997");
     expect(screen.getByRole("dialog", { name: "Photograph 1" })).toBeInTheDocument();
   });
 
@@ -51,7 +49,7 @@ describe("ArchiveLightbox screen", () => {
     const iso = /\d{4}-\d{2}-\d{2}/;
     const everything = () => [document.body.innerHTML, ...[...document.querySelectorAll("[aria-label]")].map((node) => node.getAttribute("aria-label"))].join(" ");
     expect(everything()).not.toMatch(iso);
-    await user.click(screen.getByRole("button", { name: copy.photo.details }));
+    await openDetails(user);
     expect(everything()).not.toMatch(iso);
   });
 
@@ -81,7 +79,7 @@ describe("ArchiveLightbox screen", () => {
       expect(button).toHaveClass("touch-target");
     }
     expect(screen.queryByRole("link", { name: copy.archive.open })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: copy.photo.details }));
+    await openDetails(user);
     expect(screen.getByRole("link", { name: copy.archive.open })).toHaveAttribute("href", "/photo/id-a");
   });
 

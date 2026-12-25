@@ -7,6 +7,7 @@ import { tileImageSize, type TileModel } from "@/view-models/archive-tiles";
 import { cardDetailRows, type PhotoDetailRow } from "@/view-models/photo-details";
 import type { ImagePhoto, PhotoImageUrls } from "@/view-models/photo-images";
 import { postCardModel, type WordsFor } from "@/view-models/post-card";
+import { postEdges } from "@/view-models/post-photos";
 import { useLaidOut } from "@/view-models/use-laid-out";
 import { useNearEnd } from "@/view-models/use-near-end";
 import { usePhotoLayout } from "@/view-models/use-photo-layout";
@@ -150,6 +151,7 @@ export function PhotographGallery({
           photo={viewerPhotoFor(openPhoto, imagesFor)}
           previous={inViewer(previousPhoto)}
           next={inViewer(nextPhoto)}
+          edges={postEdges(openTile?.post, previousPhoto, nextPhoto)}
           // In the grid a post has one tile, so that is where the member comes back to from any of its photographs.
           tileId={layout === "grid" ? openTile?.photo.id : undefined}
           place={place}

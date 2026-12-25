@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Info, Minus, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { copy } from "@/content/copy";
 import { cn } from "@/lib/utils";
 import type { Viewer } from "@/view-models/use-viewer";
@@ -24,7 +24,6 @@ export function ViewerControls({
   onClose,
   onPrevious,
   onNext,
-  onDetails,
 }: {
   viewer: Pick<Viewer, "controlsShown" | "showControls" | "zoomIn" | "zoomOut" | "canZoomIn" | "canZoomOut">;
   still: boolean;
@@ -38,7 +37,6 @@ export function ViewerControls({
   onClose: () => void;
   onPrevious: () => void;
   onNext: () => void;
-  onDetails: () => void;
 }) {
   const shown = viewer.controlsShown;
   // The photograph is under all of this, so only the controls themselves take a press, and only while they can be seen.
@@ -79,13 +77,7 @@ export function ViewerControls({
           <div className="mx-auto w-full max-w-reading">
             {byline ? <p className="wrap-anywhere px-grid-1 font-medium">{byline}</p> : null}
             {caption ? <ViewerCaption key={caption} caption={caption} pressable={shown} /> : null}
-            <div className={cn("flex flex-wrap items-center justify-evenly", pressable)}>
-              {actionRow}
-              <Button type="button" variant="viewer" onClick={onDetails}>
-                <Info aria-hidden="true" className="size-5" />
-                {copy.photo.details}
-              </Button>
-            </div>
+            <div className={cn("flex flex-wrap items-center justify-evenly", pressable)}>{actionRow}</div>
           </div>
         </div>
       </div>
