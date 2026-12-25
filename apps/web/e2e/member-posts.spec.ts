@@ -9,7 +9,7 @@ import { FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FEED_POSTS, TOGETHER_CAPTION, TOGETHER_COUNT, TOGETHER_COVER, TOGETHER_IDS } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
 import { expect, live, test, tiles } from "./member.ts";
-import { onPhoto, openDetails, touch, viewerOf } from "./viewer.ts";
+import { besideReady, onPhoto, openDetails, touch, viewerOf } from "./viewer.ts";
 
 // One upload is one post, in the real build: one square in the grid with its count, and one card to swipe through, with its
 // caption said once, on every screen that lists photographs.
@@ -88,11 +88,9 @@ test("the viewer goes through every photograph of the post before the next post,
   await live(page);
   await photograph(page, TOGETHER_COVER.id).click();
   const viewer = viewerOf(page);
-  // Nobody swipes on before the next photograph is there beside this one.
-  const ready = () => expect(viewer.locator("[data-viewer-photo]")).toHaveCount(3);
   const { width, height } = page.viewportSize()!;
   const swipeTo = async (from: number, to: number) => {
-    await ready();
+    await besideReady(page);
     await touch(page, [from, (from + to) / 2, to].map((at) => [{ x: width * at, y: height / 2 }]));
   };
   for (const id of [...TOGETHER_IDS, FEED_PHOTOS[7]!.id]) {
