@@ -186,14 +186,16 @@ describe("archive boundary", () => {
     assert.doesNotMatch(tile, /ArchiveCaption|lines/);
     assert.doesNotMatch(lightbox, /ArchiveCaption|lines/);
     assert.match(lightbox, /<PhotoDetailsSheet/);
-    // Close, previous, next, the two zoom buttons, details, the menu and its items are all the shared Button, which has room for a finger.
+    // Close, previous, next, the two zoom buttons, the menu and its items are all the shared Button, which has room for a finger.
     const [controls, menu] = ["viewer-controls", "viewer-menu"].map((name) => readFileSync(join(root, `components/${name}.tsx`), "utf8")) as [string, string];
-    assert.equal((controls.match(/variant="viewer"/g) ?? []).length, 6);
+    assert.equal((controls.match(/variant="viewer"/g) ?? []).length, 5);
     assert.equal((menu.match(/variant="viewer"/g) ?? []).length, 2);
     assert.doesNotMatch(controls + menu, /<button/);
     assert.match(readFileSync(join(root, "components/ui/button.tsx"), "utf8"), /\btouch-target\b/);
     for (const words of ["previous", "next", "zoomIn", "zoomOut", "close"]) assert.match(controls, new RegExp(`copy\\.archive\\.${words}`));
-    assert.match(controls, /copy\.photo\.details/);
+    // Details is in the menu and nowhere else in the viewer.
+    assert.match(lightbox, /label: copy\.photo\.details/);
+    assert.doesNotMatch(controls, /copy\.photo\.details/);
 
     assert.match(filterSheet, /<Sheet/);
     assert.match(filterSheet, /<ArchiveFilters/);

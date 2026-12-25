@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { ArchiveLightbox } from "@/components/archive-lightbox";
+import { copy } from "@/content/copy";
 import { useLightbox } from "@/view-models/use-lightbox";
 import { cardDetails, photoDetailRows } from "@/view-models/photo-details";
 import type { ViewerPhoto } from "@/view-models/viewer-photo";
@@ -82,6 +83,13 @@ export async function openFirst(props: ComponentProps<typeof ViewerPage> = {}) {
   const view = render(<ViewerPage {...props} />);
   await user.click(screen.getByRole("button", { name: "Tile 1" }));
   return { user, ...view };
+}
+
+/** Opens the open photograph's details the one way there is, from the viewer's menu, and gives their sheet. */
+export async function openDetails(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: copy.photo.more }));
+  await user.click(screen.getByRole("menuitem", { name: copy.photo.details }));
+  return screen.getByRole("dialog", { name: copy.photo.details });
 }
 
 type Spot = readonly [x: number, y: number];

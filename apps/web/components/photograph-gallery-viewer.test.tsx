@@ -6,7 +6,7 @@ import { copy } from "@/content/copy";
 import { PhotographGallery } from "./photograph-gallery";
 import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
 import { CARD_UPDATED_AT, cardId, photoCard } from "@/screen-test/photo-card";
-import { fingers } from "@/screen-test/viewer-page";
+import { fingers, openDetails } from "@/screen-test/viewer-page";
 import { sharedImages, memberImages } from "@/view-models/photo-images";
 
 const photos = [photoCard(cardId(1)), photoCard(cardId(2))];
@@ -20,10 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function details() {
-  await userEvent.setup().click(screen.getByRole("button", { name: copy.photo.details }));
-  return screen.getByRole("dialog", { name: copy.photo.details });
-}
+const details = () => openDetails(userEvent.setup());
 
 describe.each(sources)("PhotographGallery viewer on %s", (_name, imagesFor, pathFor) => {
   it("opens a photograph from its versioned display address", () => {

@@ -94,7 +94,6 @@ export function ArchiveLightbox({
           onClose={onClose}
           onPrevious={onPrevious}
           onNext={onNext}
-          onDetails={sheet.show}
         />
       </div>
       <PhotoDetailsSheet

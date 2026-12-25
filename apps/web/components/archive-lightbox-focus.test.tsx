@@ -43,12 +43,12 @@ describe("ArchiveLightbox closing and focus", () => {
   it("wraps Tab from the last control to the first, and Shift+Tab from the first to the last", async () => {
     const { user } = await openFirst();
     const close = screen.getByRole("button", { name: copy.archive.close });
-    const details = screen.getByRole("button", { name: copy.photo.details });
-    details.focus();
+    const last = screen.getByRole("button", { name: copy.archive.zoomIn });
+    last.focus();
     await user.tab();
     expect(close).toHaveFocus();
     await user.tab({ shift: true });
-    expect(details).toHaveFocus();
+    expect(last).toHaveFocus();
   });
 
   it("gives the focus back to the tile of the photograph it ended on", async () => {

@@ -32,7 +32,6 @@ describe("the viewer's controls", () => {
       copy.archive.zoomOut,
       copy.archive.zoomIn,
       "Like",
-      copy.photo.details,
     ]);
     expect(screen.getByRole("status")).toHaveTextContent(copy.post.place(1, 3));
   });
@@ -89,6 +88,13 @@ describe("the viewer's controls", () => {
 
 describe("the viewer's menu", () => {
   const items = () => screen.queryAllByRole("menuitem").map((item) => item.textContent);
+
+  it("is the only way to Details, which has no second button beside Like and Share", async () => {
+    const { user } = await openFirst({ actionRow: <button type="button">Like</button> });
+    expect(screen.queryByText(copy.photo.details)).not.toBeInTheDocument();
+    await user.click(more());
+    expect(screen.getAllByText(copy.photo.details)).toHaveLength(1);
+  });
 
   it("holds Details, and Report where the screen gives one", async () => {
     const { user } = await openFirst();

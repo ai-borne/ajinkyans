@@ -7,6 +7,7 @@ import { TOGETHER_EMAIL, UNLUCKY_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts
 import { FEED_PHOTOS, MEMBER, NOTE_WITH_A_SCRIPT } from "./fake-data.ts";
 import { expect, feedReads, firstPageShown, live, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES, watchPlaces } from "./still.ts";
+import { openDetails } from "./viewer.ts";
 
 // The Feed and a Batch page in the real build, opened by their address: the photographs are in the server's own answer, so
 // they are on the page before any script has run, and only for a member who may see them.
@@ -173,7 +174,7 @@ test("a member's words cannot break out of the page's own data", async ({ member
   // A script that did get in would be stopped by the policy, and the policy's report would fail this test as well.
   expect(await page.evaluate(() => "slippedIn" in window)).toBe(false);
   await tiles(page).nth(1).click();
-  await page.getByRole("button", { name: copy.photo.details }).click();
+  await openDetails(page);
   // In the viewer's caption, and in the details over it.
   await expect(page.getByText(NOTE_WITH_A_SCRIPT)).toHaveCount(2);
 });

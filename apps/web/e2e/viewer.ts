@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { copy } from "../content/copy/index.ts";
 import { expect, live } from "./member.ts";
 
 // The open photo viewer, for the tests of it: where its photograph is, and hands on it.
@@ -20,6 +21,15 @@ export async function onPhoto(page: Page, id: string): Promise<void> {
   const picture = viewerOf(page).getByRole("img");
   await expect(picture).toHaveAttribute("src", new RegExp(`/photos/${id}/image/display`));
   await expect(picture).toHaveCSS("opacity", "1");
+}
+
+/** Opens the open photograph's details from the viewer's menu, and gives their sheet. */
+export async function openDetails(page: Page): Promise<Locator> {
+  await viewerOf(page).getByRole("button", { name: copy.photo.more }).click();
+  await viewerOf(page).getByRole("menuitem", { name: copy.photo.details }).click();
+  const details = page.getByRole("dialog", { name: copy.photo.details });
+  await expect(details).toBeVisible();
+  return details;
 }
 
 export type Spot = { x: number; y: number };
