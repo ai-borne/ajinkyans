@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { memberProjects } from "../e2e/member-projects.ts";
 import {
-  E2E_ADDRESSES, E2E_HOSTS, E2E_PART, FAKE_KEYS, MAX_PARTS, TURNSTILE_TEST_KEYS, e2eAddresses, e2eFolders, e2eMemberEnv, e2ePart, e2eServerEnv, secretNames,
+  E2E_ADDRESSES, E2E_FOLDERS, E2E_HOSTS, E2E_PART, FAKE_KEYS, MAX_PARTS, TURNSTILE_TEST_KEYS, e2eAddresses, e2eFolders, e2eMemberEnv, e2ePart, e2eServerEnv, e2eStorage, secretNames,
   withoutSecrets,
 } from "./e2e-env.ts";
 
@@ -44,6 +44,12 @@ describe("the environment the browser tests give the local server", () => {
       if (["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET", "TURNSTILE_HOSTNAMES"].includes(name)) continue;
       assert.equal(env[name], "", `${name} leaked into the test server`);
     }
+  });
+
+  // The home page's facts are kept in Cloudflare's cache, which is in that storage, so one server would show the other's.
+  it("keeps the server with no database out of the storage of the one that has the fake", () => {
+    assert.equal(e2eStorage(env), E2E_FOLDERS.signedOutStorage);
+    assert.equal(e2eStorage(e2eMemberEnv(loud, names, E2E_ADDRESSES.backend)), E2E_FOLDERS.storage);
   });
 
   it("leaves the app unconfigured, so it can reach no database and no storage", () => {
@@ -139,9 +145,9 @@ describe("the parts of a run split on one computer", () => {
   });
 
   it("keep their stored pictures and prepared packages in their own folders, and look for no spare port", () => {
-    for (const path of ["vite.e2e.config.ts", "vite.e2e-dev.config.ts"]) {
+    for (const [path, storage] of [["vite.e2e.config.ts", /persistState: \{ path: e2eStorage\(process\.env\) \}/], ["vite.e2e-dev.config.ts", /persistState: \{ path: E2E_FOLDERS\.storage \}/]] as const) {
       const config = readFileSync(join(root, path), "utf8");
-      assert.match(config, /persistState: \{ path: E2E_FOLDERS\.storage \}/, path);
+      assert.match(config, storage, path);
       assert.match(config, /inspectorPort: false/, path);
     }
     assert.match(readFileSync(join(root, "vite.e2e-dev.config.ts"), "utf8"), /cacheDir: E2E_FOLDERS\.devCache/);

@@ -54,7 +54,7 @@ describe("landing page counts", () => {
   it("asks its two questions together, once each, without waiting to learn who is looking", async () => {
     const waiting: (() => void)[] = [];
     const hold = (data: unknown) => () => new Promise((resolve) => waiting.push(() => resolve({ data, error: null })));
-    counts.mockImplementation(hold([{ alumni: 7, batches: 3 }]));
+    counts.mockImplementation(hold([{ alumni: 700, batches: 30 }]));
     flag.mockImplementation(hold(false));
     let tell: (value: null) => void = () => undefined;
     signedIn = new Promise((resolve) => (tell = resolve));
@@ -65,30 +65,35 @@ describe("landing page counts", () => {
     tell(null);
     await page;
     expect(asked()).toEqual(BOTH);
-    expect(screen.getByText(copy.home.counts(7, 3))).toBeInTheDocument();
+    expect(screen.getByText(copy.home.counts(700, 30))).toBeInTheDocument();
     for (const line of copy.home.lines) expect(screen.getByText(line)).toBeInTheDocument();
   });
 
   it("asks again for the next visitor when the last answer was a failure", async () => {
-    counts.mockResolvedValueOnce({ data: null, error: { message: "down" } }).mockResolvedValue({ data: [{ alumni: 7, batches: 3 }], error: null });
+    counts.mockResolvedValueOnce({ data: null, error: { message: "down" } }).mockResolvedValue({ data: [{ alumni: 700, batches: 30 }], error: null });
     const { default: HomePage } = await import("./page");
     render(await HomePage()).unmount();
     render(await HomePage());
-    expect(screen.getByText(copy.home.counts(7, 3))).toBeInTheDocument();
+    expect(screen.getByText(copy.home.counts(700, 30))).toBeInTheDocument();
   });
 
   it("asks the database once for many visitors inside the memory window", async () => {
-    counts.mockResolvedValue({ data: [{ alumni: 7, batches: 3 }], error: null });
+    counts.mockResolvedValue({ data: [{ alumni: 700, batches: 30 }], error: null });
     const { default: HomePage } = await import("./page");
     render(await HomePage());
     render(await HomePage());
     expect(asked()).toEqual(BOTH);
   });
 
-  it("shows no counts line when the database says no one has joined", async () => {
-    counts.mockResolvedValue({ data: [{ alumni: 0, batches: 0 }], error: null });
-    const { container } = await open();
-    expect(container.querySelector("[data-landing-counts]")).toBeNull();
+  it("shows no counts line while 99 or fewer have joined, and the exact figures at 100", async () => {
+    for (const [alumni, batches, line] of [[0, 0, null], [99, 23, null], [100, 23, "100 alumni from 23 batches have joined."]] as const) {
+      vi.resetModules();
+      counts.mockResolvedValue({ data: [{ alumni, batches }], error: null });
+      const { container, unmount } = await open();
+      expect(container.querySelector("[data-landing-counts]")?.textContent ?? null).toBe(line);
+      if (!line) expect(container.textContent).not.toMatch(/\d/);
+      unmount();
+    }
   });
 
   it("shows no counts line, and still the page, when the database fails or answers oddly", async () => {

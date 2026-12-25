@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy, DISCLAIMER } from "@/content/copy";
@@ -55,28 +55,34 @@ async function open() {
 }
 
 describe("landing page", () => {
-  it("shows the school, the title and the vouching explanation from content/copy", async () => {
+  const needs = () => within(screen.getByRole("list", { name: copy.home.need.title })).getAllByRole("listitem").map((item) => item.textContent);
+
+  it("shows the title, the two lines and then the button, before what a new member will need", async () => {
     await open();
-    expect(screen.getByText(copy.home.eyebrow)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: copy.home.title })).toBeInTheDocument();
-    expect(screen.getByText(copy.home.lede)).toBeInTheDocument();
-    for (const point of copy.home.points) {
-      expect(screen.getByRole("heading", { level: 2, name: point.title })).toBeInTheDocument();
-      expect(screen.getByText(point.body)).toBeInTheDocument();
+    const inOrder = [
+      screen.getByRole("heading", { level: 1, name: copy.home.title }),
+      ...copy.home.lines.map((line) => screen.getByText(line)),
+      screen.getByRole("button", { name: copy.login.continue }),
+      screen.getByRole("heading", { level: 2, name: copy.home.need.title }),
+    ];
+    for (const [index, element] of inOrder.slice(1).entries()) {
+      expect(inOrder[index]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING, element.textContent!).toBeTruthy();
     }
   });
 
-  it("shows the plain lines instead when vouching is off", async () => {
+  it("lists what a new member will need, without an alumnus to vouch when vouching is off", async () => {
     vouching = false;
     await open();
-    for (const line of copy.home.lines) expect(screen.getByText(line)).toBeInTheDocument();
-    expect(screen.queryByText(copy.home.lede)).not.toBeInTheDocument();
+    expect(needs()).toEqual([...copy.home.need.items]);
   });
 
-  it("explains vouching when the database gave no answer, the careful choice", async () => {
-    vouching = null;
-    await open();
-    expect(screen.getByText(copy.home.lede)).toBeInTheDocument();
+  it("says an alumnus must vouch when vouching is on, and when the database gave no answer, the careful choice", async () => {
+    for (const answer of [true, null]) {
+      vouching = answer;
+      const { unmount } = await open();
+      expect(needs()).toEqual([...copy.home.need.items, copy.home.need.vouch]);
+      unmount();
+    }
   });
 
   it("never tells a visitor the archive has no photographs, whichever words are shown", async () => {

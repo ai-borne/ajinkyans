@@ -5,6 +5,7 @@ import { copy } from "@/content/copy";
 // it copies no photograph and no school insignia, so it is own work and needs no credit. It is inlined so every colour
 // is a role token from app/globals.css and the drawing follows light and dark. Its words come from content/copy, and it
 // holds plain shapes only (components/landing-illustration.test.tsx). Drawn on the landing page alone.
+// It fills the room it is given and is cropped at the edges: low above the words on a phone, taller beside them on a laptop.
 const CRENELLATIONS =
   "M512 196 h12 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 h14 v-10 h14 v10 H888 v6 H512Z";
 
@@ -15,10 +16,11 @@ export function LandingIllustration() {
   return (
     <svg
       viewBox="0 0 1200 480"
+      preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className="block h-auto w-full"
+      className="block aspect-[7/2] w-full lg:aspect-video"
     >
       <title id={titleId}>{copy.home.art.title}</title>
       <desc id={descriptionId}>{copy.home.art.description}</desc>

@@ -27,7 +27,6 @@ export const privacy = {
       title: settings.devicePhotos.title,
       body: `So that a photograph you have seen opens at once, the app keeps copies on the phone or computer you use: up to ${amount(DEVICE_PHOTO_LIMITS.thumb)} small ones and ${amount(DEVICE_PHOTO_LIMITS.display)} larger ones, for up to ${DEVICE_PHOTO_DAYS} days, and never the original. They are removed when you sign out, when your account is deleted, and when another member signs in on the same device. You can remove them yourself, or switch this off, in Settings. Photographs opened from a family link are kept by the browser for at most an hour.`,
     },
-    // Draft, December 2026: Sunil has not approved this wording yet.
     {
       title: "Photographs you are still adding",
       body: `So that closing the app does not lose photographs you are adding, it keeps them on your phone or computer until they are sent: smaller copies with the location already removed, never the originals, and the details you typed with them. Those left when you close the app are sent the next time you open it, for up to ${UNSENT_PHOTO_DAYS} days. After that they are removed without being sent, when you next open the app. They are also removed as soon as they are sent or you take them out, when you sign out, when your account is deleted, and when another member signs in on the same device.`,
