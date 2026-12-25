@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { DEVICE_PHOTO_BY, DEVICE_PHOTO_LIMITS, devicePhotoName, photoImagePath, photoVersion, sharedImagePath, type DevicePhotoVariant } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
+import { BOT_CHECK } from "../lib/bot-check.ts";
 import { DEVICE_PHOTO_CACHES } from "../lib/device-photo-stores.ts";
 import { SHARE_COOKIE } from "../lib/family-cookie.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
@@ -109,6 +110,20 @@ test("a session that ended by itself leaves nothing once the home page opens", a
   await context.clearCookies();
   await page.goto("/");
   await expect.poll(() => photosKept(page)).toEqual({});
+});
+
+// Safari's engine fetches past Playwright's routes once a service worker runs, so a test like the one above used to load the real
+// bot check, and failed whenever Cloudflare had a bad moment.
+test("with the service worker running, a page still reaches nothing outside this computer", async ({ memberPage: page, context }) => {
+  await page.goto(MEMBER_PATHS.feed);
+  await workerReady(page);
+  await context.clearCookies();
+  const answered: string[] = [];
+  page.on("response", (response) => void (response.url().startsWith(BOT_CHECK) && answered.push(response.url())));
+  const stopped = page.waitForEvent("requestfailed", (request) => request.url().startsWith(BOT_CHECK));
+  await page.goto("/");
+  await stopped;
+  expect(answered).toEqual([]);
 });
 
 test("switched off in Settings, nothing is kept, and switched on again it is", async ({ memberPage: page, picture }) => {

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { memberProjects } from "../e2e/member-projects.ts";
 import {
-  E2E_ADDRESSES, E2E_FOLDERS, E2E_HOSTS, E2E_PART, FAKE_KEYS, MAX_PARTS, TURNSTILE_TEST_KEYS, e2eAddresses, e2eFolders, e2eMemberEnv, e2ePart, e2eServerEnv, e2eStorage, secretNames,
+  E2E_ADDRESSES, E2E_FOLDERS, E2E_HOSTS, E2E_PART, FAKE_KEYS, MAX_PARTS, NO_WAY_OUT, TURNSTILE_TEST_KEYS, e2eAddresses, e2eFolders, e2eMemberEnv, e2ePart, e2eServerEnv, e2eStorage, secretNames,
   withoutSecrets,
 } from "./e2e-env.ts";
 
@@ -23,6 +23,24 @@ describe("the names of the worker's secrets", () => {
     for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "R2_SECRET_ACCESS_KEY", "RESEND_API_KEY", "TURNSTILE_SECRET"]) {
       assert.ok(names.includes(name), name);
     }
+  });
+});
+
+// Playwright's routes alone do not hold: Safari's engine fetches past them once a page has a service worker.
+describe("the way out of this computer, for every browser the tests start", () => {
+  it("is a proxy where nobody answers, and only the test's own servers are reached without it", () => {
+    const { hostname, port } = new URL(NO_WAY_OUT.server);
+    assert.equal(hostname, "127.0.0.1");
+    assert.equal(port, "9", "the discard port, where no server listens");
+    assert.equal(NO_WAY_OUT.bypass, E2E_HOSTS);
+    for (const address of Object.values(E2E_ADDRESSES)) assert.ok(E2E_HOSTS.split(",").includes(new URL(address).hostname), address);
+  });
+
+  it("is given to all of them at once", () => {
+    const config = readFileSync(join(root, "playwright.config.ts"), "utf8");
+    assert.match(config, /\n {2}use: \{[^\n]*proxy: NO_WAY_OUT/);
+    assert.equal(config.match(/proxy:/g)?.length, 1);
+    assert.ok(memberProjects(E2E_ADDRESSES.member).every(({ use }) => !("proxy" in use)));
   });
 });
 

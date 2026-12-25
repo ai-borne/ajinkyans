@@ -16,6 +16,12 @@ export const E2E_HOSTS = "localhost,127.0.0.1";
 
 export const LOOPBACK = "127.0.0.1";
 
+/**
+ * The proxy every browser in the tests is given: a port where nobody answers. So whatever a page asks of another site fails at
+ * once, always in the same way, and no test hangs on the internet.
+ */
+export const NO_WAY_OUT = { server: `http://${LOOPBACK}:9`, bypass: E2E_HOSTS } as const;
+
 // The browser tests can run in parts, side by side on one computer (lib/browser-test-run.ts). This variable tells a part which
 // one it is, and everything a part must not share hangs on it.
 export const E2E_PART = "E2E_PART";
