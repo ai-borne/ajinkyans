@@ -43,7 +43,7 @@ export function LandingIllustration() {
       {/* The gateway arch, cut out of the wall in the page colour, and the flag on the central bastion. */}
       <path d="M628 236 L628 208 A22 22 0 0 1 672 208 L672 236Z" className="fill-surface" />
       <rect x="698" y="104" width="4" height="44" className="fill-text" />
-      <path d="M702 106 L744 118 L702 132Z" className="fill-action" />
+      <path d="M702 106 L744 118 L702 132Z" className="fill-flag" />
     </svg>
   );
 }

@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 import { SiteFooter } from "./site-footer";
 
 // The frame around every page: an optional header, the page in its container, the footer with the independence notice, and an
-// optional tab bar. The container's classes and the footer's are a pair (the home page asks for tighter spacing).
+// optional tab bar. The classes that look for data-home are the home page's: tighter spacing, and a page at least as tall as the
+// screen (svh: as it is with the browser's own bars showing), whose spare room goes to the page, so the footer is at the bottom.
 export function PageShell({
   header,
   tabs,
@@ -22,9 +23,11 @@ export function PageShell({
   children: ReactNode;
 }) {
   return (
-    <div className={cn(className)}>
+    <div className={cn("has-[[data-home]]:flex has-[[data-home]]:min-h-svh has-[[data-home]]:flex-col", className)}>
       {header}
-      <div className="peer mx-auto min-h-[70vh] max-w-6xl px-gutter py-8 has-[[data-home]]:min-h-0 has-[[data-home]]:py-4">{children}</div>
+      <div className="peer mx-auto min-h-[70vh] w-full max-w-6xl px-gutter py-8 has-[[data-home]]:flex has-[[data-home]]:min-h-0 has-[[data-home]]:grow has-[[data-home]]:py-4">
+        {children}
+      </div>
       {footer ? <SiteFooter notice={notice} /> : null}
       {tabs}
     </div>

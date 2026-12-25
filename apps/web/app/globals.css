@@ -38,6 +38,8 @@
   --color-ink-400: #78839a;
   --color-gold-300: #d9b46a; /* brass, lightened to read as text on dark */
   --color-gold-500: #84652a; /* brass, darkened to read as text */
+  --color-saffron-600: #ea5b00; /* the bhagwa flag, deep enough to show on the cream sky */
+  --color-saffron-400: #ff8c2a; /* the same flag on dark */
   --color-night-950: #0d0f14; /* the photo viewer */
   --color-night-200: #c9c4ba;
   --color-night-500: #8a91a1;
@@ -82,6 +84,7 @@
   --color-border: light-dark(var(--color-ink-400), var(--color-taupe-500));
   --color-focus: light-dark(var(--color-ink-900), var(--color-cream-50));
   --color-brass: light-dark(var(--color-gold-500), var(--color-gold-300));
+  --color-flag: light-dark(var(--color-saffron-600), var(--color-saffron-400)); /* only on the home page's drawing */
   --color-heading: light-dark(var(--color-maroon-950), var(--color-cream-50)); /* page and section titles */
   --color-accent: var(--color-action); /* links, eyebrows and labels that point at something */
   --color-error: var(--color-action); /* a message that says something went wrong */

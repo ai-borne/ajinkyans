@@ -28,4 +28,9 @@ describe("SiteFooter screen", () => {
     const { container } = render(<SiteFooter />);
     expect(await axe(container)).toHaveNoViolations();
   });
+  it("stays clear of a phone's home bar when it is at the bottom of the screen", () => {
+    render(<SiteFooter />);
+    expect(screen.getByRole("contentinfo")).toHaveClass("pb-[env(safe-area-inset-bottom)]");
+  });
+
 });
