@@ -29,7 +29,7 @@ export const upload = {
   addedHeld: "Photograph added. You can see it now. Your batch can see it once an admin approves it.",
   addedManyHeld: (count: number) =>
     `${count} photographs added. You can see them now. Your batch can see them once an admin approves them.`,
-  heic: "This device could not read that HEIC photograph",
+  heic: "This phone or computer cannot open HEIC, the kind of photograph an iPhone takes. Save it as a JPEG and choose that, or add it from the iPhone.",
   rowFailed: "That photograph was not added",
   retry: (count: number) => (count === 1 ? "Retry 1 photograph" : `Retry ${count} photographs`),
   notAdded: (count: number) => (count === 1 ? "1 photograph was not added." : `${count} photographs were not added.`),
@@ -53,5 +53,12 @@ export const upload = {
   viewArchive: "Open the archive",
   viewPhoto: "Open the photograph",
   busy: "Uploading…",
+  // Every byte has left the phone, and the server is looking at the photograph.
+  checking: "Checking photograph…",
+  tryingAgain: "It did not get through. Trying again soon…",
+  waitingForLine: "Waiting for a connection…",
+  signedOut: "You are signed out. Sign in, then add this photograph again.",
+  leftOut: (count: number) =>
+    count === 1 ? "1 photograph could not be added. The reason is under it." : `${count} photographs could not be added. The reason is under each.`,
   submit: "Add photograph",
 } as const;

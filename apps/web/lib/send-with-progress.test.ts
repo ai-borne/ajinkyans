@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { copy } from "@/content/copy";
-import { sendWithProgress, type RequestLike } from "./send-with-progress.ts";
+import { fakeClock, fakeLine } from "../screen-test/fake-line.ts";
+import { SEND_STALLS_AFTER_MS, sendWithProgress, type RequestLike } from "./send-with-progress.ts";
 
 class FakeRequest implements RequestLike {
   upload: RequestLike["upload"] = { onprogress: null };
@@ -15,6 +16,11 @@ class FakeRequest implements RequestLike {
   opened: { method: string; url: string } | null = null;
   headers: Record<string, string> = {};
   body: unknown = null;
+  aborted = 0;
+  abort() {
+    this.aborted += 1;
+    this.onabort?.();
+  }
   open(method: string, url: string) {
     this.opened = { method, url };
   }
@@ -29,8 +35,9 @@ class FakeRequest implements RequestLike {
 function start(extra: Partial<Parameters<typeof sendWithProgress>[0]> = {}) {
   const request = new FakeRequest();
   const body = new FormData();
-  const promise = sendWithProgress({ url: "/api/v1/uploads", body, createRequest: () => request, ...extra });
-  return { request, body, promise };
+  const [line, clock] = [fakeLine(), fakeClock()];
+  const promise = sendWithProgress({ url: "/api/v1/uploads", body, createRequest: () => request, connection: line.connection, timers: clock.timers, ...extra });
+  return { request, body, promise, line, clock };
 }
 
 describe("send with progress", () => {
@@ -90,6 +97,53 @@ describe("send with progress", () => {
     const stopped = start();
     stopped.request.onabort?.();
     await assert.rejects(stopped.promise, { message: copy.upload.failed });
+  });
+
+  it("cuts off a send that has not moved for 60 seconds, whether bytes or the answer are missing", async () => {
+    assert.equal(SEND_STALLS_AFTER_MS, 60_000);
+    const { request, promise, clock } = start();
+    const ended = assert.rejects(promise, { message: copy.upload.failed });
+    for (const loaded of [250, 500, 1000]) {
+      await clock.pass(59_999);
+      request.upload.onprogress?.({ lengthComputable: true, loaded, total: 1000 });
+    }
+    assert.equal(request.aborted, 0, "a slow send that moves is left alone, however long it takes");
+    await clock.pass(59_999);
+    assert.equal(request.aborted, 0);
+    await clock.pass(1);
+    assert.equal(request.aborted, 1);
+    await ended;
+  });
+
+  it("does not take the same number told again for movement", async () => {
+    const { request, promise, clock } = start();
+    const ended = assert.rejects(promise);
+    for (let told = 0; told < 6; told += 1) {
+      request.upload.onprogress?.({ lengthComputable: true, loaded: 250, total: 1000 });
+      await clock.pass(10_001);
+    }
+    assert.equal(request.aborted, 1);
+    await ended;
+  });
+
+  it("cuts a send off when the phone goes offline, so nobody waits for one that cannot arrive", async () => {
+    const { request, promise, line } = start();
+    const ended = assert.rejects(promise, { message: copy.upload.failed });
+    line.comeBack();
+    assert.equal(request.aborted, 0);
+    line.goOffline();
+    assert.equal(request.aborted, 1);
+    await ended;
+  });
+
+  it("leaves no timer and nobody watching the line, however a send ends", async () => {
+    for (const end of ["onload", "onerror", "onabort"] as const) {
+      const { request, promise, line, clock } = start();
+      assert.deepEqual([clock.left().length, line.watching()], [1, 1]);
+      request[end]?.();
+      await promise.catch(() => undefined);
+      assert.deepEqual([clock.left(), line.watching()], [[], 0], end);
+    }
   });
 
   it("only sends to a path on this site, never to another address", async () => {

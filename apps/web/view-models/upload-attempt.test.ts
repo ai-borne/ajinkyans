@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
+import { UploadFailure } from "../lib/upload-failure.ts";
 import { keepFinishedRows } from "../lib/upload-retry.ts";
 import { applyProgressRow, type ProgressRow } from "../lib/upload-selection.ts";
 import type { UploadResult } from "../lib/upload-outcome.ts";
@@ -60,7 +61,7 @@ describe("one upload attempt", () => {
       rows: [],
       ...run.base,
       prepare: async (file) => {
-        if (file.name === "b.jpg") throw new Error(copy.upload.shrinkFailed);
+        if (file.name === "b.jpg") throw new UploadFailure("tryAgain", copy.upload.shrinkFailed);
         return file;
       },
     });
@@ -69,11 +70,29 @@ describe("one upload attempt", () => {
     assert.equal(last.get(b.id)?.error, copy.upload.shrinkFailed);
   });
 
+  it("counts one that can never be added apart from the ones a retry would send, and says which it is on its row", async () => {
+    const [a, b, c] = [item(0, "a.heic"), item(1, "b.jpg"), item(2, "c.jpg")];
+    const run = harness(["b.jpg"]);
+    const outcome = await runUploadAttempt({
+      items: [a, b, c],
+      rows: [],
+      ...run.base,
+      prepare: async (file) => {
+        if (file.name === "a.heic") throw new UploadFailure("cannotWork", copy.upload.heic);
+        return file;
+      },
+    });
+    assert.deepEqual([outcome.failed, outcome.refused, outcome.saved.size], [1, 1, 1]);
+    const last = new Map(run.rows.map((row) => [row.id, row]));
+    assert.deepEqual([last.get(a.id)?.failure, last.get(a.id)?.error], ["cannotWork", copy.upload.heic]);
+    assert.equal(last.get(b.id)?.failure, "tryAgain");
+  });
+
   it("does nothing, and does not flash the busy state, when every photograph was already added", async () => {
     const [a, b] = [item(0, "a.jpg"), item(1, "b.jpg")];
     const run = harness();
     const outcome = await runUploadAttempt({ items: [a, b], rows: [done(a), done(b)], ...run.base });
-    assert.deepEqual(outcome, { saved: new Map(), failed: 0, sent: 0 });
+    assert.deepEqual(outcome, { saved: new Map(), failed: 0, refused: 0, sent: 0 });
     assert.deepEqual(run.prepared, []);
     assert.deepEqual(run.uploaded, []);
     assert.deepEqual(run.busy, []);

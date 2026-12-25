@@ -1,20 +1,29 @@
 import { copy } from "@/content/copy";
 import { isAddedRow, type ProgressRow } from "./upload-selection";
 
-// Which photographs still need sending: everything that is not already added.
-export function pendingItems<T extends { id: string }>(items: readonly T[], rows: readonly ProgressRow[]): T[] {
-  const added = new Set(rows.filter(isAddedRow).map((row) => row.id));
-  return items.filter((item) => !added.has(item.id));
+type Outcome = Pick<ProgressRow, "failure"> & { status: string };
+
+// The one meaning of "can never be added as it is": it has its explanation, and is never sent again.
+export function isRefusedRow(row: Outcome): boolean {
+  return row.status === "error" && row.failure === "cannotWork";
 }
 
-// A retry starts from the added photographs only. Failed and stuck rows are cleared and rewritten.
-export function keepFinishedRows<T extends { status: string }>(rows: readonly T[]): T[] {
-  return rows.filter(isAddedRow);
+const isSettledRow = (row: Outcome) => isAddedRow(row) || isRefusedRow(row);
+
+// Which photographs still need sending: everything that is not already added and still can be.
+export function pendingItems<T extends { id: string }>(items: readonly T[], rows: readonly ProgressRow[]): T[] {
+  const settled = new Set(rows.filter(isSettledRow).map((row) => row.id));
+  return items.filter((item) => !settled.has(item.id));
+}
+
+// A retry starts from the photographs that are settled. Failed and stuck rows are cleared and rewritten.
+export function keepFinishedRows<T extends Outcome>(rows: readonly T[]): T[] {
+  return rows.filter(isSettledRow);
 }
 
 export function hasFailedRow(items: readonly { id: string }[], rows: readonly ProgressRow[]): boolean {
   const ids = new Set(items.map((item) => item.id));
-  return rows.some((row) => row.status === "error" && ids.has(row.id));
+  return rows.some((row) => row.status === "error" && !isRefusedRow(row) && ids.has(row.id));
 }
 
 // True once the last photograph left to send is gone and at least one was added.
@@ -28,12 +37,20 @@ export function nothingLeftToSend(
 
 export function submitLabel(input: {
   busy: boolean;
+  offline: boolean;
   items: readonly { id: string }[];
   rows: readonly ProgressRow[];
 }): string {
-  if (input.busy) return copy.upload.busy;
+  if (input.busy) return input.offline ? copy.upload.waitingForLine : copy.upload.busy;
   if (hasFailedRow(input.items, input.rows)) return copy.upload.retry(pendingItems(input.items, input.rows).length);
   return copy.upload.submit;
+}
+
+// What is said beside a photograph on its way. `size` is what is sent for it, not known until it has been made ready.
+export function sendingNote(photo: { offline: boolean; waiting: boolean; sent: number; size: number | undefined }): string {
+  if (photo.offline) return copy.upload.waitingForLine;
+  if (photo.waiting) return copy.upload.tryingAgain;
+  return photo.size !== undefined && photo.sent >= photo.size ? copy.upload.checking : copy.upload.busy;
 }
 
 export function retryNotice(input: { failed: number; added: number }): string {

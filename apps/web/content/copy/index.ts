@@ -27,6 +27,7 @@ import { errors } from "./errors.ts";
 import { theme } from "./theme.ts";
 import { settings } from "./settings.ts";
 import { dates } from "./dates.ts";
+import { status } from "./status.ts";
 
 export { DISCLAIMER } from "./common.ts";
 
@@ -61,4 +62,5 @@ export const copy = {
   theme,
   settings,
   dates,
+  status,
 } as const;

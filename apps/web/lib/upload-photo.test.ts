@@ -5,6 +5,7 @@ import { apiErrors } from "../content/api.ts";
 import { FREE_PLAN_SUBREQUESTS } from "./account-delete.ts";
 import { quarterFile, withExifOrientation } from "./image-fixtures.ts";
 import { R2_ATTEMPTS } from "./r2.ts";
+import { REFUSAL } from "./upload-failure.ts";
 import { uploadPhoto } from "./upload-photo.ts";
 import { fullTags, goodCopies, memberId, postId, postKey, savedId, setup, uploadKey, uploadRequest, type Scenario } from "./upload-photo-fixtures.ts";
 
@@ -200,7 +201,8 @@ describe("who may upload", () => {
 
   it("answers 403 when the bot check fails, before asking the database about the photograph", async () => {
     const { status, body, log } = await send({ human: false });
-    assert.deepEqual({ status, body }, { status: 403, body: { error: apiErrors.uploadCheckFailed } });
+    // The reason is how the phone knows to try again with a fresh check, and not to give the photograph up.
+    assert.deepEqual({ status, body }, { status: 403, body: { error: apiErrors.uploadCheckFailed, reason: REFUSAL.botCheck } });
     assert.equal(log.length, 2);
   });
 
@@ -226,6 +228,12 @@ describe("retries and failures", () => {
     assert.equal(stored.size, 0);
   });
 
+  it("marks details the member has to correct, so that the phone offers to send the photograph again", async () => {
+    const { status, body, log } = await send({}, uploadRequest({ fields: { batchYear: "1200" } }));
+    assert.deepEqual([status, body.reason], [400, REFUSAL.details]);
+    assert.ok(!wrote(log));
+  });
+
   it("leaves no file and no row when a copy cannot be stored", async () => {
     const { status, body, stored, inserted } = await send({ storageFails: "master.jpg" });
     assert.deepEqual({ status, body }, { status: 503, body: { error: apiErrors.storage } });
@@ -234,7 +242,7 @@ describe("retries and failures", () => {
 
   it("leaves no file when the row cannot be saved, and does not repeat the database's own words", async () => {
     const { status, body, stored } = await send({ insertFails: true });
-    assert.deepEqual({ status, body }, { status: 400, body: { error: apiErrors.saveFailed } });
+    assert.deepEqual({ status, body }, { status: 503, body: { error: apiErrors.saveFailed } });
     assert.equal(stored.size, 0);
   });
 });

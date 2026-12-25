@@ -1,4 +1,5 @@
 import { copy } from "@/content/copy";
+import type { FailureKind } from "./upload-failure";
 
 export type SelectedFile = {
   id: string;
@@ -9,6 +10,8 @@ export type ProgressRow = {
   id: string;
   status: "uploading" | "done" | "error";
   error: string | null;
+  /** What can be done about it, when it did not work. */
+  failure?: FailureKind;
 };
 
 export type RowStatus = ProgressRow["status"] | "idle";

@@ -1,6 +1,7 @@
 import type { MadeCopies } from "@ajinkyans/core";
 import type { FormEvent } from "react";
 import { vi } from "vitest";
+import { REFUSAL } from "@/lib/upload-failure";
 
 // Shared by the upload hook tests. Not a test file itself.
 // What the resizer gives back for a photograph: three JPEG copies that add up to the size of the file they came from.
@@ -33,11 +34,36 @@ export type Sent = { name: string; key: string; post: string; position: string; 
 
 type Progress = { lengthComputable: boolean; loaded: number; total: number };
 
+/**
+ * What becomes of one send:
+ * - added: saved and answered.
+ * - limited: refused by the hourly limit, which ends the attempt.
+ * - signedOut, checkAgain, refused: the session has ended, the bot check was not passed, this photograph cannot be used.
+ * - dropped: the line went before the photograph arrived. droppedAfter: it was saved, and the answer was lost.
+ * - silent: nothing comes back at all.
+ */
+export type Fate = "added" | "limited" | "signedOut" | "checkAgain" | "refused" | "dropped" | "droppedAfter" | "silent";
+
+const REFUSED: Partial<Record<Fate, { status: number; reason?: string }>> = {
+  limited: { status: 429 },
+  signedOut: { status: 401 },
+  checkAgain: { status: 403, reason: REFUSAL.botCheck },
+  refused: { status: 400 },
+};
+
 // Stands in for the browser's address maker and for the upload route. `revoked` and `sent` fill as the hook works.
-// A photograph whose name starts with "held" is answered as held for review, and one that fails and starts with "signed-out" as a
-// session that has ended. While `hold()` is on, a send waits
+// A photograph whose name starts with "held" is answered as held for review. One named by `failNames` is refused by the hourly
+// limit, or as a session that has ended if its name starts with "signed-out". `fates` says instead what becomes of each send of a
+// photograph in turn; after the last it is added. Like the real route, it saves a photograph once for each upload key. While `hold()` is on, a send waits
 // until `release()`, and `progress(name, bytes)` reports bytes sent for it in the meantime.
-export function stubUploadEnvironment(failNames: () => string[]) {
+export function stubUploadEnvironment(failNames: () => string[], fates: Record<string, Fate[]> = {}) {
+  const saved = new Map<string, string>();
+  const fateOf = (name: string): Fate => {
+    const next = fates[name]?.shift();
+    if (next) return next;
+    if (!failNames().includes(name)) return "added";
+    return name.startsWith("signed-out") ? "signedOut" : "limited";
+  };
   const sent: Sent[] = [];
   const revoked: string[] = [];
   const waiting = new Map<string, () => void>();
@@ -73,22 +99,35 @@ export function stubUploadEnvironment(failNames: () => string[]) {
       });
       const respond = () => {
         live.delete(file.name);
-        this.upload.onprogress?.({ lengthComputable: true, loaded: file.size, total: file.size });
-        const failed = failNames().includes(file.name);
+        const bytes = [...body.values()].reduce((sum, part) => sum + (part instanceof File ? part.size : 0), 0);
+        this.upload.onprogress?.({ lengthComputable: true, loaded: bytes, total: bytes });
+        const fate = fateOf(file.name);
+        if (fate === "silent") return;
+        if (fate === "dropped") return this.onerror?.();
+        const refused = REFUSED[fate];
+        const key = String(body.get("uploadKey"));
+        if (!refused && !saved.has(key)) saved.set(key, file.name);
+        if (fate === "droppedAfter") return this.onerror?.();
         const moderation = file.name.startsWith("held") ? "quarantined" : "clear";
-        this.status = !failed ? 200 : file.name.startsWith("signed-out") ? 401 : 400;
-        this.responseText = JSON.stringify(failed ? { error: "Upload failed" } : { id: `saved-${file.name}`, moderation });
+        this.status = refused?.status ?? 200;
+        this.responseText = JSON.stringify(refused ? { error: "Upload failed", reason: refused.reason } : { id: `saved-${file.name}`, moderation });
         this.onload?.();
       };
       live.set(file.name, this);
       if (holding) waiting.set(file.name, respond);
       else queueMicrotask(respond);
     }
+    abort() {
+      waiting.forEach((_respond, name) => live.get(name) === this && waiting.delete(name));
+      this.onabort?.();
+    }
   }
   vi.stubGlobal("XMLHttpRequest", FakeRequest);
   return {
     sent,
     revoked,
+    /** The names of the photographs the server holds, one for each it saved. */
+    saved: () => [...saved.values()],
     hold: () => {
       holding = true;
     },

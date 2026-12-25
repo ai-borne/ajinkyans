@@ -34,22 +34,32 @@ A signed-out page must stay light, so it clears the photographs through `lib/cle
 | Which photograph is open, and the step back that closes it | `view-models/use-lightbox.ts` | The same. Android's back button is the same step back |
 | The open viewer: zoom, where the photograph has been dragged to, controls shown or hidden, whether the full-size copy is wanted | `view-models/use-viewer.ts` | The same |
 | Sheets and menus | `view-models/use-sheet.ts`, `view-models/use-menu.ts` | The same |
-| Photographs chosen for sending, and how each send went | `view-models/use-upload-queue.ts` | The same |
+| Photographs chosen for sending, and how each send went, with what can be done about one that did not work (`lib/upload-failure.ts`) | `view-models/use-upload-queue.ts` | The same |
+| The bytes sent of each photograph, and which ones wait to be tried again | `view-models/use-upload-transfer.ts` | The same |
+| What a send does on a bad line: how many times each photograph was tried, whether the line has struggled, what is being waited for | `lib/upload-recovery.ts`, made by `view-models/use-upload-submit.ts` for each press of the button and ended with it | The same |
+| How many photographs are still to be added, and whether one waits, for the band under the header | `lib/upload-status.ts`, told by `view-models/use-upload.ts`. A notice of the rows above, not a second copy of them | The same |
 | What is typed into a form | That form's view-model (`use-upload.ts`, `use-report.ts`, `use-profile.ts` and so on) | The same |
 
 Leaving the page loses all of it, on purpose. Phase 11 lets a send go on after the screen closes. The photographs waiting to be
 sent then belong to one new interface, `lib/upload-store.ts`, built like the ones above: the website's version in its own file, a
-contract suite, and no screen or view-model importing the website's version.
+contract suite, and no screen or view-model importing the website's version. `lib/upload-recovery.ts` knows nothing of React or of how
+a photograph is sent, so the store takes it over as it is, and tells `lib/upload-status.ts` in the form's place.
 
 ## What the device can do
 
-Not state, but the same pattern: `lib/native-share.ts` (sharing and copying), `lib/connection.ts` (offline, data-saver, slow).
+Not state, but the same pattern.
+
+| What | Interface | Website | Apps |
+| --- | --- | --- | --- |
+| Sharing and copying | `lib/native-share.ts` | In the same file | The phone's own share sheet |
+| The line: offline, data-saver, slow, and when it goes or comes back | `lib/connection.ts`. Screens follow it through `view-models/use-offline.ts` | `lib/connection-web.ts`. Safari tells only whether there is a line, so after a photograph that did not get through a send goes one at a time | The phone's network service |
+| Waiting a while | `lib/timers.ts` | `lib/timers-web.ts` | The same, until sending goes on behind a closed app: the phone's own background tasks then |
 
 ## Adding a version for an app
 
 1. Write the app's version of the interface in a file of its own.
-2. Run the shared suite against it: `screen-test/device-photos-contract.ts` or `screen-test/photo-layout-contract.ts`. The website's versions pass the same suites (`lib/device-photos-contract.test.ts`, `lib/photo-layout-contract.test.ts`).
+2. Run the shared suite against it: `screen-test/device-photos-contract.ts`, `screen-test/photo-layout-contract.ts`, `screen-test/connection-contract.ts` or `screen-test/timers-contract.ts`. The website's versions pass the same suites, each in the `lib/…-contract.test.ts` of the same name.
 3. Change the one line that chooses the version, at the end of the interface's file.
 
-`lib/state-boundary.test.ts` fails if a screen or a view-model imports a website version, or uses the service worker, a cookie or
-the browser's storage itself.
+`lib/state-boundary.test.ts` fails if a screen or a view-model imports a website version, or uses the service worker, a cookie,
+the browser's storage or its word on the line itself.

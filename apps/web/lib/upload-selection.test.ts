@@ -170,7 +170,7 @@ describe("upload screen boundary", () => {
     assert.match(hook, /runUploadAttempt\(/);
     assert.doesNotMatch(hook, /runUploadQueue/);
     assert.match(hook, /createTokenPool\(/);
-    assert.match(hook, /getSession\(/);
+    assert.match(hook, /sessionHeaders\(supabase\)/);
     assert.match(hook, /uploadFormData\(/);
     assert.match(hook, /acceptedUploadDecision\(/);
     assert.match(hook, /finishedUpload\(/);

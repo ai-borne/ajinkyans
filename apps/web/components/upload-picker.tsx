@@ -14,6 +14,8 @@ export type UploadPreview = {
   previewUrl: string;
   status: "idle" | "uploading" | "done" | "error";
   error: string | null;
+  // What is happening to it, while it is on its way.
+  note: string | null;
   // False once the send has reached this photograph, so it can no longer be taken out.
   canRemove: boolean;
 };
@@ -92,7 +94,7 @@ export function UploadPicker({
                 <p className="text-base text-progress-failed">{item.error ?? copy.upload.rowFailed}</p>
               ) : null}
               {item.status === "done" ? <p className="text-base text-text">{copy.upload.added}</p> : null}
-              {item.status === "uploading" ? <p className="text-base text-text-muted">{copy.upload.busy}</p> : null}
+              {item.note ? <p className="text-base text-text-muted">{item.note}</p> : null}
             </li>
           ))}
         </ul>

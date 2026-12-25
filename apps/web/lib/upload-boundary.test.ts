@@ -36,6 +36,7 @@ describe("resizing happens on the member's device", () => {
   it("keeps picture work out of the hook, behind the one resizer an Android or iPhone app can replace", () => {
     const hook = readUploadHook(root);
     assert.match(hook, /prepareUpload\(file, \{ resize: resizePhoto, captureDay: captureDayOf \}\)/);
+    assert.match(hook, /await recovery\.ready\(\);\s*return prepareUpload\(/);
     assert.doesNotMatch(hook, /createImageBitmap|canvas|toBlob/);
     for (const file of ["image-sizes.ts", "photo-resize.ts", "photo-copies.ts", "jpeg.ts", "photo-files.ts"]) {
       assert.doesNotMatch(core(file), /\b(document|window|navigator|canvas|createImageBitmap|Buffer)\b\s*[.(]/, file);
@@ -122,7 +123,7 @@ describe("duplicate-upload boundary", () => {
     assert.match(hook, /keys\.current\.clear\(\)/);
     const submit = hook.slice(hook.indexOf("async function onSubmit"), hook.indexOf("function finish"));
     assert.doesNotMatch(submit, /keys\.current\.clear/);
-    assert.match(hook, /upload: \(file, photo, id\) => postFile\(file, photo, id, shared, headers\)/);
+    assert.match(hook, /upload: \(file, photo, id\) => recovery\.send\(id, \(\) => postFile\(file, photo, id, shared\)\)/);
   });
 
   it("enforces the rule in the database, and the shape of the key lives in one place", () => {

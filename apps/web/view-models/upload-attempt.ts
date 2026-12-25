@@ -1,4 +1,4 @@
-import { pendingItems } from "@/lib/upload-retry";
+import { isRefusedRow, pendingItems } from "@/lib/upload-retry";
 import type { UploadResult } from "@/lib/upload-outcome";
 import { progressIndex, type ProgressRow } from "@/lib/upload-selection";
 import { runUploadQueue, type UploadRow } from "./upload-queue";
@@ -7,7 +7,10 @@ export type AttemptItem = { id: string; file: File };
 
 export type AttemptResult = {
   saved: Map<string, UploadResult>;
+  /** Not added, and worth sending again. */
   failed: number;
+  /** Not added, and never can be as they are. */
+  refused: number;
   sent: number;
 };
 
@@ -28,8 +31,9 @@ export async function runUploadAttempt<Prepared>(options: {
 }): Promise<AttemptResult> {
   const pending = pendingItems(options.items, options.rows);
   const saved = new Map<string, UploadResult>();
-  if (pending.length === 0) return { saved, failed: 0, sent: 0 };
+  if (pending.length === 0) return { saved, failed: 0, refused: 0, sent: 0 };
   let failed = 0;
+  let refused = 0;
   await runUploadQueue({
     files: pending.map((item) => item.file),
     prepare: options.prepare,
@@ -48,9 +52,10 @@ export async function runUploadAttempt<Prepared>(options: {
       const source = pending[progressIndex(row.id)];
       const recorded: UploadRow = source ? { ...row, id: source.id } : row;
       options.onRow(recorded);
-      if (recorded.status === "error") failed += 1;
+      if (isRefusedRow(recorded)) refused += 1;
+      else if (recorded.status === "error") failed += 1;
     },
     onBusy: options.onBusy,
   });
-  return { saved, failed, sent: pending.length };
+  return { saved, failed, refused, sent: pending.length };
 }

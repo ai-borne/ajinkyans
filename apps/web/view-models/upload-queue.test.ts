@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
+import { UploadFailure } from "../lib/upload-failure.ts";
 import { prepareUpload } from "./prepare-upload.ts";
 import { dropPhoto, runUploadQueue, type UploadRow } from "./upload-queue.ts";
 
@@ -92,7 +93,7 @@ describe("upload queue", () => {
     await runUploadQueue({
       files: [namedFile("a.jpg"), namedFile("b.jpg"), namedFile("c.png", "image/png")],
       prepare: async (file) => {
-        if (file.name === "b.jpg") throw new Error(copy.upload.rowFailed);
+        if (file.name === "b.jpg") throw new UploadFailure("tryAgain", copy.upload.rowFailed);
         return file;
       },
       upload: async (file) => {

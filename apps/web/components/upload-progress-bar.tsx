@@ -5,11 +5,13 @@ export type UploadProgressView = {
   // "2 of 5 photographs added", and the same with the percentage in front for screen readers.
   text: string;
   valueText: string;
+  // Why nothing is moving, when the line is gone or a photograph waits to be tried again.
+  note: string | null;
   failedText: string | null;
 };
 
 // One bar for the whole batch. The words under it change once per photograph, so a screen reader is not told every percent.
-export function UploadProgressBar({ percent, text, valueText, failedText }: UploadProgressView) {
+export function UploadProgressBar({ percent, text, valueText, note, failedText }: UploadProgressView) {
   return (
     <div className="grid gap-grid-1">
       <div
@@ -26,9 +28,10 @@ export function UploadProgressBar({ percent, text, valueText, failedText }: Uplo
           style={{ width: `${percent}%` }}
         />
       </div>
-      <p role="status" className="text-base text-text">
-        {text}
-      </p>
+      <div role="status" className="grid gap-grid-1 text-base text-text">
+        <p>{text}</p>
+        {note ? <p>{note}</p> : null}
+      </div>
       {failedText ? <p className="text-base text-progress-failed">{failedText}</p> : null}
     </div>
   );

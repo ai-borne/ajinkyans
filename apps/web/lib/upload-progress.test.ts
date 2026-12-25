@@ -86,6 +86,12 @@ describe("photograph transfers", () => {
     assert.equal(transfers.find((entry) => entry.id === "4:d.jpg")?.size, 4000);
   });
 
+  it("leaves out one that can never be added: it has its explanation, and the others can still come to 100%", () => {
+    const refused = [{ id: "1:a.jpg", status: "done" as const, error: null }, { id: "2:b.jpg", status: "error" as const, error: "x", failure: "cannotWork" as const }];
+    const transfers = photoTransfers({ items: items.slice(0, 2), rows: refused, sent: {}, sizes: {} });
+    assert.deepEqual(overallProgress(transfers), { percent: 100, saved: 1, failed: 0, total: 1 });
+  });
+
   it("leaves out a photograph that was removed, so only the ones left are counted", () => {
     const left = items.filter((item) => item.id !== "4:d.jpg");
     const result = overallProgress(photoTransfers({ items: left, rows, sent: {}, sizes: {} }));

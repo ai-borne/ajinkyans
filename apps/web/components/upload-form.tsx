@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { copy } from "@/content/copy";
 import { useUpload } from "@/view-models/use-upload";
 import { strayDrop } from "@/view-models/use-drop-zone";
 import { TurnstileField } from "./turnstile-field";
@@ -43,6 +45,11 @@ export function UploadForm({
           />
         ))}
       </div>
+      {upload.signInHref ? (
+        <Button asChild variant="outline" className="w-full sm:w-fit">
+          <Link href={upload.signInHref}>{copy.signIn}</Link>
+        </Button>
+      ) : null}
       <Button className="w-full sm:w-fit" disabled={!upload.submitEnabled} type="submit">
         {upload.submitLabel}
       </Button>

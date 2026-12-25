@@ -48,20 +48,21 @@ export type FinishedUpload = {
 };
 
 // What the page shows when the last photograph is saved. The share link counts clear photographs only,
-// so a photograph held for review is never announced to the batch.
+// so a photograph held for review is never announced to the batch. `leftOut` is how many could not be added.
 export function finishedUpload(
   results: readonly UploadResult[],
   share: { rawBatchYear: string | null | undefined; origin: string },
+  leftOut = 0,
 ): FinishedUpload {
   const outcome = uploadOutcome(results);
   return {
-    sentences: outcome.sentences,
+    sentences: leftOut > 0 ? [...outcome.sentences, copy.upload.leftOut(leftOut)] : outcome.sentences,
     path: outcome.path,
     shareLink: shareLink({ count: outcome.shareCount, rawBatchYear: share.rawBatchYear, origin: share.origin }),
   };
 }
 
-export type UploadReply = { error?: string; id?: string; moderation?: string };
+export type UploadReply = { error?: string; reason?: string; id?: string; moderation?: string };
 
 // The upload route's answer, as far as it can be trusted: only text fields are kept, and anything else is dropped.
 export function readUploadReply(payload: unknown): UploadReply | null {
@@ -69,6 +70,7 @@ export function readUploadReply(payload: unknown): UploadReply | null {
   const record = payload as Record<string, unknown>;
   const reply: UploadReply = {};
   if (typeof record.error === "string") reply.error = record.error;
+  if (typeof record.reason === "string") reply.reason = record.reason;
   if (typeof record.id === "string") reply.id = record.id;
   if (typeof record.moderation === "string") reply.moderation = record.moderation;
   return reply;
