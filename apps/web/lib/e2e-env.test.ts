@@ -38,7 +38,7 @@ describe("the way out of this computer, for every browser the tests start", () =
 
   it("is given to all of them at once", () => {
     const config = readFileSync(join(root, "playwright.config.ts"), "utf8");
-    assert.match(config, /\n  use: \{[^\n]*proxy: NO_WAY_OUT/);
+    assert.match(config, /\n {2}use: \{[^\n]*proxy: NO_WAY_OUT/);
     assert.equal(config.match(/proxy:/g)?.length, 1);
     assert.ok(memberProjects(E2E_ADDRESSES.member).every(({ use }) => !("proxy" in use)));
   });
