@@ -104,11 +104,11 @@ describe("deleting an account: files, then the member, then the session", () => 
     assert.deepEqual(log, ["human human-token", `files ${ids.length * photoFileKeys(ids[0]!).length}`, `delete user ${memberId}`, "end session"]);
   });
 
-  it("tells the browser to forget the member's cookies and cache, and never to keep the answer", async () => {
+  // Not the cache: Chrome holds the answer back until its cache is empty, more than a minute on a phone.
+  it("tells the browser to forget the member's cookies, and never to keep the answer", async () => {
     const { world } = setup();
     const response = await deleteAccount(ask(confirmed), world);
-    assert.match(response.headers.get("clear-site-data") ?? "", /"cookies"/);
-    assert.match(response.headers.get("clear-site-data") ?? "", /"cache"/);
+    assert.equal(response.headers.get("clear-site-data"), '"cookies"');
     assert.equal(response.headers.get("cache-control"), "private, no-store");
   });
 

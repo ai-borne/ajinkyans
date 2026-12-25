@@ -27,7 +27,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-const press = () => fireEvent.click(screen.getByRole("button", { name: "Out" }));
+// By its place, not its name, which changes once it is pressed.
+const button = () => document.querySelector<HTMLButtonElement>('form[action="/auth/sign-out"] button')!;
+const press = () => fireEvent.click(button());
 
 describe("signing out", () => {
   it("is a plain form that posts to the sign-out route, so it works before the script does", () => {
@@ -62,6 +64,16 @@ describe("signing out", () => {
     expect(submit).toHaveBeenCalledTimes(1);
   });
 
+  it("says so the moment it is pressed, and goes on saying it until the page is left", async () => {
+    render(<SignOutButton label="Out" />);
+    expect(button()).toHaveTextContent(/^Out$/);
+    press();
+    expect(button()).toHaveTextContent(copy.signingOut);
+    await act(async () => undefined);
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(button()).toHaveTextContent(copy.signingOut);
+  });
+
   it("can be pressed again if leaving the page failed", async () => {
     render(<SignOutButton label="Out" />);
     press();
@@ -93,6 +105,11 @@ describe("signing out with photographs that are not sent yet", () => {
     expect(door.stop).not.toHaveBeenCalled();
   });
 
+  it("does not say it is signing out while it asks", async () => {
+    await pressWith(2);
+    expect(button()).toHaveTextContent(/^Out$/);
+  });
+
   it("counts those this page is sending, though the device keeps none", async () => {
     uploadStatus.tell({ ...NOTHING_SENDING, unsent: 2, total: 4, stopped: 1 });
     const { dialog } = await pressWith(0);
@@ -117,6 +134,7 @@ describe("signing out with photographs that are not sent yet", () => {
     const leave = within(dialog).getByRole("button", { name: words.remove });
     fireEvent.click(leave);
     fireEvent.click(leave);
+    expect(leave).toHaveTextContent(copy.signingOut);
     await act(async () => undefined);
     expect(door.stop).toHaveBeenCalledTimes(1);
     expect(store.clearOnSignOut).toHaveBeenCalledTimes(1);
