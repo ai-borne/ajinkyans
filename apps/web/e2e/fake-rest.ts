@@ -133,6 +133,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return likeAnswer(body);
     case "DELETE /rest/v1/photo_likes":
       return answer(200, null);
+    case "POST /rest/v1/photo_reports":
+      return answer(201, null);
     case "POST /rest/v1/rpc/notices_page":
       return answer(200, NOTICES);
     case "GET /rest/v1/photos":

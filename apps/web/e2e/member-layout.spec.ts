@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { PHOTO_PAGE_SIZE } from "@ajinkyans/core";
 import { FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
@@ -10,13 +10,12 @@ import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { EMPTY_BATCH, FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FAMILY_POSTS } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
-import { expect, live, readOn, scrollUpTo, showAs, tab, test, tiles } from "./member.ts";
+import { expect, live, readOn, remember, scrollUpTo, showAs, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES } from "./still.ts";
 
 // Photographs as a grid or one at a time, in the real build: the choice is drawn by the server, kept from screen to screen and
 // from visit to visit, changed without losing the member's place, and read on without a tap.
 
-const remember = (context: BrowserContext, baseURL: string, value: string) => context.addCookies([{ name: PHOTO_LAYOUT_COOKIE, value, url: baseURL }]);
 const radio = (page: Page, layout: PhotoLayout) => page.getByRole("radio", { name: copy.archive.layouts[layout], exact: true });
 const choose = (page: Page, layout: PhotoLayout) => showAs(page, layout).click();
 const loadMore = (page: Page) => page.getByRole("button", { name: copy.archive.loadMore });

@@ -207,7 +207,9 @@ describe("zooming the photograph", () => {
   it("starts the next photograph at 1x", async () => {
     const { user } = await openFirst();
     fingers.pinch(100, 200);
-    await user.keyboard("{ArrowRight}");
+    // The arrow keys move a zoomed photograph, so the button is the way on.
+    await user.click(screen.getByRole("button", { name: copy.archive.next }));
+    expect(shown()).toHaveAttribute("src", viewerUrl(1));
     expect(zoomed()).toContain("scale(1)");
   });
 });

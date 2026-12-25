@@ -1,0 +1,83 @@
+# The final proof (results)
+
+The live site on a real phone, against the targets of the speed plan, and what the last checks of accessibility and security changed. Measured on the night of 25 to 26 December 2026, on the version of pull request 101.
+
+## Speed on the phone
+
+Pixel 9 (Android 17, Chrome 159, the installed app), Airtel mobile data on LTE with Wi-Fi off. The signal was weak: level 2 of 4, and Chrome put one round trip at 400 to 700 ms.
+
+| | Target | Before the plan | Middle | Worst | Runs | |
+|---|---|---|---|---|---|---|
+| A tab, from the tap to its screen | 100 ms | 614 to 739 ms | **52 ms** | 73 ms | 24 | met |
+| A photograph seen before, full size | 100 ms | | **72 ms** | 88 ms | 30 | met |
+| First Feed photograph, the Feed opened again | 1.5 s | about 1.7 s | **1.23 s** | 1.53 s | 10 | the middle met, the worst not |
+| First Feed photograph, new to the phone, the app kept | 1.5 s | about 1.7 s | **1.84 s** | 2.88 s | 10 | **not met** |
+| First Feed photograph, nothing on the phone, first round | 1.5 s | about 1.7 s | **1.74 s** | 3.24 s | 10 | **not met** |
+| First Feed photograph, nothing on the phone, second round | 1.5 s | about 1.7 s | **2.22 s** | 3.48 s | 10 | **not met** |
+
+- Those Feed rows are the Grid, which is what a new member sees. One photograph at a time ("Single") took 1.28 s opened again (worst 1.43 s, 6 runs) and 2.15 s with nothing on the phone (worst 2.71 s, 6 runs).
+- With Settings and the bell counted too, 56 taps had a middle of 59 ms and a worst of 89 ms.
+- None of the 30 photographs seen before came from the network.
+- On Wi-Fi one first tap on Batch took 324 ms. Five repeats took about 50 ms. A tap made before the outline of that screen has reached the phone still waits for the server.
+
+### Why the Feed misses its target
+
+The connection, as far as these numbers show. The same phone and version on Wi-Fi, with nothing kept, showed the first photograph in 0.87 s (worst 1.40 s, 10 runs). It arrived in 809 ms there, against 1,053 ms on 24 December, so nothing suggests that the app became slower. The server's own part was about 171 ms, with single spikes of 493 and 931 ms. A first visit needs several round trips, and at 400 to 700 ms each they use up most of the 1.5 seconds. On a better signal the target may well be met on mobile data too, but that was not measured.
+
+### What was improved because of it
+
+The Feed's pictures were asked for late and at low priority. Now the first six squares of the Grid, or the first photograph in Single, are asked for first. Tried on the same phone, taking turns with the live version, 10 runs each, counted from the page's first byte:
+
+| | Before | After |
+|---|---|---|
+| First photograph, middle | 850 ms | 867 ms |
+| First photograph, worst | 2,873 ms | 1,432 ms |
+| Third photograph, middle | 1,360 ms | 1,119 ms |
+| Twelfth photograph, middle | 2,334 ms | 1,726 ms |
+
+So the screen fills sooner, and the first photograph does not come sooner. This does not close the gap above. It was tried by changing the live page on its way to the phone, and is not yet measured as a deployed version.
+
+### How to measure it again
+
+Chrome's own tools, over the cable: `adb forward tcp:9333 localabstract:chrome_devtools_remote`. The first photograph is Chrome's `largest-contentful-paint` time, from the moment the page is asked for. "Nothing on the phone" clears the site's stored files first. Turn Wi-Fi off, note the signal, and take at least 10 runs, because single runs differ by a second.
+
+## Safari and the first thumbnails
+
+The browser tests' copy of WebKit sometimes asks for a thumbnail twice. Safari itself did not: on iOS 27.2 in Apple's simulator, every thumbnail of the first Feed page was asked for once in every round, on the version before and after this change, with a fast connection and a slowed one. So it belongs to the test browser, and there is nothing to fix in the app.
+
+## Accessibility
+
+Every screen was read against WCAG 2.1 AA, and the browser tests check every screen in Chromium and WebKit, in light and dark, at five sizes. These were found and fixed:
+
+- the ring that shows where the keyboard is could not be seen on a photograph;
+- a zoomed photograph could be moved only by dragging: the arrow keys now move it;
+- a screen reader was not told of several errors, of a question that had just opened, or which photograph the viewer had moved to;
+- the keyboard's place was lost after a question or a report;
+- on a phone, a button reached with a keyboard could be behind the tab bar;
+- removing one photograph did not ask first;
+- the sign-in page had no title of its own, and an ended family link had no heading, and its words ran too wide on a large screen;
+- the profile form did not tell the phone what its boxes are for;
+- the picked choice could not be told apart in Windows' high contrast colours.
+
+The browser tests now also cover the report sheet once sent, the question before removing, an ended family link, a sign-in that did not finish, and every screen on a laptop magnified four times.
+
+## Security
+
+Every change since the start of the speed plan was read again. No critical or high problem was found. These were tightened, each with tests:
+
+- when the sign-in service cannot be reached, the app says so and keeps what is on the phone, where before it acted as if the member had signed out;
+- signing out always removes the session from the browser, even if the service does not answer;
+- the 20 tags a photograph may have are counted over all requests, not for each;
+- a request to clear old copies is refused if another site sent it.
+
+## The timing header
+
+Every deploy turned the `Server-Timing` header on. It is a measuring tool that visitors have no use for, so a deploy now sends `SERVER_TIMING=off`. It stays on in development, where the browser tests read it.
+
+## Not proven
+
+- **A real iPhone.** It cannot be measured over the cable from here. Safari was tested in Apple's simulator (the thumbnails) and as WebKit in the browser tests.
+- **An iPad and older phones.** Only their screen sizes were tested.
+- **Screen readers.** The names, roles and announcements are tested, but nobody has listened to the app with VoiceOver or TalkBack.
+- **This version live.** The numbers above are of the version before it.
+- **Clearing a phone when a member signs out**, with two real members on both phones, and **the test with older alumni**: both need people.

@@ -11,6 +11,10 @@ import { settingsAddress } from "./settings.ts";
 // WebKit at every size in e2e/member-projects.ts. Each also fails on anything the content policy would stop
 // (policy-reports.ts), on a server error and on a request that leaves this computer (member.ts).
 
+const SMALLEST = 360;
+// All that is left of a 1,280 pixel laptop at 400%.
+const MAGNIFIED = 320;
+
 for (const screen of SCREENS) {
   test.describe(screen.name, () => {
     if (screen.as !== undefined) test.use({ signedInAs: screen.as });
@@ -46,6 +50,12 @@ for (const screen of SCREENS) {
     // Colours change no measure, so once is enough.
     test("still fits, with nothing on top of anything else, with letters twice the size", async ({ memberPage: page, picture, baseURL }) => {
       await open({ page, picture, baseURL: baseURL! });
+      const { width, height } = page.viewportSize()!;
+      if (width === SMALLEST) {
+        await page.setViewportSize({ width: MAGNIFIED, height });
+        expect((await measure(page)).sideways, "sideways scrolling on a laptop magnified four times").toBeLessThanOrEqual(0);
+        await page.setViewportSize({ width, height });
+      }
       await doubleTheLetters(page);
       const seen = await measure(page);
       expect(seen.clashes).toEqual([]);

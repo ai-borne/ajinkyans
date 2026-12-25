@@ -2,14 +2,13 @@ import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { SHARE_COOKIE } from "../lib/family-cookie.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { PUBLIC_PATHS } from "../lib/public-paths.ts";
 import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
 import { add, post } from "./adding.ts";
-import { avatar, expect, live, tiles } from "./member.ts";
+import { avatar, expect, live, remember, tiles } from "./member.ts";
 import { changeCity, openAccount, SETTINGS_PAGES, settingsAddress, settingsRow } from "./settings.ts";
 import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
@@ -19,7 +18,7 @@ import { openDetails } from "./viewer.ts";
 // measured. The checks that hold for all of them (e2e/member-screens.spec.ts) go through this one list.
 
 /** The member has chosen to see photographs one at a time. */
-const oneAtATime = (context: BrowserContext, baseURL: string) => context.addCookies([{ name: PHOTO_LAYOUT_COOKIE, value: "single", url: baseURL }]);
+const oneAtATime = (context: BrowserContext, baseURL: string) => remember(context, baseURL, "single");
 
 type Opened = { page: Page; picture: Buffer };
 export type Screen = {
@@ -55,6 +54,13 @@ async function openViewer(page: Page): Promise<Locator> {
   return viewer;
 }
 
+async function openReport(page: Page): Promise<Locator> {
+  await (await openMenu(page)).getByRole("menuitem", { name: copy.report.open }).click();
+  const report = sheet(page, copy.report.title);
+  await expect(report.getByRole("heading", { name: copy.report.title })).toBeVisible();
+  return report;
+}
+
 async function openMenu(page: Page): Promise<Locator> {
   const viewer = await openViewer(page);
   await button(viewer, copy.photo.more).click();
@@ -77,6 +83,7 @@ const viewerDetails = async ({ page }: Opened) => {
 export const SCREENS: readonly Screen[] = [
   { name: "home", path: "/", as: null, ready: titled(copy.home.title) },
   { name: "sign-in", path: "/login", as: null, ready: titled(copy.login.title) },
+  { name: "sign-in, after a sign-in that did not finish", path: "/login?error=oauth", as: null, ready: async ({ page }) => expect(page.getByText(copy.login.expired)).toBeVisible() },
   { name: "rules", path: PUBLIC_PATHS.rules, as: null, ready: titled(copy.rules.title) },
   { name: "privacy", path: PUBLIC_PATHS.privacy, as: null, ready: titled(copy.privacy.title) },
   { name: "retired link", path: RETIRED_LINK_PAGE, as: null, ready: titled(copy.retired.title) },
@@ -101,6 +108,7 @@ export const SCREENS: readonly Screen[] = [
     },
     ready: async ({ page }) => photographsShown(page),
   },
+  { name: "family link that has ended", path: "/shared?notice=ended", as: null, ready: titled(copy.shared.title) },
   { name: "profile form for a newcomer", path: "/onboarding", as: NEWCOMER_EMAIL, ready: titled(copy.profile.onboardingTitle) },
   { name: "waiting", path: "/waiting", as: WAITING_EMAIL, ready: titled(copy.waiting.title) },
   {
@@ -167,12 +175,25 @@ export const SCREENS: readonly Screen[] = [
   { name: "viewer", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openViewer(page)) },
   { name: "viewer's details", path: MEMBER_PATHS.feed, ready: viewerDetails },
   { name: "viewer's menu", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openMenu(page)) },
+  { name: "Report sheet", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openReport(page)) },
   {
-    name: "Report sheet",
+    name: "Report sheet, once sent",
     path: MEMBER_PATHS.feed,
     ready: async ({ page }) => {
-      await (await openMenu(page)).getByRole("menuitem", { name: copy.report.open }).click();
-      await expect(sheet(page, copy.report.title).getByRole("heading", { name: copy.report.title })).toBeVisible();
+      const report = await openReport(page);
+      await report.getByText(copy.report.reasons.other, { exact: true }).click();
+      await button(report, copy.report.send).click();
+      await expect(report.getByText(copy.report.thanks)).toBeFocused();
+    },
+  },
+  {
+    name: "the question before a photograph is removed",
+    path: `/photo/${FEED_PHOTOS[3]!.id}`,
+    as: ADMIN_EMAIL,
+    ready: async ({ page }) => {
+      await live(page);
+      await button(page, copy.photo.remove).click();
+      await expect(page.getByText(copy.review.removeAsk)).toBeFocused();
     },
   },
   {

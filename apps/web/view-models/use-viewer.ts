@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { connection } from "@/lib/connection";
-import { FULL_SIZE_PAST, MAX_SCALE, MIN_SCALE, NO_ZOOM, zoomAround, zoomStep, type Room, type Zoom } from "@/lib/viewer-gestures";
+import { FULL_SIZE_PAST, MAX_SCALE, MIN_SCALE, NO_ZOOM, movedByKey, zoomAround, zoomStep, type Room, type Zoom } from "@/lib/viewer-gestures";
 import { sheetOnTop } from "./use-sheet";
 import { useViewerGestures } from "./use-viewer-gestures";
 import type { ViewerPhoto } from "./viewer-photo";
@@ -55,6 +55,19 @@ export function useViewer({
     const space = room();
     zoomTo((now) => zoomAround(now, zoomStep(now.scale, way), MIDDLE, space));
   };
+
+  // The arrow keys move a photograph that is zoomed, and change it (use-lightbox.ts) when it is not. It is told after
+  // the menu, which has its own use for them, and before the window, where the other listens.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const moved = sheetOnTop() || event.defaultPrevented ? null : movedByKey(zoom, event.key, room());
+      if (!moved) return;
+      event.preventDefault();
+      zoomTo(() => moved);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [zoom, room, zoomTo]);
 
   // A sheet may have opened since the tap. It stands among the controls, so they stay.
   const toggleControls = useCallback(() => setControlsShown((shown) => !shown || sheetOnTop()), []);

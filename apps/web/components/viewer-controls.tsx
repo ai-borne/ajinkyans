@@ -14,6 +14,7 @@ const round = "viewer-shade rounded-full px-0";
 export function ViewerControls({
   viewer,
   still,
+  alt,
   place,
   menu,
   byline,
@@ -27,6 +28,8 @@ export function ViewerControls({
 }: {
   viewer: Pick<Viewer, "controlsShown" | "showControls" | "zoomIn" | "zoomOut" | "canZoomIn" | "canZoomOut">;
   still: boolean;
+  // What the open photograph is called.
+  alt: string;
   place: { position: number; count: number } | null;
   menu: ReactNode;
   byline: string;
@@ -47,6 +50,9 @@ export function ViewerControls({
       onFocus={viewer.showControls}
       className={cn("pointer-events-none absolute inset-0 flex flex-col justify-between", !shown && "opacity-0", !still && "transition-opacity duration-200")}
     >
+      <p aria-live="polite" className="sr-only">
+        {alt}
+      </p>
       <div className={cn("viewer-row viewer-row-top viewer-shade z-10 grid grid-cols-[1fr_auto_1fr] items-center", pressable)}>
         <Button type="button" variant="viewer" aria-label={copy.archive.close} className="justify-self-start px-0" onClick={onClose}>
           <X aria-hidden="true" className="size-6" />

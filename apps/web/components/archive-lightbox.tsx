@@ -90,6 +90,7 @@ export function ArchiveLightbox({
         <ViewerControls
           viewer={viewer}
           still={still}
+          alt={photo.alt}
           place={place}
           menu={withReport(menu)}
           byline={byline}

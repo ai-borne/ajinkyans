@@ -32,10 +32,15 @@ export function PhotoManage({
 
 function DeletePhotoButton({ photoId, onRemoved }: { photoId: string; onRemoved?: () => void }) {
   const action = useDeletePhoto(photoId, onRemoved);
+  const confirm = useConfirm();
   return (
-    <Button disabled={action.busy} variant="outline" onClick={() => void action.remove()} type="button">
-      {copy.photo.remove}
-    </Button>
+    <ConfirmRemove
+      asking={confirm.target === photoId}
+      busy={action.busy}
+      onAsk={() => confirm.ask(photoId)}
+      onConfirm={() => void action.remove()}
+      onCancel={confirm.clear}
+    />
   );
 }
 

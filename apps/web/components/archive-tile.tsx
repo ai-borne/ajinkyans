@@ -33,7 +33,7 @@ export function ArchiveTile({
         data-photo-id={photoId}
         onClick={onOpen}
         aria-label={more.length > 0 ? copy.post.named([alt, ...more]) : url ? undefined : alt}
-        className="block size-full clear-of-photo-bar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+        className="relative block size-full clear-of-photo-bar photo-focus"
       >
         <PhotoPicture {...picture} fit="cover">
           {held ? (

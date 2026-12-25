@@ -117,7 +117,7 @@ Sunil runs it because it reads the secrets in `apps/web/.dev.vars`, which Claude
 
 - refuses a folder that is not exactly the newest `main`;
 - sends the secrets the Worker declares and nothing else, so no `R2_*` key can go;
-- takes `SITE_URL`, `TURNSTILE_HOSTNAMES` and `SERVER_TIMING=on` from the code, not from the local file;
+- takes `SITE_URL`, `TURNSTILE_HOSTNAMES` and `SERVER_TIMING=off` from the code, not from the local file;
 - refuses a missing secret, Turnstile's test keys, a short salt or a Supabase address that is not https.
 
 **Do not open the site on a phone until it says "ready to open on phones".** Once the app is sent, the command checks the live site from this computer, every 5 seconds for up to 5 minutes or a little more:
@@ -136,7 +136,7 @@ The certificates take a few minutes. A security warning straight after the first
 
 | Address | Expected |
 |---|---|
-| `/`, `/login`, `/privacy`, `/rules` | 200, with the security headers and `Server-Timing` |
+| `/`, `/login`, `/privacy`, `/rules` | 200, with the security headers. No `Server-Timing`: it is off on the live site |
 | `/archive`, `/me`, `/settings`, `/review` | sent to sign-in, no member content |
 | `/api/v1/photos/{any id}/image/thumb` | 401 |
 | `/robots.txt`, `/manifest.webmanifest`, `/sw.js`, `/og.png` | 200 |

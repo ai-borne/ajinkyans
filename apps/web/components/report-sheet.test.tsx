@@ -73,6 +73,7 @@ describe("ReportSheet screen", () => {
   it("thanks the member once sent, then offers what it is handed (the block) and a Done that closes it", async () => {
     const { props } = sheet({ sent: true });
     expect(screen.getByRole("status")).toHaveTextContent(copy.report.thanks);
+    expect(screen.getByRole("status")).toHaveFocus();
     expect(screen.getByText("block offer")).toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: copy.report.done }));

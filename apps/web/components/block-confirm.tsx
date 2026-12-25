@@ -1,5 +1,9 @@
+"use client";
+
 import { copy } from "@/content/copy";
+import { useFocusBack } from "@/view-models/use-focus-back";
 import { Button } from "./ui/button";
+import { TakenOver } from "./ui/taken-over";
 
 // Inside the Report sheet, once a report is sent: an offer to block the uploader, then a confirmation that says what
 // a block does, then what happened. What blocking does is in view-models/use-block.ts; this only draws it.
@@ -22,18 +26,13 @@ export function BlockConfirm({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  if (done) {
-    return (
-      <p role="status" className="text-base text-text">
-        {message}
-      </p>
-    );
-  }
+  const back = useFocusBack(confirming);
+  if (done) return <TakenOver role="status">{message}</TakenOver>;
   return (
     <div className="grid gap-grid-2 rounded-md border border-border-subtle bg-surface-sunken p-grid-2">
       {confirming ? (
         <>
-          <p className="text-base text-text">{copy.block.explain}</p>
+          <TakenOver>{copy.block.explain}</TakenOver>
           <div className="flex flex-wrap gap-grid-2">
             <Button type="button" disabled={busy} onClick={onConfirm}>
               {busy ? copy.block.blocking : copy.block.confirm}
@@ -46,7 +45,7 @@ export function BlockConfirm({
       ) : (
         <>
           <p className="text-base text-text">{copy.block.offer(name)}</p>
-          <Button type="button" variant="outline" className="w-full sm:w-fit" onClick={onAsk}>
+          <Button ref={back} type="button" variant="outline" className="w-full sm:w-fit" onClick={onAsk}>
             {copy.block.ask(name)}
           </Button>
         </>

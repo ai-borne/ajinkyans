@@ -99,7 +99,7 @@ export function PhotographGallery({
   const { box, laidOut } = useLaidOut(tiles.length);
   return (
     <div ref={box} className="grid gap-6">
-      {error ? <p className="text-action">{error}</p> : null}
+      {error ? <p role="alert" className="text-action">{error}</p> : null}
       {!first && layout === "single" ? (
         <ul className="photo-column">
           {tiles.map(({ id, post }, index) => (

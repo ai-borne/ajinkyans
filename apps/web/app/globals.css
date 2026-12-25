@@ -202,6 +202,13 @@
   }
 }
 
+/* What the keyboard moves to comes to rest above a phone's tab bar, never behind it. */
+html {
+  @media (width < 48rem) {
+    scroll-padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-surface);

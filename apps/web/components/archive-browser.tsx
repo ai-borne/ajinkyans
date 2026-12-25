@@ -76,7 +76,7 @@ export function ArchiveBrowser({
 
   if (!archive.client) return frame(<p>{copy.archive.missingKeys}</p>);
   if (waiting) return frame(<ArchiveSkeleton />);
-  if (archive.blocked === "error") return frame(<p className="text-action">{archive.error}</p>);
+  if (archive.blocked === "error") return frame(<p role="alert" className="text-action">{archive.error}</p>);
   if (presentation.mode === "invite" && presentation.invite && presentation.addLabel) {
     return frame(<ArchiveEmpty sentence={presentation.invite} action={presentation.addLabel} href={presentation.uploadHref} />);
   }

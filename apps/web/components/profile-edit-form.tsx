@@ -77,13 +77,13 @@ export function ProfileEditForm({ profile }: { profile: Profile }) {
         </Group>
         <Group title={copy.profile.now}>
           <Labelled label={copy.profile.username}>
-            <Input name="username" required defaultValue={values.username} />
+            <Input name="username" autoComplete="nickname" required defaultValue={values.username} />
           </Labelled>
           <Labelled label={copy.profile.city}>
-            <Input name="city" defaultValue={values.city} />
+            <Input name="city" autoComplete="address-level2" defaultValue={values.city} />
           </Labelled>
           <Labelled label={copy.profile.profession}>
-            <Input name="profession" defaultValue={values.profession} />
+            <Input name="profession" autoComplete="organization-title" defaultValue={values.profession} />
           </Labelled>
         </Group>
         {changed ? (

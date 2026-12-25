@@ -100,10 +100,10 @@ describe("DeleteAccountSheet screen", () => {
 
   it("says it is counting, or that it could not count, and offers no delete until it has", () => {
     const { rerender, props } = sheet({ loading: true, lines: [] });
-    expect(screen.getByText(words.loading)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(words.loading);
     expect(screen.queryByRole("button", { name: words.confirm })).not.toBeInTheDocument();
     rerender(<DeleteAccountSheet {...props} loading={false} failed />);
-    expect(screen.getByText(words.loadFailed)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(words.loadFailed);
     expect(screen.queryByRole("button", { name: words.confirm })).not.toBeInTheDocument();
   });
 

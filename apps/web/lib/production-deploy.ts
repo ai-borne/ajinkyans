@@ -9,7 +9,7 @@ type Values = Readonly<Record<string, string | undefined>>;
 export type SecretPlan = { ok: true; secrets: Record<string, string>; notes: string[] } | { ok: false; problems: string[] };
 
 // Right only for a computer in the local file, so the live values come from the code.
-const LIVE: Values = { SITE_URL: SITE_ORIGIN, TURNSTILE_HOSTNAMES: SITE_HOST, SERVER_TIMING: "on" };
+const LIVE: Values = { SITE_URL: SITE_ORIGIN, TURNSTILE_HOSTNAMES: SITE_HOST, SERVER_TIMING: "off" };
 // The app works without these: it sends no email.
 const OPTIONAL: readonly string[] = ["RESEND_API_KEY", "RESEND_FROM"];
 const MIN_SECRET_LENGTH = 16;

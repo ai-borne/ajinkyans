@@ -73,7 +73,8 @@ export function useLightbox(ids: readonly (string | null)[]) {
         close();
         return;
       }
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      // One the viewer has answered already moved the photograph itself, which is zoomed.
+      if (event.defaultPrevented || (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
       event.preventDefault();
       move(event.key);
     }

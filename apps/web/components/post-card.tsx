@@ -11,7 +11,7 @@ import { PhotoPicture } from "./photo-picture";
 import { placeholderClass } from "./placeholder-class";
 
 const step =
-  "absolute inset-y-0 hidden min-w-touch items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus pointer-fine:flex";
+  "absolute inset-y-0 hidden min-w-touch items-center justify-center photo-focus pointer-fine:flex";
 const badge = "rounded-full border border-border-subtle bg-surface-raised text-text";
 
 // One post: who and what, its photographs side by side in one box, then its words, once, and what can be done with the photograph
@@ -120,7 +120,7 @@ function Slide({ slide, first, alt, place, onOpen }: { slide: PostSlide; first: 
       data-photo-id={id}
       onClick={() => onOpen(id)}
       aria-label={place ? copy.post.named([alt, place]) : url ? undefined : alt}
-      className="block clear-of-photo-bar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      className="relative block clear-of-photo-bar photo-focus"
     >
       <PhotoPicture url={url} size={size} placeholder={placeholder} alt={alt} first={first} fit="contain" />
     </button>

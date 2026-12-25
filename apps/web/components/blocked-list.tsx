@@ -12,9 +12,9 @@ export function BlockedList() {
     <div className="grid gap-grid-2">
       <p className="text-small text-text-muted">{copy.block.listLede}</p>
       {blocked.loading ? (
-        <p>{copy.block.loading}</p>
+        <p role="status">{copy.block.loading}</p>
       ) : blocked.failed ? (
-        <p>{copy.block.loadFailed}</p>
+        <p role="alert">{copy.block.loadFailed}</p>
       ) : blocked.members.length === 0 ? (
         <p>{copy.block.empty}</p>
       ) : (

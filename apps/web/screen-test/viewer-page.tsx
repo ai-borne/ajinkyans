@@ -19,7 +19,7 @@ export const viewerCards = viewerIds.map((id, n) =>
 );
 const nothing = { thumb: null, display: null, fullSize: null };
 
-type Given = Partial<Pick<ComponentProps<typeof ArchiveLightbox>, "actions" | "actionRow" | "onLike" | "byline" | "caption" | "withReport" | "edges">>;
+type Given = Partial<Pick<ComponentProps<typeof ArchiveLightbox>, "actions" | "actionRow" | "onLike" | "byline" | "caption" | "withReport" | "edges" | "place">>;
 
 export function ViewerPage({ available = true, ...given }: Given & { available?: boolean; actionRow?: ReactNode }) {
   const lightbox = useLightbox(viewerIds);

@@ -20,12 +20,12 @@ function showing(over: Partial<ReturnType<typeof useBlockedMembers>> = {}) {
 describe("BlockedList screen", () => {
   it("says it is loading, from the content file", () => {
     showing({ loading: true });
-    expect(screen.getByText(copy.block.loading)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(copy.block.loading);
   });
 
   it("says when the list could not be read, from the content file", () => {
     showing({ failed: true });
-    expect(screen.getByText(copy.block.loadFailed)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.block.loadFailed);
   });
 
   it("says when nobody is blocked, under the content file's note that blocks are private", () => {

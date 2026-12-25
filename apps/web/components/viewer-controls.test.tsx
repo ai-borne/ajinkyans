@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { DOUBLE_TAP_MS } from "@/lib/viewer-gestures";
 import { axe } from "@/screen-test/axe";
-import { fingers, freshPage, openFirst, shown, viewerDialog, viewerUrl } from "@/screen-test/viewer-page";
+import { fingers, freshPage, openFirst, shown, viewerDialog, viewerUrl, zoomed } from "@/screen-test/viewer-page";
 
 beforeEach(freshPage);
 afterEach(() => {
@@ -40,6 +40,14 @@ describe("the viewer's controls", () => {
     const { user } = await openFirst();
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("status")).toHaveTextContent(copy.post.place(2, 3));
+  });
+
+  it("say the photograph's own name as well, which is all there is to say of a post with only one", async () => {
+    const { user } = await openFirst({ place: null });
+    const said = () => viewerDialog().querySelector('[aria-live="polite"]');
+    expect(said()).toHaveTextContent("Photograph 1");
+    await user.keyboard("{ArrowRight}");
+    expect(said()).toHaveTextContent("Photograph 2");
   });
 
   it("are plain icons with no box round them, each with room for a finger", async () => {
@@ -186,6 +194,29 @@ describe("the words under the photograph", () => {
 
   it("leave no empty line where there are none", async () => {
     await openFirst({ byline: "", caption: null });
-    expect(viewerDialog().querySelectorAll("p")).toHaveLength(1);
+    // The photograph's name is said and not shown, so it takes no line.
+    expect(viewerDialog().querySelectorAll("p:not(.sr-only)")).toHaveLength(1);
+  });
+});
+
+describe("a zoomed photograph and the keyboard", () => {
+  it("leaves the arrow keys to the menu while that is open", async () => {
+    const { user } = await openFirst({ withReport: (menu) => menu(vi.fn()) });
+    await user.click(button(copy.archive.zoomIn));
+    const before = zoomed();
+    await user.click(more());
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: copy.report.open })).toHaveFocus();
+    expect(zoomed()).toBe(before);
+  });
+
+  it("moves with the arrow keys and stays open, and they go on to the next one once it is zoomed out", async () => {
+    const { user } = await openFirst();
+    await user.click(button(copy.archive.zoomIn));
+    await user.keyboard("{ArrowRight}");
+    expect(shown()).toHaveAttribute("src", viewerUrl(0));
+    await user.click(button(copy.archive.zoomOut));
+    await user.keyboard("{ArrowRight}");
+    expect(shown()).toHaveAttribute("src", viewerUrl(1));
   });
 });

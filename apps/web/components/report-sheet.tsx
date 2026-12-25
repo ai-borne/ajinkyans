@@ -6,6 +6,7 @@ import { copy } from "@/content/copy";
 import { Button } from "./ui/button";
 import { Choice } from "./ui/choice";
 import { Sheet } from "./ui/sheet";
+import { TakenOver } from "./ui/taken-over";
 import { Textarea } from "./ui/textarea";
 
 // The Report sheet, on the one bottom sheet: a reason (one of the database's), an optional note, Send. Once sent it
@@ -51,9 +52,7 @@ export function ReportSheet({
     <Sheet open={open} onClose={onClose} dialogRef={dialogRef} title={copy.report.title}>
       {sent ? (
         <div className="grid gap-grid-2">
-          <p role="status" className="text-base text-text">
-            {copy.report.thanks}
-          </p>
+          <TakenOver role="status">{copy.report.thanks}</TakenOver>
           {after}
           <Button type="button" variant="outline" className="w-full" onClick={onClose}>
             {copy.report.done}
