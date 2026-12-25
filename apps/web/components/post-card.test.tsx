@@ -72,7 +72,7 @@ describe("PostCard screen", () => {
   });
 
   it("draws no empty line where there is nothing to say, and no row where nothing can be done", async () => {
-    const { container } = card([upright], { wordsFor: () => ({ avatar: null, header: "", detail: "", caption: null, tagged: null }), actionsFor: undefined });
+    const { container } = card([upright], { wordsFor: () => ({ avatar: null, header: "", detail: "", caption: null, tagged: null, byline: "" }), actionsFor: undefined });
     expect(container.querySelector("p")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(await axe(container)).toHaveNoViolations();

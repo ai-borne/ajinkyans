@@ -101,8 +101,8 @@ describe("useDeleteAccount", () => {
       { onProgress: expect.any(Function) },
     );
     expect(leave).toHaveBeenCalledTimes(1);
-    expect(photos.wipe).toHaveBeenCalledTimes(1);
-    expect(photos.wipe.mock.invocationCallOrder[0]).toBeLessThan(leave.mock.invocationCallOrder[0]!);
+    expect(photos.clearOnSignOut).toHaveBeenCalledTimes(1);
+    expect(photos.clearOnSignOut.mock.invocationCallOrder[0]).toBeLessThan(leave.mock.invocationCallOrder[0]!);
   });
 
   it("shows the server's sentence when it refuses, and asks Turnstile again for a fresh token", async () => {

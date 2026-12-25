@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -9,6 +9,7 @@ import { laidOut } from "@/screen-test/photo-layout";
 import { cardId as idOf } from "@/screen-test/photo-card";
 import { postsOf } from "@/screen-test/photo-post";
 import { archiveTiles } from "@/view-models/archive-tiles";
+import { fingers, viewerDialog } from "@/screen-test/viewer-page";
 import { memberImages } from "@/view-models/photo-images";
 import { ArchiveBrowser } from "./archive-browser";
 
@@ -147,14 +148,10 @@ describe("ArchiveBrowser sharing", () => {
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     const viewer = screen.getByRole("dialog", { name: copy.archive.alt("1 May 2001") });
     const row = within(viewer).getByRole("group", { name: copy.likes.actions });
-    expect(within(row).getByText(copy.likes.count(3))).toBeInTheDocument();
-    await userEvent.setup().click(within(row).getByRole("button", { name: copy.likes.like }));
+    await userEvent.setup().click(within(row).getByRole("button", { name: copy.likes.likeWithCount(3) }));
     expect(fake.likes.toggle).toHaveBeenCalledWith(idOf(1));
-    const stage = within(viewer).getByRole("img").parentElement!;
-    for (let n = 0; n < 2; n += 1) {
-      fireEvent.touchStart(stage, { touches: [{ clientX: 50, clientY: 50 }] });
-      fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 50, clientY: 50 }], touches: [] });
-    }
+    fingers.tap();
+    fingers.tap();
     expect(fake.likes.likeByGesture).toHaveBeenCalledWith(photos[0]);
   });
 
@@ -164,7 +161,28 @@ describe("ArchiveBrowser sharing", () => {
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     const viewer = screen.getByRole("dialog");
     expect(within(viewer).queryByRole("group", { name: copy.likes.actions })).not.toBeInTheDocument();
-    expect(within(viewer).queryByRole("button", { name: copy.likes.like })).not.toBeInTheDocument();
+    expect(within(viewer).queryByRole("button", { name: new RegExp(`^${copy.likes.like}`) })).not.toBeInTheDocument();
+  });
+
+  it("offers Report in the viewer's menu on someone else's photograph, and never on one's own or a held one", async () => {
+    const user = userEvent.setup();
+    const [theirs, own, held] = [photos[0]!, { ...photos[0]!, uploader_id: "member-1" }, { ...photos[0]!, held: true }];
+    for (const [photo, offered] of [[theirs, true], [own, false], [held, false]] as const) {
+      fake = archive({ openPhoto: photo, tiles: archiveTiles(postsOf([photo]), memberImages) });
+      const { unmount } = render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
+      const viewer = viewerDialog();
+      expect(within(viewer).queryByRole("button", { name: copy.report.open })).not.toBeInTheDocument();
+      await user.click(within(viewer).getByRole("button", { name: copy.photo.more }));
+      const report = within(viewer).queryByRole("menuitem", { name: copy.report.open });
+      expect(report != null).toBe(offered);
+      if (report) {
+        await user.click(report);
+        expect(screen.getByRole("dialog", { name: copy.report.title })).toBeInTheDocument();
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(within(viewer).getByRole("button", { name: copy.photo.more })).toHaveFocus());
+      }
+      unmount();
+    }
   });
 });
 

@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from "react";
 import { copy } from "@/content/copy";
-import { cn } from "@/lib/utils";
 import { photoActionItems, type PhotoActionId } from "@/view-models/photo-action-items";
 import type { LikesModel } from "@/view-models/use-likes";
 import type { ActionTone } from "./action-tone";
@@ -9,9 +8,15 @@ import { ReportButton } from "./report-button";
 import { ShareButton } from "./share-button";
 
 // The one action row under a photograph, in the viewer, on its own page and in the list of whole photographs: Like (with its
-// count), Share and Report, each with room for a finger. In the list it steps out by its buttons' own padding, so the heart
-// stands under the words. The member's own photograph has no Report. A held photograph shows no row; the family view
-// never draws one. Which items show is decided in view-models/photo-action-items.ts.
+// count), Share and, on its own page, Report, each with room for a finger. In the list it steps out by its buttons' own padding, so
+// the heart stands under the words. In the viewer its buttons stand in the viewer's own row, beside Details. A held photograph shows no
+// row; the family view never draws one. Which items show is decided in view-models/photo-action-items.ts.
+const rowClass: Record<ActionTone, string> = {
+  page: "flex flex-wrap items-center gap-grid-2",
+  card: "flex flex-wrap items-center flush-buttons gap-grid-1",
+  viewer: "contents",
+};
+
 export function PhotoActions({
   photoId,
   updatedAt,
@@ -37,7 +42,7 @@ export function PhotoActions({
   leaveTo?: string;
   tone?: ActionTone;
 }) {
-  const items = photoActionItems({ held, own: uploader.id === memberId, inList: tone === "card" });
+  const items = photoActionItems({ held, own: uploader.id === memberId, reportElsewhere: tone !== "page" });
   if (items.length === 0) return null;
   const like = likes.viewOf(photoId);
   const draw: Record<PhotoActionId, () => ReactNode> = {
@@ -46,7 +51,7 @@ export function PhotoActions({
     report: () => <ReportButton photoId={photoId} uploader={uploader} tone={tone} leaveTo={leaveTo} />,
   };
   return (
-    <div role="group" aria-label={copy.likes.actions} className={cn("flex flex-wrap items-center", tone === "card" ? "flush-buttons gap-grid-1" : "gap-grid-2")}>
+    <div role="group" aria-label={copy.likes.actions} className={rowClass[tone]}>
       {items.map((item) => (
         <Fragment key={item}>{draw[item]()}</Fragment>
       ))}

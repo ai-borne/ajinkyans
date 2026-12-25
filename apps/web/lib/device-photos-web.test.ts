@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEVICE_PHOTO_BY, DEVICE_PHOTO_FOR, devicePhotoName, photoImagePath } from "@ajinkyans/core";
+import { DEVICE_PHOTO_BY, DEVICE_PHOTO_DAYS, DEVICE_PHOTO_FOR, devicePhotoName, photoImagePath } from "@ajinkyans/core";
 import { fakeDevice, startWorker, type FakeDevice } from "../screen-test/fake-device.ts";
 import { DEVICE_PHOTO_CACHES } from "./device-photo-stores.ts";
-import { noDevicePhotos, webDevicePhotos } from "./device-photos.ts";
+import { noDevicePhotos } from "./device-photos.ts";
+import { DEVICE_PHOTO_KEPT_AT, webDevicePhotos } from "./device-photos-web.ts";
 
 // What a page does to the photographs kept on the device, and that together with the real service worker one member's never
 // reach the next.
 
+const NOW = Date.UTC(2026, 11, 24);
+const DAY_MS = 24 * 60 * 60 * 1000;
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "33333333-3333-4333-8333-333333333333";
 const FRIEND = "22222222-2222-4222-8222-222222222222";
@@ -15,7 +18,7 @@ const id = (number: number) => `7d3f5a52-0c2e-4f6e-9a55-${String(number).padStar
 const name = (number: number, variant: "thumb" | "display" = "thumb") => devicePhotoName({ variant, id: id(number), version: "1" });
 
 function on(device: FakeDevice, announce: () => void = () => undefined) {
-  return webDevicePhotos({ caches: device.caches, locks: device.locks, settings: device.settings, announce });
+  return webDevicePhotos({ caches: device.caches, locks: device.locks, settings: device.settings, announce, load: async () => new Response(), now: () => NOW });
 }
 async function keep(device: FakeDevice, member: string, number: number, variant: "thumb" | "display" = "thumb", by = member) {
   const store = await device.caches.open(DEVICE_PHOTO_CACHES + member);
@@ -86,7 +89,7 @@ describe("forgetting", () => {
     device.stores.set("ajinkyans-public-v3", new Map());
     await keep(device, A, 1);
     await keep(device, B, 2);
-    await on(device).wipe();
+    await on(device).clear();
     assert.deepEqual(stores(device), ["ajinkyans-public-v3"]);
   });
 });
@@ -105,7 +108,7 @@ describe("the space used", () => {
     for (let head = 0; head < 12; head += 1) {
       const device = fakeDevice();
       await keep(device, A, 1);
-      const wiping = on(device).wipe();
+      const wiping = on(device).clear();
       for (let turn = 0; turn < head; turn += 1) await Promise.resolve();
       await Promise.all([wiping, on(device).used()]);
       assert.deepEqual(stores(device), [], `counted ${head} turns after the wipe began`);
@@ -113,11 +116,27 @@ describe("the space used", () => {
   });
 });
 
+describe("a kept copy", () => {
+  // The service worker shows a copy for 30 days; a page that reads one itself goes by the same rule.
+  it("is not given out once its time is up, or with no sign of when it was kept", async () => {
+    const device = fakeDevice();
+    const store = await device.caches.open(DEVICE_PHOTO_CACHES + A);
+    const copy = (keptAt: number | null) => new Response("12345", { headers: keptAt === null ? {} : { [DEVICE_PHOTO_KEPT_AT]: String(keptAt) } });
+    const photo = { variant: "thumb", id: id(1), version: "1" } as const;
+    const held = async (keptAt: number | null) => {
+      await store.put(name(1), copy(keptAt));
+      return (await on(device).get(photo)) !== null;
+    };
+    assert.deepEqual([await held(NOW - DEVICE_PHOTO_DAYS * DAY_MS + 1), await held(NOW - DEVICE_PHOTO_DAYS * DAY_MS), await held(null)], [true, false, false]);
+  });
+});
+
 describe("a browser that cannot keep photographs, or refuses to", () => {
   it("does nothing, and says that it cannot", async () => {
     assert.equal(noDevicePhotos.supported, false);
     assert.equal(noDevicePhotos.isOn(), false);
-    await Promise.all([noDevicePhotos.openFor(A), noDevicePhotos.turnOn(A), noDevicePhotos.turnOff(), noDevicePhotos.forget(id(1)), noDevicePhotos.forgetAllBy(A), noDevicePhotos.wipe()]);
+    await Promise.all([noDevicePhotos.openFor(A), noDevicePhotos.turnOn(A), noDevicePhotos.turnOff(), noDevicePhotos.forget(id(1)), noDevicePhotos.forgetAllBy(A), noDevicePhotos.clear(), noDevicePhotos.clearOnSignOut(), noDevicePhotos.save({ variant: "thumb", id: id(1), version: "1" })]);
+    assert.equal(await noDevicePhotos.get({ variant: "thumb", id: id(1), version: "1" }), null);
     assert.deepEqual(await noDevicePhotos.used(), { photographs: 0, bytes: 0 });
   });
 
@@ -129,7 +148,7 @@ describe("a browser that cannot keep photographs, or refuses to", () => {
     };
     const photos = on(device);
     assert.equal(photos.isOn(), true);
-    await Promise.all([photos.openFor(A), photos.turnOff(), photos.forget(id(1)), photos.forgetAllBy(A), photos.wipe()]);
+    await Promise.all([photos.openFor(A), photos.turnOff(), photos.forget(id(1)), photos.forgetAllBy(A), photos.clear()]);
     assert.deepEqual(await photos.used(), { photographs: 0, bytes: 0 });
   });
 });
@@ -147,7 +166,7 @@ describe("with the real service worker on the same phone", () => {
     assert.equal(await look(), `seen by ${A}`);
     assert.equal(worker.asked.length, 1);
 
-    await photos.wipe();
+    await photos.clear();
     assert.deepEqual(kept(device), []);
     member = B;
     await photos.openFor(B);

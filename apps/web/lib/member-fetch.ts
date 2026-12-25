@@ -5,10 +5,10 @@ type Ask = (path: string, init?: RequestInit) => Promise<Response>;
 // How every member route says that nobody is signed in any more (lib/http.ts, requireAuth).
 const SESSION_ENDED = 401;
 
-const wipe = () => void devicePhotos().wipe();
+const clearDevice = () => void devicePhotos().clear();
 
 /** Looks at one answer from a member route: if the session has ended, the photographs kept on the device go with it. */
-export function noteSessionEnd(status: number, sessionEnded: () => void = wipe): void {
+export function noteSessionEnd(status: number, sessionEnded: () => void = clearDevice): void {
   if (status === SESSION_ENDED) sessionEnded();
 }
 

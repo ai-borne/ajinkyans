@@ -1,109 +1,101 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Info, X } from "lucide-react";
+import { Flag, Info } from "lucide-react";
 import { copy } from "@/content/copy";
 import type { PhotoDetailRow } from "@/view-models/photo-details";
+import { useReducedMotion } from "@/view-models/use-reduced-motion";
 import { useSheet } from "@/view-models/use-sheet";
+import { useViewer } from "@/view-models/use-viewer";
 import { useViewerDialog } from "@/view-models/use-viewer-dialog";
+import type { ViewerPhoto } from "@/view-models/viewer-photo";
 import { PhotoDetailsSheet } from "./photo-details-sheet";
-import { Button } from "./ui/button";
+import { ViewerControls } from "./viewer-controls";
+import { ViewerMenu } from "./viewer-menu";
 import { ViewerStage } from "./viewer-stage";
 
-// The photo viewer: the whole screen, near-black, so the photograph is what stands out. Its details are one tap away
-// in a sheet, never over the picture. Closing is one step back in the browser's history, which the view-model handles
-// (view-models/use-lightbox.ts); the details sheet adds one step of its own, so back closes the sheet first. The action
-// row (Like and Share) and what a double tap does are handed in by the screen (neither on the family view), and the
-// Share sheet works the same way.
+/** Draws the menu with Report in it, and holds the sheet that Report opens. */
+export type WithReport = (menu: (onReport?: () => void) => ReactNode) => ReactNode;
+
+// The photo viewer: the whole screen, near-black, with the photograph over all of it and the controls over that until a tap sends them
+// away. Closing is one step back in the browser's history, which the view-model handles (view-models/use-lightbox.ts); the details
+// sheet adds one step of its own, so back closes the sheet first. What a member can do (the action row, a double tap, Report) is
+// handed in by the screen; the family view hands in none of it.
 export function ArchiveLightbox({
-  photoId,
-  tileId = photoId,
-  alt,
-  url,
+  photo,
+  previous,
+  next,
+  tileId = photo.id,
+  place,
+  byline,
+  caption,
   details,
   actions,
   actionRow,
   onLike,
+  withReport = (menu) => menu(),
   detailHref,
-  hasPrevious,
-  hasNext,
   onClose,
   onPrevious,
   onNext,
 }: {
-  photoId: string;
+  photo: ViewerPhoto;
+  previous: ViewerPhoto | null;
+  next: ViewerPhoto | null;
   // The photograph whose tile the focus goes back to on the page, when the open one has no tile of its own.
   tileId?: string;
-  alt: string;
-  url: string | null;
+  place: { position: number; count: number } | null;
+  byline: string;
+  caption: string | null;
   details: readonly PhotoDetailRow[];
   actions?: ReactNode;
   actionRow?: ReactNode;
   onLike?: () => void;
+  withReport?: WithReport;
   detailHref: string | null;
-  hasPrevious: boolean;
-  hasNext: boolean;
   onClose: () => void;
   onPrevious: () => void;
   onNext: () => void;
 }) {
   const { dialogRef } = useViewerDialog(tileId);
   const sheet = useSheet();
+  const still = useReducedMotion();
+  const viewer = useViewer({ photo, previous, next, onPrevious, onNext, onLike });
+  const menu = (onReport?: () => void) => (
+    <ViewerMenu
+      items={[
+        { label: copy.photo.details, icon: Info, onSelect: sheet.show },
+        ...(onReport ? [{ label: copy.report.open, icon: Flag, onSelect: onReport }] : []),
+      ]}
+    />
+  );
   return (
     <>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={alt}
+        aria-label={photo.alt}
         tabIndex={-1}
-        className="fixed inset-0 z-50 flex flex-col overscroll-contain bg-viewer text-on-viewer outline-none"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
+        data-controls={viewer.controlsShown ? "shown" : "hidden"}
+        className="fixed inset-0 z-50 overscroll-contain bg-viewer text-base text-on-viewer outline-none"
       >
-        <div className="flex justify-end p-grid-1">
-          <Button type="button" variant="viewer" aria-label={copy.archive.close} className="px-0" onClick={onClose}>
-            <X aria-hidden="true" className="size-6" />
-          </Button>
-        </div>
-        <ViewerStage
-          key={photoId}
-          url={url}
-          alt={alt}
-          hasPrevious={hasPrevious}
-          hasNext={hasNext}
+        <ViewerStage viewer={viewer} photo={photo} previous={previous} next={next} still={still} />
+        <ViewerControls
+          viewer={viewer}
+          still={still}
+          place={place}
+          menu={withReport(menu)}
+          byline={byline}
+          caption={caption}
+          actionRow={actionRow}
+          hasPrevious={previous != null}
+          hasNext={next != null}
+          onClose={onClose}
           onPrevious={onPrevious}
           onNext={onNext}
-          onDoubleTap={onLike}
+          onDetails={sheet.show}
         />
-        {actionRow ? <div className="flex justify-center px-gutter pt-grid-2">{actionRow}</div> : null}
-        <div className="flex items-center justify-between gap-grid-1 px-gutter pt-grid-2 pb-[max(var(--spacing-grid-2),env(safe-area-inset-bottom))]">
-          <Button
-            type="button"
-            variant="viewer"
-            aria-label={copy.archive.previous}
-            className="px-0"
-            onClick={onPrevious}
-            disabled={!hasPrevious}
-          >
-            <ChevronLeft aria-hidden="true" className="size-6" />
-          </Button>
-          <Button type="button" variant="viewer" onClick={sheet.show}>
-            <Info aria-hidden="true" className="size-5" />
-            {copy.photo.details}
-          </Button>
-          <Button
-            type="button"
-            variant="viewer"
-            aria-label={copy.archive.next}
-            className="px-0"
-            onClick={onNext}
-            disabled={!hasNext}
-          >
-            <ChevronRight aria-hidden="true" className="size-6" />
-          </Button>
-        </div>
       </div>
       <PhotoDetailsSheet
         open={sheet.open}

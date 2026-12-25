@@ -93,7 +93,7 @@
   --color-on-viewer: var(--color-cream-50);
   --color-on-viewer-muted: var(--color-night-200);
   --color-viewer-focus: var(--color-cream-50);
-  --color-viewer-raised: var(--color-night-800); /* the viewer's buttons */
+  --color-viewer-raised: var(--color-night-800); /* the viewer's menu */
   --color-viewer-hover: var(--color-night-700);
   --color-viewer-border: var(--color-night-500);
   --color-viewer-disabled: var(--color-night-500);
@@ -176,6 +176,11 @@
   --spacing-badge: 1.25rem;
   /* The avatar in the header. */
   --spacing-avatar: 2.25rem;
+
+  /* The shade under the viewer's words and icons, over whatever photograph is there. */
+  --viewer-shade: color-mix(in srgb, var(--color-viewer) 80%, transparent);
+  /* The gap between two photographs in the viewer, seen only while one gives way to the next. */
+  --spacing-viewer-gap: 1rem;
 
   /* A sheet slides up from the bottom edge on a phone. People who ask for less motion get no slide. */
   --animate-sheet-up: sheet-up 200ms ease-out;

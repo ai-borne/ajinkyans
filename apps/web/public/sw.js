@@ -24,7 +24,7 @@ const PUBLIC_FILES = [
   "/fonts/inter-latin.woff2",
 ];
 
-// This file cannot import. These are packages/core/src/device-photos.ts and lib/device-photo(s|-stores).ts again, and a test compares them.
+// This file cannot import. These are packages/core/src/device-photos.ts and lib/device-photo(s-web|-stores).ts again, and a test compares them.
 const PHOTO_CACHE_PREFIX = "ajinkyans-photos-";
 const PHOTO_LOCK = "ajinkyans-photos";
 const PHOTOS_OPENED = "device-photos-opened";

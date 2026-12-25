@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PHOTO_LAYOUT_COOKIE } from "@/lib/photo-layout";
+import { PHOTO_LAYOUT_COOKIE } from "@/lib/photo-layout-cookie";
 import { usePhotoLayout, usePhotoLayoutChoice } from "./use-photo-layout";
 
 const place = vi.hoisted(() => ({ note: vi.fn(), restore: vi.fn() }));

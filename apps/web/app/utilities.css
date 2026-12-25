@@ -136,3 +136,63 @@
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
 }
+
+/* The shade under the viewer's words and icons, so they can be read over any photograph (content/theme-contrast.test.ts). */
+@utility viewer-shade {
+  background: var(--viewer-shade);
+}
+
+/* The viewer's top and bottom rows: the shade, fading out over the photograph, and room for the notch, the phone's rounded corners and
+   the bar at its bottom edge. The fade is ::before, so that the menu lies over it. */
+@utility viewer-row {
+  position: relative;
+  padding-inline: max(var(--spacing-grid-1), env(safe-area-inset-left, 0px)) max(var(--spacing-grid-1), env(safe-area-inset-right, 0px));
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: var(--spacing-grid-3);
+    pointer-events: none;
+  }
+}
+
+@utility viewer-row-top {
+  padding-top: max(var(--spacing-grid-1), env(safe-area-inset-top, 0px));
+  &::before {
+    top: 100%;
+    background: linear-gradient(to bottom, var(--viewer-shade), transparent);
+  }
+}
+
+@utility viewer-row-bottom {
+  padding-bottom: max(var(--spacing-grid-1), env(safe-area-inset-bottom, 0px));
+  &::before {
+    bottom: 100%;
+    background: linear-gradient(to top, var(--viewer-shade), transparent);
+  }
+}
+
+/* The zoom buttons, clear of the phone's side when it is held sideways. */
+@utility viewer-zoom {
+  margin-right: max(var(--spacing-grid-2), env(safe-area-inset-right, 0px));
+}
+
+/* The viewer's previous and next arrows, at the photograph's sides. A phone has none, upright or sideways: a swipe does it. Where there
+   is a mouse they show while it is over the viewer or the keyboard is on one of them. In px, so large letters never take them away. */
+@utility viewer-arrow {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  align-items: center;
+  pointer-events: none;
+  @media (width >= 768px) and (height >= 480px) {
+    display: flex;
+  }
+  @media (hover: hover) {
+    opacity: 0;
+    [data-controls]:hover &,
+    &:focus-within {
+      opacity: 1;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedPost } from "@ajinkyans/core/client";
 import { withProviders } from "@/screen-test/fake-supabase";
 import { cardId, photoCard } from "@/screen-test/photo-card";
@@ -25,9 +25,7 @@ beforeEach(() => {
   whole = {};
   read.mockClear();
   window.history.replaceState(null, "");
-  vi.stubGlobal("Image", class { decoding = ""; src = ""; });
 });
-afterEach(() => vi.unstubAllGlobals());
 
 function grid(list: readonly FeedPost[] = posts, imagesFor = memberImages) {
   const { Providers } = withProviders(null);
@@ -45,10 +43,10 @@ describe("usePhotoGrid", () => {
     const { result } = grid();
     act(() => result.current.openPhotograph(cardId(2)));
     expect(result.current.openPhoto?.id).toBe(cardId(2));
-    expect([result.current.hasPrevious, result.current.hasNext]).toEqual([true, true]);
+    expect([result.current.previousPhoto?.id, result.current.nextPhoto?.id]).toEqual([cardId(1), cardId(3)]);
     act(() => result.current.nextPhotograph());
     expect(result.current.openPhoto?.id).toBe(cardId(3));
-    expect(result.current.hasNext).toBe(false);
+    expect(result.current.nextPhoto).toBeNull();
   });
 
   it("takes a removed photograph out of the grid and out of the viewer straight away", () => {
@@ -105,10 +103,10 @@ describe("usePhotoGrid over posts of several photographs", () => {
     whole = { big: all };
     const { result } = grid(list);
     act(() => result.current.openPhotograph(cardId(11)));
-    expect(result.current.hasNext).toBe(false);
-    await waitFor(() => expect(result.current.hasNext).toBe(true));
+    expect(result.current.nextPhoto).toBeNull();
+    await waitFor(() => expect(result.current.nextPhoto).not.toBeNull());
     const seen = [result.current.openPhoto?.id];
-    while (result.current.hasNext) {
+    while (result.current.nextPhoto) {
       act(() => result.current.nextPhotograph());
       seen.push(result.current.openPhoto?.id);
     }
@@ -127,7 +125,7 @@ describe("usePhotoGrid over posts of several photographs", () => {
     whole = { big: "fails" };
     const { result } = grid(list);
     act(() => result.current.openPhotograph(cardId(11)));
-    await waitFor(() => expect(result.current.hasNext).toBe(true));
+    await waitFor(() => expect(result.current.nextPhoto).not.toBeNull());
     act(() => result.current.nextPhotograph());
     expect(result.current.openPhoto?.id).toBe(cardId(2));
   });
@@ -165,6 +163,18 @@ describe("usePhotoGrid over posts of several photographs", () => {
     act(() => result.current.removePost("big"));
     await waitFor(() => expect(window.history.state).toEqual({ start: true }));
     expect(result.current.openPhoto).toBeNull();
+  });
+
+  it("says which of its post's photographs is open, out of all there are, and nothing for a post of one", () => {
+    const { result } = grid(list);
+    expect(result.current.place).toBeNull();
+    act(() => result.current.openPhotograph(cardId(11)));
+    expect(result.current.place).toEqual({ position: 2, count: 5 });
+    act(() => result.current.previousPhotograph());
+    expect(result.current.place).toEqual({ position: 1, count: 5 });
+    act(() => result.current.previousPhotograph());
+    expect(result.current.openPhoto?.id).toBe(cardId(1));
+    expect(result.current.place).toBeNull();
   });
 
   it("knows which post a photograph is in", () => {

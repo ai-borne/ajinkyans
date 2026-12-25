@@ -55,7 +55,7 @@ export function useDevicePhotosSetting(memberId: string) {
     // Wiping also closes the store, so it is opened again for what the member sees next.
     removeAll: () =>
       change(async () => {
-        await devicePhotos().wipe();
+        await devicePhotos().clear();
         await devicePhotos().openFor(memberId);
       }),
   };

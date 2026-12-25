@@ -20,7 +20,7 @@ const holding = (pattern: RegExp) => shipped.filter((path) => pattern.test(code(
 
 const CACHE = "lib/public-fact-cache.ts";
 // The browser's own storage on one member's device, which gives nothing to work with on the server.
-const DEVICE = ["lib/device-photo-stores.ts", "lib/device-photos.ts"];
+const DEVICE = ["lib/device-photo-stores.ts", "lib/device-photos-web.ts"];
 const EDGE = "lib/edge-photos.ts";
 const READER = "lib/public-facts-server.ts";
 const HOME = "app/(public)/page.tsx";

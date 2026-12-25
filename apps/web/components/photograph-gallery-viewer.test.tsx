@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedImagePath, photoImagePath, photoVersion } from "@ajinkyans/core";
@@ -6,6 +6,7 @@ import { copy } from "@/content/copy";
 import { PhotographGallery } from "./photograph-gallery";
 import { galleryProps, galleryView as gallery } from "@/screen-test/gallery-view";
 import { CARD_UPDATED_AT, cardId, photoCard } from "@/screen-test/photo-card";
+import { fingers } from "@/screen-test/viewer-page";
 import { sharedImages, memberImages } from "@/view-models/photo-images";
 
 const photos = [photoCard(cardId(1)), photoCard(cardId(2))];
@@ -74,11 +75,8 @@ describe("PhotographGallery viewer actions", () => {
 
 describe("PhotographGallery viewer action row", () => {
   const tapTwice = () => {
-    const stage = screen.getByRole("dialog").querySelector("img")!.parentElement!;
-    for (let n = 0; n < 2; n += 1) {
-      fireEvent.touchStart(stage, { touches: [{ clientX: 120, clientY: 120 }] });
-      fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 120, clientY: 120 }], touches: [] });
-    }
+    fingers.tap();
+    fingers.tap();
   };
 
   it("puts the row a page gives for the open photograph under it, and hands a double tap over with that photograph", () => {
@@ -92,7 +90,7 @@ describe("PhotographGallery viewer action row", () => {
 
   it("has no row and no like where the page gives none, as on the family link", () => {
     render(gallery(photos, sharedImages, photos[0]!));
-    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: copy.likes.like })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: new RegExp(`^${copy.likes.like}`) })).not.toBeInTheDocument();
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
     tapTwice();
     expect(screen.getByRole("dialog")).toBeInTheDocument();

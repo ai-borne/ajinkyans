@@ -40,14 +40,20 @@ describe("LikeButton screen", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it("has its number in its name in the viewer too, where the heart and the number are one control", () => {
+    render(<LikeButton liked={false} count={12} tone="viewer" onToggle={() => undefined} />);
+    expect(screen.getByRole("button", { name: copy.likes.likeWithCount(12) })).toHaveTextContent(/^12$/);
+  });
+
   it("fills the heart with the liked colour role only when liked, on the page and in the viewer", () => {
     const { rerender } = render(<LikeButton liked={false} count={0} onToggle={() => undefined} />);
     expect(heart().getAttribute("class")).not.toMatch(/liked/);
     rerender(<LikeButton liked count={1} onToggle={() => undefined} />);
     expect(heart()).toHaveClass("fill-liked", "text-liked");
     rerender(<LikeButton liked count={1} tone="viewer" onToggle={() => undefined} />);
-    expect(heart()).toHaveClass("fill-viewer-liked", "text-viewer-liked");
-    expect(heart()).toHaveAttribute("aria-hidden", "true");
+    const inViewer = screen.getByRole("button", { name: copy.likes.likeWithCount(1) }).querySelector("svg");
+    expect(inViewer).toHaveClass("fill-viewer-liked", "text-viewer-liked");
+    expect(inViewer).toHaveAttribute("aria-hidden", "true");
   });
 
   it("is only the heart with its number beside it in the list, with no box round it, and says the number in its name", () => {

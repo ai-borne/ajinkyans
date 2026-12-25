@@ -34,9 +34,18 @@ export function viewerPhotos(posts: readonly FeedPost[], isComing: (post: FeedPo
   });
 }
 
+const postIndexOf = (posts: readonly FeedPost[], photoId: string | null) => (photoId == null ? -1 : posts.findIndex((post) => post.photos.some((photo) => photo.id === photoId)));
+
+/** Which of its post's photographs this is, out of all the post has. Null when it is the only one. */
+export function placeInPost(posts: readonly FeedPost[], photoId: string | null): { position: number; count: number } | null {
+  const post = posts[postIndexOf(posts, photoId)];
+  if (!post || post.photo_count < 2) return null;
+  return { position: post.photos.findIndex((photo) => photo.id === photoId) + 1, count: post.photo_count };
+}
+
 /** The posts worth having whole while the viewer is open: the one it is on and its two neighbours, if they are not already. */
 export function postsAround(posts: readonly FeedPost[], photoId: string | null): string[] {
-  const at = photoId == null ? -1 : posts.findIndex((post) => post.photos.some((photo) => photo.id === photoId));
+  const at = postIndexOf(posts, photoId);
   if (at < 0) return [];
   return posts.slice(Math.max(0, at - 1), at + 2).filter((post) => !isWholePost(post)).map(({ id }) => id);
 }

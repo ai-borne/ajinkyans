@@ -177,8 +177,8 @@ describe("useUploadSubmit", () => {
     failNames = ["a.jpg", "signed-out.jpg"];
     const [refused, signedOut] = [submit(["a.jpg"]), submit(["signed-out.jpg"])];
     await act(() => refused.result.current.onSubmit(submitEvent(form())));
-    expect(photos.wipe).not.toHaveBeenCalled();
+    expect(photos.clear).not.toHaveBeenCalled();
     await act(() => signedOut.result.current.onSubmit(submitEvent(form())));
-    expect(photos.wipe).toHaveBeenCalledTimes(1);
+    expect(photos.clear).toHaveBeenCalledTimes(1);
   });
 });

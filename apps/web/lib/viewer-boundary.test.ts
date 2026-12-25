@@ -7,7 +7,10 @@ const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
-const VIEWER_FILES = ["components/archive-lightbox.tsx", "components/viewer-stage.tsx", "components/bottom-tabs.tsx"];
+const viewerParts = ["archive-lightbox", "viewer-stage", "viewer-picture", "viewer-controls", "viewer-menu", "viewer-caption"].map((name) => `components/${name}.tsx`);
+const VIEWER_FILES = [...viewerParts, "components/bottom-tabs.tsx"];
+// These two only place what they are handed.
+const WORDLESS = ["components/viewer-stage.tsx", "components/viewer-caption.tsx"];
 
 describe("photo viewer and tabs: tokens and words", () => {
   it("name no raw palette colour and no hex value, only role tokens", () => {
@@ -23,19 +26,23 @@ describe("photo viewer and tabs: tokens and words", () => {
   it("take every sentence from the content file", () => {
     for (const file of VIEWER_FILES) {
       const source = code(read(file));
-      assert.match(source, /copy\./, file);
+      if (!WORDLESS.includes(file)) assert.match(source, /copy\./, file);
       assert.doesNotMatch(source, />\s*[A-Z][a-z]+(?: [a-z]+)*\s*</, `${file} has words typed into the markup`);
     }
   });
 
   it("does not build an image address; the pictures come in from the Phase 1 image routes", () => {
-    for (const file of ["components/archive-lightbox.tsx", "components/viewer-stage.tsx", "view-models/use-lightbox.ts", "view-models/use-photo-lightbox.ts"]) {
+    for (const file of [...viewerParts, "view-models/use-viewer.ts", "view-models/use-lightbox.ts", "view-models/use-photo-lightbox.ts"]) {
       assert.doesNotMatch(code(read(file)), /\/api\/|\/image\/|master/, file);
     }
     const images = read("view-models/photo-images.ts");
     assert.match(images, /photoImagePath\(photo\.id, "display", version, photo\.link\)/);
     assert.match(images, /photoImagePath\(photo\.id, "thumb", version, photo\.link\)/);
-    assert.match(read("view-models/use-photo-lightbox.ts"), /imagesFor\(photo\)\.display/);
+    const viewer = code(read("view-models/viewer-photo.ts"));
+    assert.match(viewer, /\.\.\.imagesFor\(photo\)/);
+    // The full-size copy is named once, for members only, and the family view never asks for it.
+    assert.equal([...viewer.matchAll(/"master"/g)].length, 1);
+    assert.doesNotMatch(code(read("components/shared-gallery.tsx")), /memberViewerPhoto|withReportFor|actionRowFor|onLike/);
   });
 
   it("gives the viewer its colours as tokens", () => {
@@ -44,6 +51,18 @@ describe("photo viewer and tabs: tokens and words", () => {
       assert.match(css, new RegExp(`--color-${name}:`), name);
     }
     assert.match(css, /--spacing-tabs:/);
+  });
+});
+
+describe("photo viewer: the phone's own edges", () => {
+  it("keeps its rows and its zoom buttons clear of the notch, the rounded corners and the bar at the bottom", () => {
+    const css = read("app/utilities.css");
+    const utility = (name: string) => new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? "";
+    for (const [name, edges] of [["viewer-row", ["left", "right"]], ["viewer-row-top", ["top"]], ["viewer-row-bottom", ["bottom"]], ["viewer-zoom", ["right"]]] as const) {
+      for (const edge of edges) assert.match(utility(name), new RegExp(`max\\([^)]+\\), env\\(safe-area-inset-${edge}, 0px\\)\\)`), `${name} ${edge}`);
+    }
+    const controls = read("components/viewer-controls.tsx");
+    for (const name of ["viewer-row viewer-row-top", "viewer-row viewer-row-bottom", "viewer-zoom"]) assert.ok(controls.includes(name), name);
   });
 });
 

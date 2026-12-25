@@ -2,7 +2,7 @@ import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { SHARE_COOKIE } from "../lib/family-cookie.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout.ts";
+import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { PUBLIC_PATHS } from "../lib/public-paths.ts";
 import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
@@ -41,11 +41,19 @@ const titled = (title: string) => async ({ page }: Opened) => expect(heading(pag
 
 async function openViewer(page: Page): Promise<Locator> {
   await live(page);
-  // The second photograph is somebody else's, so its row has every action: Like, Share and Report.
+  // The second photograph is somebody else's, so it has every action: Like and Share in its row, and Report in its menu.
   await tiles(page).nth(1).click();
   const viewer = page.getByRole("dialog");
-  await expect(viewer.getByRole("img")).toBeVisible();
-  await expect(button(viewer, copy.archive.next)).toBeEnabled();
+  // Sharp, with a neighbour ready on each side.
+  await expect(viewer.getByRole("img")).toHaveCSS("opacity", "1");
+  await expect(viewer.locator("[data-viewer-photo]")).toHaveCount(3);
+  return viewer;
+}
+
+async function openMenu(page: Page): Promise<Locator> {
+  const viewer = await openViewer(page);
+  await button(viewer, copy.photo.more).click();
+  await expect(viewer.getByRole("menuitem")).toHaveText([copy.photo.details, copy.report.open]);
   return viewer;
 }
 
@@ -139,7 +147,15 @@ export const SCREENS: readonly Screen[] = [
   },
   { name: "viewer", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openViewer(page)) },
   { name: "viewer's details", path: MEMBER_PATHS.feed, ready: sheetFrom(copy.photo.details, copy.photo.details, true) },
-  { name: "Report sheet", path: MEMBER_PATHS.feed, ready: sheetFrom(copy.report.open, copy.report.title, true) },
+  { name: "viewer's menu", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openMenu(page)) },
+  {
+    name: "Report sheet",
+    path: MEMBER_PATHS.feed,
+    ready: async ({ page }) => {
+      await (await openMenu(page)).getByRole("menuitem", { name: copy.report.open }).click();
+      await expect(sheet(page, copy.report.title).getByRole("heading", { name: copy.report.title })).toBeVisible();
+    },
+  },
   {
     name: "photograph's page",
     path: `/photo/${FEED_PHOTOS[1]!.id}`,

@@ -6,6 +6,8 @@ export const photo = {
   byline: (parts: readonly string[]) => parts.join(" · "),
   // The details sheet in the viewer and the details on the photograph's own page. Names only, never school numbers.
   details: "Details",
+  // The viewer's ⋯ menu.
+  more: "More options",
   detailLabels: {
     review: "Review",
     taken: "Taken",

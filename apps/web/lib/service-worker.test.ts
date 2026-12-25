@@ -132,7 +132,7 @@ describe("answering a request", () => {
 
 describe("registration", () => {
   it("registers /sw.js for the whole site, from the one small client file the public pages load", () => {
-    const registration = readFileSync(join(root, "components/service-worker.tsx"), "utf8");
+    const registration = readFileSync(join(root, "lib/register-service-worker.ts"), "utf8");
     assert.match(registration, /serviceWorker\.register\("\/sw\.js"\)/);
   });
 });

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { DEVICE_PHOTO_BY, DEVICE_PHOTO_DAYS, DEVICE_PHOTO_FOR, DEVICE_PHOTO_LIMITS, devicePhotoName, photoImagePath } from "@ajinkyans/core";
 import { fakeDevice, startWorker, type FakeDevice, type Network } from "../screen-test/fake-device.ts";
 import { DEVICE_PHOTO_CACHES, DEVICE_PHOTO_LOCK } from "./device-photo-stores.ts";
-import { DEVICE_PHOTOS_OPENED } from "./device-photos.ts";
+import { DEVICE_PHOTOS_OPENED, DEVICE_PHOTO_KEPT_AT } from "./device-photos-web.ts";
 
 // The one private thing the real public/sw.js may keep: the thumbnails and screen-size copies the server marked for the member
 // whose store is open. What a page does to that store is lib/device-photos.test.ts.
@@ -44,6 +44,7 @@ describe("the numbers and names the worker cannot import", () => {
     assert.equal(worker.read<string>("PHOTO_CACHE_PREFIX"), DEVICE_PHOTO_CACHES);
     assert.equal(worker.read<string>("PHOTO_LOCK"), DEVICE_PHOTO_LOCK);
     assert.equal(worker.read<string>("PHOTOS_OPENED"), DEVICE_PHOTOS_OPENED);
+    assert.equal(worker.read<string>("PHOTO_KEPT_AT"), DEVICE_PHOTO_KEPT_AT);
   });
 });
 
