@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { choose, openUpload, send } from "./adding.ts";
+import { addButton, chooseFrom, openAndAdd, post, uploadSheet } from "./adding.ts";
 import { expect, live, test } from "./member.ts";
 import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
@@ -11,10 +11,11 @@ import { standInForUploads } from "./upload-route.ts";
 
 const NAMES = ["one.jpg", "two.jpg", "three.jpg", "four.jpg"];
 
-async function chooseAndSend(page: Page, picture: Buffer) {
-  const sheet = await openUpload(page, MEMBER_PATHS.me);
-  await choose(sheet, NAMES, picture);
-  await send(sheet);
+/** Posts four photographs, and opens the sheet again to follow them. */
+async function chooseAndPost(page: Page, picture: Buffer) {
+  const sheet = await openAndAdd(page, NAMES, picture, MEMBER_PATHS.me);
+  await post(sheet, NAMES.length);
+  await addButton(page).click();
   return sheet;
 }
 
@@ -22,7 +23,7 @@ test("aeroplane mode halfway through an upload ends with each photograph added e
   // When the line goes, one photograph is added, one is saved with its answer still to come, one never arrives and one is not yet sent.
   const server = await standInForUploads(page, { "two.jpg": "savedUnanswered", "three.jpg": "lost" });
   await standInForBotCheck(page);
-  const sheet = await chooseAndSend(page, picture);
+  const sheet = await chooseAndPost(page, picture);
   await expect(sheet.getByText(copy.upload.progress(1, 4))).toBeVisible();
   await expect.poll(() => server.received.length).toBe(3);
 
@@ -41,14 +42,19 @@ test("aeroplane mode halfway through an upload ends with each photograph added e
 
 test("a photograph this browser cannot open has no broken picture, and gets its explanation and no Retry", async ({ memberPage: page }) => {
   await standInForBotCheck(page);
-  const sheet = await openUpload(page, MEMBER_PATHS.me);
+  await page.goto(MEMBER_PATHS.me);
+  await live(page);
   // Not a picture at all, so WebKit, which does open HEIC, cannot open it either.
-  await sheet.locator('input[type="file"]').setInputFiles({ name: "from-an-iphone.heic", mimeType: "image/heic", buffer: Buffer.from("made up") });
+  await chooseFrom(page, addButton(page), [{ name: "from-an-iphone.heic", mimeType: "image/heic", buffer: Buffer.from("made up") }]);
+  const sheet = uploadSheet(page);
   await expect(sheet.locator("[data-no-preview]")).toBeVisible();
   await expect(sheet.locator("li img")).toHaveCount(0);
-  await sheet.getByRole("button", { name: copy.upload.submit, exact: true }).click();
-  await expect(sheet.getByText(copy.upload.heic)).toBeVisible();
-  await expect(sheet.getByRole("button", { name: copy.upload.submit, exact: true })).toBeDisabled();
+  await post(sheet, 1);
+  // The sheet is closed, so the band is what leads to the reason.
+  await expect(page.getByText(copy.upload.leftOut(1))).toBeVisible();
+  await page.getByRole("button", { name: copy.status.show, exact: true }).click();
+  await expect(sheet.getByText(copy.upload.problem(1, copy.upload.heic))).toBeVisible();
+  await expect(sheet.getByRole("button", { name: copy.upload.submit(0), exact: true })).toBeDisabled();
 });
 
 test("the band under the header says that the phone is offline, and goes when it is back", async ({ memberPage: page, context }) => {

@@ -8,7 +8,7 @@ import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
-import { addButton, choose, send, uploadSheet } from "./adding.ts";
+import { add, post } from "./adding.ts";
 import { avatar, expect, live, tiles } from "./member.ts";
 import { changeCity, openAccount, SETTINGS_PAGES, settingsAddress, settingsRow } from "./settings.ts";
 import { standInForBotCheck } from "./stand-ins.ts";
@@ -157,12 +157,10 @@ export const SCREENS: readonly Screen[] = [
     ready: async ({ page, picture }) => {
       await photographsShown(page);
       await live(page);
-      await addButton(page).click();
-      const form = uploadSheet(page);
-      await expect(form.getByText(copy.upload.lede)).toBeVisible();
-      await form.locator('input[type="file"]').setInputFiles({ name: "made-up.jpg", mimeType: "image/jpeg", buffer: picture });
+      const form = await add(page, ["made-up.jpg"], picture);
       await pictureShown(form.locator("li img").first());
-      for (const more of [copy.upload.details, copy.upload.people]) await form.getByText(more).click();
+      await expect(form.getByText(copy.upload.privacy)).toBeVisible();
+      await form.getByText(copy.upload.details).click();
       await expect(form.getByLabel(copy.upload.tags)).toBeVisible();
     },
   },
@@ -257,12 +255,8 @@ export const SCREENS: readonly Screen[] = [
     ready: async ({ page, picture }) => {
       await photographsShown(page);
       await live(page);
-      await addButton(page).click();
-      await choose(uploadSheet(page), ["made-up.jpg"], picture);
-      await send(uploadSheet(page));
-      await expect(uploadSheet(page).getByText(copy.upload.mayLeave)).toBeVisible();
-      await button(uploadSheet(page), copy.nav.closeSheet).click();
-      await expect(page.getByText(copy.status.adding(1, 1))).toBeVisible();
+      await post(await add(page, ["made-up.jpg"], picture), 1);
+      await expect(page.getByText(copy.status.adding(1, 1), { exact: true })).toBeVisible();
       await openAccount(page);
       await button(page, copy.signOut).click();
       await expect(sheet(page, copy.leaving.title).getByText(copy.status.notSent(1))).toBeVisible();

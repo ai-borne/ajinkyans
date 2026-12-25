@@ -17,6 +17,8 @@ export type ResizeEnvironment = {
   // The ways to open a photograph, best first. Each one turns it the way its EXIF says.
   openers: readonly ((file: Blob) => Promise<OpenPicture>)[];
   createCanvas: () => HTMLCanvasElement;
+  // Has the page draw once more. See encodeJpeg.
+  askForFrame: () => void;
 };
 
 const BEST_QUALITY = 100;
@@ -36,7 +38,7 @@ async function open(file: Blob, openers: ResizeEnvironment["openers"]): Promise<
 
 type Drawn = OpenPicture & { canvas?: HTMLCanvasElement };
 
-function canvasTools(createCanvas: ResizeEnvironment["createCanvas"]): PictureTools<Drawn, Blob> {
+function canvasTools({ createCanvas, askForFrame }: ResizeEnvironment): PictureTools<Drawn, Blob> {
   return {
     async resize(picture, size) {
       const canvas = createCanvas();
@@ -64,6 +66,9 @@ function canvasTools(createCanvas: ResizeEnvironment["createCanvas"]): PictureTo
         if (!canvas) return resolve(null);
         // A browser that cannot write a type quietly hands back a PNG. Only a JPEG counts.
         canvas.toBlob((blob) => resolve(blob?.type === UPLOAD_COPY_TYPE ? blob : null), UPLOAD_COPY_TYPE, quality / BEST_QUALITY);
+        // Chrome writes the file when the page is next idle, and after a click that closed a sheet over a still page it
+        // waits a full second to call it idle, for every copy. Drawing a frame ends that wait.
+        askForFrame();
       });
     },
     release: (picture) => picture.close(),
@@ -71,7 +76,7 @@ function canvasTools(createCanvas: ResizeEnvironment["createCanvas"]): PictureTo
 }
 
 export function webResizer(env: ResizeEnvironment): PhotoResizer {
-  const tools = canvasTools(env.createCanvas);
+  const tools = canvasTools(env);
   return async (file) => {
     const source: Drawn = await open(file, env.openers);
     try {
@@ -88,6 +93,7 @@ export type BrowserParts = {
   createImageBitmap?: (file: Blob, options: ImageBitmapOptions) => Promise<ImageBitmap>;
   createImage: () => HTMLImageElement;
   createCanvas: () => HTMLCanvasElement;
+  askForFrame: () => void;
   url: { createObjectURL: (file: Blob) => string; revokeObjectURL: (address: string) => void };
 };
 
@@ -110,7 +116,7 @@ export function browserResizeEnvironment(parts: BrowserParts): ResizeEnvironment
       throw error;
     }
   };
-  return { openers: decode ? [openBitmap, openElement] : [openElement], createCanvas: parts.createCanvas };
+  return { openers: decode ? [openBitmap, openElement] : [openElement], createCanvas: parts.createCanvas, askForFrame: parts.askForFrame };
 }
 
 /** The web version, for the browser it runs in. One photograph is open at a time: a big one takes most of a phone's memory. */
@@ -120,6 +126,7 @@ export const resizePhoto: PhotoResizer = oneAtATime((file: Blob) =>
       createImageBitmap: typeof createImageBitmap === "function" ? (source, options) => createImageBitmap(source, options) : undefined,
       createImage: () => new Image(),
       createCanvas: () => document.createElement("canvas"),
+      askForFrame: () => void requestAnimationFrame(() => undefined),
       url: URL,
     }),
   )(file),

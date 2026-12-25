@@ -40,7 +40,7 @@ describe("upload batch boundary", () => {
     const form = readFileSync(join(root, "components/upload-form.tsx"), "utf8");
     assert.match(form, /<UploadDetails batchYear=\{batchYear\}/);
     const details = readFileSync(join(root, "components/upload-details.tsx"), "utf8");
-    assert.match(details, /defaultValue=\{words\?\.batchYear \?\? batchYear \?\? ""\}/);
+    assert.match(details, /useUploadBatch\(words\?\.batchYear \?\? String\(batchYear \?\? ""\)\)/);
 
     const batch = readFileSync(join(root, "app/(member)/batch/[year]/page.tsx"), "utf8");
     assert.match(batch, /uploadBatchPrefill\(/);

@@ -8,7 +8,7 @@ import { Sheet } from "./sheet";
 
 // The words a sheet shows are its caller's. These come from the content file like any screen's.
 const title = copy.upload.title;
-const body = copy.upload.lede;
+const body = copy.upload.privacy;
 
 function Harness() {
   const sheet = useSheet();

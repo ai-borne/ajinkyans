@@ -177,6 +177,8 @@
   --spacing-fab-gap: 1rem;
   /* The bell's count, a small round badge. */
   --spacing-badge: 1.25rem;
+  /* A photograph of a new post, in its row. */
+  --spacing-thumb: 5.5rem;
   /* The avatar in the header. */
   --spacing-avatar: 2.25rem;
 

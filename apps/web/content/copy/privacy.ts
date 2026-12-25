@@ -44,7 +44,7 @@ export const privacy = {
     },
     {
       title: "Cookies",
-      body: "Cookies keep you signed in. One remembers a family link that has been opened, and one remembers whether you see photographs as a grid or one at a time. Your choice of light or dark appearance stays in your own browser. There are no tracking or advertising cookies.",
+      body: "Cookies keep you signed in. One remembers a family link that has been opened, and one remembers whether you see photographs as a grid or one at a time. Your choice of light or dark appearance stays in your own browser, and so does a note that you have posted before, so that the full words about a photograph's location are shown only the first time. There are no tracking or advertising cookies.",
     },
     {
       title: "Your choices",

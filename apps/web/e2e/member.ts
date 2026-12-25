@@ -7,6 +7,8 @@ import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { samplePhotonImage } from "../lib/image-fixtures.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import type { PhotoLayout } from "../lib/photo-layout.ts";
+import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { FEED_PHOTOS, MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, test as base } from "./policy-reports.ts";
 
@@ -129,3 +131,17 @@ export function feedReads(page: Page): string[] {
 }
 
 export { expect };
+
+/** The top bar's button that shows the photographs the other way. It is there only while they are not shown that way already. */
+export const showAs = (page: Page, layout: PhotoLayout) => page.getByRole("button", { name: copy.archive.showAs(copy.archive.layouts[layout]), exact: true });
+
+/** Puts the page about that far below its top, with the top bar in sight: it comes back when a member scrolls up a little. */
+export async function scrollUpTo(page: Page, top: number) {
+  for (const distance of [top, -40]) {
+    await page.evaluate((distance) => window.scrollBy({ top: distance, behavior: "instant" }), distance);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+  await expect(page.locator(`[${PHOTO_BAR}]`)).not.toHaveAttribute("data-away");
+  // It slides in, and what stands under it is measured from where it comes to rest.
+  await expect.poll(() => page.locator(`[${PHOTO_BAR}]`).evaluate((bar) => bar.getBoundingClientRect().top)).toBe(0);
+}

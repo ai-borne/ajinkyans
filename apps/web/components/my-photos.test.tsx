@@ -7,7 +7,7 @@ import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { fakeFeed } from "@/screen-test/fake-feed";
 import { fakeUploadDoor } from "@/screen-test/fake-upload-door";
-import { laidOut } from "@/screen-test/photo-layout";
+import { underTopBar } from "@/screen-test/top-bar";
 import { openDetails } from "@/screen-test/viewer-page";
 import { MyPhotos } from "./my-photos";
 import { SupabaseContext } from "./providers-context";
@@ -40,7 +40,7 @@ function row(index: number, status: string) {
 // Signed in, with nothing to read: the photographs come from the app's own server.
 const signedIn = {} as CoreClient;
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/me", useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }) }));
 
 const noAdd = { open: false, batchYear: null };
 
@@ -75,10 +75,10 @@ describe("Me screen", () => {
   });
 
   it("shows the member's own photographs whole when they choose Single, a held one with its words and nothing to do", async () => {
-    render(laidOut("grid", meScreen([row(1, "pending"), row(2, "clear")])));
+    render(underTopBar(meScreen([row(1, "pending"), row(2, "clear")])));
     await screen.findAllByRole("listitem");
     expect(screen.queryByRole("group", { name: copy.likes.actions })).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("radio", { name: copy.archive.layouts.single }));
+    await userEvent.setup().click(screen.getByRole("button", { name: copy.archive.showAs(copy.archive.layouts.single) }));
     expect(screen.getAllByText(/^Ravi Patil · Batch 2001$/)).toHaveLength(2);
     expect(screen.getAllByText(copy.archive.waitingForReview)).toHaveLength(1);
     expect(screen.getAllByRole("group", { name: copy.likes.actions })).toHaveLength(1);
@@ -150,9 +150,9 @@ describe("Me screen", () => {
     expect(within(await openDetails(user)).getByRole("button", { name: copy.photo.remove })).toBeInTheDocument();
   });
 
-  it("has a Share button in Me's header that offers the Feed to members but no family link of one's own photographs, and one in the viewer", async () => {
+  it("has a Share button in the top bar on Me that offers the Feed to members but no family link of one's own photographs, and one in the viewer", async () => {
     const user = userEvent.setup();
-    me([row(1, "clear")]);
+    render(underTopBar(meScreen([row(1, "clear")])));
     await user.click(screen.getByRole("button", { name: copy.share.open }));
     const sheet = screen.getByRole("dialog", { name: copy.share.title });
     expect(within(sheet).getByRole("button", { name: copy.share.membersLink })).toBeInTheDocument();

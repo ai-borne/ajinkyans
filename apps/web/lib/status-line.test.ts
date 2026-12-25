@@ -56,6 +56,19 @@ describe("the band under the header, which is there on every tab", () => {
   });
 });
 
+// The sheet closes when the member posts, so this is where they learn of a photograph that can never be added as it is, and find out why.
+describe("photographs that could not be added", () => {
+  it("are said in the band, beside those that can still be tried again", () => {
+    assert.equal(bandLine({ offline: false, ...status({ refused: 1 }) }), copy.upload.leftOut(1));
+    assert.equal(bandLine({ offline: false, ...status({ stopped: 2, refused: 1 }) }), `${copy.status.notSent(2)} ${copy.upload.leftOut(1)}`);
+    assert.deepEqual([copy.upload.leftOut(1), copy.upload.leftOut(3)], ["1 photograph could not be added.", "3 photographs could not be added."]);
+  });
+
+  it("wait until the others are through", () => {
+    assert.equal(bandLine({ offline: false, ...status({ unsent: 2, total: 3, refused: 1, kept: true }) }), copy.status.adding(2, 3));
+  });
+});
+
 describe("what the upload tells the rest of the app", () => {
   it("is heard by whoever watches, once for each change, until they leave", () => {
     const heard: number[] = [];

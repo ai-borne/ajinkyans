@@ -19,7 +19,7 @@ function model(over: Partial<Upload> = {}): Upload {
     progress: null,
     finished: null,
     submitEnabled: false,
-    submitLabel: copy.upload.submit,
+    submitLabel: copy.upload.submit(0),
     signInHref: null,
     checkMissing: false,
     words: null,
@@ -49,12 +49,13 @@ const cleared = {
 const held = { sentences: [copy.upload.addedHeld], path: "/photo/abc", linkLabel: copy.upload.viewPhoto, canShare: false };
 
 const onSeeAdded = vi.fn();
+const onChoose = vi.fn();
 
 // As the sheet has them: what scrolls, and what stays in view under it.
-function draw(batchYear: number | null = 2001) {
+function draw(batchYear: number | null = 2001, fullNote = false) {
   return render(
     <>
-      <UploadForm upload={fake} batchYear={batchYear} onSeeAdded={onSeeAdded} />
+      <UploadForm upload={fake} batchYear={batchYear} fullNote={fullNote} onChoose={onChoose} onSeeAdded={onSeeAdded} />
       <UploadSendButton upload={fake} />
     </>,
   );
@@ -63,20 +64,70 @@ function draw(batchYear: number | null = 2001) {
 beforeEach(() => {
   fake = model();
   onSeeAdded.mockReset();
+  onChoose.mockReset();
 });
 
 describe("UploadForm screen", () => {
-  it("fills in the batch it was opened with, and nothing without one", () => {
-    draw().unmount();
-    draw(1998).unmount();
-    draw(1998);
-    expect(screen.getByRole("textbox", { name: copy.upload.batch })).toHaveValue("1998");
+  const words = { batchYear: "1985", house: "", occasion: "", occasionNote: "", schoolNumbers: "" };
+  const batchField = () => screen.queryByRole("textbox", { name: copy.upload.batch });
+  /** The batch as it would be sent. */
+  const batchSent = (container: HTMLElement) => new FormData(container.querySelector("form")!).get("batchYear");
+
+  it("says the batch it was opened with on one line, and sends it", () => {
+    const { container } = draw(1998);
+    expect(screen.getByText(copy.upload.batchLine("1998"))).toBeInTheDocument();
+    expect(batchField()).toBeNull();
+    expect(batchSent(container)).toBe("1998");
   });
 
+  it("lets the member change the batch, or take it away", async () => {
+    const { container } = draw(1998);
+    await userEvent.click(screen.getByRole("button", { name: copy.upload.changeBatch }));
+    expect(batchField()).toHaveFocus();
+    expect(batchField()).toHaveValue("1998");
+    await userEvent.clear(batchField()!);
+    expect(batchSent(container)).toBe("");
+    await userEvent.type(batchField()!, "2003");
+    expect(batchSent(container)).toBe("2003");
+  });
+
+  it("asks for the batch where none is known", () => {
+    draw(null);
+    expect(batchField()).toHaveValue("");
+  });
+
+  // Words that differ from those already sent would begin a second post.
   it("keeps the words of an upload that is going on, whatever batch is on screen now", () => {
-    fake = model({ busy: true, words: { batchYear: "1985", house: "", occasion: "", occasionNote: "", schoolNumbers: "" } });
+    fake = model({ busy: true, words });
+    draw(2001).unmount();
+    fake = model({ busy: true, words: { ...words, batchYear: "" } });
     draw(2001);
-    expect(screen.getByRole("textbox", { name: copy.upload.batch })).toHaveValue("1985");
+    expect(batchField()).toHaveValue("");
+  });
+
+  it("asks for the caption first, in sight, and keeps the rest under one line", async () => {
+    const { container } = draw();
+    const caption = screen.getByRole("textbox", { name: copy.upload.note });
+    expect(container.querySelector("input:not([type=hidden]), select, textarea")).toBe(caption);
+    expect(caption.closest("details")).toBeNull();
+    const more = screen.getByText(copy.upload.details).closest("details")!;
+    expect(container.querySelectorAll("details")).toHaveLength(1);
+    expect(more).not.toHaveAttribute("open");
+    expect(more.querySelector("summary svg")).toHaveAttribute("aria-hidden", "true");
+    await userEvent.click(screen.getByText(copy.upload.details));
+    for (const [role, name] of [["combobox", copy.upload.house], ["combobox", copy.upload.occasion], ["textbox", copy.upload.tags]] as const) {
+      expect(more).toContainElement(screen.getByRole(role, { name }));
+    }
+  });
+
+  it("tells how photographs are kept in full when it is asked to, and otherwise in one line, with the way to the rest", () => {
+    for (const [full, shown, hidden] of [[true, copy.upload.privacy, copy.upload.privacyShort], [false, copy.upload.privacyShort, copy.upload.privacy]] as const) {
+      const { unmount } = draw(2001, full);
+      expect(screen.getByText(shown)).toBeInTheDocument();
+      expect(screen.queryByText(hidden)).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: copy.upload.privacyLink })).toHaveAttribute("href", "/privacy");
+      unmount();
+    }
   });
 
   it("says so when there is no key for the bot check, since nothing can then be sent", () => {
@@ -87,21 +138,11 @@ describe("UploadForm screen", () => {
     expect(screen.getByText(copy.turnstile.missing)).toBeInTheDocument();
   });
 
-  it("marks both lines that open more fields with an arrow, and opens each on its own", async () => {
-    draw();
-    const [details, people] = [copy.upload.details, copy.upload.people].map((words) => screen.getByText(words).closest("details")!);
-    for (const line of [details!, people!]) expect(line.querySelector("summary svg")).toHaveAttribute("aria-hidden", "true");
-    await userEvent.click(screen.getByText(copy.upload.people));
-    expect(people).toHaveAttribute("open");
-    expect(details).not.toHaveAttribute("open");
-    expect(people).toContainElement(screen.getByRole("textbox", { name: copy.upload.tags }));
-  });
-
   it("shows no progress bar and no finished state before anything is sent", () => {
     draw();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.share.button })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: copy.upload.submit })).toBeDisabled();
+    expect(screen.getByRole("button", { name: copy.upload.submit(0) })).toBeDisabled();
   });
 
   it("reports the progress bar's value to screen readers, with its range and a spoken summary", () => {
@@ -195,11 +236,14 @@ describe("UploadForm screen", () => {
       previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", status: "idle", error: null, note: null, canRemove: true }],
       onRemove,
       submitEnabled: true,
+      submitLabel: copy.upload.submit(1),
     });
     draw();
     await userEvent.click(screen.getByRole("button", { name: copy.upload.removePhoto(1) }));
     expect(onRemove).toHaveBeenCalledWith("1:a.jpg");
-    await userEvent.click(screen.getByRole("button", { name: copy.upload.submit }));
+    await userEvent.click(screen.getByRole("button", { name: copy.upload.pickMore }));
+    expect(onChoose).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: copy.upload.submit(1) }));
     expect(fake.onSubmit).toHaveBeenCalledTimes(1);
   });
 

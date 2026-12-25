@@ -255,7 +255,7 @@ export function useUploadSubmit({
     finished,
     clearFinished: () => setFinished(null),
     // Opens WhatsApp with the batch link, after the member taps "Tell your batch".
-    onShare: () => openBatchShare(finished?.shareLink, (url, target, features) => window.open(url, target, features)),
+    onShare: () => openBatchShare(finished?.shareLink),
     onSubmit,
     finish,
     stop,

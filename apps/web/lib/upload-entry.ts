@@ -1,4 +1,5 @@
 import { MEMBER_PATHS } from "./member-nav";
+import { photoPage } from "./photo-screen";
 import { uploadBatchPrefill } from "./upload-batch";
 
 // Adding a photograph happens in a sheet over any member page. The floating button opens it where the member is. Every other way in (an
@@ -39,14 +40,11 @@ export function addRequest(searchParams: Query, now = new Date()): AddRequest {
   return { open: single(searchParams[ADD]) === "1", batchYear: validBatch(single(searchParams[BATCH]), now) };
 }
 
-const BATCH_PAGE = /^\/batch\/(\d{4})$/;
-
 /**
  * The floating Add button: on the Feed, a Batch page and Me, and nowhere else. It opens the sheet over the page with the batch shown
  * there, if any. `href` leads to the same sheet, for a tap that comes before the script does.
  */
 export function uploadFab(pathname: string, now = new Date()): { batchYear: number | null; href: string } | null {
-  const batchYear = validBatch(BATCH_PAGE.exec(pathname)?.[1] ?? null, now);
-  if (batchYear == null && pathname !== MEMBER_PATHS.feed && pathname !== MEMBER_PATHS.me) return null;
-  return { batchYear, href: uploadEntryHref(batchYear, now) };
+  const page = photoPage(pathname, now);
+  return page && { batchYear: page.batchYear, href: uploadEntryHref(page.batchYear, now) };
 }

@@ -7,6 +7,7 @@ import { Sheet } from "./ui/sheet";
 import { TurnstileField } from "./turnstile-field";
 import { UploadDoorContext, useUploadDoor } from "./upload-door";
 import { UploadForm, UploadSendButton } from "./upload-form";
+import { tellUploadNews } from "./upload-news";
 
 /**
  * Stands around every member page, so an upload goes on while the member looks at others. It draws the sheet, and the bot checks beside
@@ -14,13 +15,12 @@ import { UploadForm, UploadSendButton } from "./upload-form";
  * the Add button, and there is nothing to see there otherwise.
  */
 export function UploadHost({ siteKey, children }: { siteKey: string; children: ReactNode }) {
-  const { upload, sheet, door, batchYear, onSeeAdded } = useUploadHost(siteKey);
+  const { upload, sheet, door, ...form } = useUploadHost(siteKey, tellUploadNews);
   return (
     <UploadDoorContext.Provider value={door}>
       {children}
       <Sheet open={sheet.open} onClose={sheet.close} dialogRef={sheet.dialogRef} title={copy.upload.title} footer={<UploadSendButton upload={upload} />}>
-        <p className="max-w-reading text-text-muted">{copy.upload.lede}</p>
-        <UploadForm upload={upload} batchYear={batchYear} onSeeAdded={onSeeAdded} />
+        <UploadForm upload={upload} {...form} />
       </Sheet>
       {upload.botCheck && siteKey ? (
         <div className="pointer-events-none fixed left-0 fab-offset z-50 grid justify-center pb-fab *:pointer-events-auto">
@@ -44,8 +44,8 @@ export function UploadHost({ siteKey, children }: { siteKey: string; children: R
 }
 
 /** Draws nothing. It stands in the member frame, which knows the member, and says whose the uploads are. */
-export function UploadsOf({ memberId }: { memberId: string | null }) {
+export function UploadsOf({ memberId, passoutYear }: { memberId: string | null; passoutYear: number | null }) {
   const { belongsTo } = useUploadDoor();
-  useEffect(() => belongsTo(memberId), [belongsTo, memberId]);
+  useEffect(() => belongsTo(memberId, passoutYear), [belongsTo, memberId, passoutYear]);
   return null;
 }

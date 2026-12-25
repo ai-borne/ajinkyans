@@ -85,11 +85,10 @@
   margin-inline: auto;
 }
 
-/* The row of buttons over the photographs. It stays at the top of the screen as they go by, so changing the layout or the filters
-   never means going back up. Its own 8px above and below take no room from the page. On a phone held sideways, or with very large
+/* The family link's row of buttons over the photographs. It stays at the top of the screen as they go by, so changing the layout never
+   means going back up. Its own 8px above and below take no room from the page. On a phone held sideways, or with very large
    letters (rem in a media query follows the browser's own letter size), the photographs need the room more, so it goes by too. */
 @utility photo-bar {
-  --photo-bar-top: env(safe-area-inset-top, 0px);
   padding-block: var(--spacing-grid-1);
   margin-block: calc(-1 * var(--spacing-grid-1));
   @media (width < 48rem) {
@@ -98,20 +97,50 @@
   }
   @media (height >= 36rem) {
     position: sticky;
-    top: var(--photo-bar-top);
+    top: env(safe-area-inset-top, 0px);
     z-index: 30;
     background: var(--color-surface);
-    /* A sheet opened from the row lies over the tab bar and the Add button, as any sheet does. */
-    &:has(dialog) {
-      z-index: 50;
+  }
+}
+
+/* The member's header over photographs. It stays at the top of the screen, and slides up out of it as the member reads down (data-away).
+   It is back for as long as the keyboard is in it. On a phone held sideways, or with very large letters, it goes by with the page. */
+@utility top-bar {
+  @media (height >= 36rem) {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate 200ms ease-out;
+    }
+    &[data-away]:not(:has(:focus-visible)) {
+      translate: 0 -100%;
     }
   }
 }
 
-/* On a phone the page's title is a line of its own above the buttons. It goes by, and only the buttons stay. */
-@utility photo-bar-titled {
-  @media (width < 48rem) {
-    --photo-bar-top: calc(env(safe-area-inset-top, 0px) - var(--text-title) * var(--text-title--line-height) - var(--spacing-grid-2));
+/* The page's own colour behind the phone's clock, for when that bar is out of the way. No height where there is no notch. */
+@utility notch-strip {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 31;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--color-surface);
+}
+
+/* The words at the start of the header. On the narrowest phones they give way, so that they and five buttons share one line. */
+@utility bar-words {
+  font-size: clamp(var(--text-small), (100vw - 2 * var(--spacing-gutter) - 5 * var(--spacing-touch) - var(--spacing-grid-1)) / 5.3, var(--text-xl));
+  line-height: var(--text-xl--line-height);
+}
+
+/* A screen of photographs starts right under the top bar: no space of the page's own comes first. */
+@utility photo-page-room {
+  &:has([data-photo-page] ~ * :is([data-photo-id], [data-skeleton-tile]), [data-photo-page] ~ [data-filter-chips]) {
+    padding-top: 0;
+    @media (width >= 48rem) {
+      padding-top: var(--spacing-grid-2);
+    }
   }
 }
 
@@ -121,9 +150,9 @@
   margin-inline: calc(-1 * min(var(--spacing-grid-2), var(--spacing-gutter)));
 }
 
-/* A photograph the keyboard moves to comes to rest below that row, never under it. */
+/* A photograph the keyboard moves to comes to rest below the top bar and the band under it, or the family link's row, never under them. */
 @utility clear-of-photo-bar {
-  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--spacing-touch) + var(--spacing-grid-2));
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 2 * var(--spacing-touch) + 2 * var(--spacing-grid-3));
 }
 
 /* A post's photographs side by side, one to a screen: a swipe goes to the next and stops there, and never to the page before. */
@@ -138,6 +167,20 @@
     width: 100%;
     scroll-snap-align: center;
     scroll-snap-stop: always;
+  }
+}
+
+/* Small things in one row (a new post's photographs, the filters that are on), which is swiped when there are more than it has room for. */
+@utility photo-row {
+  display: flex;
+  gap: var(--spacing-grid-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  & > * {
+    flex: none;
+    scroll-snap-align: start;
   }
 }
 

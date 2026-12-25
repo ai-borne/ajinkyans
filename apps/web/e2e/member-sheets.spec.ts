@@ -65,8 +65,8 @@ test.describe("Add sheet", () => {
     const sheet = await openSheet(page, "upload sheet", copy.upload.title, picture);
     const title = sheet.getByRole("heading", { name: copy.upload.title });
     const close = sheet.getByRole("button", { name: copy.nav.closeSheet });
-    const first = sheet.getByText(copy.upload.lede);
-    const last = sheet.getByLabel(copy.upload.tags);
+    const first = sheet.locator("li img").first();
+    const last = sheet.getByRole("link", { name: copy.upload.privacyLink });
 
     await first.scrollIntoViewIfNeeded();
     await expect(first).toBeInViewport();
@@ -85,16 +85,14 @@ test.describe("Add sheet", () => {
     await expect(sheet).toBeHidden();
   });
 
-  test("turns the arrow of a line that opens more fields, and turns it back", async ({ memberPage: page, picture }) => {
+  test("turns the arrow of the line that opens more fields, and turns it back", async ({ memberPage: page, picture }) => {
     const sheet = await openSheet(page, "upload sheet", copy.upload.title, picture);
-    for (const words of [copy.upload.details, copy.upload.people]) {
-      const line = sheet.locator("summary", { hasText: words });
-      const arrow = line.locator("svg");
-      // Opening the sheet through the list opened both lines.
-      await expect(arrow).toHaveCSS("rotate", "180deg");
-      await line.click();
-      await expect(arrow).toHaveCSS("rotate", "none");
-    }
+    const line = sheet.locator("summary", { hasText: copy.upload.details });
+    const arrow = line.locator("svg");
+    // Opening the sheet through the list opened the line.
+    await expect(arrow).toHaveCSS("rotate", "180deg");
+    await line.click();
+    await expect(arrow).toHaveCSS("rotate", "none");
   });
 });
 

@@ -18,6 +18,8 @@ const toastStyle = {
   "--normal-text": "var(--color-text)",
   "--normal-border": "var(--color-border-subtle)",
 } as CSSProperties;
+// A toast can hold buttons, so on a phone it stays clear of the notch.
+const toastOffset = { top: "calc(env(safe-area-inset-top, 0px) + var(--spacing-grid-2))" };
 
 // Member pages and the family link only: the Supabase client, the query cache, how photographs are laid out, and the toasts.
 // The public pages never load this file.
@@ -27,7 +29,7 @@ export function AppProviders({ config, photoLayout, children }: { config: Browse
     <QueryClientProvider client={queryClient()}>
       <SupabaseContext.Provider value={client}>
         <PhotoLayoutProvider first={photoLayout}>{children}</PhotoLayoutProvider>
-        <Toaster position="top-center" style={toastStyle} />
+        <Toaster position="top-center" style={toastStyle} mobileOffset={toastOffset} />
       </SupabaseContext.Provider>
     </QueryClientProvider>
   );

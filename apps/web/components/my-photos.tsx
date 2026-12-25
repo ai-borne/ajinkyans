@@ -4,12 +4,13 @@ import type { MyPhotosOwner } from "@ajinkyans/core/client";
 import { copy } from "@/content/copy";
 import type { AddRequest } from "@/lib/upload-entry";
 import { useMe } from "@/view-models/use-me";
-import { ArchiveHeader } from "./archive-header";
+import { useOfferPhotoTools } from "@/view-models/use-photo-tools";
+import { useShareSheet } from "@/view-models/use-share-sheet";
 import { MemberGallery } from "./member-gallery";
-import { PhotoLayoutSwitch } from "./photo-layout-switch";
-import { ShareButton } from "./share-button";
+import { OpenShareSheet } from "./open-share-sheet";
+import { PhotoPageTitle } from "./photo-page-title";
 
-// The Me tab: a title with the Grid or Single switch and Share, and the member's own photographs newest first (held ones marked).
+// The Me tab: the member's own photographs newest first (held ones marked). Its layout and Share buttons are in the top bar.
 // Adding one is the member layout's floating button, as on every tab.
 export function MyPhotos({
   owner,
@@ -26,13 +27,13 @@ export function MyPhotos({
   canRemove?: boolean;
 }) {
   const photos = useMe(owner, add);
+  const share = useShareSheet({ kind: "mine" }, { role });
+  useOfferPhotoTools({ shown: true, filters: 0, onShare: share.sheet.show });
   return (
-    <main className="flex flex-col gap-grid-3">
-      <ArchiveHeader title={copy.profile.meTitle}>
-        <PhotoLayoutSwitch />
-        <ShareButton context={{ kind: "mine" }} role={role} compact />
-      </ArchiveHeader>
+    <main>
+      <PhotoPageTitle>{copy.profile.meTitle}</PhotoPageTitle>
       <MemberGallery photos={photos} empty={copy.profile.meEmpty} role={role} memberId={owner.id} canRemove={canRemove} />
+      <OpenShareSheet share={share} />
     </main>
   );
 }

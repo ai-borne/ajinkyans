@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import Link from "next/link";
 import { copy } from "@/content/copy";
-import type { useUpload } from "@/view-models/use-upload";
+import type { useUploadHost } from "@/view-models/use-upload-host";
 import { strayDrop } from "@/view-models/use-drop-zone";
 import { UploadDetails } from "./upload-details";
 import { UploadFinished } from "./upload-finished";
@@ -9,7 +9,7 @@ import { UploadPicker } from "./upload-picker";
 import { UploadProgressBar } from "./upload-progress-bar";
 import { Button } from "./ui/button";
 
-type Upload = ReturnType<typeof useUpload>;
+type Upload = ReturnType<typeof useUploadHost>["upload"];
 
 const FORM_ID = "upload-form";
 
@@ -17,22 +17,20 @@ const FORM_ID = "upload-form";
 export function UploadForm({
   upload,
   batchYear,
+  fullNote,
+  onChoose,
   onSeeAdded,
 }: {
   upload: Upload;
   batchYear: number | null;
+  fullNote: boolean;
+  onChoose: () => void;
   onSeeAdded: (event: MouseEvent) => void;
 }) {
   return (
     <form id={FORM_ID} className="grid max-w-reading gap-grid-2" onSubmit={upload.onSubmit} {...strayDrop}>
       <div role="status">{upload.finished ? <UploadFinished finished={upload.finished} onShare={upload.onShare} onSee={onSeeAdded} /> : null}</div>
-      <UploadPicker
-        pickerKey={upload.picker}
-        busy={upload.busy}
-        previews={upload.previews}
-        onFiles={upload.onFiles}
-        onRemove={upload.onRemove}
-      />
+      <UploadPicker busy={upload.busy} previews={upload.previews} onChoose={onChoose} onFiles={upload.onFiles} onRemove={upload.onRemove} />
       <UploadDetails batchYear={batchYear} words={upload.words} />
       {upload.checkMissing ? <p className="text-base text-error">{copy.turnstile.missing}</p> : null}
       {upload.signInHref ? (
@@ -40,6 +38,13 @@ export function UploadForm({
           <Link href={upload.signInHref}>{copy.signIn}</Link>
         </Button>
       ) : null}
+      {/* The privacy page opens in a tab of its own: leaving this one would lose the photographs that were just chosen. */}
+      <div className="flex flex-wrap items-center gap-x-grid-1 text-base text-text-muted">
+        <p>{fullNote ? copy.upload.privacy : copy.upload.privacyShort}</p>
+        <a href="/privacy" target="_blank" rel="noopener" className="touch-target text-accent">
+          {copy.upload.privacyLink}
+        </a>
+      </div>
     </form>
   );
 }

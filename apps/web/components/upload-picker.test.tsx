@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { MAX_PHOTOS_PER_POST } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { UPLOAD_ACCEPT } from "@/lib/upload-accept";
 import { axe } from "@/screen-test/axe";
 import { UploadPicker, type UploadPreview } from "./upload-picker";
 
@@ -11,22 +11,48 @@ function preview(n: number, over: Partial<UploadPreview> = {}): UploadPreview {
 }
 
 function draw(props: Partial<Parameters<typeof UploadPicker>[0]> = {}) {
+  const onChoose = vi.fn();
   const onFiles = vi.fn();
   const onRemove = vi.fn();
   const view = render(
-    <UploadPicker pickerKey={0} busy={false} previews={[]} onFiles={onFiles} onRemove={onRemove} {...props} />,
+    <UploadPicker busy={false} previews={[]} onChoose={onChoose} onFiles={onFiles} onRemove={onRemove} {...props} />,
   );
-  return { ...view, onFiles, onRemove };
+  return { ...view, onChoose, onFiles, onRemove };
 }
 
 const three = [preview(1), preview(2), preview(3)];
 
 describe("UploadPicker screen", () => {
-  it("offers the choose button, in the words from the content file, and the drop hint", () => {
-    draw();
-    expect(screen.getByRole("button", { name: copy.upload.pick })).toBeInTheDocument();
+  it("offers the choose button while nothing is chosen, and the drop hint", async () => {
+    const { onChoose } = draw();
     expect(screen.getByText(copy.upload.drop)).toBeInTheDocument();
-    expect(screen.getByText(copy.upload.date)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.upload.pickMore })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: copy.upload.pick }));
+    expect(onChoose).toHaveBeenCalledTimes(1);
+  });
+
+  it("has a + after the photographs that are chosen, in place of that button", async () => {
+    const { onChoose } = draw({ previews: three });
+    expect(screen.queryByRole("button", { name: copy.upload.pick })).not.toBeInTheDocument();
+    const more = screen.getByRole("button", { name: copy.upload.pickMore });
+    expect(more.closest("li")).toBe(screen.getAllByRole("listitem").at(-1));
+    await userEvent.click(more);
+    expect(onChoose).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no more once a post is full", () => {
+    const some = (count: number) => Array.from({ length: count }, (_, index) => preview(index + 1));
+    draw({ previews: some(MAX_PHOTOS_PER_POST - 1) }).unmount();
+    draw({ previews: some(MAX_PHOTOS_PER_POST) });
+    expect(screen.queryByRole("button", { name: copy.upload.pickMore })).not.toBeInTheDocument();
+    expect(MAX_PHOTOS_PER_POST).toBe(20);
+  });
+
+  it("shows small pictures in one row, and never the name of a file", () => {
+    const { container } = draw({ previews: three });
+    expect(container.querySelector("ul")).toHaveClass("photo-row");
+    expect(container.querySelectorAll("li img")).toHaveLength(3);
+    expect(container.innerHTML).not.toMatch(/p\d\.jpg/);
   });
 
   it("gives every remove button a clear label that names the photograph's place in the list", () => {
@@ -82,20 +108,10 @@ describe("UploadPicker screen", () => {
     expect(onFiles).not.toHaveBeenCalled();
   });
 
-  it("hands chosen files on, and the file chooser takes the same kinds as dropped ones are held to", async () => {
-    const { container, onFiles } = draw();
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    expect(input).toHaveAttribute("accept", UPLOAD_ACCEPT);
-    expect(input.multiple).toBe(true);
-    const file = new File(["x"], "chosen.jpg", { type: "image/jpeg" });
-    await userEvent.upload(input, file);
-    expect(onFiles).toHaveBeenCalledTimes(1);
-  });
-
-  it("switches the choose button and the chooser off while a send is in progress", () => {
-    const { container } = draw({ busy: true });
-    expect(screen.getByRole("button", { name: copy.upload.pick })).toBeDisabled();
-    expect(container.querySelector('input[type="file"]')).toBeDisabled();
+  it("offers no photographs to choose while a send is in progress", () => {
+    draw({ busy: true }).unmount();
+    draw({ busy: true, previews: three });
+    expect(screen.queryByRole("button", { name: copy.upload.pickMore })).not.toBeInTheDocument();
   });
 
   it("says how each photograph went, in the words from the content file", () => {
@@ -109,14 +125,14 @@ describe("UploadPicker screen", () => {
     });
     expect(screen.getByText(copy.upload.added)).toBeInTheDocument();
     expect(screen.getByText(copy.upload.checking)).toBeInTheDocument();
-    expect(screen.getByText("Too big")).toBeInTheDocument();
-    expect(screen.getByText(copy.upload.rowFailed)).toBeInTheDocument();
+    expect(screen.getByText(copy.upload.problem(3, "Too big"))).toBeInTheDocument();
+    expect(screen.getByText(copy.upload.problem(4, copy.upload.rowFailed))).toBeInTheDocument();
   });
 
   it("is styled with the design tokens, and a failed photograph uses the progress failure colour", () => {
     const { container } = draw({ previews: [preview(1, { status: "error", error: "Too big" })] });
     expect(container.innerHTML).not.toMatch(/\b(?:cream|maroon|ink|gold)-\d|\b(?:cream|maroon)-/);
-    expect(screen.getByText("Too big")).toHaveClass("text-progress-failed");
+    expect(screen.getByText(copy.upload.problem(1, "Too big"))).toHaveClass("text-progress-failed");
     expect(container.querySelector("img")).toHaveClass("border-progress-failed");
   });
 
@@ -127,9 +143,9 @@ describe("UploadPicker screen", () => {
     const [cannot, can] = container.querySelectorAll("li");
     expect(cannot!.querySelector("img")).toBeNull();
     const sign = cannot!.querySelector("[data-no-preview]");
-    expect(sign).toHaveClass("aspect-square", "border-progress-failed");
+    expect(sign).toHaveClass("size-full", "border-progress-failed");
     expect(sign!.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-    expect(cannot).toHaveTextContent(copy.upload.heic);
+    expect(screen.getByText(copy.upload.problem(1, copy.upload.heic))).toBeInTheDocument();
     expect(can!.querySelector("img")).not.toBeNull();
   });
 

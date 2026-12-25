@@ -34,6 +34,17 @@ describe("the member screens' placeholders", () => {
     });
   }
 
+  it("start the photographs right under the top bar, where they will stay: the title is only heard", async () => {
+    for (const { page, load } of SCREENS.filter(({ page }) => ["archive", "batch/[year]", "me"].includes(page))) {
+      const { default: Loading } = await load();
+      const { container } = render(<Loading />);
+      expect(screen.getByRole("heading", { level: 1 }), page).toHaveClass("sr-only");
+      expect(screen.getByRole("heading", { level: 1 }), page).toHaveAttribute("data-photo-page");
+      expect(container.querySelectorAll("button, input, a"), page).toHaveLength(0);
+      cleanup();
+    }
+  });
+
   // The placeholder is sent before the page is finished, so a page that turns people away must do it above the placeholder.
   it("each have a layout beside them that checks first, so the server still answers with a real redirect or not-found", () => {
     for (const { page, gate = page } of SCREENS) {

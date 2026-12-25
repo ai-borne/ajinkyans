@@ -1,41 +1,24 @@
 "use client";
 
+import { Share2 } from "lucide-react";
+import { copy } from "@/content/copy";
 import type { ShareContext } from "@/lib/share-targets";
 import { useShareSheet } from "@/view-models/use-share-sheet";
 import { actionVariant, type ActionTone } from "./action-tone";
-import { ShareFace } from "./archive-header";
-import { ShareSheet } from "./share-sheet";
+import { OpenShareSheet } from "./open-share-sheet";
 import { Button } from "./ui/button";
 
-// The Share button every screen uses (the Feed, a Batch page, Me and the photo viewer) and the one sheet it opens.
-export function ShareButton({
-  context,
-  role,
-  tone = "page",
-  compact = false,
-}: {
-  context: ShareContext;
-  role: string;
-  tone?: ActionTone;
-  // Only the icon on a phone, where it stands in a full row.
-  compact?: boolean;
-}) {
+// The Share button of one photograph, on its card, its page and in the viewer, and the one sheet it opens. A whole screen's Share is
+// in the top bar.
+export function ShareButton({ context, role, tone = "page" }: { context: ShareContext; role: string; tone?: ActionTone }) {
   const share = useShareSheet(context, { role });
   return (
     <>
       <Button type="button" variant={actionVariant[tone]} onClick={share.sheet.show}>
-        <ShareFace compact={compact} />
+        <Share2 aria-hidden="true" className="size-5" />
+        <span>{copy.share.open}</span>
       </Button>
-      <ShareSheet
-        open={share.sheet.open}
-        onClose={share.sheet.close}
-        dialogRef={share.sheet.dialogRef}
-        title={share.title}
-        options={share.options}
-        message={share.message}
-        fallbackUrl={share.fallbackUrl}
-        onChoose={(id) => void share.choose(id)}
-      />
+      <OpenShareSheet share={share} />
     </>
   );
 }

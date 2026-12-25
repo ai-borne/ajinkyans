@@ -6,6 +6,7 @@ import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
 import { archivePhotos as photos, fakeArchive as archive, fakePresentation as presentation, type Archive } from "@/screen-test/fake-archive";
 import { laidOut } from "@/screen-test/photo-layout";
+import { underTopBar } from "@/screen-test/top-bar";
 import { cardId as idOf } from "@/screen-test/photo-card";
 import { postsOf } from "@/screen-test/photo-post";
 import { archiveTiles } from "@/view-models/archive-tiles";
@@ -15,17 +16,27 @@ import { ArchiveBrowser } from "./archive-browser";
 
 // The browser is checked against a made-up view-model, so what it draws is exactly what the view-model hands it.
 let fake: Archive;
+vi.mock("next/navigation", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/navigation")>()), useRouter: () => ({ prefetch: vi.fn() }) }));
 vi.mock("@/view-models/use-archive", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/view-models/use-archive")>()),
   useArchive: () => fake,
 }));
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/archive");
   fake = archive();
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe("ArchiveBrowser grid", () => {
+  it("has nothing over the photographs: the title is for screen readers, and the buttons are in the top bar", () => {
+    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
+    expect(screen.getByRole("heading", { level: 1, name: copy.nav.feed })).toHaveClass("sr-only");
+    const first = screen.getAllByRole("button")[0]!;
+    expect(first).toHaveAttribute("data-photo-id", idOf(1));
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+
   it("shows every photograph in one square grid, in the view-model's order, with no year headings", () => {
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
     expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
@@ -87,12 +98,12 @@ describe("ArchiveBrowser empty states", () => {
         addLabel: copy.profile.addPhotograph,
       }),
     });
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
+    render(underTopBar(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />));
     expect(screen.getByText(copy.archive.invite)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: copy.profile.addPhotograph })).toHaveAttribute("href", "/me?add=1&batch=2001");
     expect(screen.queryByRole("button", { name: copy.archive.filter })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.share.open })).not.toBeInTheDocument();
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: copy.archive.tools })).not.toBeInTheDocument();
   });
 
   it("keeps the filters, so they can be changed back, when a filter matches nothing, and offers to clear them there and then", async () => {
@@ -100,7 +111,7 @@ describe("ArchiveBrowser empty states", () => {
       tiles: [],
       presentation: presentation({ mode: "filtered-empty", empty: copy.archive.empty, clearLabel: copy.archive.clearFilters }),
     });
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
+    render(underTopBar(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />));
     expect(screen.getByText(copy.archive.empty)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: copy.archive.clearFilters }));
     expect(fake.clearFilters).toHaveBeenCalledTimes(1);
@@ -110,16 +121,14 @@ describe("ArchiveBrowser empty states", () => {
 });
 
 describe("ArchiveBrowser sharing", () => {
-  beforeEach(() => window.history.replaceState(null, ""));
-
   async function shareSheet(element: ReactElement) {
     const user = userEvent.setup();
-    render(element);
+    render(underTopBar(element));
     await user.click(screen.getByRole("button", { name: copy.share.open }));
     return { user, sheet: screen.getByRole("dialog", { name: copy.share.title }) };
   }
 
-  it("has one Share button in the Feed's header, offering the Feed to members and no whole-archive family link", async () => {
+  it("has one Share button in the top bar on the Feed, offering the Feed to members and no whole-archive family link", async () => {
     const { user, sheet } = await shareSheet(<ArchiveBrowser title={copy.nav.feed} role="admin" memberId="member-1" />);
     const options = within(sheet).getAllByRole("button").filter((button) => button.textContent !== "");
     expect(options.map((button) => button.textContent)).toEqual([copy.share.membersLink]);
@@ -193,9 +202,9 @@ describe("ArchiveBrowser waiting and failing", () => {
     expect(screen.getByRole("status")).toHaveTextContent(copy.archive.loading);
   });
 
-  it("has its Share and Filter buttons from the start, so the photographs do not move down when they arrive", () => {
+  it("has its Share and Filter buttons from the start, and they work while the photographs are on their way", () => {
     fake = archive({ blocked: "loading", tiles: [], presentation: presentation({ mode: "invite", showFilters: false, showShare: false }) });
-    render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
+    render(underTopBar(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />));
     expect(screen.getByRole("button", { name: copy.share.open })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: copy.archive.filter })).toBeInTheDocument();
   });

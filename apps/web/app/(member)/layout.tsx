@@ -5,6 +5,7 @@ import { DevicePhotosKeeper } from "@/components/device-photos-keeper";
 import { type MemberFrame, MemberShell } from "@/components/member-shell";
 import { SiteHeader } from "@/components/site-header";
 import { StatusRibbon } from "@/components/status-ribbon";
+import { TopBar } from "@/components/top-bar";
 import { UploadFab } from "@/components/upload-fab";
 import { UploadHost, UploadsOf } from "@/components/upload-host";
 import { hasArchiveAccess } from "@ajinkyans/core";
@@ -32,13 +33,18 @@ async function memberFrame(): Promise<MemberFrame> {
     header: (
       <>
         <DevicePhotosKeeper memberId={open ? viewer.userId : null} />
-        <UploadsOf memberId={open ? viewer.userId : null} />
+        <UploadsOf memberId={open ? viewer.userId : null} passoutYear={passoutYear} />
         {open && profile ? (
-          <AppHeader member={{ id: profile.id, username: profile.username, passoutYear }} unread={unread} />
+          <TopBar>
+            <AppHeader member={{ id: profile.id, username: profile.username, passoutYear }} unread={unread} />
+            <StatusRibbon />
+          </TopBar>
         ) : (
-          <SiteHeader signedIn={viewer.userId != null} hasProfile={profile != null} />
+          <>
+            <SiteHeader signedIn={viewer.userId != null} hasProfile={profile != null} />
+            <StatusRibbon />
+          </>
         )}
-        <StatusRibbon />
       </>
     ),
     tabs: (
