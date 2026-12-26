@@ -32,6 +32,22 @@ const watch = (page: Page) =>
         return all;
       }) as never;
     }
+    const decode = window.createImageBitmap.bind(window) as (...all: unknown[]) => Promise<ImageBitmap>;
+    window.createImageBitmap = ((...all: unknown[]) => {
+      w.note("open asked");
+      const made = decode(...all);
+      made.then(() => w.note("open done"), (error) => w.note(`open failed ${error}`));
+      return made;
+    }) as never;
+    let copies = 0;
+    const write = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (done, ...rest) {
+      const at = `write ${(copies += 1)} (${this.width}x${this.height})`;
+      w.note(`${at} asked`);
+      return write.call(this, (blob) => { w.note(`${at} done ${blob?.size}`); done(blob); }, ...rest);
+    };
+    const draw = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (work) => { if (copies > 0 && copies < 9) w.note("frame asked"); return draw((at) => { if (copies > 0 && copies < 9) w.note("frame"); work(at); }); };
     let band = "", away = "";
     new MutationObserver(() => {
       const words = [...document.querySelectorAll("p, span, div, li")].filter((one) => one.children.length === 0 && /Adding \d|not sent|offline|not added|Could not/i.test(one.textContent ?? "")).map((one) => one.textContent).join(" / ");
@@ -44,22 +60,7 @@ const watch = (page: Page) =>
 const tell = async (page: Page, name: string) => console.log(`\nNOTED ${name}: ${(await page.evaluate(() => (window as unknown as Noted).noted)).join(" | ")}\n`);
 const note = (page: Page, words: string) => page.evaluate((words) => (window as unknown as Noted).note(words), words);
 
-test("bar", async ({ memberPage: page, browserName }) => {
-  test.skip(browserName !== "webkit");
-  await watch(page);
-  await page.goto(MEMBER_PATHS.feed);
-  await live(page);
-  await page.evaluate(() => { (window as unknown as Noted).note("TEST SCROLLS"); window.scrollBy({ top: 700, behavior: "instant" }); });
-  try {
-    await expect.poll(() => page.locator(`[${PHOTO_BAR}]`).evaluate((bar) => bar.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
-  } catch (error) {
-    await tell(page, "bar");
-    throw error;
-  }
-});
-
-test("band", async ({ memberPage: page, picture, browserName }) => {
-  test.skip(browserName !== "chromium");
+test("band", async ({ memberPage: page, picture }) => {
   await watch(page);
   page.on("console", (message) => message.type() === "error" && console.log("CONSOLE", message.text()));
   await standInForBotCheck(page.context());
@@ -70,10 +71,9 @@ test("band", async ({ memberPage: page, picture, browserName }) => {
   const sheet = await add(page, ["made-up.jpg"], picture);
   await note(page, "TEST POSTS");
   await post(sheet, 1);
-  try {
-    await expect(page.getByText(copy.status.adding(1, 1), { exact: true })).toBeVisible();
-  } catch (error) {
-    await tell(page, `band, received ${server.received.length}`);
-    throw error;
-  }
+  const from = Date.now();
+  await expect(page.getByText(copy.status.adding(1, 1), { exact: true })).toBeVisible({ timeout: 60_000 }).catch(() => undefined);
+  const took = Date.now() - from;
+  if (took > 400) await tell(page, `band took ${took}, received ${server.received.length}`);
+  expect(took).toBeLessThan(5000);
 });

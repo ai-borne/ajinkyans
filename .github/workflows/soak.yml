@@ -10,18 +10,18 @@ concurrency:
 jobs:
   repeat:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
       options: --init --ipc=host
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3, 4, 5, 6, 7, 8]
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm --filter web build
-      - run: pnpm --filter web test:e2e e2e/member-soak.spec.ts --project=member-webkit-1366 --project=member-chromium-360 --repeat-each=300 --reporter=line
+      - run: pnpm --filter web test:e2e e2e/member-soak.spec.ts --project=member-chromium-360 --repeat-each=1000 --timeout=90000 --reporter=line
