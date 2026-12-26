@@ -136,6 +136,7 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "upload.drop",
   "upload.failed",
   "upload.heic",
+  "upload.heicNotOpened",
   "upload.house",
   "upload.keptAdded()",
   "upload.notAdded()",

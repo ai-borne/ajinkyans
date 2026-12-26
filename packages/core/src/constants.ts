@@ -13,6 +13,8 @@ export type TagEmailStatus = (typeof TAG_EMAIL_STATUS)[keyof typeof TAG_EMAIL_ST
 export const MAX_SHRINK_SOURCE_BYTES = 100 * 1024 * 1024;
 // A photograph with more pixels than this is refused before the phone draws it.
 export const MAX_SHRINK_SOURCE_PIXELS = 150_000_000;
+// The same for a HEIC that the app has to open itself, which takes several times the memory. An iPhone's biggest has 49 million.
+export const MAX_HEIC_PIXELS = 64_000_000;
 // The longest side of the stored master and display copies.
 export const MASTER_MAX_EDGE = 4096;
 export const DISPLAY_MAX_EDGE = 1600;

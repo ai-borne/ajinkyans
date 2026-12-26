@@ -1,5 +1,6 @@
-import { askWithPolicy, contentPolicy, newScriptCode, policyHeader, type PolicyMode } from "./content-policy.ts";
+import { WORKER_POLICY, askWithPolicy, contentPolicy, newScriptCode, policyHeader, type PolicyMode } from "./content-policy.ts";
 import { leaveUncounted } from "./visitor-counter.ts";
+import { isWorkerFile } from "./worker-files.ts";
 
 type Handler<Args extends unknown[]> = (request: Request, ...args: Args) => Promise<Response>;
 
@@ -28,11 +29,12 @@ export function withSecurityHeaders<Args extends unknown[]>(
     const response = await handler(askWithPolicy(request, policy), ...args);
     const { protocol, pathname } = new URL(request.url);
     const headers = new Headers(response.headers);
-    // The content policy is about what a page runs and loads, so only a page carries it.
+    // The content policy is about what a page runs and loads, so only a page carries it. A worker that a page starts has its own.
     const page = isPage(headers);
     const wanted = {
       ...ALWAYS,
       ...(page ? { [policyHeader(options.mode)]: policy } : {}),
+      ...(!page && isWorkerFile(pathname) ? { [policyHeader("enforced")]: WORKER_POLICY } : {}),
       ...(protocol === "https:" ? HTTPS_ONLY : {}),
     };
     for (const [name, value] of Object.entries(wanted)) {

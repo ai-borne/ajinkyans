@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import { BUILT_FOLDER, WORKERS_FOLDER } from "./built-files.ts";
 
 // The last step of a production deploy (scripts/deploy-production.ts): is the new version everywhere, so that a phone may open the
 // site? A deploy takes a moment to spread, and a page opened in that moment can ask for a script that is not there yet.
@@ -7,7 +8,7 @@ import { join } from "node:path";
 export type Ask = (path: string) => Promise<{ status: number; cacheControl: string | null; text: () => Promise<string> }>;
 
 const LOGIN = "/login";
-const FOLDERS = ["_next/static/chunks", "_next/static/css"];
+const FOLDERS = [`${BUILT_FOLDER}/chunks`, `${BUILT_FOLDER}/css`, WORKERS_FOLDER];
 const NAMED = /_next\/static\/(?:chunks|css)\/[\w.-]+\.(?:js|css)\b/g;
 
 export const ROUND_EVERY_MS = 5_000;
@@ -15,11 +16,11 @@ export const MAX_ROUNDS = 60;
 /** One place may answer from the old version and the new in turn, so one clean round can be luck. */
 export const CLEAN_ROUNDS = 3;
 
-/** The scripts and stylesheets of a build, by the addresses a phone asks for. `assets` is the folder they were built into. */
+/** The scripts, stylesheets and HEIC decoder of a build, by the addresses a phone asks for. `assets` is the folder they were built into. */
 export const builtFiles = (assets: string): string[] =>
   FOLDERS.flatMap((folder) =>
     readdirSync(join(assets, folder))
-      .filter((name) => /\.(?:js|css)$/.test(name))
+      .filter((name) => /\.(?:js|css|wasm)$/.test(name))
       .map((name) => `/${folder}/${name}`),
   );
 

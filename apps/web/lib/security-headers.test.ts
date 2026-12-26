@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { WORKERS_FOLDER } from "./built-files.ts";
 import type { PolicyMode } from "./content-policy.ts";
 import { withSecurityHeaders } from "./security-headers.ts";
 
@@ -78,6 +79,21 @@ for (const mode of MODES) {
     });
   });
 }
+
+describe("the policy of the worker that opens a HEIC", () => {
+  const script = () => new Response("run()", { headers: { "content-type": "text/javascript" } });
+  const policyOf = async (path: string, response = script()) => (await ask(`https://ajinkyans.com${path}`, response)).headers.get("content-security-policy");
+
+  it("lets it run the decoder, and nothing else: no network, no other site, no words turned into code", async () => {
+    assert.equal(await policyOf(`/${WORKERS_FOLDER}/v2-abc.js`), "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'");
+  });
+
+  it("goes to that folder alone: no page and no other script may run WebAssembly", async () => {
+    for (const path of ["/_next/static/chunks/v2-abc.js", `/${WORKERS_FOLDER}-other/a.js`, `/feed?from=/${WORKERS_FOLDER}/a.js`]) assert.equal(await policyOf(path), null, path);
+    assert.doesNotMatch((await policyOf("/feed", html())) ?? "", /wasm/);
+    assert.doesNotMatch((await policyOf(`/${WORKERS_FOLDER}/missing.js`, html(404))) ?? "", /wasm/);
+  });
+});
 
 describe("the development server's allowance", () => {
   const scripts = async (options: { devServer?: boolean }) =>

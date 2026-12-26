@@ -3,7 +3,8 @@ import { after, before, describe, it } from "node:test";
 import { loadDateReader } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { fakeClock, settle } from "../screen-test/fake-line.ts";
-import { captureDayOf, READER_RETRY_MS } from "./capture-day.ts";
+import { captureDayOf } from "./capture-day.ts";
+import { PART_RETRY_MS } from "./fetched-part.ts";
 import { UploadFailure } from "./upload-failure.ts";
 
 // The date reader opens a chosen file a piece at a time with the browser's FileReader, which Node does not have.
@@ -67,9 +68,9 @@ describe("a date reader that does not arrive", () => {
   }
 
   it("is asked for again after a while, and the photograph keeps its date", async () => {
-    const { clock, asked, world } = phone(READER_RETRY_MS.length);
+    const { clock, asked, world } = phone(PART_RETRY_MS.length);
     const day = captureDayOf(taken, world);
-    for (const [before, ms] of READER_RETRY_MS.entries()) {
+    for (const [before, ms] of PART_RETRY_MS.entries()) {
       await settle();
       assert.equal(asked(), before + 1);
       await clock.pass(ms);
@@ -84,9 +85,9 @@ describe("a date reader that does not arrive", () => {
       assert.deepEqual([error.kind, error.message], ["tryAgain", copy.upload.dateNotRead]);
       return true;
     });
-    for (const ms of READER_RETRY_MS) await clock.pass(ms);
+    for (const ms of PART_RETRY_MS) await clock.pass(ms);
     await failed;
-    assert.equal(asked(), READER_RETRY_MS.length + 1);
+    assert.equal(asked(), PART_RETRY_MS.length + 1);
   });
 
   it("waits for the line when there is none, without using up its tries", async () => {
@@ -94,11 +95,11 @@ describe("a date reader that does not arrive", () => {
     const line = new Promise<void>((resolve) => (back = resolve));
     const { clock, asked, world } = phone(1, () => line);
     const day = captureDayOf(taken, world);
-    for (const ms of READER_RETRY_MS) await clock.pass(ms);
+    for (const ms of PART_RETRY_MS) await clock.pass(ms);
     assert.equal(asked(), 1);
     back();
     await settle();
-    await clock.pass(READER_RETRY_MS[0]);
+    await clock.pass(PART_RETRY_MS[0]);
     assert.equal(await day, "1998-06-21");
   });
 });

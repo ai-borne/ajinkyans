@@ -1,4 +1,5 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
+import { WORKERS_FOLDER } from "./lib/built-files.ts";
 import { ALIAS_HOSTS, SITE_HOST } from "./lib/site-origin.ts";
 
 export default defineConfig({
@@ -39,6 +40,8 @@ export default defineConfig({
         "/sw.js",
         "/fonts/*",
         "/vinext-client-entry-manifest.json",
+        // The HEIC decoder runs under the policy its script is sent with, which only the worker adds (lib/content-policy.ts).
+        `/${WORKERS_FOLDER}/*`,
       ],
     },
     env: {
