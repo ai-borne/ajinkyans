@@ -55,6 +55,13 @@ describe("privacy page", () => {
     expect(FAMILY_IMAGE_SECONDS).toBe(60 * 60);
   });
 
+  it("says that the time of each photograph added is noted, why, for how long, and when it goes, in the words Sunil approved", () => {
+    const photographs = words.sections.find((section) => section.title === "Photographs")?.body ?? "";
+    expect(photographs).toContain(
+      "When you add a photograph we note the time, so that a stolen account cannot flood the archive. We count one day. Older notes are cleared the next time you add a photograph, and all of them when you delete your account.",
+    );
+  });
+
   it("says, among the services, where an error report goes and what is not in it", () => {
     const services = words.sections.find((section) => section.title === "The services we use")?.body ?? "";
     expect(services).toContain(

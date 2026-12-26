@@ -25,7 +25,7 @@ export type UploadNews = { sentences: string[]; onView: (() => void) | null; onT
  * that, closing it and changing tabs leave a send as it is, and the band under the header goes on telling how far it is. `door` is what
  * the rest of the app has of it, and `tell` shows the member how it ended.
  */
-export function useUploadHost(siteKey: string, tell: (news: UploadNews) => void) {
+export function useUploadHost(tell: (news: UploadNews) => void) {
   const pathname = usePathname();
   const router = useRouter();
   const sheet = useSheet();
@@ -36,7 +36,7 @@ export function useUploadHost(siteKey: string, tell: (news: UploadNews) => void)
   const [added, setAdded] = useState(0);
   const watching = useRef(false);
   const at = useRef(pathname);
-  const upload = useUpload(siteKey, {
+  const upload = useUpload({
     memberId: member.id,
     watched: () => watching.current,
     onAdded: () => setAdded((times) => times + 1),

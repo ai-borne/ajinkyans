@@ -102,6 +102,16 @@ export type DatabaseFunctions = {
     Args: { p_tagger: string };
     Returns: number;
   };
+  // Counts a photograph before it is stored, or refuses with DB_ERROR_CODES.uploadCheck (Phase 17).
+  claim_upload: {
+    Args: { p_upload_key: string };
+    Returns: undefined;
+  };
+  // Service role only: the member has shown that a person is there.
+  upload_check_passed: {
+    Args: { p_member: string };
+    Returns: undefined;
+  };
   upload_burst_count: {
     Args: Record<string, never>;
     Returns: number;

@@ -18,8 +18,8 @@ describe("sorting what went wrong with an upload", () => {
     assert.equal(kindOf(200, null), "tryAgain");
   });
 
-  it("tries again after a failed bot check, because the next try brings a fresh one", () => {
-    assert.equal(kindOf(403, { error: apiErrors.uploadCheckFailed, reason: REFUSAL.botCheck }), "tryAgain");
+  it("asks for a check when that is all that stands in the way, whatever the status: a server from before Phase 17 says 403", () => {
+    for (const status of [429, 403]) assert.equal(kindOf(status, { error: apiErrors.uploadNeedsCheck, reason: REFUSAL.botCheck }), "check");
   });
 
   it("waits, for the clock or for the member, when sending the same thing at once would be refused the same way", () => {

@@ -7,7 +7,6 @@ import { addButton, chooseFrom, openAndAdd, post, uploadSheet } from "./adding.t
 import { EMPTY_BATCH, FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { avatar, expect, live, readOn, tab, test, tiles } from "./member.ts";
 import { hold } from "./still.ts";
-import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
 
 // One Add button for every tab, which opens the one upload over whatever the member is looking at, and lets them go on looking.
@@ -103,7 +102,6 @@ test("the Add button in an empty batch leads to the same sheet, with that batch 
 });
 
 test("Post closes the sheet, and the send goes on while the member looks at other tabs, with the band saying how far it is", async ({ memberPage: page, picture }) => {
-  await standInForBotCheck(page);
   const server = await standInForUploads(page);
   const answer = await hold(page, "**/api/v1/uploads");
   await post(await openAndAdd(page, ["one.jpg", "two.jpg", "three.jpg"], picture), 3);
@@ -123,7 +121,6 @@ test("Post closes the sheet, and the send goes on while the member looks at othe
 });
 
 test("the message at the end has room for a finger on View and Tell your batch, and View leads to the photographs", async ({ memberPage: page, picture }) => {
-  await standInForBotCheck(page);
   await standInForUploads(page);
   await post(await openAndAdd(page, ["one.jpg", "two.jpg"], picture, MEMBER_PATHS.me), 2);
   const message = page.getByRole("listitem").filter({ hasText: copy.upload.addedManyArchive(2) });
@@ -136,14 +133,12 @@ test("the message at the end has room for a finger on View and Tell your batch, 
   await expect(message).toHaveCount(0);
 });
 
-test("Cloudflare's bot check is not loaded until there is a photograph to send", async ({ memberPage: page, picture }) => {
-  await standInForBotCheck(page);
+test("adding photographs never loads Cloudflare's bot check, nor waits for one", async ({ memberPage: page, picture }) => {
   const asked: string[] = [];
   page.on("request", (request) => void (request.url().startsWith(BOT_CHECK) && asked.push(request.url())));
-  await page.goto(`${MEMBER_PATHS.me}?add=1`);
-  await live(page);
-  await expect(uploadSheet(page)).toBeVisible();
+  const server = await standInForUploads(page);
+  await post(await openAndAdd(page, ["one.jpg", "two.jpg"], picture), 2);
+  await expect.poll(() => server.saved()).toEqual(["one.jpg", "two.jpg"]);
   expect(asked).toEqual([]);
-  await chooseFrom(page, uploadSheet(page).getByRole("button", { name: copy.upload.pick }), [{ name: "one.jpg", mimeType: "image/jpeg", buffer: picture }]);
-  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await expect(page.locator("iframe")).toHaveCount(0);
 });

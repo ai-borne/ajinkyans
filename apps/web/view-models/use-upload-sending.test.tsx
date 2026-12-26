@@ -9,8 +9,8 @@ import { held, withProviders } from "@/screen-test/fake-supabase";
 import { fakeUnsentDevice } from "@/screen-test/fake-unsent-device";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 
-// The same setup as use-upload.test.tsx: the real hook, with only sign-in, navigation, messages, the bot check and
-// the picture resizer replaced. This file covers what happens while a send is running, and dropped files.
+// The same setup as use-upload.test.tsx: the real hook, with only sign-in, navigation, messages and the
+// picture resizer replaced. This file covers what happens while a send is running, and dropped files.
 const router = { push: vi.fn(), refresh: vi.fn() };
 const toastError = vi.fn();
 const getSession = vi.fn(async () => ({ data: { session: { access_token: "member-token", user: { id: "member-1" } } } }));
@@ -23,10 +23,6 @@ vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSess
 vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
 let store: UploadStore = noUploadStore;
 vi.mock("@/lib/upload-store", async (original) => ({ ...(await original<object>()), uploadStore: () => store }));
-vi.mock("./upload-token", () => ({
-  createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
-  tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn() }],
-}));
 
 let env: ReturnType<typeof stubUploadEnvironment>;
 let failNames: string[];
@@ -47,8 +43,7 @@ afterEach(() => {
 });
 
 async function ready(files: File[]) {
-  const hook = renderHook(() => useUpload("site-key"), { wrapper: withProviders(null).Providers });
-  act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
+  const hook = renderHook(() => useUpload(), { wrapper: withProviders(null).Providers });
   act(() => hook.result.current.onFiles(files));
   return hook;
 }
@@ -177,13 +172,12 @@ describe("useUpload with dropped files", () => {
     expect(env.revoked).toEqual([]);
   });
 
-  it("resizes a dropped photograph on the device, the same as a chosen one, and sends it with a bot check", async () => {
+  it("resizes a dropped photograph on the device, the same as a chosen one, and sends it", async () => {
     const { result } = await ready([]);
     act(() => result.current.onFiles([photo("dropped.heic")]));
     await act(() => result.current.onSubmit(submitEvent(form())));
     expect(resizePhoto).toHaveBeenCalledTimes(1);
     expect(env.sent.map((item) => item.name)).toEqual(["dropped.heic"]);
-    expect(env.sent[0]?.token).toBe("bot-check-token");
   });
 
   it("takes as many photographs as one post holds, and says so when there were more", async () => {
@@ -209,8 +203,7 @@ describe("the last photograph, saved but still on the device's list", () => {
       await forget(id);
     };
     const onFinished = vi.fn();
-    const hook = renderHook(({ memberId }) => useUpload("site-key", { memberId, onFinished }), { wrapper: withProviders(null).Providers, initialProps: { memberId: "member-1" } });
-    act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
+    const hook = renderHook(({ memberId }) => useUpload({ memberId, onFinished }), { wrapper: withProviders(null).Providers, initialProps: { memberId: "member-1" } });
     act(() => hook.result.current.onFiles([photo("a.jpg")]));
     await act(async () => void hook.result.current.onSubmit(submitEvent(form())));
     await vi.waitFor(() => expect(env.saved()).toEqual(["a.jpg"]));

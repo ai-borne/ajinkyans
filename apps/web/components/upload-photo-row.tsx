@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, Plus, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { Check, Clock, LoaderCircle, Plus, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { copy } from "@/content/copy";
 import type { UploadPreview } from "./upload-picker";
 import { UploadPreviewPicture } from "./upload-preview";
@@ -12,8 +12,10 @@ const SIGNS: Partial<Record<UploadPreview["status"], { icon: LucideIcon; classNa
   error: { icon: TriangleAlert, className: "text-progress-failed" },
 };
 
-function Sign({ status }: { status: UploadPreview["status"] }) {
-  const sign = SIGNS[status];
+const HELD = { icon: Clock, className: "" };
+
+function Sign({ status, held }: Pick<UploadPreview, "status" | "held">) {
+  const sign = held ? HELD : SIGNS[status];
   if (!sign) return null;
   return (
     <span aria-hidden="true" className={`absolute bottom-1 left-1 ${round}`}>
@@ -28,10 +30,10 @@ export function UploadPhotoRow({ previews, onMore, onRemove }: { previews: Uploa
   return (
     <>
       <ul className="photo-row">
-        {previews.map(({ id, previewUrl, status, note, canRemove }, index) => (
+        {previews.map(({ id, previewUrl, status, note, held, canRemove }, index) => (
           <li key={id} className={place}>
             <UploadPreviewPicture url={previewUrl} failed={status === "error"} />
-            <Sign status={status} />
+            <Sign status={status} held={held} />
             {status === "done" ? <span className="sr-only">{copy.upload.added}</span> : null}
             {note ? <span className="sr-only">{note}</span> : null}
             <button

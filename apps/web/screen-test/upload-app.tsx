@@ -55,14 +55,17 @@ vi.mock("@/lib/capture-day", () => ({ captureDayOf: async () => null, fetchDateR
 let store: UploadStore;
 vi.mock("@/lib/upload-store", async (original) => ({ ...(await original<object>()), uploadStore: () => store }));
 export const widgets: Record<string, unknown>[] = [];
+export const TICK = "I am a person";
 vi.mock("@/components/turnstile-field", async () => {
-  const { useEffect } = await import("react");
   return {
-    TurnstileField: (props: { onReady: (widget: object) => void; onToken: (token: string) => void }) => {
-      const { onReady, onToken } = props;
+    // Cloudflare's box, which the member ticks.
+    TurnstileField: (props: { onToken: (token: string) => void }) => {
       widgets.push(props);
-      useEffect(() => onReady({ execute: () => queueMicrotask(() => onToken("token")), reset: () => undefined }), [onReady, onToken]);
-      return <div data-check="" />;
+      return (
+        <button type="button" data-check="" onClick={() => props.onToken("token")}>
+          {TICK}
+        </button>
+      );
     },
   };
 });

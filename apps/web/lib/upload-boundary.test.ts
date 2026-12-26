@@ -88,21 +88,23 @@ describe("retry boundary", () => {
     assert.doesNotMatch(form, /copy\.upload\.(busy|submit|retry)/);
   });
 
-  it("still verifies one fresh bot check for every photograph, on the server and in the hook", () => {
-    const hook = readUploadHook(root);
-    const route = read("app/api/v1/uploads/route.ts");
-    const send = read("view-models/send-photo.ts");
-    assert.match(send, /const token = await tokens\.nextToken\(\);\s*const response = await sendWithProgress\(/);
-    assert.match(send, /uploadFormData\(\{ name, photo, details, uploadKey, post, token \}\)/);
-    assert.match(hook, /tokens\.begin\(toSend\.length\)/);
-    assert.match(hook, /finally \{\s*tokens\.end\(\)/);
-    assert.match(route, /verifyTurnstile\(\{\s*token,\s*action: "upload"/);
-    assert.doesNotMatch(route + read("lib/upload-photo.ts"), /clearance|batchToken|skipTurnstile/i);
+  it("has the database count every photograph before one is stored, for all servers and tabs at once", () => {
+    const steps = read("lib/upload-photo.ts");
+    assert.ok(steps.indexOf('rpc("claim_upload"') > 0);
+    assert.ok(steps.indexOf('rpc("claim_upload"') < steps.indexOf("storePhotoCopies(world"));
+    assert.doesNotMatch(readUploadHook(root) + steps + read("app/api/v1/uploads/route.ts"), /turnstileToken|verifyTurnstile/);
   });
 
-  it("keeps the token pool free of storage, logging and server shortcuts", () => {
-    const pool = read("view-models/upload-token.ts");
-    assert.doesNotMatch(pool, /localStorage|sessionStorage|document\.cookie|console\.|fetch\(/);
+  it("lets only the server's own check of the token start a member's count again", () => {
+    const callers = ["app", "components", "lib", "view-models"].flatMap(sources).filter((file) => read(file).includes("upload_check_passed"));
+    assert.deepEqual(callers, ["app/api/v1/uploads/check/route.ts"]);
+    assert.match(read(callers[0]!), /verifyTurnstile\(\{\s*token,\s*action: "upload",/);
+  });
+
+  it("draws the check for a photograph in one place, in the upload sheet", () => {
+    const screens = ["app", "components"].flatMap(sources);
+    assert.deepEqual(screens.filter((file) => /action="upload"/.test(read(file))), ["components/upload-check.tsx"]);
+    assert.deepEqual(screens.filter((file) => /<UploadCheck\b/.test(read(file))), ["components/upload-form.tsx"]);
   });
 });
 

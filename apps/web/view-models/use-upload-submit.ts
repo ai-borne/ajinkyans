@@ -24,10 +24,10 @@ import { openBatchShare } from "./share-batch";
 import { runUploadAttempt } from "./upload-attempt";
 import { createUploadCopies } from "./upload-copies";
 import { UPLOAD_CONCURRENCY } from "./upload-queue";
-import { useBotChecks } from "./use-bot-checks";
 import { useListsChanged } from "./use-lists-changed";
 import { useTagsNotice } from "./use-tags-notice";
 import { useUnsentPhotos } from "./use-unsent-photos";
+import { useUploadCheck } from "./use-upload-check";
 import type { UploadItem, UploadQueue } from "./use-upload-queue";
 import type { UploadTransfer } from "./use-upload-transfer";
 
@@ -45,18 +45,17 @@ export type UploadHost = {
 // What submit needs from the queue: the list, a way to record rows, and ways to fill and empty the list.
 type SubmitQueue = Pick<UploadQueue, "items" | "rows" | "setRows" | "release" | "restore">;
 
-// Sends the chosen photographs: resizing on the device, keeping the copies there until they are sent (upload-copies.ts), bot check, one
-// upload per photograph, getting them through a bad line (lib/upload-recovery.ts), retry of the ones that failed, and the finished state
-// shown to the member. What an earlier visit left on the device goes on by itself. `busyRef` is shared with the queue so photographs
-// cannot be added during a send. `transfer` records the bytes sent for each photograph and which ones a member can no longer take out.
+// Sends the chosen photographs: resizing on the device, keeping the copies there until they are sent (upload-copies.ts), one upload per
+// photograph, getting them through a bad line (lib/upload-recovery.ts), the rare check (use-upload-check.ts), retry of the ones that
+// failed, and the finished state shown to the member. What an earlier visit left on the device goes on by itself. `busyRef` is shared
+// with the queue so photographs cannot be added during a send. `transfer` records the bytes sent for each photograph and which ones a
+// member can no longer take out.
 export function useUploadSubmit({
-  siteKey,
   queue,
   busyRef,
   transfer,
   host: { memberId = null, watched = () => true, onFinished, onAdded },
 }: {
-  siteKey: string;
   queue: SubmitQueue;
   busyRef: MutableRefObject<boolean>;
   transfer: UploadTransfer;
@@ -66,9 +65,8 @@ export function useUploadSubmit({
   const router = useRouter();
   const listsChanged = useListsChanged();
   const tellTagsNotSaved = useTagsNotice();
-  const { tokens, slots: turnstileSlots, ready: turnstileReady } = useBotChecks();
   const [sending, setSending] = useState(false);
-  // Photographs of an earlier visit are here, and go on as soon as the bot check is.
+  // Photographs of an earlier visit are here, and are about to go on.
   const [resuming, setResuming] = useState(false);
   const [finished, setFinished] = useState<FinishedUpload | null>(null);
   // The photographs that closing the app would not lose.
@@ -100,6 +98,7 @@ export function useUploadSubmit({
       clearAll();
     },
   });
+  const check = useUploadCheck(supabase, member);
   // The key, words and post of each photograph, kept across retries.
   const [jobs] = useState(() => createUploadJobs(() => crypto.randomUUID()));
   const [copies] = useState(() =>
@@ -131,7 +130,7 @@ export function useUploadSubmit({
   }, []);
 
   const pending = pendingItems(items, rows);
-  const submitEnabled = canSubmit({ fileCount: pending.length, turnstileReady, busy });
+  const submitEnabled = canSubmit({ fileCount: pending.length, busy });
 
   // One press of the button, or, with no details, the rest of what an earlier visit began.
   async function send(details: UploadDetails | null) {
@@ -148,11 +147,12 @@ export function useUploadSubmit({
         transfer.wait(id);
       },
       onGaveUp: (why) => diagnostics.report(uploadReport(why)),
+      onCheck: () => check.ask(recovery.checked),
     });
     const cut = new AbortController();
     const addedBefore = saved.current.size;
     going.current = { recovery, cut };
-    // The member may have ended the rest of an earlier visit's before the bot check let it begin. Then it stops here, and is kept.
+    // The member may have ended the rest of an earlier visit's before it began. Then it stops here, and is kept.
     if (details) ended.current = false;
     else if (ended.current) recovery.stop();
     jobs.begin(details, toSend.map(({ id }) => id));
@@ -160,8 +160,6 @@ export function useUploadSubmit({
     setSending(true);
     setResuming(false);
     setRows((current) => keepFinishedRows(current));
-    // Start every photograph's bot check now, so they solve while the images are prepared.
-    tokens.begin(toSend.length);
     copies.start(toSend, async (file) => {
       // After a stop, or with the session gone, there is nobody to make it ready for. After a limit it is kept for later.
       const why = recovery.over();
@@ -177,7 +175,7 @@ export function useUploadSubmit({
             // From here the photograph can no longer be taken out of the list, and its bytes are counted as they go.
             transfer.begin(id, sentBytes(photo));
             const onProgress = (loaded: number) => transfer.report(id, loaded);
-            return sendPhoto({ client: supabase, memberId: member.current, tokens, name: file.name, photo, job: jobs.of(id), onProgress, signal: cut.signal });
+            return sendPhoto({ client: supabase, memberId: member.current, name: file.name, photo, job: jobs.of(id), onProgress, signal: cut.signal });
           }),
         onRow: (row) => {
           if (isRefusedRow(row)) {
@@ -213,7 +211,7 @@ export function useUploadSubmit({
       diagnostics.report({ area: "upload", error });
       toast.error(copy.upload.failed);
     } finally {
-      tokens.end();
+      check.drop();
       recovery.stop();
       transfer.endAttempt();
       going.current = null;
@@ -224,16 +222,12 @@ export function useUploadSubmit({
 
   const resume = useEffectEvent(() => void send(null));
   useEffect(() => {
-    if (resuming && turnstileReady) return deviceTimers().after(0, resume);
-  }, [resuming, turnstileReady]);
+    if (resuming) return deviceTimers().after(0, resume);
+  }, [resuming]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busyRef.current) return;
-    if (!siteKey) {
-      toast.error(copy.turnstile.missing);
-      return;
-    }
     if (!submitEnabled) {
       if (items.length === 0) toast.error(copy.upload.choose);
       return;
@@ -264,7 +258,7 @@ export function useUploadSubmit({
     busy,
     resuming,
     submitEnabled,
-    turnstileSlots,
+    check,
     finished,
     clearFinished: () => setFinished(null),
     // Opens WhatsApp with the batch link, after the member taps "Tell your batch".

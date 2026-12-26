@@ -37,9 +37,8 @@ vi.mock("@/lib/capture-day", () => ({ captureDayOf: async () => "1998-06-21", fe
 
 let env: ReturnType<typeof stubUploadEnvironment>;
 let fates: Record<string, Fate[]>;
-let checks = 0;
 beforeEach(() => {
-  [line, clock, device, signedIn, fates, checks] = [fakeLine(), fakeClock(), fakeUnsentDevice(), A, {}, 0];
+  [line, clock, device, signedIn, fates] = [fakeLine(), fakeClock(), fakeUnsentDevice(), A, {}];
   env = stubUploadEnvironment(() => [], fates);
   vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
 });
@@ -53,29 +52,21 @@ const settle = async () => {
   for (let turn = 0; turn < 8; turn += 1) await pass(0);
 };
 
-/** The app is opened by this member. `botCheck` is whether Cloudflare's widget arrives. */
-async function openApp(memberId: string, { botCheck = true } = {}) {
+/** The app is opened by this member. `goesOn` false stops the clock just before what an earlier visit left goes on. */
+async function openApp(memberId: string, { goesOn = true } = {}) {
   store = device.open();
   signedIn = memberId;
   const onFinished = vi.fn();
-  const hook = renderHook(() => useUpload("site-key", { memberId, onFinished }), { wrapper: withProviders(null).Providers });
-  await settle();
-  const cloudflareArrives = async () => {
-    act(() => {
-      for (const slot of hook.result.current.turnstileSlots) {
-        slot.onReady({ execute: () => queueMicrotask(() => slot.onToken(`check-${(checks += 1)}`)), reset: vi.fn() });
-      }
-    });
-    await settle();
-  };
-  if (botCheck) await cloudflareArrives();
+  const hook = renderHook(() => useUpload({ memberId, onFinished }), { wrapper: withProviders(null).Providers });
+  if (goesOn) await settle();
+  else await vi.waitFor(() => expect(hook.result.current.busy).toBe(true));
   const own = store;
   /** The app is closed. What a swiped-away app leaves, which cannot tidy up, is tried in a real browser (e2e/member-resume.spec.ts). */
   const closeApp = () => {
     hook.unmount();
     device.close(own);
   };
-  return { ...hook, closeApp, cloudflareArrives, onFinished };
+  return { ...hook, closeApp, onFinished };
 }
 type App = Awaited<ReturnType<typeof openApp>>;
 async function add(app: App, names: string[]) {
@@ -101,7 +92,6 @@ describe("an upload that the app was closed in the middle of", () => {
     for (const name of ["b.jpg", "c.jpg"]) {
       const [first, last] = [sentOf(name)[0]!, sentOf(name).at(-1)!];
       expect([last.key, last.post, last.position, last.batchYear]).toEqual([first.key, first.post, first.position, "1998"]);
-      expect(last.token).not.toBe(first.token);
     }
     expect(after.onFinished).toHaveBeenCalledTimes(1);
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
@@ -139,7 +129,6 @@ describe("an upload that the app was closed in the middle of", () => {
     before.closeApp();
     const theirs = await openApp(B);
     expect(theirs.result.current.previews).toEqual([]);
-    expect(theirs.result.current.botCheck).toBe(false);
     expect(await store.count()).toBe(0);
     theirs.closeApp();
     await openApp(A);
@@ -156,17 +145,17 @@ describe("an upload that the app was closed in the middle of", () => {
     expect(app.result.current.signInHref).toBe("/login");
   });
 
-  it("shows what it sends, by its small copy, and says that photographs wait until Cloudflare's check is here", async () => {
+  it("shows what it sends, by its small copy, and that they wait until it does", async () => {
     fates["a.jpg"] = ["dropped"];
     const before = await openApp(A);
     await add(before, ["a.jpg"]);
     before.closeApp();
-    const after = await openApp(A, { botCheck: false });
+    const after = await openApp(A, { goesOn: false });
     expect(after.result.current.previews.map(({ name }) => name)).toEqual(["a.jpg"]);
     expect(after.result.current.busy).toBe(true);
-    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, total: 1, stopped: 0, refused: 0, kept: true });
+    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, check: false, total: 1, stopped: 0, refused: 0, kept: true });
     expect(sentOf("a.jpg")).toHaveLength(1);
-    await after.cloudflareArrives();
+    await settle();
     expect(env.saved()).toEqual(["a.jpg"]);
   });
 
@@ -176,9 +165,9 @@ describe("an upload that the app was closed in the middle of", () => {
     await add(before, ["a.jpg"]);
     before.closeApp();
     const sends = env.sent.length;
-    const after = await openApp(A, { botCheck: false });
+    const after = await openApp(A, { goesOn: false });
     act(() => after.result.current.stop());
-    await after.cloudflareArrives();
+    await settle();
     expect(env.sent).toHaveLength(sends);
     expect(await store.count()).toBe(1);
     expect(uploadStatus.now()).toMatchObject({ unsent: 0, stopped: 1 });
@@ -192,9 +181,9 @@ describe("an upload that the app was closed in the middle of", () => {
     const before = await openApp(A);
     await add(before, ["a.jpg"]);
     before.closeApp();
-    const after = await openApp(A, { botCheck: false });
+    const after = await openApp(A, { goesOn: false });
     act(() => after.result.current.onRemove(after.result.current.previews[0]!.id));
-    await after.cloudflareArrives();
+    await settle();
     expect(sentOf("a.jpg")).toHaveLength(1);
     expect(after.result.current.busy).toBe(false);
     expect(await store.count()).toBe(0);
@@ -254,17 +243,6 @@ describe("what is kept on the device of an upload", () => {
     expect(env.saved()).toEqual([]);
     expect(toastError).not.toHaveBeenCalled();
     expect(await store.count()).toBe(3);
-  });
-});
-
-describe("Cloudflare's bot check", () => {
-  it("is asked for only when there is something to send, and then stays", async () => {
-    const app = await openApp(A);
-    expect(app.result.current.botCheck).toBe(false);
-    act(() => app.result.current.onFiles([photo("a.jpg")]));
-    expect(app.result.current.botCheck).toBe(true);
-    act(() => app.result.current.onRemove(app.result.current.previews[0]!.id));
-    expect(app.result.current.botCheck).toBe(true);
   });
 });
 

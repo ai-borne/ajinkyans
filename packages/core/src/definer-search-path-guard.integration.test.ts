@@ -145,6 +145,23 @@ describe("every security definer function in the migrations", () => {
     expect(rows).toEqual([{ prosecdef: true, proconfig: ['search_path=""'], anon: false, member: false, service: false }]);
   });
 
+  it("covers the upload count (Phase 17): all run as owner with an empty search_path; members may only ask, the server alone may start a count again", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[]; anon: boolean; member: boolean; service: boolean }>(
+      `select proname, prosecdef, proconfig, has_function_privilege('anon', oid, 'execute') as anon,
+              has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('service_role', oid, 'execute') as service
+       from pg_proc where pronamespace = 'public'::regnamespace
+         and proname in ('claim_upload', 'photo_takes_claim', 'take_upload_claim', 'upload_check_passed') order by proname`,
+    );
+    const owner = { prosecdef: true, proconfig: ['search_path=""'], anon: false };
+    expect(rows).toEqual([
+      { proname: "claim_upload", ...owner, member: true, service: false },
+      { proname: "photo_takes_claim", ...owner, member: false, service: false },
+      { proname: "take_upload_claim", ...owner, member: false, service: false },
+      { proname: "upload_check_passed", ...owner, member: false, service: true },
+    ]);
+  });
+
   it("keeps the read rule running as the caller with an empty search_path after the block clause joined it", async () => {
     const { rows } = await db.query<{ prosecdef: boolean; proconfig: string[] }>(
       `select prosecdef, proconfig from pg_proc where proname = 'can_read_photo'`,

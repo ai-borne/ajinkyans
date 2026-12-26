@@ -30,7 +30,7 @@ export function submitEvent(element: HTMLFormElement) {
   return { preventDefault: vi.fn(), currentTarget: element } as unknown as FormEvent<HTMLFormElement>;
 }
 
-export type Sent = { name: string; key: string; post: string; position: string; token: string; batchYear: string; authorization: string | null };
+export type Sent = { name: string; key: string; post: string; position: string; batchYear: string; authorization: string | null };
 
 type Progress = { lengthComputable: boolean; loaded: number; total: number };
 
@@ -38,16 +38,15 @@ type Progress = { lengthComputable: boolean; loaded: number; total: number };
  * What becomes of one send:
  * - added: saved and answered.
  * - limited: refused by the hourly limit, which ends the attempt.
- * - signedOut, checkAgain, refused: the session has ended, the bot check was not passed, this photograph cannot be used.
+ * - signedOut, refused: the session has ended, this photograph cannot be used.
  * - dropped: the line went before the photograph arrived. droppedAfter: it was saved, and the answer was lost.
  * - silent: nothing comes back at all.
  */
-export type Fate = "added" | "limited" | "signedOut" | "checkAgain" | "refused" | "dropped" | "droppedAfter" | "silent";
+export type Fate = "added" | "limited" | "signedOut" | "refused" | "dropped" | "droppedAfter" | "silent";
 
 const REFUSED: Partial<Record<Fate, { status: number; reason?: string }>> = {
   limited: { status: 429 },
   signedOut: { status: 401 },
-  checkAgain: { status: 403, reason: REFUSAL.botCheck },
   refused: { status: 400 },
 };
 
@@ -65,6 +64,9 @@ export function stubUploadEnvironment(failNames: () => string[], fates: Record<s
     if (!failNames().includes(name)) return "added";
     return name.startsWith("signed-out") ? "signedOut" : "limited";
   };
+  // How many the server saves before it wants to know that a person is there, and its answers to the checks.
+  let limit = Infinity;
+  const checks: string[] = [];
   const sent: Sent[] = [];
   const revoked: string[] = [];
   const waiting = new Map<string, () => void>();
@@ -94,7 +96,6 @@ export function stubUploadEnvironment(failNames: () => string[], fates: Record<s
         key: String(body.get("uploadKey")),
         post: String(body.get("postKey")),
         position: String(body.get("position")),
-        token: String(body.get("turnstileToken")),
         batchYear: String(body.get("batchYear")),
         authorization: this.headers.authorization ?? null,
       });
@@ -105,8 +106,8 @@ export function stubUploadEnvironment(failNames: () => string[], fates: Record<s
         const fate = fateOf(file.name);
         if (fate === "silent") return;
         if (fate === "dropped") return this.onerror?.();
-        const refused = REFUSED[fate];
         const key = String(body.get("uploadKey"));
+        const refused = REFUSED[fate] ?? (saved.size >= limit && !saved.has(key) ? { status: 429, reason: REFUSAL.botCheck } : undefined);
         if (!refused && !saved.has(key)) saved.set(key, file.name);
         if (fate === "droppedAfter") return this.onerror?.();
         const moderation = file.name.startsWith("held") ? "quarantined" : "clear";
@@ -129,6 +130,19 @@ export function stubUploadEnvironment(failNames: () => string[], fates: Record<s
   return {
     sent,
     revoked,
+    /** From here the server saves so many and then asks for a check, until one is passed. `answers` are its answers to them, in turn. */
+    limit(count: number, answers: (number | "dropped")[] = [200]) {
+      limit = count;
+      vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+        checks.push(`${path} ${String(init.body)}`);
+        const status = answers.shift() ?? 200;
+        if (status === "dropped") throw new TypeError("Failed to fetch");
+        if (status === 200) limit = Infinity;
+        return new Response("{}", { status });
+      });
+    },
+    /** What was sent for the checks. */
+    checks,
     /** The names of the photographs the server holds, one for each it saved. */
     saved: () => [...saved.values()],
     hold: () => {

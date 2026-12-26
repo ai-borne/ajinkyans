@@ -74,8 +74,8 @@ describe("a photograph that can never be added as it is", () => {
 
   it("is not sent again, and not in what the button says it will send", () => {
     assert.deepEqual(pendingItems([a, b, c], rows), [c]);
-    assert.equal(submitLabel({ busy: false, offline: false, items: [a, b, c], rows }), copy.upload.retry(1));
-    assert.equal(submitLabel({ busy: false, offline: false, items: [b], rows: [refused(b.id)] }), copy.upload.submit(0), "never a Retry");
+    assert.equal(submitLabel({ busy: false, offline: false, check: false, items: [a, b, c], rows }), copy.upload.retry(1));
+    assert.equal(submitLabel({ busy: false, offline: false, check: false, items: [b], rows: [refused(b.id)] }), copy.upload.submit(0), "never a Retry");
   });
 
   it("keeps its explanation while the others are sent again", () => {
@@ -94,7 +94,7 @@ describe("a photograph that can never be added as it is", () => {
 });
 
 describe("what is said beside a photograph on its way", () => {
-  const on = { offline: false, waiting: false, sent: 0, size: 100 };
+  const on = { offline: false, check: false, waiting: false, sent: 0, size: 100 };
 
   it("is that it is being sent, then that it is being checked once every byte has gone", () => {
     assert.equal(sendingNote({ ...on, sent: 99 }), copy.upload.busy);
@@ -105,28 +105,30 @@ describe("what is said beside a photograph on its way", () => {
   it("is what it is waiting for, and the line comes first", () => {
     assert.equal(sendingNote({ ...on, waiting: true }), copy.upload.tryingAgain);
     assert.equal(sendingNote({ ...on, sent: 100, waiting: true, offline: true }), copy.upload.waitingForLine);
+    assert.equal(sendingNote({ ...on, sent: 100, check: true }), copy.upload.waitingForCheck);
   });
 });
 
 describe("button label and notice", () => {
   it("offers a retry of exactly the photographs that will be sent", () => {
     const rows = [row(a.id, "done"), row(b.id, "error"), row(c.id, "error")];
-    assert.equal(submitLabel({ busy: false, offline: false, items: [a, b, c], rows }), copy.upload.retry(2));
-    assert.equal(submitLabel({ busy: false, offline: false, items: [a, b], rows: [row(a.id, "done"), row(b.id, "error")] }), copy.upload.retry(1));
+    assert.equal(submitLabel({ busy: false, offline: false, check: false, items: [a, b, c], rows }), copy.upload.retry(2));
+    assert.equal(submitLabel({ busy: false, offline: false, check: false, items: [a, b], rows: [row(a.id, "done"), row(b.id, "error")] }), copy.upload.retry(1));
   });
 
   it("keeps the usual labels when nothing failed, and shows uploading while busy", () => {
-    assert.equal(submitLabel({ busy: false, offline: false, items: [a, b], rows: [] }), copy.upload.submit(2));
-    assert.equal(submitLabel({ busy: true, offline: false, items: [a, b], rows: [row(b.id, "error")] }), copy.upload.busy);
-    assert.equal(submitLabel({ busy: true, offline: true, items: [a, b], rows: [] }), copy.upload.waitingForLine);
-    assert.equal(submitLabel({ busy: false, offline: true, items: [a, b], rows: [] }), copy.upload.submit(2));
+    assert.equal(submitLabel({ busy: false, offline: false, check: false, items: [a, b], rows: [] }), copy.upload.submit(2));
+    assert.equal(submitLabel({ busy: true, offline: false, check: false, items: [a, b], rows: [row(b.id, "error")] }), copy.upload.busy);
+    assert.equal(submitLabel({ busy: true, offline: true, check: false, items: [a, b], rows: [] }), copy.upload.waitingForLine);
+    assert.equal(submitLabel({ busy: false, offline: true, check: false, items: [a, b], rows: [] }), copy.upload.submit(2));
+    assert.equal(submitLabel({ busy: true, offline: false, check: true, items: [a, b], rows: [] }), copy.upload.waitingForCheck);
   });
 
   it("counts what the button will post, and counts nothing while there is nothing", () => {
     assert.equal(copy.upload.submit(3), "Post 3 photographs");
     assert.equal(copy.upload.submit(1), "Post 1 photograph");
     assert.equal(copy.upload.submit(0), "Post");
-    assert.equal(submitLabel({ busy: false, offline: false, items: [a], rows: [] }), copy.upload.submit(1));
+    assert.equal(submitLabel({ busy: false, offline: false, check: false, items: [a], rows: [] }), copy.upload.submit(1));
   });
 
   it("tells a member what failed, what is safe, and what a retry does", () => {

@@ -1,12 +1,9 @@
 /**
  * Cloudflare's bot check (Turnstile) as the browser sees it: where it comes from, what it can do, and the one way its
- * script is loaded. The screens never add the script themselves.
+ * script is loaded. Only the website's version of the check (lib/human-check-web.ts) uses it.
  */
 export const BOT_CHECK = "https://challenges.cloudflare.com";
 const SCRIPT = `${BOT_CHECK}/turnstile/v0/api.js?render=explicit`;
-
-/** How long until it is asked for again by itself, where that is wanted. */
-export const BOT_CHECK_RETRY_MS = 15_000;
 
 export type TurnstileApi = {
   render: (
@@ -19,7 +16,6 @@ export type TurnstileApi = {
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
-      "before-interactive-callback"?: () => void;
     },
   ) => string;
   execute: (id: string) => void;

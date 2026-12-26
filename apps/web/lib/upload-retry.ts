@@ -38,20 +38,29 @@ export function nothingLeftToSend(
   return addedCount > 0 && pendingItems(items, rows).length === 0;
 }
 
+// What everything on its way waits for, if anything. Without a line there is no check either.
+function heldUpBy({ offline, check }: { offline: boolean; check: boolean }): string | null {
+  if (offline) return copy.upload.waitingForLine;
+  return check ? copy.upload.waitingForCheck : null;
+}
+
 export function submitLabel(input: {
   busy: boolean;
   offline: boolean;
+  /** Nothing goes until the member has shown that a person is there. */
+  check: boolean;
   items: readonly { id: string }[];
   rows: readonly ProgressRow[];
 }): string {
-  if (input.busy) return input.offline ? copy.upload.waitingForLine : copy.upload.busy;
+  if (input.busy) return heldUpBy(input) ?? copy.upload.busy;
   const count = pendingItems(input.items, input.rows).length;
   return hasFailedRow(input.items, input.rows) ? copy.upload.retry(count) : copy.upload.submit(count);
 }
 
 // What is said beside a photograph on its way. `size` is what is sent for it, not known until it has been made ready.
-export function sendingNote(photo: { offline: boolean; waiting: boolean; sent: number; size: number | undefined }): string {
-  if (photo.offline) return copy.upload.waitingForLine;
+export function sendingNote(photo: { offline: boolean; check: boolean; waiting: boolean; sent: number; size: number | undefined }): string {
+  const held = heldUpBy(photo);
+  if (held) return held;
   if (photo.waiting) return copy.upload.tryingAgain;
   return photo.size !== undefined && photo.sent >= photo.size ? copy.upload.checking : copy.upload.busy;
 }

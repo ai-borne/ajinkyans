@@ -11,22 +11,20 @@ const input = {
   details,
   uploadKey: "key",
   post: { postKey: "post key", position: "2" },
-  token: "token",
 };
 
 describe("the form one photograph is sent as", () => {
-  it("holds the three copies under the names they are stored by, the day, the details, the post, the key and the bot check", () => {
+  it("holds the three copies under the names they are stored by, the day, the details, the post and the key", () => {
     const form = uploadFormData(input);
     assert.deepEqual(PHOTO_IMAGE_VARIANTS.map((name) => (form.get(name) as File).size), [1, 2, 3]);
     assert.equal(form.get(CAPTURE_DAY_FIELD), "1998-06-21");
     for (const [name, value] of Object.entries({ ...details, ...input.post })) assert.equal(form.get(name), value);
     assert.equal(form.get("uploadKey"), "key");
-    assert.equal(form.get("turnstileToken"), "token");
   });
 
   it("holds nothing else, so the original file can never slip in", () => {
     const names = [...new Set(uploadFormData(input).keys())].sort();
-    assert.deepEqual(names, [...PHOTO_IMAGE_VARIANTS, CAPTURE_DAY_FIELD, ...Object.keys(details), "postKey", "position", "uploadKey", "turnstileToken"].sort());
+    assert.deepEqual(names, [...PHOTO_IMAGE_VARIANTS, CAPTURE_DAY_FIELD, ...Object.keys(details), "postKey", "position", "uploadKey"].sort());
   });
 
   it("leaves the day out when it is not known", () => {

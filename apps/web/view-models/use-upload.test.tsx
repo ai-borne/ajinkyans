@@ -8,7 +8,7 @@ import { useUpload } from "./use-upload";
 import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 
-// What the page does around the hook: sign-in, navigation, messages, the bot check and the picture resizer.
+// What the page does around the hook: sign-in, navigation, messages and the picture resizer.
 // Everything else (selection, queue, retry, outcome, progress) is the real code, so this pins how useUpload
 // behaves as seen from the form.
 const router = { push: vi.fn(), refresh: vi.fn() };
@@ -21,10 +21,6 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSession } }) }));
 vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
-vi.mock("./upload-token", () => ({
-  createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
-  tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn() }],
-}));
 
 let env: ReturnType<typeof stubUploadEnvironment>;
 let failNames: string[];
@@ -44,8 +40,7 @@ afterEach(() => {
 });
 
 async function ready(files: File[]) {
-  const hook = renderHook(() => useUpload("site-key"), { wrapper: withProviders(null).Providers });
-  act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
+  const hook = renderHook(() => useUpload(), { wrapper: withProviders(null).Providers });
   act(() => hook.result.current.onFiles(files));
   return hook;
 }
@@ -73,12 +68,12 @@ describe("useUpload", () => {
     expect(result.current.finished).toBeNull();
   });
 
-  it("is not ready to send until the bot check widget is ready and a photograph is chosen", async () => {
-    const hook = renderHook(() => useUpload("site-key"), { wrapper: withProviders(null).Providers });
-    act(() => hook.result.current.onFiles([photo("a.jpg")]));
+  it("is ready to send as soon as a photograph is chosen, and draws no check", async () => {
+    const hook = renderHook(() => useUpload(), { wrapper: withProviders(null).Providers });
     expect(hook.result.current.submitEnabled).toBe(false);
-    act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
+    act(() => hook.result.current.onFiles([photo("a.jpg")]));
     expect(hook.result.current.submitEnabled).toBe(true);
+    expect(hook.result.current.check.needed).toBe(false);
   });
 
   it("removes a photograph and lets go of its preview address", async () => {
@@ -96,12 +91,12 @@ describe("useUpload", () => {
     expect(result.current.previews[0]!.id).not.toBe(first);
   });
 
-  it("sends every photograph with its own key and bot-check token, then shows the finished state and stays on the page", async () => {
+  it("sends every photograph with its own key, then shows the finished state and stays on the page", async () => {
     const { result } = await ready([photo("a.jpg"), photo("b.jpg")]);
     await act(() => result.current.onSubmit(submitEvent(form())));
     expect(env.sent.map((item) => item.name).sort()).toEqual(["a.jpg", "b.jpg"]);
     expect(new Set(env.sent.map((item) => item.key)).size).toBe(2);
-    expect(env.sent.every((item) => item.token === "bot-check-token" && item.batchYear === "2001")).toBe(true);
+    expect(env.sent.every((item) => item.batchYear === "2001")).toBe(true);
     expect(env.sent.every((item) => item.authorization === "Bearer member-token")).toBe(true);
     expect(result.current.finished).toEqual({ sentences: [copy.upload.addedManyArchive(2)], path: "/archive", linkLabel: copy.upload.viewArchive, canShare: true });
     expect(router.push).not.toHaveBeenCalled();
@@ -190,14 +185,6 @@ describe("useUpload", () => {
     act(() => result.current.onRemove(result.current.previews.find((item) => item.name === "b.jpg")!.id));
     expect(env.sent).toEqual([]);
     expect(result.current.finished?.sentences).toEqual([copy.upload.addedArchive]);
-  });
-
-  it("says the bot check is missing, and sends nothing, when there is no site key", async () => {
-    const hook = renderHook(() => useUpload(""), { wrapper: withProviders(null).Providers });
-    act(() => hook.result.current.onFiles([photo("a.jpg")]));
-    await act(() => hook.result.current.onSubmit(submitEvent(form())));
-    expect(toastError).toHaveBeenCalledWith(copy.turnstile.missing);
-    expect(env.sent).toEqual([]);
   });
 
   it("asks for a photograph when the form is sent with none chosen", async () => {

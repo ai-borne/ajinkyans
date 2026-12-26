@@ -1,22 +1,26 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
-import { bandLine, statusLine } from "./status-line.ts";
+import { bandLine, needsMember, statusLine } from "./status-line.ts";
 import { NOTHING_SENDING, type UploadStatus, uploadStatus } from "./upload-status.ts";
 
 describe("what the upload sheet says of the line", () => {
   it("says nothing while there is a line and nothing waits", () => {
     assert.equal(statusLine({ offline: false, ...NOTHING_SENDING }), null);
-    assert.equal(statusLine({ offline: false, unsent: 3, waiting: false }), null, "the sheet shows the photographs themselves");
+    assert.equal(statusLine({ offline: false, unsent: 3, waiting: false, check: false }), null, "the sheet shows the photographs themselves");
   });
 
   it("says that the phone is offline, and that what is left goes by itself", () => {
     assert.equal(statusLine({ offline: true, ...NOTHING_SENDING }), copy.status.offline);
-    assert.equal(statusLine({ offline: true, unsent: 2, waiting: true }), copy.status.offlineUnsent(2));
+    assert.equal(statusLine({ offline: true, unsent: 2, waiting: true, check: true }), copy.status.offlineUnsent(2));
   });
 
   it("says that photographs wait to be tried again", () => {
-    assert.equal(statusLine({ offline: false, unsent: 1, waiting: true }), copy.status.waiting(1));
+    assert.equal(statusLine({ offline: false, unsent: 1, waiting: true, check: false }), copy.status.waiting(1));
+  });
+
+  it("says that a check is needed before anything else that waits, for nothing goes until then", () => {
+    assert.equal(statusLine({ offline: false, unsent: 2, waiting: true, check: true }), copy.status.check);
   });
 
   it("uses the singular and the plural correctly", () => {
@@ -48,6 +52,13 @@ describe("the band under the header, which is there on every tab", () => {
     const sending = status({ unsent: 2, total: 3, waiting: true, kept: true });
     assert.equal(bandLine({ offline: true, ...sending }), copy.status.offlineUnsent(2));
     assert.equal(bandLine({ offline: false, ...sending }), copy.status.waiting(2));
+  });
+
+  it("asks for the member when a check is needed, and for nothing while an upload goes on by itself", () => {
+    const held = status({ unsent: 2, total: 3, kept: true, check: true });
+    assert.equal(bandLine({ offline: false, ...held }), copy.status.check);
+    assert.equal(needsMember(held), true);
+    assert.equal(needsMember({ ...held, check: false }), false);
   });
 
   it("says how many are not sent once it has given up, also while the phone is offline", () => {

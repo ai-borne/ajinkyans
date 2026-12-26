@@ -29,6 +29,7 @@ const WEB_VERSIONS: Record<string, readonly string[]> = {
   "lib/diagnostics-sentry": ["lib/diagnostics-web.ts"],
   "lib/leave-guard-web": ["lib/leave-guard.ts"],
   "lib/photo-source-web": ["lib/photo-source.ts"],
+  "lib/human-check-web": ["lib/human-check.ts"],
   "lib/photo-layout-server": ["app/(member)/layout.tsx", "app/shared/layout.tsx"],
 };
 const importsOf = (path: string) => [...staticImports(read(path)), ...[...read(path).matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map(([, name]) => name!)];

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  BOT_CHECK_TOKEN_MAX,
   CAPTURE_YEAR_MIN,
   MAX_TAGS_PER_PHOTO,
   OCCASION_NOTE_MAX,
@@ -15,6 +16,7 @@ import {
   createUploadFieldsSchema,
   photoIdSchema,
   schoolNumberSchema,
+  uploadCheckSchema,
   uploadKeySchema,
   usernameSchema,
 } from "./schemas";
@@ -154,6 +156,13 @@ describe("what the request schemas accept and refuse", () => {
       expect(uploadKeySchema.safeParse(bad).success).toBe(false);
     }
     expect(uploadKeySchema.safeParse(null).success).toBe(false);
+  });
+
+  it("accepts the proof of a check and nothing beside it, so nobody can name another member with it", () => {
+    expect(uploadCheckSchema.parse({ token: "proof" })).toEqual({ token: "proof" });
+    for (const bad of [null, {}, { token: "" }, { token: 1 }, { token: "x".repeat(BOT_CHECK_TOKEN_MAX + 1) }, { token: "proof", p_member: randomUUID() }]) {
+      expect(uploadCheckSchema.safeParse(bad).success).toBe(false);
+    }
   });
 
   it("accepts only a real photograph id, so a share link can never carry a path of someone's choosing", () => {

@@ -30,6 +30,24 @@ export async function openAndAdd(page: Page, names: readonly string[], picture: 
   return add(page, names, picture);
 }
 
+const NEEDING_A_CHECK = ["one.jpg", "two.jpg", "three.jpg"];
+
+/** Posts three from the Feed, where the server wants a check (e2e/upload-route.ts), and waits until the band says so. */
+export async function postUntilCheck(page: Page, picture: Buffer): Promise<void> {
+  await post(await openAndAdd(page, NEEDING_A_CHECK, picture), NEEDING_A_CHECK.length);
+  await page.getByText(copy.status.check, { exact: true }).waitFor();
+  // On a wide screen Chromium moves the page down by the height of the band as it appears, and photographs would lie under it.
+  await page.evaluate(() => scrollTo(0, 0));
+}
+
+/** The band's button leads to the sheet, which draws the check. */
+export async function openCheck(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: copy.status.show, exact: true }).click();
+  const sheet = uploadSheet(page);
+  await sheet.locator("iframe").waitFor();
+  return sheet;
+}
+
 /** Posts this many photographs, which closes the sheet. */
 export async function post(sheet: Locator, count: number): Promise<void> {
   await sheet.getByRole("button", { name: copy.upload.submit(count), exact: true }).click();

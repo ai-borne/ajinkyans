@@ -20,7 +20,7 @@ export const privacy = {
     },
     {
       title: "Photographs",
-      body: "Location data is stripped from photographs before they are kept, and the archive is not offered to search engines. A photograph can be held for an admin to look at, either by an automatic check when it is added or after reports from members. Cloudflare may keep a copy of a photograph for up to a day after it is viewed, so it opens faster. It is only ever sent to a signed-in member.",
+      body: "Location data is stripped from photographs before they are kept, and the archive is not offered to search engines. A photograph can be held for an admin to look at, either by an automatic check when it is added or after reports from members. Cloudflare may keep a copy of a photograph for up to a day after it is viewed, so it opens faster. It is only ever sent to a signed-in member. When you add a photograph we note the time, so that a stolen account cannot flood the archive. We count one day. Older notes are cleared the next time you add a photograph, and all of them when you delete your account.",
     },
     {
       title: settings.devicePhotos.title,

@@ -1,3 +1,4 @@
+import { BOT_CHECK_TOKEN_MAX } from "@ajinkyans/core";
 import type { DiagnosticArea } from "@ajinkyans/core/diagnostics";
 import { BOT_CHECK } from "./bot-check.ts";
 import { reportServerError } from "./diagnostics-server.ts";
@@ -59,7 +60,7 @@ export async function verifyTurnstile(options: {
   if (
     typeof options.token !== "string" ||
     options.token.length === 0 ||
-    options.token.length > 2048 ||
+    options.token.length > BOT_CHECK_TOKEN_MAX ||
     expected.size === 0 ||
     !options.secret
   ) {

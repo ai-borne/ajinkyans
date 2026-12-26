@@ -4,13 +4,14 @@ import type { UploadStatus } from "./upload-status";
 const words = copy.status;
 
 /** What holds the photographs up, as the upload sheet says it too. Null when nothing does. */
-export function statusLine({ offline, unsent, waiting }: { offline: boolean } & Pick<UploadStatus, "unsent" | "waiting">): string | null {
+export function statusLine({ offline, unsent, waiting, check }: { offline: boolean } & Pick<UploadStatus, "unsent" | "waiting" | "check">): string | null {
   if (offline) return unsent > 0 ? words.offlineUnsent(unsent) : words.offline;
+  if (check) return words.check;
   return waiting ? words.waiting(unsent) : null;
 }
 
-/** Whether photographs wait for the member, now that nothing is on its way. */
-export const needsMember = ({ unsent, stopped, refused }: UploadStatus): boolean => unsent === 0 && stopped + refused > 0;
+/** Whether photographs wait for the member: for a check, or, now that nothing is on its way, for a look at them. */
+export const needsMember = ({ check, unsent, stopped, refused }: UploadStatus): boolean => check || (unsent === 0 && stopped + refused > 0);
 
 /** What the band under the header says, on whichever tab the member is. Null when there is nothing to say. */
 export function bandLine({ offline, ...upload }: { offline: boolean } & UploadStatus): string | null {

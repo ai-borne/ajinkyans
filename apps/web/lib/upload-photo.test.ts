@@ -199,11 +199,10 @@ describe("who may upload", () => {
     assert.equal(log.length, 1);
   });
 
-  it("answers 403 when the bot check fails, before asking the database about the photograph", async () => {
-    const { status, body, log } = await send({ human: false });
-    // The reason is how the phone knows to try again with a fresh check, and not to give the photograph up.
-    assert.deepEqual({ status, body }, { status: 403, body: { error: apiErrors.uploadCheckFailed, reason: REFUSAL.botCheck } });
-    assert.equal(log.length, 2);
+  it("takes a member's photograph with no bot check, and asks nobody about one", async () => {
+    const { status, log } = await send();
+    assert.equal(status, 200);
+    assert.ok(!log.some((line) => line.includes("cloudflare")), log.join("\n"));
   });
 
   it("refuses a member who is not vouched for, and one who has sent too many, and writes nothing", async () => {
@@ -219,7 +218,7 @@ describe("retries and failures", () => {
   it("gives a retry of a saved photograph that photograph, and stores, checks and sends nothing again", async () => {
     const { status, body, log } = await send({ saved: true, tagsThere: ["1204"] }, uploadRequest({ fields: { schoolNumbers: "1204" } }));
     assert.deepEqual({ status, body }, { status: 200, body: { id: savedId, moderation: "clear" } });
-    assert.equal(log.length, 4, "sign-in, bot check, lookup, and a read of the numbers it has");
+    assert.equal(log.length, 3, "sign-in, lookup, and a read of the numbers it has");
     assert.ok(!wrote(log) && !log.some((line) => line.startsWith("POST database.test/rest/v1/photo_tags")), log.join("\n"));
   });
 

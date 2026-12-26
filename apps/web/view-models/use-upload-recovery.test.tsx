@@ -11,8 +11,8 @@ import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent, type Fate } from "./upload-hook-fixtures";
 import { useUpload } from "./use-upload";
 
-// A real send from the button to the server on a bad line. The hook, the bot check pool and the sender are the real ones; the phone's
-// line and clock, the server and Cloudflare's widget are made up.
+// A real send from the button to the server on a bad line. The hook and the sender are the real ones; the phone's line and
+// clock and the server are made up.
 let line = fakeLine();
 let clock = fakeClock();
 vi.mock("@/lib/connection", async (original) => ({ ...(await original<object>()), deviceConnection: () => line.connection }));
@@ -27,13 +27,11 @@ vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
 vi.mock("@/lib/capture-day", () => ({ captureDayOf: async () => null, fetchDateReader: vi.fn() }));
 
 let env: ReturnType<typeof stubUploadEnvironment>;
-let checks: number;
 let sessions: number;
 
 beforeEach(() => {
   line = fakeLine();
   clock = fakeClock();
-  checks = 0;
   sessions = 0;
   getSession.mockImplementation(async () => ({ data: { session: { access_token: `token-${(sessions += 1)}` } } }));
   vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
@@ -47,12 +45,7 @@ afterEach(() => {
 async function press(names: string[], fates: Record<string, Fate[]> = {}, { held = false } = {}) {
   env = stubUploadEnvironment(() => [], fates);
   if (held) env.hold();
-  const hook = renderHook(() => useUpload("site-key"), { wrapper: withProviders(null).Providers });
-  act(() => {
-    for (const slot of hook.result.current.turnstileSlots) {
-      slot.onReady({ execute: () => queueMicrotask(() => slot.onToken(`check-${(checks += 1)}`)), reset: vi.fn() });
-    }
-  });
+  const hook = renderHook(() => useUpload(), { wrapper: withProviders(null).Providers });
   act(() => hook.result.current.onFiles(names.map((name) => photo(name))));
   await act(async () => void hook.result.current.onSubmit(submitEvent(form())));
   await pass(0);
@@ -92,12 +85,11 @@ describe("a photograph that does not get through", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
-  it("has a new bot check and the session of the moment each time, and the same key, post and place", async () => {
-    await press(["a.jpg", "b.jpg"], { "b.jpg": ["dropped", "checkAgain", "dropped"] });
+  it("has the session of the moment each time, and the same key, post and place", async () => {
+    await press(["a.jpg", "b.jpg"], { "b.jpg": ["dropped", "dropped", "dropped"] });
     await pass(allTries);
     const tries = sentOf("b.jpg");
     expect(tries).toHaveLength(4);
-    expect(new Set(env.sent.map(({ token }) => token)).size).toBe(env.sent.length);
     expect(new Set(tries.map(({ authorization }) => authorization)).size).toBe(4);
     expect(new Set(tries.map(({ key }) => key)).size).toBe(1);
     expect(new Set(env.sent.map(({ post }) => post)).size).toBe(1);
@@ -224,7 +216,7 @@ describe("what the rest of the app is told", () => {
   it("is how many photographs are still to be added, and whether one waits", async () => {
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
     await press(["a.jpg", "b.jpg"], { "b.jpg": ["dropped"] });
-    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, total: 2, stopped: 0, refused: 0, kept: false });
+    expect(uploadStatus.now()).toEqual({ unsent: 1, waiting: true, check: false, total: 2, stopped: 0, refused: 0, kept: false });
     await pass(RETRY_AFTER_MS[0]);
     expect(uploadStatus.now()).toEqual(NOTHING_SENDING);
   });
@@ -243,6 +235,6 @@ describe("what the rest of the app is told", () => {
   it("is how many need the member, once every try has failed", async () => {
     await press(["a.jpg", "b.jpg"], { "a.jpg": Array<Fate>(5).fill("dropped") });
     await pass(allTries);
-    expect(uploadStatus.now()).toEqual({ unsent: 0, waiting: false, total: 0, stopped: 1, refused: 0, kept: false });
+    expect(uploadStatus.now()).toEqual({ unsent: 0, waiting: false, check: false, total: 0, stopped: 1, refused: 0, kept: false });
   });
 });

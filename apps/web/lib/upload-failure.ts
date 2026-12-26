@@ -6,9 +6,10 @@ import type { DiagnosticReport } from "./diagnostics";
  * - tryAgain: nothing is wrong with the photograph. It is sent again by itself (lib/upload-recovery.ts), then by a button.
  * - wait: sent again now it would be refused the same way. The limit has to pass, or the member has to correct the details.
  * - signIn: the session has ended.
+ * - check: the member has added a great many, and has to show that a person is there. What is left waits for that, and then goes on.
  * - cannotWork: this photograph can never be added as it is, so it gets an explanation and never a Retry.
  */
-export type FailureKind = "tryAgain" | "wait" | "signIn" | "cannotWork";
+export type FailureKind = "tryAgain" | "wait" | "signIn" | "check" | "cannotWork";
 
 /** Said beside a refusal's words by the upload route, where the status alone does not tell what would help. */
 export const REFUSAL = { botCheck: "bot-check", details: "details" } as const;
@@ -33,8 +34,9 @@ const REQUEST_TIMEOUT = 408;
 
 function sort(status: number, reply: { error?: string; reason?: string } | null): FailureKind {
   if (status === 401) return "signIn";
+  if (reply?.reason === REFUSAL.botCheck) return "check";
   if (status === 429 || reply?.reason === REFUSAL.details) return "wait";
-  if (reply?.reason === REFUSAL.botCheck || status === REQUEST_TIMEOUT) return "tryAgain";
+  if (status === REQUEST_TIMEOUT) return "tryAgain";
   // The app gives a reason in words whenever it refuses a photograph. Without one, something on the way answered in its place.
   return status >= 400 && status < 500 && reply?.error ? "cannotWork" : "tryAgain";
 }
