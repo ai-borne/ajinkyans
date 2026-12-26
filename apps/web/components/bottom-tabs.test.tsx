@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { parseTokens, pixels, resolveToken } from "@/lib/css-tokens";
 import { copy } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { ListMemory } from "@/screen-test/list-memory";
 import { BottomTabs } from "./bottom-tabs";
 
 let pathname = "/archive";
@@ -14,7 +15,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 const all = [copy.nav.feed, copy.nav.batch, copy.nav.me];
 
 function tabs(props: Partial<React.ComponentProps<typeof BottomTabs>> = {}) {
-  return render(<BottomTabs member passoutYear={2001} {...props} />);
+  return render(<BottomTabs memberId="11111111-1111-4111-8111-111111111111" passoutYear={2001} {...props} />, { wrapper: ListMemory });
 }
 
 describe("BottomTabs screen", () => {
@@ -89,7 +90,7 @@ describe("BottomTabs screen", () => {
   });
 
   it("draws nothing for anyone who is not a member", () => {
-    const { container } = tabs({ member: false });
+    const { container } = tabs({ memberId: null });
     expect(container).toBeEmptyDOMElement();
   });
 

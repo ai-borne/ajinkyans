@@ -1,4 +1,4 @@
-import { MyPhotos } from "@/components/my-photos";
+import { MyPhotos } from "@/components/archive-browser";
 import { copy } from "@/content/copy";
 import { TAB_KEPT_SECONDS } from "@/lib/kept-tabs";
 import { canDeletePhoto } from "@/lib/photo-access";

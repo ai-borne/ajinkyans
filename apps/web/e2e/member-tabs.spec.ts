@@ -90,6 +90,44 @@ test("a tab seen a moment ago is back with its photographs at once, with the ser
   }
 });
 
+test("the first tap on a tab asks for its list while its page is still on the way, and only once", async ({ memberPage: page }) => {
+  await openFeed(page);
+  const reads = feedReads(page);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const { label, path, title } = TABS.find((each) => each.label === copy.nav.batch)!;
+  await page.route((url) => url.pathname === path, async (route) => {
+    if (isPage(route.request())) await held;
+    await route.continue();
+  });
+  await tab(page, label).click();
+  await expect.poll(() => reads.length).toBe(1);
+  release();
+  await expect(heading(page, title)).toBeVisible();
+  await expect(tiles(page).first().getByRole("img")).toHaveCSS("opacity", "1");
+  expect(reads).toHaveLength(1);
+});
+
+// A script that is only asked for once the page is here is one more journey, and React then holds the finished screen back for up to
+// 0.3 seconds, because an outline was drawn a moment before.
+for (const [from, to] of [[copy.nav.feed, copy.nav.batch], [copy.nav.feed, copy.nav.me], [copy.nav.me, copy.nav.feed]]) {
+  test(`the first tap from ${from} to ${to} needs no script that is not here yet`, async ({ memberPage: page }) => {
+    const place = (label: string) => TABS.find((each) => each.label === label)!;
+    await page.goto(place(from).path);
+    await expect(tiles(page).first()).toBeVisible();
+    await live(page);
+    await page.waitForLoadState("networkidle");
+    const scripts: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "script") scripts.push(request.url());
+    });
+    await tab(page, to).click();
+    await expect(heading(page, place(to).title)).toBeVisible();
+    await expect(tiles(page).first().getByRole("img")).toHaveCSS("opacity", "1");
+    expect(scripts).toEqual([]);
+  });
+}
+
 test("a change that is saved makes the tabs come from the server again", async ({ memberPage: page }) => {
   await seeEveryTab(page);
   await avatar(page).click();
@@ -97,9 +135,9 @@ test("a change that is saved makes the tabs come from the server again", async (
   await changeCity(page);
   await page.getByRole("button", { name: copy.profile.save, exact: true }).click();
   await expect(page.getByText(copy.profile.updated)).toBeVisible();
-  // The message about the save can lie over the Me tab for a moment on a tablet, and never over this one.
-  const asked = page.waitForRequest((request) => isPage(request) && new URL(request.url()).pathname === MEMBER_PATHS.feed);
-  await tab(page, copy.nav.feed).click();
+  // Pressed with the message about the save still on show, right under the tabs on a wide screen.
+  const asked = page.waitForRequest((request) => isPage(request) && new URL(request.url()).pathname === MEMBER_PATHS.me);
+  await tab(page, copy.nav.me).click();
   await asked;
 });
 

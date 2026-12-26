@@ -8,8 +8,8 @@ import { tabIcons } from "./tab-icons";
 
 // The phone's three places, within reach of a thumb, padded clear of the home indicator. Wider screens show the same
 // list in the header. A tab only hides or shows a link: the server still checks every page it leads to.
-export function BottomTabs({ member, passoutYear }: { member: boolean; passoutYear: number | null }) {
-  const tabs = useMemberTabs({ member, passoutYear });
+export function BottomTabs({ memberId, passoutYear }: { memberId: string | null; passoutYear: number | null }) {
+  const tabs = useMemberTabs({ memberId, passoutYear });
   if (tabs.length === 0) return null;
   return (
     <nav
@@ -23,6 +23,7 @@ export function BottomTabs({ member, passoutYear }: { member: boolean; passoutYe
             <li key={tab.id} className="flex flex-1">
               <Link
                 href={tab.href}
+                onClick={tab.onOpen}
                 aria-current={tab.current ? "page" : undefined}
                 className={cn(
                   "flex min-h-tabs min-w-touch flex-1 flex-col items-center justify-center gap-1 border-t-2 tab-label focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",

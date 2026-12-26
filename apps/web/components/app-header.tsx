@@ -17,7 +17,7 @@ import { tabIcons } from "./tab-icons";
 // A member's header: the brand, the three tabs on a wide screen (a phone has them at the bottom), the bell with the
 // unread count, and the avatar that opens Settings, ringed while Settings is open. Over photographs it also has their buttons.
 export function AppHeader({ member, unread }: { member: AppHeaderMember; unread: number }) {
-  const tabs = useMemberTabs({ member: true, passoutYear: member.passoutYear });
+  const tabs = useMemberTabs({ memberId: member.id, passoutYear: member.passoutYear });
   const { bell, avatar } = useAppHeader({ member, unread });
   const { title, tools } = usePhotoTools();
   useOwnOutline([...tabs.map(({ href }) => href), bell.href, avatar.href]);
@@ -31,6 +31,7 @@ export function AppHeader({ member, unread }: { member: AppHeaderMember; unread:
               <li key={tab.id}>
                 <Link
                   href={tab.href}
+                  onClick={tab.onOpen}
                   aria-current={tab.current ? "page" : undefined}
                   className={cn(
                     "touch-target gap-2 rounded-md px-3 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus",
