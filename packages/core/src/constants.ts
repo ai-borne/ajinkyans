@@ -65,8 +65,9 @@ export const NOTICE_KINDS = {
 export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
 // The Postgres error codes the app acts on: a unique rule refused a row, one of the database's own rate limits (upload
 // bursts, daily reports) said "too many", the last admin tried to delete their account (Phase 14; the migration
-// repeats the code, and account-deletion.integration.test.ts keeps the two in step), and a post already holds all it may.
-export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291" } as const;
+// repeats the code, and account-deletion.integration.test.ts keeps the two in step), a post already holds all it may, and so
+// does a photograph with its tags (Phase 15; photo-tag-limit.integration.test.ts keeps that one in step).
+export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292" } as const;
 // Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.
 // A photograph goes back to held once this many different members have an open report on it, until an admin looks.
 export const REPORT_HOLD_THRESHOLD = 3;

@@ -183,10 +183,12 @@ These live only in Cloudflare, not in the code. The two domains are on Cloudflar
 | SPF `-all` and DMARC `p=reject` on the domain's name, so others cannot send mail in it. On `.com`, Resend is allowed through its own records (step 6) | on | on |
 | Always Use HTTPS; HSTS for 6 months (subdomains and preload off) and No-Sniff | on | on |
 | DNSSEC: Cloudflare signs, and the DS record is at Hostinger (23 December 2026) | on, checked | on, checked |
+| Early Hints (26 December 2026), for speed and not protection | on | not needed, it only redirects |
 
 - **DNSSEC** has been on since 23 December 2026. The DS values and how they were checked are in [security settings](security-settings.md). **Before ever moving the nameservers again, remove the DS record at Hostinger first and wait a day**, or the domain stops opening for many visitors.
 - **Email:** Resend signs mail for `ajinkyans.com` and sends from its own subdomains, so the DMARC rule lets it through. Keep the records in step 6.
 - **A new address that changes something or takes a secret link** belongs in the rate limit rule.
+- **Early Hints** sends what a page's `Link` header names to every visitor of that address, before the app knows who they are. Today that is only the stylesheet. `apps/web/e2e/early-hints.spec.ts` fails if the header ever names a photograph. What it gained is in [the final proof](../audits/final-proof-results.md).
 - **Left off on purpose:** Bot Fight Mode. Cloudflare says it may challenge API and mobile app traffic, and it cannot be given exceptions.
 
 ## If something is wrong after a deploy

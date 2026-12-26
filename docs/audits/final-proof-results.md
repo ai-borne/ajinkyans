@@ -28,6 +28,17 @@ Every tap back to a tab met the target of 100 ms.
 | Nothing on the phone, first round | 1.74 / 3.24 s | **1.00 / 1.74 s** | 2 of 10 | the middle met, the worst not |
 | Nothing on the phone, second round | 2.22 / 3.48 s | **1.13 / 2.40 s** | 1 of 10 | the middle met, the worst not |
 
+"Nothing on the phone" here and below did not clear the site's stored files, as this page first said. It told Chrome to ignore its cache and the app's service worker. The timings stand. (Corrected on 26 December 2026.)
+
+**Early Hints** (Cloudflare) is on since 26 December 2026. While the server still works on a page, Cloudflare already tells the browser which stylesheet it will need. New visits from a computer to the live site, from the page arriving to something shown, middle times:
+
+| | Without a hint | With one | Visits without / with |
+|---|---|---|---|
+| Home | 204 ms | **169 ms** | 51 / 29 |
+| Sign-in | about 190 ms | **41 ms** | 2 / 49 |
+
+Only 2 sign-in visits came without a hint, so that row's first number is a rough one. The gain is not proven for the Feed on the Pixel.
+
 The rest of this page is the first measurement, and what was changed because of it.
 
 ## Speed on the phone
@@ -97,7 +108,7 @@ So the screen fills sooner, and the first photograph does not come sooner. This 
 
 ### How to measure it again
 
-Chrome's own tools, over the cable: `adb forward tcp:9333 localabstract:chrome_devtools_remote`. The first photograph is Chrome's `largest-contentful-paint` time, from the moment the page is asked for. "Nothing on the phone" clears the site's stored files first. Turn Wi-Fi off, note the signal, and take at least 10 runs, because single runs differ by a second.
+Chrome's own tools, over the cable: `adb forward tcp:9333 localabstract:chrome_devtools_remote`. The first photograph is Chrome's `largest-contentful-paint` time, from the moment the page is asked for. For "Nothing on the phone", tell Chrome to ignore its cache and the app's service worker (this does not clear the site's stored files). Turn Wi-Fi off, note the signal, and take at least 10 runs, because single runs differ by a second.
 
 ## Safari and the first thumbnails
 
@@ -142,4 +153,5 @@ Every deploy turned the `Server-Timing` header on. It is a measuring tool that v
 - **An iPad and older phones.** Only their screen sizes were tested.
 - **Screen readers.** The names, roles and announcements are tested, but nobody has listened to the app with VoiceOver or TalkBack.
 - **The first Feed photograph on a weak signal, on the version now live.** It was measured only at level 3 of 4.
+- **Early Hints for the Feed on the Pixel.** It was timed only on a computer, for the home and sign-in pages.
 - **Clearing a phone when a member signs out**, with two real members on both phones, and **the test with older alumni**: both need people.

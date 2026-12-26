@@ -5,6 +5,8 @@ import { authedClient, json } from "@/lib/http";
 import { tagEmailService } from "@/lib/tag-email-service";
 import { deliverTagEmails } from "@/lib/tags";
 
+const tooMany = () => json({ error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) }, 400);
+
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const auth = await authedClient(request);
@@ -18,7 +20,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   // The limit is the photograph's, so the numbers it already has count too.
   const { data: tagged } = await auth.client.from("photo_tags").select("school_number").eq("photo_id", id).limit(MAX_TAGS_PER_PHOTO);
   const all = new Set([...(tagged ?? []).map(({ school_number }) => school_number), ...numbers]);
-  if (!photoTagsSchema.safeParse([...all]).success) return json({ error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) }, 400);
+  if (!photoTagsSchema.safeParse([...all]).success) return tooMany();
   const { error } = await auth.client.from("photo_tags").insert(
     numbers.map((schoolNumber) => ({
       photo_id: id,
@@ -26,6 +28,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       created_by: auth.userId,
     })),
   );
+  // Another request took the last place since the count above: the database counts again as it saves.
+  if (error?.code === DB_ERROR_CODES.tagsFull) return tooMany();
   if (error && error.code !== DB_ERROR_CODES.duplicate) return json({ error: error.message }, 400);
   const env = workerEnv();
   await deliverTagEmails(tagEmailService(env), env, { photoId: id, taggerId: auth.userId, site: siteUrl(request, env) });

@@ -1,4 +1,4 @@
-// The community rules page (public, static). A draft for Sunil to approve; the stores ask every app with member
+// The community rules page (public, static), approved by Sunil in December 2026. The stores ask every app with member
 // content to publish rules like these. The contact address itself comes from content/contact.ts.
 export const rules = {
   title: "Community rules",
