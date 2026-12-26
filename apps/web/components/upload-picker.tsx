@@ -15,6 +15,8 @@ export type UploadPreview = {
   error: string | null;
   // What is happening to it, while it is on its way.
   note: string | null;
+  // Whether it waits for the member to pass a check, so nothing about it is moving.
+  held: boolean;
   // False once the send has reached this photograph, so it can no longer be taken out.
   canRemove: boolean;
 };

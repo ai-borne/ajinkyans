@@ -8,6 +8,8 @@ import { UploadForm, UploadSendButton } from "./upload-form";
 
 type Upload = ReturnType<typeof useUpload>;
 
+const noCheck = { needed: false, failed: false, round: 0, ask: vi.fn(), drop: vi.fn(), onToken: vi.fn(), onAgain: vi.fn() };
+
 // The form is checked against a made-up view-model, so what it draws is exactly what the view-model hands it.
 let fake: Upload;
 
@@ -20,7 +22,7 @@ function model(over: Partial<Upload> = {}): Upload {
     submitEnabled: false,
     submitLabel: copy.upload.submit(0),
     signInHref: null,
-    checkMissing: false,
+    check: noCheck,
     words: null,
     onFiles: vi.fn(),
     onRemove: vi.fn(),
@@ -54,7 +56,7 @@ const onChoose = vi.fn();
 function draw(batchYear: number | null = 2001, fullNote = false) {
   return render(
     <>
-      <UploadForm upload={fake} batchYear={batchYear} fullNote={fullNote} onChoose={onChoose} onSeeAdded={onSeeAdded} />
+      <UploadForm upload={fake} siteKey="" batchYear={batchYear} fullNote={fullNote} onChoose={onChoose} onSeeAdded={onSeeAdded} />
       <UploadSendButton upload={fake} />
     </>,
   );
@@ -129,10 +131,10 @@ describe("UploadForm screen", () => {
     }
   });
 
-  it("says so when there is no key for the bot check, since nothing can then be sent", () => {
+  it("says so when a check is needed and there is no key for it, and not otherwise", () => {
     draw().unmount();
     expect(screen.queryByText(copy.turnstile.missing)).not.toBeInTheDocument();
-    fake = model({ checkMissing: true });
+    fake = model({ busy: true, check: { ...noCheck, needed: true } });
     draw();
     expect(screen.getByText(copy.turnstile.missing)).toBeInTheDocument();
   });
@@ -232,7 +234,7 @@ describe("UploadForm screen", () => {
   it("hands dropped files, removals and the submit to the view-model", async () => {
     const onRemove = vi.fn();
     fake = model({
-      previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", status: "idle", error: null, note: null, canRemove: true }],
+      previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", status: "idle", error: null, note: null, held: false, canRemove: true }],
       onRemove,
       submitEnabled: true,
       submitLabel: copy.upload.submit(1),

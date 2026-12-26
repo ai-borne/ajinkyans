@@ -3,6 +3,7 @@ import Link from "next/link";
 import { copy } from "@/content/copy";
 import type { useUploadHost } from "@/view-models/use-upload-host";
 import { strayDrop } from "@/view-models/use-drop-zone";
+import { UploadCheck } from "./upload-check";
 import { UploadDetails } from "./upload-details";
 import { UploadFinished } from "./upload-finished";
 import { UploadPicker } from "./upload-picker";
@@ -16,12 +17,14 @@ const FORM_ID = "upload-form";
 // What scrolls in the upload sheet. The upload itself lives in the member layout (view-models/use-upload-host.ts); this only draws it.
 export function UploadForm({
   upload,
+  siteKey,
   batchYear,
   fullNote,
   onChoose,
   onSeeAdded,
 }: {
   upload: Upload;
+  siteKey: string;
   batchYear: number | null;
   fullNote: boolean;
   onChoose: () => void;
@@ -29,10 +32,10 @@ export function UploadForm({
 }) {
   return (
     <form id={FORM_ID} className="grid max-w-reading gap-grid-2" onSubmit={upload.onSubmit} {...strayDrop}>
+      {upload.check.needed ? <UploadCheck check={upload.check} siteKey={siteKey} /> : null}
       <div role="status">{upload.finished ? <UploadFinished finished={upload.finished} onShare={upload.onShare} onSee={onSeeAdded} /> : null}</div>
       <UploadPicker busy={upload.busy} previews={upload.previews} onChoose={onChoose} onFiles={upload.onFiles} onRemove={upload.onRemove} />
       <UploadDetails batchYear={batchYear} words={upload.words} />
-      {upload.checkMissing ? <p className="text-base text-error">{copy.turnstile.missing}</p> : null}
       {upload.signInHref ? (
         <Button asChild variant="outline" className="w-full sm:w-fit">
           <Link href={upload.signInHref}>{copy.signIn}</Link>

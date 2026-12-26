@@ -53,11 +53,10 @@ export function removeSelection<T extends { id: string }>(current: readonly T[],
 /** Tags are ignored. A missing tag string does not block submit. */
 export function canSubmit(input: {
   fileCount: number;
-  turnstileReady: boolean;
   busy: boolean;
   tags?: string | null;
 }): boolean {
-  return input.fileCount > 0 && input.turnstileReady && !input.busy;
+  return input.fileCount > 0 && !input.busy;
 }
 
 export function uploadProgress(input: { done: number; total: number }): string {

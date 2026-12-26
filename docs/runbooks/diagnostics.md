@@ -25,7 +25,7 @@ This file holds settings only. Never put a key or token in it: the repository is
 |---|---|---|
 | `TypeError`, `ReferenceError` and the like, `area: screen` | A screen broke and nobody caught it. The member may see an empty page | The lines Sentry shows, at that release |
 | `RejectionError`, or any of the above, `area: promise` | Something failed in the background with nobody listening | The same |
-| `UploadError` | A photograph was given up on after five tries on a working line, or could not be checked for a bot | `status`: 5xx is our server or Cloudflare, none is the line |
+| `UploadError` | A photograph was given up on after five tries on a working line. `limit`: a member reached the hour's or the day's number of photographs and was asked for a check, or added too many in ten minutes. `botCheck`: that check failed, or could not be had | `status`: 5xx is our server or Cloudflare, none is the line. Many `limit` in one day: a very busy member, or a stolen account |
 | `SignInError` | A sign-in stopped. `botCheck`: Turnstile gave nothing, `request`: our check refused or did not answer, `provider`: Google, `exchange`: Supabase did not accept what Google sent back, `viewer`: the profile could not be read | Turnstile, Google and Supabase status pages, then `code` |
 | `TagsError` | School numbers were not saved. `request`: no answer reached the phone, `save`: the database refused | `code`, in the database's logs of that minute |
 | `ServerError` | An answer of 500 or more, or an error thrown while making a page | `route` and `status`, then Workers logs of that minute |

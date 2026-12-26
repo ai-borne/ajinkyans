@@ -2,7 +2,9 @@ import { MAX_PHOTOS_PER_POST, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } 
 import { settings } from "./copy/settings.ts";
 
 export const apiErrors = {
-  uploadCheckFailed: "Upload check failed",
+  // A page from before Phase 17 shows the first of these as it is, with no check to pass: reloaded, it has one.
+  uploadNeedsCheck: "That is a lot of photographs. Reload the page and pass a quick check to add the rest",
+  checkNotPassed: "The check did not go through",
   burst: `That is ${UPLOAD_BURST_LIMIT} photographs in ${UPLOAD_BURST_WINDOW_MINUTES} minutes. Wait and try the rest.`,
   saveFailed: "Could not save that photograph",
   badUploadKey: "Could not tell which photograph this is. Reload the page and try again",

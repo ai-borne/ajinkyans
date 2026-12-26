@@ -7,10 +7,9 @@ import { clefScorer, type ClefAi } from "./moderate-photo.ts";
 import { deletePhotoObjects, putPhotoObject } from "./r2.ts";
 import { verifySessionIdentity } from "./session-claims.ts";
 import { deliverTagEmails } from "./tags.ts";
-import { verifyTurnstile } from "./turnstile.ts";
 import type { UploadWorld } from "./upload-photo.ts";
 
-// Test support for lib/upload-photo.test.ts: the real upload steps, database client, storage code, bot check, photo check
+// Test support for lib/upload-photo.test.ts: the real upload steps, database client, storage code, photo check
 // and tag emails, over a made-up internet and a made-up bucket. Every call that would leave the Worker is written to one
 // log, in order, so a test can say what came before what, and count them against the Workers Free plan's limit.
 
@@ -23,15 +22,12 @@ export const savedId = "00000000-0000-4000-8000-00000000b001";
 const settings = {
   SUPABASE_URL: "https://database.test",
   SUPABASE_ANON_KEY: "anon-test-key",
-  TURNSTILE_SECRET: "turnstile-test-secret",
-  TURNSTILE_HOSTNAMES: "localhost",
   RESEND_API_KEY: "email-test-key",
   RESEND_FROM: "archive@example.test",
 };
 
 export type Scenario = {
   signedIn?: boolean;
-  human?: boolean;
   status?: string;
   burst?: number;
   // The database already holds a photograph with this upload key.
@@ -42,6 +38,7 @@ export type Scenario = {
   // What the database says when the photograph is saved, or asked for its post, in place of doing it.
   insertRefuses?: string;
   joinRefuses?: string;
+  claimRefuses?: string;
   // The member has removed the post since its first photograph arrived.
   postGone?: boolean;
   // Which stored file cannot be written: "master.jpg", for example.
@@ -64,6 +61,7 @@ export function setup(scenario: Scenario = {}) {
   const stored: Stored = new Map();
   const inserted: Record<string, unknown>[] = [];
   const joined: Record<string, unknown>[] = [];
+  const claimed: Record<string, unknown>[] = [];
   const checked: string[] = [];
   const marks: string[] = [];
   let lookups = 0;
@@ -81,6 +79,11 @@ export function setup(scenario: Scenario = {}) {
     if (path === "/rest/v1/profiles") return rows([{ status: scenario.status ?? "vouched" }]);
     if (path === "/rest/v1/rpc/vouching_enabled") return rows(true);
     if (path === "/rest/v1/rpc/upload_burst_count") return rows(scenario.burst ?? 0);
+    if (path === "/rest/v1/rpc/claim_upload") {
+      if (scenario.claimRefuses) return rows({ code: scenario.claimRefuses, message: "internal detail that must not leak" }, 400);
+      claimed.push(JSON.parse(body) as Record<string, unknown>);
+      return new Response(null, { status: 204 });
+    }
     if (path === "/rest/v1/rpc/join_post") {
       if (scenario.joinRefuses) return rows({ code: scenario.joinRefuses, message: "internal detail that must not leak" }, 400);
       joined.push(JSON.parse(body) as Record<string, unknown>);
@@ -110,7 +113,7 @@ export function setup(scenario: Scenario = {}) {
     log.push(`${request.method} ${url.host}${url.pathname}`);
     if (url.origin === settings.SUPABASE_URL) return database(request.method, url.pathname, await request.text());
     if (url.href.startsWith(tagEmailSender.endpoint)) return rows({ data: [] });
-    return rows({ success: scenario.human ?? true, action: "upload", hostname: "localhost" });
+    throw new Error(`nobody else is asked: ${url.host}`);
   };
 
   const tried = new Set<string>();
@@ -150,8 +153,6 @@ export function setup(scenario: Scenario = {}) {
       const identity = await verifySessionIdentity(client.auth, "member");
       return identity ? { client, userId: identity.userId } : { error: Response.json({ error: "sign in" }, { status: 401 }) };
     },
-    human: (token) =>
-      verifyTurnstile({ token, action: "upload", secret: env.TURNSTILE_SECRET, hostnames: env.TURNSTILE_HOSTNAMES, remoteIp: null }),
     store: { put: (key, bytes) => putPhotoObject(env, key, bytes), remove: (keys) => deletePhotoObjects(env, keys) },
     sendTagEmails: (photoId, taggerId) => deliverTagEmails(client, env, { photoId, taggerId, site: "https://example.test" }),
     scorer: clefScorer(ai, () => undefined),
@@ -160,7 +161,7 @@ export function setup(scenario: Scenario = {}) {
       marks.push(status);
     },
   };
-  return { world, internet, log, stored, inserted, joined, checked, marks };
+  return { world, internet, log, stored, inserted, joined, claimed, checked, marks };
 }
 
 const picture = quarterFile(64, 48, "jpeg");
@@ -177,7 +178,7 @@ export function uploadRequest(
     const bytes = copies[name];
     if (bytes) form.set(name, new Blob([new Uint8Array(bytes)], { type: options.type ?? "image/jpeg" }), "a.jpg");
   }
-  const fields = { turnstileToken: "token", uploadKey, postKey, position: "0", batchYear: "2002", house: "karve", occasion: "reunion", occasionNote: "", schoolNumbers: "", [CAPTURE_DAY_FIELD]: "1998-06-21", ...options.fields };
+  const fields = { uploadKey, postKey, position: "0", batchYear: "2002", house: "karve", occasion: "reunion", occasionNote: "", schoolNumbers: "", [CAPTURE_DAY_FIELD]: "1998-06-21", ...options.fields };
   for (const [name, value] of Object.entries(fields)) if (value !== null) form.set(name, value);
   return new Request("http://localhost/api/v1/uploads", { method: "POST", body: form, headers: options.headers });
 }

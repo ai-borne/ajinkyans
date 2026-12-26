@@ -52,6 +52,8 @@ export const UPLOAD_BURST_WINDOW_MINUTES = 10;
 // keeps them in step.
 export const UPLOAD_HOUR_LIMIT = 100;
 export const UPLOAD_DAY_LIMIT = 300;
+// The longest token Cloudflare's check gives.
+export const BOT_CHECK_TOKEN_MAX = 2048;
 // How many a page of a list has: posts, since Phase 8b. The database gives no page of posts longer than this.
 export const PHOTO_PAGE_SIZE = 24;
 export const PHOTO_PAGE_MAX = 48;

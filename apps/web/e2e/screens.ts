@@ -7,11 +7,10 @@ import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
-import { add, post } from "./adding.ts";
+import { add, openCheck, post, postUntilCheck } from "./adding.ts";
 import { avatar, expect, live, remember, tiles } from "./member.ts";
 import { changeCity, openAccount, SETTINGS_PAGES, settingsAddress, settingsRow } from "./settings.ts";
-import { standInForBotCheck } from "./stand-ins.ts";
-import { standInForUploads } from "./upload-route.ts";
+import { needACheck, standInForUploads } from "./upload-route.ts";
 import { openDetails } from "./viewer.ts";
 
 // Every screen the app has, and how a test gets to it: who is looking, the address, and what must be there before it is
@@ -172,6 +171,12 @@ export const SCREENS: readonly Screen[] = [
       await expect(form.getByLabel(copy.upload.tags)).toBeVisible();
     },
   },
+  {
+    name: "upload sheet, with a check that is needed",
+    path: MEMBER_PATHS.feed,
+    before: needACheck,
+    ready: async ({ page, picture }) => void (await postUntilCheck(page, picture), await openCheck(page)),
+  },
   { name: "viewer", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openViewer(page)) },
   { name: "viewer's details", path: MEMBER_PATHS.feed, ready: viewerDetails },
   { name: "viewer's menu", path: MEMBER_PATHS.feed, ready: async ({ page }) => void (await openMenu(page)) },
@@ -270,7 +275,6 @@ export const SCREENS: readonly Screen[] = [
     name: "sign-out sheet, with a photograph not sent yet",
     path: MEMBER_PATHS.feed,
     before: async (context) => {
-      await standInForBotCheck(context);
       await standInForUploads(context, { "made-up.jpg": "lost" });
     },
     ready: async ({ page, picture }) => {

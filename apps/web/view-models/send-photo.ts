@@ -7,14 +7,12 @@ import type { UploadJob } from "@/lib/upload-jobs";
 import { acceptedUploadDecision, readUploadReply } from "@/lib/upload-outcome";
 import type { PreparedUpload } from "./prepare-upload";
 import { uploaderHeaders } from "./session-headers";
-import type { TokenPool } from "./upload-token";
 
-// One try at sending one photograph. Each has a bot check of its own and the session of that moment, and all of a photograph's tries
-// have the same key, words and post.
+// One try at sending one photograph. Each has the session of that moment, and all of a photograph's tries have the same key,
+// words and post.
 export async function sendPhoto({
   client,
   memberId,
-  tokens,
   name,
   photo,
   job: { uploadKey, details, post },
@@ -24,7 +22,6 @@ export async function sendPhoto({
   client: Pick<CoreClient, "auth">;
   /** Whose photograph it is. */
   memberId: string | null;
-  tokens: Pick<TokenPool, "nextToken">;
   name: string;
   photo: PreparedUpload;
   job: UploadJob;
@@ -32,10 +29,9 @@ export async function sendPhoto({
   signal: AbortSignal;
 }) {
   const headers = await uploaderHeaders(client, memberId);
-  const token = await tokens.nextToken();
   const response = await sendWithProgress({
     url: "/api/v1/uploads",
-    body: uploadFormData({ name, photo, details, uploadKey, post, token }),
+    body: uploadFormData({ name, photo, details, uploadKey, post }),
     headers,
     onProgress,
     signal,

@@ -3,11 +3,10 @@ import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { addButton, chooseFrom, openAndAdd, post, uploadSheet } from "./adding.ts";
 import { expect, live, test } from "./member.ts";
-import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
 
-// A send that loses its line halfway, in a real browser: resizing, handing out bot checks, sending and waiting are the app's own. Only
-// Cloudflare's widget and the route at the other end are stand-ins.
+// A send that loses its line halfway, in a real browser: resizing, sending and waiting are the app's own. Only the
+// route at the other end is a stand-in.
 
 const NAMES = ["one.jpg", "two.jpg", "three.jpg", "four.jpg"];
 
@@ -22,7 +21,6 @@ async function chooseAndPost(page: Page, picture: Buffer) {
 test("aeroplane mode halfway through an upload ends with each photograph added exactly once", async ({ memberPage: page, context, picture }) => {
   // When the line goes, one photograph is added, one is saved with its answer still to come, one never arrives and one is not yet sent.
   const server = await standInForUploads(page, { "two.jpg": "savedUnanswered", "three.jpg": "lost" });
-  await standInForBotCheck(page);
   const sheet = await chooseAndPost(page, picture);
   await expect(sheet.getByText(copy.upload.progress(1, 4))).toBeVisible();
   await expect.poll(() => server.received.length).toBe(3);
@@ -36,12 +34,11 @@ test("aeroplane mode halfway through an upload ends with each photograph added e
   await expect(sheet.getByText(copy.upload.addedManyArchive(4))).toBeVisible();
   expect(server.saved()).toEqual([...NAMES].sort());
   expect(server.received).toHaveLength(6);
-  const distinct = (field: "key" | "post" | "position" | "token") => new Set(server.received.map((photo) => photo[field])).size;
-  expect({ key: distinct("key"), post: distinct("post"), position: distinct("position"), token: distinct("token") }).toEqual({ key: 4, post: 1, position: 4, token: 6 });
+  const distinct = (field: "key" | "post" | "position") => new Set(server.received.map((photo) => photo[field])).size;
+  expect({ key: distinct("key"), post: distinct("post"), position: distinct("position") }).toEqual({ key: 4, post: 1, position: 4 });
 });
 
 test("a photograph this browser cannot open has no broken picture, and gets its explanation and no Retry", async ({ memberPage: page }) => {
-  await standInForBotCheck(page);
   await page.goto(MEMBER_PATHS.me);
   await live(page);
   // Not a picture at all, so WebKit, which does open HEIC, cannot open it either.

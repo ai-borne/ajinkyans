@@ -91,13 +91,12 @@ describe("upload selection", () => {
     );
   });
 
-  it("enables submit for a picture and a ready check, with or without tags", () => {
-    assert.equal(canSubmit({ fileCount: 1, turnstileReady: true, busy: false, tags: "" }), true);
-    assert.equal(canSubmit({ fileCount: 2, turnstileReady: true, busy: false }), true);
-    assert.equal(canSubmit({ fileCount: 1, turnstileReady: true, busy: false, tags: "1204, 1188" }), true);
-    assert.equal(canSubmit({ fileCount: 0, turnstileReady: true, busy: false, tags: "" }), false);
-    assert.equal(canSubmit({ fileCount: 2, turnstileReady: false, busy: false, tags: "" }), false);
-    assert.equal(canSubmit({ fileCount: 2, turnstileReady: true, busy: true, tags: "" }), false);
+  it("enables submit for a picture, with or without tags", () => {
+    assert.equal(canSubmit({ fileCount: 1, busy: false, tags: "" }), true);
+    assert.equal(canSubmit({ fileCount: 2, busy: false }), true);
+    assert.equal(canSubmit({ fileCount: 1, busy: false, tags: "1204, 1188" }), true);
+    assert.equal(canSubmit({ fileCount: 0, busy: false, tags: "" }), false);
+    assert.equal(canSubmit({ fileCount: 2, busy: true, tags: "" }), false);
   });
 });
 
@@ -167,10 +166,9 @@ describe("upload screen boundary", () => {
     assert.match(hook, /removeSelection\(/);
     assert.match(hook, /applyProgressRow\(/);
     assert.match(hook, /uploadProgress\(/);
-    assert.match(hook, /canSubmit\(\{\s*fileCount: pending\.length,\s*turnstileReady,\s*busy,?\s*\}\)/);
+    assert.match(hook, /canSubmit\(\{\s*fileCount: pending\.length,\s*busy,?\s*\}\)/);
     assert.match(hook, /runUploadAttempt\(/);
     assert.doesNotMatch(hook, /runUploadQueue/);
-    assert.match(hook, /createTokenPool\(/);
     assert.match(hook, /uploaderHeaders\(client, memberId\)/);
     assert.match(hook, /uploadFormData\(/);
     assert.match(hook, /acceptedUploadDecision\(/);
@@ -190,11 +188,9 @@ describe("upload screen boundary", () => {
     assert.match(readFileSync(join(root, "app/(member)/layout.tsx"), "utf8"), /<UploadHost siteKey=/);
 
     assert.ok(form.indexOf("<UploadPicker") < form.indexOf("<UploadDetails"));
-    // The bot checks outlive the sheet, so they are not in the form.
-    assert.doesNotMatch(form, /<TurnstileField/);
-    assert.match(host, /action="upload"/);
-    assert.match(host, /execution="execute"/);
-    assert.match(host, /upload\.botCheck && siteKey \?/);
+    // The rare check stands in the sheet's form and nowhere else.
+    assert.match(form, /upload\.check\.needed \? <UploadCheck/);
+    assert.doesNotMatch(host, /TurnstileField|<UploadCheck/);
     assert.match(form, /disabled=\{!upload\.submitEnabled\}/);
     assert.match(form, /upload\.progress/);
 
@@ -230,7 +226,7 @@ describe("upload screen boundary", () => {
     assert.ok(!order.includes(-1));
     assert.deepEqual(order, order.toSorted((one, other) => one - other));
 
-    assert.match(route, /world\.human\(/);
+    assert.doesNotMatch(route, /world\.human\(/);
     assert.match(route, /assessUpload\(/);
     assert.match(route, /await moderateStoredPhoto\(/);
     assert.match(route, /return json\(\{ id, moderation \}\)/);

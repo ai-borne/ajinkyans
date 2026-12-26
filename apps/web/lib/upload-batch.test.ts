@@ -46,8 +46,6 @@ describe("upload batch boundary", () => {
     assert.match(batch, /uploadBatchPrefill\(/);
     assert.doesNotMatch(batch, /YEAR_MIN/);
 
-    const route = readFileSync(join(root, "app/api/v1/uploads/route.ts"), "utf8");
-    assert.match(route, /verifyTurnstile\(/);
     assert.match(readFileSync(join(root, "lib/upload-photo.ts"), "utf8"), /assessUpload\(/);
     const gate = readFileSync(join(root, "lib/upload-gate.ts"), "utf8");
     assert.match(gate, /createUploadFieldsSchema/);

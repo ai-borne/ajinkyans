@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  BOT_CHECK_TOKEN_MAX,
   CAPTURE_YEAR_MIN,
   JUNIOR_HOUSES,
   MAX_PHOTOS_PER_POST,
@@ -133,6 +134,9 @@ export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
 // One random key per photograph, made by the phone and kept across retries. The server saves a key once per uploader.
 export const uploadKeySchema = z.uuid();
+
+/** What is sent once a member has passed the check that lets them go on adding photographs. Whose it is comes from the session alone. */
+export const uploadCheckSchema = z.strictObject({ token: z.string().min(1).max(BOT_CHECK_TOKEN_MAX) });
 
 // Which post a photograph goes in: the key the phone made for this upload, and the photograph's place in it (Phase 8b).
 export const uploadPostSchema = z.object({

@@ -8,6 +8,8 @@ export const status = {
   offline: "You are offline.",
   offlineUnsent: (count: number) => `You are offline. ${waiting(count)} when you are back online.`,
   waiting: (count: number) => `${waiting(count)} soon.`,
+  // With a button to the sheet, where the check is.
+  check: "A quick check is needed to add the rest.",
   adding: (at: number, total: number) => `Adding ${at} of ${total}`,
   // Until every photograph is kept on the phone.
   keepOpen: "Keep the app open.",

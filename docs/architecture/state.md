@@ -33,7 +33,7 @@ light, so it clears them through `lib/clear-device-photos.ts` and `lib/clear-uns
 
 Photographs that are not sent yet are kept for `UNSENT_PHOTO_DAYS` (`packages/core/src/device-photos.ts`). Older ones, and any another
 member left, go the next time the store is opened. The store sends nothing, and neither does the service worker: only an open page
-does, with a fresh bot check for each photograph.
+does, and it can show the member a check when the server wants one.
 
 ## What lasts only while a screen is open
 
@@ -65,7 +65,7 @@ needs the member, and a message says how it ended (`components/upload-news.tsx`)
 | What a send does on a bad line: how many times each photograph was tried, whether the line has struggled, what is being waited for | `lib/upload-recovery.ts`, made by `view-models/use-upload-submit.ts` for each attempt and ended with it | The same |
 | The key, the words and the post of each photograph being sent | `lib/upload-jobs.ts`, owned by `view-models/use-upload-submit.ts` | The same |
 | Which photographs are ready to send and safe on the device | `view-models/upload-copies.ts`, which keeps them in `lib/upload-store.ts` | The same |
-| The bot checks | `view-models/use-bot-checks.ts`. Cloudflare's script loads with the first photograph there is to send | The same |
+| Whether everything waits for a check that a person is there, which the server asks for past `UPLOAD_HOUR_LIMIT` or `UPLOAD_DAY_LIMIT` photographs (`packages/core/src/constants.ts`) | `view-models/use-upload-check.ts`, asked by `lib/upload-recovery.ts`. Drawn only at the top of the upload sheet (`components/upload-check.tsx`) | The same |
 | How far the upload is, for the band under the header, sign-out and account deletion | `lib/upload-status.ts`, told by `view-models/use-upload.ts`. A notice of the rows above, not a second copy of them | The same |
 
 Closing the page ends it, and the next opening goes on with whatever `lib/upload-store.ts` kept. Everything in the other tables above is
@@ -81,6 +81,7 @@ Not state, but the same pattern.
 | The member's own photographs, to choose some to add | `lib/photo-source.ts`: choose up to so many, straight from a tap | `lib/photo-source-web.ts`, the browser's file chooser | The phone's own picker, handing over files with the date they were taken still in them |
 | The line: offline, data-saver, slow, and when it goes or comes back | `lib/connection.ts`. Screens follow it through `view-models/use-offline.ts` | `lib/connection-web.ts`. Safari tells only whether there is a line, so after a photograph that did not get through a send goes one at a time | The phone's network service |
 | The place in the page: how far down it is, being told when that changes, whether the top is near, and going there | `lib/page-top.ts` | In the same file | The app's own list |
+| Proving that a person is there, for sign-in, vouches, account deletion and the rare check of an upload | `lib/human-check.ts`: get it ready, then draw it, and it hands over what the server verifies | `lib/human-check-web.ts`, Cloudflare's Turnstile | Play Integrity on Android, App Attest on an iPhone, with a way of their own to verify it beside `lib/turnstile.ts` |
 | Waiting a while | `lib/timers.ts` | `lib/timers-web.ts` | The same, until sending goes on behind a closed app: the phone's own background tasks then |
 | Telling us that something broke | `lib/diagnostics.ts`: report, note a step, say the version, watch for what nobody caught | `lib/diagnostics-web.ts`, which fetches the rest (`lib/diagnostics-sentry.ts`) only after something broke, and sends it to our own address | Sentry's kit for phones, in the same Sentry project. What a report may say is in `packages/core/src/diagnostics.ts` for all of them |
 

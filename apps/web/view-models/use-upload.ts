@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { MAX_PHOTOS_PER_POST } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
@@ -18,7 +18,7 @@ import { useUploadTransfer } from "./use-upload-transfer";
 
 // The upload's view-model: the chosen photographs (use-upload-queue), the bytes sent for each (use-upload-transfer) and sending them
 // (use-upload-submit). It lives in the member layout (use-upload-host), so a send goes on while the member looks at other tabs.
-export function useUpload(siteKey: string, host: UploadHost = {}) {
+export function useUpload(host: UploadHost = {}) {
   const busyRef = useRef(false);
   const transfer = useUploadTransfer();
   // A photograph can be taken out during a send until its own send begins. Then the send skips it.
@@ -27,7 +27,7 @@ export function useUpload(siteKey: string, host: UploadHost = {}) {
     removableWhileBusy: (id) => !transfer.isLocked(id),
     onRemoved: transfer.markRemoved,
   });
-  const submit = useUploadSubmit({ siteKey, queue, busyRef, transfer, host });
+  const submit = useUploadSubmit({ queue, busyRef, transfer, host });
   const { items, rows } = queue;
   const offline = useOffline();
   const working = rows.filter((row) => !isRefusedRow(row));
@@ -38,12 +38,10 @@ export function useUpload(siteKey: string, host: UploadHost = {}) {
   const stopped = submit.busy ? 0 : retryable(rows).length;
   const refused = submit.busy ? 0 : rows.filter(isRefusedRow).length;
   const kept = submit.busy && pending.every(({ id }) => submit.kept.includes(id));
-  // Cloudflare's script comes with the first photograph there is to send, and then stays.
-  const [botCheck, setBotCheck] = useState(false);
-  if (pending.length > 0 && !botCheck) setBotCheck(true);
+  const check = submit.check.needed;
 
   // The band under the header says it too.
-  useEffect(() => uploadStatus.tell({ unsent, waiting, total, stopped, refused, kept }), [unsent, waiting, total, stopped, refused, kept]);
+  useEffect(() => uploadStatus.tell({ unsent, waiting, check, total, stopped, refused, kept }), [unsent, waiting, check, total, stopped, refused, kept]);
   useEffect(() => () => uploadStatus.tell(NOTHING_SENDING), []);
 
   // Chosen and dropped photographs take the same way in: only photographs are kept, as many as
@@ -87,7 +85,7 @@ export function useUpload(siteKey: string, host: UploadHost = {}) {
           percent: totals.percent,
           text: uploadProgress({ done: totals.saved, total: totals.total }),
           valueText: copy.upload.progressValue(totals.percent, totals.saved, totals.total),
-          note: submit.busy ? statusLine({ offline, unsent, waiting }) : null,
+          note: submit.busy ? statusLine({ offline, unsent, waiting, check }) : null,
           hint: submit.busy ? (kept ? copy.upload.mayLeave : copy.upload.stayOpen) : null,
           failedText: totals.failed > 0 ? copy.upload.notAdded(totals.failed) : null,
         }
@@ -100,11 +98,13 @@ export function useUpload(siteKey: string, host: UploadHost = {}) {
       item.status === "uploading"
         ? sendingNote({
             offline,
+            check,
             waiting: transfer.state.waiting.includes(item.id),
             sent: transfer.state.sent[item.id] ?? 0,
             size: transfer.state.sizes[item.id],
           })
         : null,
+    held: check && item.status === "uploading",
     canRemove: !submit.busy || !transfer.state.locked.includes(item.id),
   }));
 
@@ -124,12 +124,10 @@ export function useUpload(siteKey: string, host: UploadHost = {}) {
     progress,
     finished,
     submitEnabled: submit.submitEnabled,
-    submitLabel: submitLabel({ busy: submit.busy, offline, items, rows }),
+    submitLabel: submitLabel({ busy: submit.busy, offline, check, items, rows }),
     // Where to go when the session ended during a send.
     signInHref: rows.some((row) => row.failure === "signIn") ? "/login" : null,
-    botCheck,
-    checkMissing: siteKey === "",
-    turnstileSlots: submit.turnstileSlots,
+    check: submit.check,
     words: submit.words,
     onFiles,
     onRemove,

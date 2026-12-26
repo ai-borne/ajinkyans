@@ -77,6 +77,7 @@ describe("upload gate", () => {
     assert.equal(saved.error.includes("secret"), false);
     assert.deepEqual(savedUploadError("P4290", "upload burst limit reached"), { status: 429, error: apiErrors.burst });
     assert.deepEqual(savedUploadError("P4291", "post is full"), { status: 400, error: apiErrors.postFull });
+    assert.deepEqual(savedUploadError("P4293", "upload check needed"), { status: 429, error: apiErrors.uploadNeedsCheck, reason: REFUSAL.botCheck });
   });
 
   it("says that trying again may help when the database had trouble, and that it will not when a rule refused the row", () => {

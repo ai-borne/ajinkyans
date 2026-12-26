@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { startWorker } from "../screen-test/fake-device.ts";
 
-// Every photograph is sent by an open page, with a bot check of its own. A service worker that sent one would do it with neither, so
+// Every photograph is sent by an open page, which can show the member a check when one is needed. A service worker could not, so
 // public/sw.js must never send anything, nor read what waits to be sent (lib/upload-store.ts).
 const script = readFileSync(join(import.meta.dirname, "../public/sw.js"), "utf8").replace(/^\s*\/\/.*$/gm, "");
 

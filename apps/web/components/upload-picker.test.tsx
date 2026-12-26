@@ -7,7 +7,7 @@ import { axe } from "@/screen-test/axe";
 import { UploadPicker, type UploadPreview } from "./upload-picker";
 
 function preview(n: number, over: Partial<UploadPreview> = {}): UploadPreview {
-  return { id: `${n}:p${n}.jpg`, name: `p${n}.jpg`, previewUrl: `blob:p${n}`, status: "idle", error: null, note: null, canRemove: true, ...over };
+  return { id: `${n}:p${n}.jpg`, name: `p${n}.jpg`, previewUrl: `blob:p${n}`, status: "idle", error: null, note: null, held: false, canRemove: true, ...over };
 }
 
 function draw(props: Partial<Parameters<typeof UploadPicker>[0]> = {}) {

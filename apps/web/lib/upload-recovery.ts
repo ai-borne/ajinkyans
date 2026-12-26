@@ -18,6 +18,7 @@ export function createRecovery({
   atOnce,
   onWaiting,
   onGaveUp,
+  onCheck,
 }: {
   connection: DeviceConnection;
   timers: Timers;
@@ -27,6 +28,8 @@ export function createRecovery({
   onWaiting: (id: string) => void;
   /** A photograph was tried as often as it may be, on a line that was there. */
   onGaveUp: (why: UploadFailure) => void;
+  /** Nothing more goes until the member has shown that a person is there. `checked` says that they have. */
+  onCheck: () => void;
 }) {
   // Why nothing more is sent. Every wait there is ends with it.
   let over: UploadFailure | null = null;
@@ -34,6 +37,10 @@ export function createRecovery({
   // An iPhone cannot say that its line is slow, but a photograph that did not get through does.
   let struggled = false;
   let arrived = 0;
+  // Whether everything waits for the member's check, who is to hear that it was passed, and how many were passed so far.
+  let held = false;
+  const passes = new Set<() => void>();
+  let passed = 0;
   const turn = turns(() => (struggled || connection.now().slow ? 1 : atOnce));
 
   function end(why: UploadFailure) {
@@ -66,6 +73,27 @@ export function createRecovery({
     if (connection.now().offline) await wait(watchForLine);
   }
 
+  // Before the next photograph gets its turn, or it would be sent only to be refused as well. One that was sent before a check was
+  // passed, and refused after, only has to go again.
+  const heldBy = (passedBefore: number) => (error: unknown): never => {
+    if (asUploadFailure(error).kind === "check" && passed === passedBefore && !held && !over) {
+      held = true;
+      onCheck();
+    }
+    throw error;
+  };
+
+  function checked() {
+    held = false;
+    passed += 1;
+    for (const goOn of [...passes]) goOn();
+  }
+
+  const watchForPass = (goOn: () => void) => {
+    passes.add(goOn);
+    return () => void passes.delete(goOn);
+  };
+
   // A line that comes back is a better reason to try than the time that was set.
   const pause = (ms: number) =>
     wait((done) => {
@@ -83,15 +111,18 @@ export function createRecovery({
     for (;;) {
       try {
         const result = await turn(async () => {
+          while (held && !over) await wait(watchForPass);
           await ready();
-          return once();
+          return await once().catch(heldBy(passed));
         });
         arrived += 1;
         return result;
       } catch (error) {
         const failure = asUploadFailure(error);
         if (failure.kind === "wait" || failure.kind === "signIn") end(failure);
-        if (over || failure.kind !== "tryAgain") throw failure;
+        if (over) throw failure;
+        if (failure.kind === "check") continue;
+        if (failure.kind !== "tryAgain") throw failure;
         struggled = true;
         if (connection.now().offline) {
           // The line went. That is no fault of this try, so they are counted afresh when it is back.
@@ -116,6 +147,7 @@ export function createRecovery({
   return {
     ready,
     send,
+    checked,
     /** Why nothing more is sent, or null while there may be. */
     over: () => over,
     /** The member has left, or the last photograph is settled. */

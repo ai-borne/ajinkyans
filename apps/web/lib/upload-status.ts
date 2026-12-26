@@ -4,6 +4,8 @@ export type UploadStatus = {
   unsent: number;
   /** Whether any of those did not get through and waits to be tried again. */
   waiting: boolean;
+  /** Nothing more goes until the member has passed a check, in the sheet. */
+  check: boolean;
   /** How many there are in this upload, the ones already added included. */
   total: number;
   /** Not added, and nothing more happens until the member asks for it. */
@@ -14,7 +16,7 @@ export type UploadStatus = {
   kept: boolean;
 };
 
-export const NOTHING_SENDING: UploadStatus = { unsent: 0, waiting: false, total: 0, stopped: 0, refused: 0, kept: false };
+export const NOTHING_SENDING: UploadStatus = { unsent: 0, waiting: false, check: false, total: 0, stopped: 0, refused: 0, kept: false };
 
 const PARTS = Object.keys(NOTHING_SENDING) as (keyof UploadStatus)[];
 

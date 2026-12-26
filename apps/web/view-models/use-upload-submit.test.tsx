@@ -22,10 +22,6 @@ vi.mock("@/components/providers", () => ({
   useSupabase: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }),
 }));
 vi.mock("@/lib/photo-resizer", () => ({ resizePhoto: vi.fn() }));
-vi.mock("./upload-token", () => ({
-  createTokenPool: () => ({ nextToken: async () => "bot-check-token", begin: vi.fn(), end: vi.fn(), onReady: vi.fn(), onToken: vi.fn() }),
-  tokenSlots: () => [{ onToken: vi.fn(), onReady: vi.fn() }],
-}));
 
 let env: ReturnType<typeof stubUploadEnvironment>;
 let failNames: string[];
@@ -46,7 +42,7 @@ function item(name: string, index: number) {
 }
 
 // The queue the hook works on, as plain data and spies. The real queue is covered in use-upload-queue.test.tsx.
-function submit(names: string[], siteKey = "site-key") {
+function submit(names: string[]) {
   const items = names.map(item);
   const queue = { items, rows: [], setRows: vi.fn(), release: vi.fn(), restore: vi.fn() };
   const busyRef = { current: false };
@@ -54,34 +50,26 @@ function submit(names: string[], siteKey = "site-key") {
   const hook = renderHook(
     () => {
       const transfer = useUploadTransfer();
-      return { transfer, ...useUploadSubmit({ siteKey, queue, busyRef, transfer, host: {} }) };
+      return { transfer, ...useUploadSubmit({ queue, busyRef, transfer, host: {} }) };
     },
     { wrapper: Providers },
   );
-  act(() => hook.result.current.turnstileSlots[0]?.onReady({ execute: vi.fn(), reset: vi.fn() }));
   return { ...hook, queue, items, busyRef, queries };
 }
 
 describe("useUploadSubmit", () => {
-  it("is ready only when the bot check is ready and something is left to send", () => {
+  it("is ready as soon as something is left to send, with no check to wait for", () => {
     const empty = submit([]);
     expect(empty.result.current.submitEnabled).toBe(false);
     const ready = submit(["a.jpg"]);
     expect(ready.result.current.submitEnabled).toBe(true);
   });
 
-  it("says the bot check is missing, and sends nothing, without a site key", async () => {
-    const { result } = submit(["a.jpg"], "");
-    await act(() => result.current.onSubmit(submitEvent(form())));
-    expect(toastError).toHaveBeenCalledWith(copy.turnstile.missing);
-    expect(env.sent).toEqual([]);
-  });
-
-  it("sends each photograph with the shared details, a key and a token, and leaves the busy flag clear after", async () => {
+  it("sends each photograph with the shared details and leaves the busy flag clear after", async () => {
     const { result, busyRef } = submit(["a.jpg", "b.jpg"]);
     await act(() => result.current.onSubmit(submitEvent(form("1999"))));
     expect(env.sent.map((sent) => sent.name).sort()).toEqual(["a.jpg", "b.jpg"]);
-    expect(env.sent.every((sent) => sent.batchYear === "1999" && sent.token === "bot-check-token")).toBe(true);
+    expect(env.sent.every((sent) => sent.batchYear === "1999")).toBe(true);
     expect(env.sent.every((sent) => sent.authorization === null)).toBe(true);
     expect(busyRef.current).toBe(false);
     expect(result.current.busy).toBe(false);

@@ -5,7 +5,6 @@ import { openAndAdd, post } from "./adding.ts";
 import { ACCOUNTS, ADMIN_EMAIL } from "./fake-accounts.ts";
 import { MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, live, signIn, test } from "./member.ts";
-import { standInForBotCheck } from "./stand-ins.ts";
 import { standInForUploads } from "./upload-route.ts";
 import { openAccount } from "./settings.ts";
 
@@ -28,7 +27,6 @@ async function openApp(context: BrowserContext, path: string = MEMBER_PATHS.feed
 
 /** Sends four with a caption. When the page is closed one is added, two are on their way, the last has not begun, and all are kept. */
 async function closeHalfway(page: Page, context: BrowserContext, picture: Buffer) {
-  await standInForBotCheck(context);
   const server = await standInForUploads(context, { "two.jpg": "savedUnanswered", "three.jpg": "lost" });
   const sheet = await openAndAdd(page, NAMES, picture);
   // The sheet takes the focus just after it is drawn. Typing in that moment, sooner than anyone could, would go to its close button.
@@ -42,7 +40,7 @@ async function closeHalfway(page: Page, context: BrowserContext, picture: Buffer
   return server;
 }
 
-test("the rest arrives at the next opening, once, in the post it was meant for, with fresh bot checks", async ({ memberPage, context, picture }) => {
+test("the rest arrives at the next opening, once, in the post it was meant for", async ({ memberPage, context, picture }) => {
   const server = await closeHalfway(memberPage, context, picture);
   const before = server.received.length;
   const page = await openApp(context);
@@ -86,7 +84,6 @@ test("another member who signs in on the same device never sends them, and they 
 });
 
 test("signing out says that some are not sent yet, lets the member wait, and removes them only when told to", async ({ memberPage: page, context, picture }) => {
-  await standInForBotCheck(context);
   const server = await standInForUploads(context, { "one.jpg": "lost", "two.jpg": "lost" });
   await post(await openAndAdd(page, ["one.jpg", "two.jpg"], picture), 2);
   await expect(page.getByText(copy.status.adding(1, 2), { exact: true })).toBeVisible();

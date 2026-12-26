@@ -9,7 +9,7 @@ import { copy } from "@/content/copy";
 import { AFTER_ACCOUNT_DELETE_PATH, requestAccountDeletion } from "@/lib/account-delete-request";
 import { clearDeviceOnSignOut } from "@/lib/clear-device";
 import { deletionLines } from "./account-deletion-lines";
-import type { TurnstileWidget } from "./upload-token";
+import type { HumanCheckWidget } from "@/lib/human-check";
 import { useSheet } from "./use-sheet";
 import { useUnsentCount } from "./use-unsent-count";
 
@@ -38,7 +38,7 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [left, setLeft] = useState<number | null>(null);
-  const widget = useRef<TurnstileWidget | null>(null);
+  const widget = useRef<HumanCheckWidget | null>(null);
   const sending = useRef(false);
 
   const query = useQuery({
@@ -63,7 +63,7 @@ export function useDeleteAccount({ schoolNumber, leave = leaveForHome }: { schoo
   }, [showSheet]);
 
   const onToken = useCallback((value: string) => setToken(value), []);
-  const onReady = useCallback((ready: TurnstileWidget) => {
+  const onReady = useCallback((ready: HumanCheckWidget) => {
     widget.current = ready;
   }, []);
 

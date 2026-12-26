@@ -1,4 +1,4 @@
-import { add, band, batchLine, chooser, closeSheet, dialog, goTo, openApp, OWN_BATCH, pick, post, pressAdd, theSheet, told, widgets, world } from "@/screen-test/upload-app";
+import { add, band, batchLine, chooser, closeSheet, dialog, goTo, openApp, OWN_BATCH, pick, post, pressAdd, theSheet, told, world } from "@/screen-test/upload-app";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -163,33 +163,8 @@ describe("the upload, over whatever page is open", () => {
     await user.click(within(band()).getByRole("button", { name: copy.status.show }));
     expect(within(dialog()).getByText(copy.upload.problem(1, copy.upload.unreadable))).toBeInTheDocument();
     await closeSheet(user);
-    expect(band()).toBeEmptyDOMElement();
-  });
-});
-
-describe("Cloudflare's bot check", () => {
-  it("is not on any page until a photograph is chosen, and then outside the sheet, so closing that does not end it", async () => {
-    const { user, container } = openApp();
-    await pressAdd(user);
-    expect(widgets).toHaveLength(0);
-    await pick(user, ["a.jpg"]);
-    await screen.findByRole("dialog");
-    await waitFor(() => expect(container.querySelectorAll("[data-check]").length).toBeGreaterThan(0));
-    expect(dialog().querySelector("[data-check]")).toBeNull();
-    // One place between them, so whichever has something to ask, it is asked there.
-    expect(new Set([...container.querySelectorAll("[data-check]")].map((check) => check.parentElement)).size).toBe(1);
-    for (const { action, execution, appearance, keepTrying } of widgets) expect([action, execution, appearance, keepTrying]).toEqual(["upload", "execute", "interaction-only", true]);
-  });
-
-  it("closes the sheet when it has something to ask, so that it can be reached", async () => {
-    world.env.hold();
-    const { user } = openApp();
-    await add(user, ["a.jpg"]);
-    await post(user, 1);
-    await pressAdd(user);
-    act(() => (widgets.at(-1)!.onAsking as () => void)());
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(band()).toHaveTextContent(copy.status.adding(1, 1));
+    // The upload lets go of it once the sheet is gone, one drawing later.
+    await waitFor(() => expect(band()).toBeEmptyDOMElement());
   });
 });
 

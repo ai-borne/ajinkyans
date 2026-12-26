@@ -1,33 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fakeClock, fakeLine, settle } from "../screen-test/fake-line.ts";
+import { settle } from "../screen-test/fake-line.ts";
 import { UploadFailure } from "./upload-failure.ts";
-import { RETRY_AFTER_MS, createRecovery } from "./upload-recovery.ts";
+import { RETRY_AFTER_MS } from "./upload-recovery.ts";
+import { phone } from "./upload-recovery-fixtures.ts";
 
 const dropped = () => new UploadFailure("tryAgain", "dropped");
-
-function phone() {
-  const [line, clock] = [fakeLine(), fakeClock()];
-  const waited: string[] = [];
-  const gaveUp: UploadFailure[] = [];
-  const recovery = createRecovery({ connection: line.connection, timers: clock.timers, atOnce: 2, onWaiting: (id) => waited.push(id), onGaveUp: (why) => gaveUp.push(why) });
-  /** Sends one photograph that goes the way the list says, a word for each try; the last word goes for every later one. */
-  function send(id: string, ...tries: (UploadFailure | "saved")[]) {
-    const sent = { tries: 0, end: "" };
-    void recovery
-      .send(id, async () => {
-        const result = tries[Math.min(sent.tries, tries.length - 1)]!;
-        sent.tries += 1;
-        if (result !== "saved") throw result;
-      })
-      .then(
-        () => (sent.end = "saved"),
-        (error: UploadFailure) => (sent.end = error.kind),
-      );
-    return sent;
-  }
-  return { line, clock, recovery, waited, gaveUp, send };
-}
 
 describe("a photograph that does not get through", () => {
   it("is tried again after 2, 5, 15 and 60 seconds, and then left for the member's button", async () => {

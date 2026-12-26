@@ -72,6 +72,11 @@ export const upload = {
   checking: "Checking photograph…",
   tryingAgain: "It did not get through. Trying again soon…",
   waitingForLine: "Waiting for a connection…",
+  waitingForCheck: "Waiting for the check…",
+  // Rare: only for a member who has added a great many photographs. The check itself is Cloudflare's, and is drawn under the first line.
+  check: "You have added a lot of photographs. A quick check that a person is here, and the rest are added.",
+  checkFailed: "The check did not go through.",
+  checkAgain: "Try the check again",
   // Under the bar while photographs are being sent. The second is for as long as closing the app would lose one.
   mayLeave: "You can close this and look around, or close the app. What is left is sent the next time you open it.",
   stayOpen: "You can close this and look around, but keep the app open for now.",

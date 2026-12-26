@@ -1,5 +1,6 @@
 import {
   CAPTURE_DAY_FIELD,
+  DB_ERROR_CODES,
   emptyToNull,
   parseSchoolNumberList,
   readCaptureDay,
@@ -9,12 +10,13 @@ import {
 } from "@ajinkyans/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { apiErrors } from "@/content/api";
+import { reportServerError } from "./diagnostics-server";
 import { moderateStoredPhoto, type PhotoScorer } from "./moderate-photo";
 import { discardPhotoCopies, storePhotoCopies, type PhotoStore } from "./photo-store";
 import { photoObjectKeys } from "./r2";
 import { json } from "./responses";
 import { readUploadCopies, readUploadForm } from "./upload-form";
-import { REFUSAL, type Refusal } from "./upload-failure";
+import type { Refusal } from "./upload-failure";
 import { assessUpload, savedUploadError } from "./upload-gate";
 import { joinPost, readUploadPost } from "./upload-post";
 import { findSavedUpload, isDuplicateKeyError, readUploadKey, replayResult, type SavedUpload } from "./upload-replay";
@@ -25,7 +27,6 @@ type Session = { client: SupabaseClient<Database>; userId: string };
 // Everything an upload needs from outside. The route gives it the real ones.
 export type UploadWorld = {
   session: () => Promise<Session | { error: Response }>;
-  human: (token: FormDataEntryValue | null) => Promise<boolean>;
   store: PhotoStore;
   sendTagEmails: (photoId: string, taggerId: string) => Promise<void>;
   scorer: PhotoScorer;
@@ -35,6 +36,13 @@ export type UploadWorld = {
 // The phone sorts a refusal by its status and reason (lib/upload-failure.ts): whether to try again, and when.
 const refuse = (status: number, error: string, reason?: Refusal) => json({ error, reason }, status);
 
+/** For what the database would not have. A limit that was met is reported: it is rare for a member, and what a stolen session runs into. */
+function refuseSaved({ code, message }: { code: string; message: string }) {
+  const { status, error, reason } = savedUploadError(code, message);
+  if (code === DB_ERROR_CODES.uploadCheck) reportServerError({ area: "upload", step: "limit", status });
+  return refuse(status, error, reason);
+}
+
 // Adds one photograph. The member's own device has already made the three copies, so this only checks them, stores them
 // and saves the row: it never decodes a picture, which is what lets it fit the Workers Free plan's CPU and memory.
 export async function uploadPhoto(request: Request, world: UploadWorld): Promise<Response> {
@@ -43,7 +51,6 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
   const read = await readUploadForm(request);
   if (!read.ok) return refuse(read.status, read.error);
   const { form } = read;
-  if (!(await world.human(form.get("turnstileToken")))) return refuse(403, apiErrors.uploadCheckFailed, REFUSAL.botCheck);
 
   // A retry of a photograph that is already saved gets that photograph back. It stores nothing and sends nothing again, and says
   // whether the school numbers are on it, since the first answer may never have arrived.
@@ -78,11 +85,15 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
   if (!assessed.ok) return refuse(assessed.status, assessed.error, assessed.reason);
   const { fields, copies, width, height } = assessed;
 
+  const id = crypto.randomUUID();
+  // The database counts it, for every server and every tab at once. Under the photograph's own key, so one sent again is counted once.
+  const claim = await auth.client.rpc("claim_upload", { p_upload_key: key.key ?? id });
+  if (claim.error) return refuseSaved(claim.error);
+
   // Before anything is stored, so a post that is gone leaves no files behind. The caption is saved there, once.
   const joined = await joinPost(auth.client, place.post, fields);
   if (!joined.ok) return refuse(joined.status, joined.error);
 
-  const id = crypto.randomUUID();
   const keys = photoObjectKeys(id);
   if (!(await storePhotoCopies(world.store, keys, copies))) return refuse(503, apiErrors.storage);
 
@@ -111,8 +122,7 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
       const saved = await findSavedUpload(auth.client, auth.userId, key.key);
       if (saved) return replayed(saved);
     }
-    const failure = savedUploadError(error.code, error.message);
-    return refuse(failure.status, failure.error);
+    return refuseSaved(error);
   }
 
   let tagsNotSaved = false;
