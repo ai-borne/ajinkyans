@@ -90,6 +90,9 @@ describe("where it happened", () => {
   it("keeps the name of the server's script, and not the folders of the computer it ran on", () => {
     for (const file of ["index.js", "file:///index.js", "/index.js"]) expect(safeFile(file)).toBe("app:///worker/index.js");
     expect(safeFile("file:///Users/rahul/site/.cloudflare/output/bundle/_next/static/route-CncauDQb.js")).toBe("app:///worker/_next/static/route-CncauDQb.js");
+    // A script that several pages share is named after all of them.
+    const shared = "app:///worker/_next/static/framework~index~app-rsc-response-stage~app-route-handler-dispatch~app-page-cache~app-page-c~ewuzrsvl-CcOTYhCj.js";
+    expect(safeFile(shared)).toBe(shared);
   });
 
   it("names a route without the ids and tokens in it", () => {

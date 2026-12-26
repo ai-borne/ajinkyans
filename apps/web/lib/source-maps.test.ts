@@ -49,8 +49,9 @@ describe("the source maps of a deploy", () => {
     assert.equal(steps.length, 2);
     for (const step of steps) assert.match(step, /^sourcemap upload .*--release 58df1bf .*--no-rewrite/);
     const prefixes = steps.map((step) => /--url-prefix (\S+)/.exec(step)?.[1]);
-    assert.equal(safeFile("https://ajinkyans.com/_next/static/chunks/v2-a.js"), `${prefixes[0]}/v2-a.js`);
-    assert.equal(safeFile("file:///somewhere/bundle/_next/static/route-c.js"), `${prefixes[1]}/_next/static/route-c.js`);
+    // Sentry's tool puts the name straight after the prefix, with nothing between them.
+    assert.equal(safeFile("https://ajinkyans.com/_next/static/chunks/v2-a.js"), `${prefixes[0]}v2-a.js`);
+    assert.equal(safeFile("file:///somewhere/bundle/_next/static/route-c.js"), `${prefixes[1]}_next/static/route-c.js`);
   });
 
   it("are made for the browser's scripts only when a deploy asks, and then no script names one", () => {
