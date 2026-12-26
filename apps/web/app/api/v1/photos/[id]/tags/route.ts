@@ -1,6 +1,7 @@
 import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, parseSchoolNumberList, photoTagsSchema, schemaMessages, schoolNumberSchema, type TagResult } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
+import { reportServerError } from "@/lib/diagnostics-server";
 import { siteUrl, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
 import { tagEmailService } from "@/lib/tag-email-service";
@@ -38,7 +39,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .select("school_number");
   // Another request took the last place since the count above: the database counts again as it saves.
   if (error?.code === DB_ERROR_CODES.tagsFull) return tooMany();
-  if (error) return json({ error: copy.photo.tagFailed }, 400);
+  if (error) {
+    reportServerError({ area: "tags", step: "save", code: error.code });
+    return json({ error: copy.photo.tagFailed }, 400);
+  }
   const env = workerEnv();
   await deliverTagEmails(tagEmailService(env), env, { photoId: id, taggerId: auth.userId, site: siteUrl(request, env) });
   const saved = new Set(added.map(({ school_number }) => school_number));

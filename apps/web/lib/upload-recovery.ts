@@ -17,6 +17,7 @@ export function createRecovery({
   timers,
   atOnce,
   onWaiting,
+  onGaveUp,
 }: {
   connection: DeviceConnection;
   timers: Timers;
@@ -24,6 +25,8 @@ export function createRecovery({
   atOnce: number;
   /** A photograph waits to be tried again. */
   onWaiting: (id: string) => void;
+  /** A photograph was tried as often as it may be, on a line that was there. */
+  onGaveUp: (why: UploadFailure) => void;
 }) {
   // Why nothing more is sent. Every wait there is ends with it.
   let over: UploadFailure | null = null;
@@ -98,6 +101,7 @@ export function createRecovery({
         if (tries === 0) arrivedBefore = arrived;
         const ms = RETRY_AFTER_MS[tries];
         if (ms === undefined) {
+          onGaveUp(failure);
           // If nothing else got through in all that time either, the others need not find out one by one.
           if (arrived === arrivedBefore) end(failure);
           throw failure;

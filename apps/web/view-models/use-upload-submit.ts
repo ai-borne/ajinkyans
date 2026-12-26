@@ -9,10 +9,12 @@ import { applyProgressRow, canSubmit } from "@/lib/upload-selection";
 import { createUploadJobs } from "@/lib/upload-jobs";
 import { captureDayOf } from "@/lib/capture-day";
 import { deviceConnection } from "@/lib/connection";
+import { deviceDiagnostics } from "@/lib/diagnostics";
 import { resizePhoto } from "@/lib/photo-resizer";
 import { deviceTimers } from "@/lib/timers";
 import { uploadDetailsFrom, type UploadDetails } from "@/lib/upload-form-data";
 import { finishedUpload, type FinishedUpload, type UploadResult } from "@/lib/upload-outcome";
+import { uploadReport } from "@/lib/upload-failure";
 import { createRecovery, type Recovery } from "@/lib/upload-recovery";
 import { isRefusedRow, keepFinishedRows, pendingItems, retryNotice, settleAttempt } from "@/lib/upload-retry";
 import { uploadStore } from "@/lib/upload-store";
@@ -135,11 +137,17 @@ export function useUploadSubmit({
   async function send(details: UploadDetails | null) {
     const snapshot = details ? items : items.filter(({ id }) => jobs.knows(id));
     const toSend = pendingItems(snapshot, rows);
+    const diagnostics = deviceDiagnostics();
+    diagnostics.crumb("uploadStarted");
     const recovery = createRecovery({
       connection: deviceConnection(),
       timers: deviceTimers(),
       atOnce: UPLOAD_CONCURRENCY,
-      onWaiting: transfer.wait,
+      onWaiting: (id) => {
+        diagnostics.crumb("uploadWaiting");
+        transfer.wait(id);
+      },
+      onGaveUp: (why) => diagnostics.report(uploadReport(why)),
     });
     const cut = new AbortController();
     const addedBefore = saved.current.size;
@@ -201,7 +209,8 @@ export function useUploadSubmit({
       // With the sheet closed there is no Retry to speak of, and nor is there for a photograph that can never be added.
       else if (next === "retry" && watched()) toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
       else if (notAdded > 0) toast.error(copy.upload.notAdded(notAdded));
-    } catch {
+    } catch (error) {
+      diagnostics.report({ area: "upload", error });
       toast.error(copy.upload.failed);
     } finally {
       tokens.end();

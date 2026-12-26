@@ -1,5 +1,9 @@
 import vinextHandler from "vinext/server/fetch-handler";
+import { APP_RELEASE } from "./lib/app-release";
 import { DEV_SERVER } from "./lib/dev-server";
+import type { Limiter } from "./lib/diagnostics-limit";
+import { liveRelay } from "./lib/diagnostics-relay";
+import { withDiagnostics } from "./lib/diagnostics-server";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { withServerTiming } from "./lib/server-timing";
 import { canonicalRedirect } from "./lib/site-origin";
@@ -7,7 +11,7 @@ import { canonicalRedirect } from "./lib/site-origin";
 // Everything the framework's own entry exports stays exported, so the deployed worker is the same one plus one wrapper.
 export * from "vinext/server/fetch-handler";
 
-type WorkerEnv = { SERVER_TIMING?: string; SUPABASE_URL?: string };
+type WorkerEnv = { SERVER_TIMING?: string; SUPABASE_URL?: string; SENTRY_DSN?: string; DIAGNOSTICS_IN_ALL?: Limiter };
 // Passed through untouched, so it is typed by the one method the framework uses, with no need for the generated Cloudflare types.
 type WorkerContext = { waitUntil: (promise: Promise<unknown>) => void };
 type FetchHandler = { fetch: (request: Request, env: WorkerEnv, context: WorkerContext) => Promise<Response> };
@@ -17,6 +21,7 @@ const inner = vinextHandler as FetchHandler;
 // Every request goes through the wrappers. One for another name of the site is sent to the real address before the framework
 // sees it. The framework is given a one-time code for its scripts. Every answer carries the security headers and a
 // Server-Timing header (names and durations only).
+// A request that the server failed is reported to Sentry, unless the SENTRY_DSN secret is empty (lib/diagnostics-server.ts).
 // Setting the SERVER_TIMING secret to "off" switches that one off, as it is on the live site (lib/production-deploy.ts).
 export default {
   fetch(request: Request, env: WorkerEnv, context: WorkerContext): Promise<Response> {
@@ -27,6 +32,12 @@ export default {
       supabaseUrl: env.SUPABASE_URL,
       devServer: DEV_SERVER,
     });
-    return handle(request);
+    const watched = withDiagnostics(handle, {
+      relay: liveRelay(env.SENTRY_DSN),
+      limiter: env.DIAGNOSTICS_IN_ALL,
+      keepGoing: (work) => context.waitUntil(work),
+      release: APP_RELEASE,
+    });
+    return watched(request);
   },
 };

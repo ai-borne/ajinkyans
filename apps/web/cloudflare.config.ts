@@ -61,6 +61,10 @@ export default defineConfig({
       GLANCE_TOKEN_SECRET: bindings.secret(),
       PHOTO_LINK_SECRET: bindings.secret(),
       SERVER_TIMING: bindings.secret(),
+      SENTRY_DSN: bindings.secret(),
+      // How many error reports are passed on in a minute, from one address and in all. Sentry's free plan takes 5,000 a month.
+      DIAGNOSTICS_PER_ADDRESS: bindings.rateLimit({ namespace: "1601", simple: { limit: 5, period: 60 } }),
+      DIAGNOSTICS_IN_ALL: bindings.rateLimit({ namespace: "1602", simple: { limit: 10, period: 60 } }),
     },
   }),
 });

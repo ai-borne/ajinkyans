@@ -1,6 +1,10 @@
+import type { DiagnosticArea } from "@ajinkyans/core/diagnostics";
 import { BOT_CHECK } from "./bot-check.ts";
+import { reportServerError } from "./diagnostics-server.ts";
 
 const COOKIE = "aj_turnstile_login";
+// What a member cannot do while Cloudflare does not answer. Anything else is filed under the server.
+const HELD_UP: Readonly<Record<string, DiagnosticArea>> = { login: "signIn", upload: "upload" };
 
 export function turnstileCookieName() {
   return COOKIE;
@@ -62,6 +66,7 @@ export async function verifyTurnstile(options: {
     return false;
   }
 
+  const noAnswer = { area: HELD_UP[options.action] ?? "server", step: "botCheck" } as const;
   try {
     const body = new URLSearchParams({
       secret: options.secret,
@@ -74,10 +79,14 @@ export async function verifyTurnstile(options: {
       body,
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      reportServerError({ ...noAnswer, status: response.status });
+      return false;
+    }
     const result = (await response.json()) as { success?: boolean; action?: string; hostname?: string };
     return Boolean(result.success && result.action === options.action && result.hostname && expected.has(result.hostname));
-  } catch {
+  } catch (error) {
+    reportServerError({ ...noAnswer, error });
     return false;
   }
 }

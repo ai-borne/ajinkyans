@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { DiagnosticEvent } from "@ajinkyans/core/diagnostics";
+import { withDiagnostics } from "./diagnostics-server.ts";
 import { loginClearanceValid, signLoginClearance, verifyTurnstile } from "./turnstile.ts";
 
 describe("Turnstile", () => {
@@ -44,5 +46,32 @@ describe("Turnstile", () => {
       await verifyTurnstile({ token: "", action: "login", secret: "secret", hostnames: "ajinkyans.com", remoteIp: null }),
       false,
     );
+  });
+
+  it("reports a check that Cloudflare did not answer, but not a visitor who did not pass it", async () => {
+    const original = globalThis.fetch;
+    const sent: DiagnosticEvent[] = [];
+    const kept: Promise<unknown>[] = [];
+    const world = { relay: { send: async (event: DiagnosticEvent) => void sent.push(event) }, limiter: { limit: async () => ({ success: true }) }, keepGoing: (work: Promise<unknown>) => void kept.push(work), release: "local" };
+    const check = (action: string) =>
+      withDiagnostics(async () => {
+        assert.equal(await verifyTurnstile({ token: "token", action, secret: "secret", hostnames: "ajinkyans.com", remoteIp: null }), false);
+        return new Response();
+      }, world)(new Request("https://ajinkyans.com/api/v1/auth/turnstile"));
+    try {
+      globalThis.fetch = async () => Response.json({ success: false });
+      await check("login");
+      globalThis.fetch = async () => new Response(null, { status: 502 });
+      await check("login");
+      globalThis.fetch = () => Promise.reject(new TypeError("Load failed"));
+      await check("upload");
+    } finally {
+      globalThis.fetch = original;
+    }
+    await Promise.all(kept);
+    assert.deepEqual(sent.map(({ tags }) => tags), [
+      { area: "signIn", side: "server", step: "botCheck", status: 502 },
+      { area: "upload", side: "server", step: "botCheck" },
+    ]);
   });
 });

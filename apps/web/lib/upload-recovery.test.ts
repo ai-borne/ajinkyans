@@ -9,7 +9,8 @@ const dropped = () => new UploadFailure("tryAgain", "dropped");
 function phone() {
   const [line, clock] = [fakeLine(), fakeClock()];
   const waited: string[] = [];
-  const recovery = createRecovery({ connection: line.connection, timers: clock.timers, atOnce: 2, onWaiting: (id) => waited.push(id) });
+  const gaveUp: UploadFailure[] = [];
+  const recovery = createRecovery({ connection: line.connection, timers: clock.timers, atOnce: 2, onWaiting: (id) => waited.push(id), onGaveUp: (why) => gaveUp.push(why) });
   /** Sends one photograph that goes the way the list says, a word for each try; the last word goes for every later one. */
   function send(id: string, ...tries: (UploadFailure | "saved")[]) {
     const sent = { tries: 0, end: "" };
@@ -25,7 +26,7 @@ function phone() {
       );
     return sent;
   }
-  return { line, clock, recovery, waited, send };
+  return { line, clock, recovery, waited, gaveUp, send };
 }
 
 describe("a photograph that does not get through", () => {
@@ -239,5 +240,32 @@ describe("a member who leaves", () => {
     assert.deepEqual([waiting.tries, held.tries, later.tries], [1, 0, 0]);
     assert.ok(waiting.end && held.end && later.end);
     assert.deepEqual([clock.left(), line.watching()], [[], 0]);
+  });
+});
+
+describe("giving up on a photograph, which is reported (lib/diagnostics.ts)", () => {
+  const allTries = RETRY_AFTER_MS.reduce((sum, ms) => sum + ms, 0);
+
+  it("is told once, after the last try, with why it failed", async () => {
+    const { clock, gaveUp, send } = phone();
+    const why = dropped();
+    send("a", why);
+    await settle();
+    assert.deepEqual(gaveUp, []);
+    for (const ms of RETRY_AFTER_MS) await clock.pass(ms);
+    assert.deepEqual(gaveUp, [why]);
+  });
+
+  it("is not told of what is no fault: one that got through, one refused, no line, and a member who left", async () => {
+    const { line, clock, recovery, gaveUp, send } = phone();
+    send("a", dropped(), "saved");
+    send("b", new UploadFailure("cannotWork", "not a photograph"));
+    await clock.pass(allTries);
+    line.goOffline();
+    send("c", dropped());
+    await clock.pass(allTries);
+    recovery.stop();
+    await settle();
+    assert.deepEqual(gaveUp, []);
   });
 });

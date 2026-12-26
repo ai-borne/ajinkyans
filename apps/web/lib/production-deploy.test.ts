@@ -12,6 +12,7 @@ const local: Record<string, string> = {
   ...Object.fromEntries(names.map((name) => [name, `${name}-${long}`])),
   SUPABASE_URL: "https://project.supabase.co",
   RESEND_FROM: `Ajinkyans <archive@${SITE_HOST}>`,
+  SENTRY_DSN: "https://0123456789abcdef0123456789abcdef@o1.ingest.us.sentry.io/42",
   SITE_URL: "http://localhost:5173",
   TURNSTILE_HOSTNAMES: "localhost,127.0.0.1",
   SERVER_TIMING: "on",
@@ -53,6 +54,13 @@ describe("the secrets a production deploy sends", () => {
     assert.match(plan.notes.join("\n"), /RESEND_API_KEY/);
   });
 
+  it("may leave error reports out, which is how to switch them off, and say so", () => {
+    const plan = planned({ SENTRY_DSN: "" });
+    assert.ok(plan.ok);
+    assert.equal(plan.secrets.SENTRY_DSN, "");
+    assert.deepEqual(plan.notes, ["Error reports stay off: SENTRY_DSN is empty."]);
+  });
+
   it("note a sender that is not on the site's own domain", () => {
     const plan = planned({ RESEND_FROM: "someone@other.example" });
     assert.ok(plan.ok);
@@ -70,6 +78,7 @@ describe("the secrets a production deploy sends", () => {
       ["GLANCE_TOKEN_SECRET", "short"],
       ["PHOTO_LINK_SECRET", "short"],
       ["SUPABASE_URL", "http://127.0.0.1:54321"],
+      ["SENTRY_DSN", "https://key@elsewhere.example/42"],
     ] as const) {
       const plan = planned({ [name]: value });
       assert.ok(!plan.ok, name);

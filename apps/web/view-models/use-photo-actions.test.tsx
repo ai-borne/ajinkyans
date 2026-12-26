@@ -4,6 +4,7 @@ import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeSupabase, withProviders } from "@/screen-test/fake-supabase";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
+import { told } from "@/screen-test/fake-diagnostics";
 import { useDeletePhoto, useDeletePost, useTagPhoto } from "./use-photo-actions";
 
 const router = { push: vi.fn(), refresh: vi.fn() };
@@ -114,5 +115,15 @@ describe("tagging a photograph", () => {
     // What was typed stays, to send again.
     expect(typed).toBe("1204, 1188");
     expect(busy).toBe(false);
+  });
+
+  it("reports a request that got no answer it could read, and leaves a refusal to the server, which knows why", async () => {
+    const dropped = new TypeError("Failed to fetch");
+    await submit(async () => Promise.reject(dropped));
+    expect(told.reports).toEqual([{ area: "tags", step: "request", error: dropped }]);
+    expect(told.crumbs).toEqual(["tagsSent"]);
+    told.forget();
+    await submit(async () => Response.json({ error: "Full" }, { status: 400 }));
+    expect(told.reports).toEqual([]);
   });
 });

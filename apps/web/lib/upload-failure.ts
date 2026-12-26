@@ -1,4 +1,5 @@
 import { copy } from "@/content/copy";
+import type { DiagnosticReport } from "./diagnostics";
 
 /**
  * What can be done about an upload that did not work:
@@ -13,14 +14,20 @@ export type FailureKind = "tryAgain" | "wait" | "signIn" | "cannotWork";
 export const REFUSAL = { botCheck: "bot-check", details: "details" } as const;
 export type Refusal = (typeof REFUSAL)[keyof typeof REFUSAL];
 
-/** Its message is for the member to read. */
+/** Its message is for the member to read. The status it was answered with, or what was thrown, is for a report. */
 export class UploadFailure extends Error {
   readonly kind: FailureKind;
-  constructor(kind: FailureKind, message: string) {
-    super(message);
+  readonly status?: number;
+  constructor(kind: FailureKind, message: string, { status, cause }: { status?: number; cause?: unknown } = {}) {
+    super(message, { cause });
     this.kind = kind;
+    this.status = status;
   }
 }
+
+/** What to tell the makers of the app when a photograph was given up on. */
+export const uploadReport = ({ status, cause }: UploadFailure): DiagnosticReport =>
+  status ? { area: "upload", step: "answer", status } : { area: "upload", step: "attempt", error: cause };
 
 const REQUEST_TIMEOUT = 408;
 
@@ -35,9 +42,9 @@ function sort(status: number, reply: { error?: string; reason?: string } | null)
 /** For an answer that did not add the photograph, one that cannot be read included. */
 export function refusedUpload(status: number, reply: { error?: string; reason?: string } | null): UploadFailure {
   const kind = sort(status, reply);
-  return new UploadFailure(kind, kind === "signIn" ? copy.upload.signedOut : (reply?.error ?? copy.upload.failed));
+  return new UploadFailure(kind, kind === "signIn" ? copy.upload.signedOut : (reply?.error ?? copy.upload.failed), { status });
 }
 
 /** Anything thrown that nobody sorted is taken for a dropped line. Its own words are not the member's to read. */
 export const asUploadFailure = (error: unknown): UploadFailure =>
-  error instanceof UploadFailure ? error : new UploadFailure("tryAgain", copy.upload.failed);
+  error instanceof UploadFailure ? error : new UploadFailure("tryAgain", copy.upload.failed, { cause: error });

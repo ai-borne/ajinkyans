@@ -17,3 +17,8 @@ SITE_URL=http://localhost:5173
 GLANCE_TOKEN_SECRET=
 PHOTO_LINK_SECRET=
 SERVER_TIMING=on
+# Where the live site sends error reports. The deploy reads it here; nothing is ever sent from your own computer (docs/runbooks/diagnostics.md).
+SENTRY_DSN=
+# Used by a deploy alone, to send Sentry the source maps. The Worker never gets them.
+SENTRY_ORG=
+SENTRY_AUTH_TOKEN=

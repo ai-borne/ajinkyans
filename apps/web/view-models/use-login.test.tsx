@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
+import { told } from "@/screen-test/fake-diagnostics";
 import { useLogin } from "./use-login";
 
 const signInWithOAuth = vi.fn();
@@ -103,6 +104,28 @@ describe("useLogin", () => {
     await pressAndClear(result);
     await waitFor(() => expect(result.current.error).toBe("Provider is not enabled"));
     expect(result.current.busy).toBe(false);
+  });
+
+  it("reports each way a sign-in can fail, once, and nothing when it works", async () => {
+    const cases: [() => void, object, string?][] = [
+      [() => undefined, { step: "botCheck" }, ""],
+      [() => fetchMock.mockResolvedValue({ ok: false, status: 403 }), { step: "request", status: 403 }],
+      [() => fetchMock.mockRejectedValue(new TypeError("Load failed")), { step: "request", error: new TypeError("Load failed") }],
+      [() => signInWithOAuth.mockResolvedValue({ error: { message: "words", status: 500 } }), { step: "provider", status: 500 }],
+    ];
+    for (const [arrange, facts, token] of cases) {
+      told.forget();
+      fetchMock.mockResolvedValue({ ok: true });
+      arrange();
+      const { result } = renderHook(() => useLogin(config));
+      await pressAndClear(result, token);
+      await waitFor(() => expect(told.reports).toEqual([{ area: "signIn", ...facts }]));
+    }
+    told.forget();
+    fetchMock.mockResolvedValue({ ok: true });
+    signInWithOAuth.mockResolvedValue({ error: null });
+    await pressAndClear(renderHook(() => useLogin(config)).result);
+    expect(told.reports).toEqual([]);
   });
 
   it("clears the last message when the button is pressed again", async () => {

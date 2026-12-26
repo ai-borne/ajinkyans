@@ -32,9 +32,18 @@ const FILE_NAMES = {
     names.some((name) => name.endsWith(".css")) ? `${BUILT}/css/${MARK}[hash][extname]` : `${BUILT}/media/${MARK}[name].[hash][extname]`,
 };
 
-export function siteConfig(server: Pick<PluginConfig, "remoteBindings" | "persistState" | "inspectorPort">): UserConfig {
+type Server = Pick<PluginConfig, "remoteBindings" | "persistState" | "inspectorPort">;
+
+export function siteConfig(server: Server, env: Readonly<Record<string, string | undefined>> = process.env): UserConfig {
   return {
-    environments: { client: { build: { rolldownOptions: { output: FILE_NAMES } } }, rsc: sharedPackages, ssr: sharedPackages },
+    // The commit, from scripts/deploy-production.ts (lib/app-release.ts).
+    define: { __APP_RELEASE__: JSON.stringify(env.APP_RELEASE ?? "") },
+    environments: {
+      // "hidden": no script says there is a map. The deploy takes them out before anything is sent (lib/source-maps.ts).
+      client: { build: { sourcemap: env.SOURCE_MAPS ? "hidden" : false, rolldownOptions: { output: FILE_NAMES } } },
+      rsc: sharedPackages,
+      ssr: sharedPackages,
+    },
     resolve: {
       dedupe: ["react", "react-dom"],
     },

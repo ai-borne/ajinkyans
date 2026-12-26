@@ -1,0 +1,83 @@
+# When the app breaks for a member
+
+Since Phase 16 the app reports its own faults to [Sentry](https://sentry.io), in the project `ajinkyans` and its own team. This page says where to look, what an alert means, how to quiet one, and how to switch it all off. The code: `apps/web/lib/diagnostics.ts` is the way in, and `packages/core/src/diagnostics.ts` decides what a report may say.
+
+This file holds settings only. Never put a key or token in it: the repository is public.
+
+## Where to look
+
+1. An email from Sentry says that something new broke. Open it, or go to Sentry, Issues, project `ajinkyans`.
+2. The title is the kind of fault and, in brackets below, where it was. The tags on the right say the rest.
+
+| Tag | Means |
+|---|---|
+| `area` | What the member could not do: see the table below |
+| `side` | `browser` or `server` |
+| `step` | How far it had got |
+| `status` | The number a server answered with |
+| `code` | The database's or the sign-in service's short code for it |
+| `route` | The address on the server, with a `*` for every id, year or token |
+| `release` | The commit that was live. `git show <release>` shows it |
+
+## What an alert means
+
+| Title | What happened | Look first at |
+|---|---|---|
+| `TypeError`, `ReferenceError` and the like, `area: screen` | A screen broke and nobody caught it. The member may see an empty page | The lines Sentry shows, at that release |
+| `RejectionError`, or any of the above, `area: promise` | Something failed in the background with nobody listening | The same |
+| `UploadError` | A photograph was given up on after five tries on a working line, or could not be checked for a bot | `status`: 5xx is our server or Cloudflare, none is the line |
+| `SignInError` | A sign-in stopped. `botCheck`: Turnstile gave nothing, `request`: our check refused or did not answer, `provider`: Google, `exchange`: Supabase did not accept what Google sent back, `viewer`: the profile could not be read | Turnstile, Google and Supabase status pages, then `code` |
+| `TagsError` | School numbers were not saved. `request`: no answer reached the phone, `save`: the database refused | `code`, in the database's logs of that minute |
+| `ServerError` | An answer of 500 or more, or an error thrown while making a page | `route` and `status`, then Workers logs of that minute |
+
+One member with one bad report is often a bad line or an old browser. The same fault from many, or straight after a deploy, is ours: undo the deploy ([first deploy](first-deploy.md#if-something-is-wrong-after-a-deploy)) and then look.
+
+**Words withheld** means the error had words of its own and they were not sent, because they could have held something about a member. Only sentences that browsers write themselves are let through.
+
+## Too many alerts
+
+- One fault that is known and harmless: open it and choose Archive, "until it occurs again 100 times" or "forever". That stops its emails.
+- A fault that has been mended: choose Resolve, "in the next release". Sentry writes again only if it returns after that.
+- A kind that can never be ours to mend: leave it out in the code, in `isNoFault` (`apps/web/lib/diagnostics-event.ts`), with a test.
+- Fewer of everything: turn `share` down in `DIAGNOSTIC_LIMITS` (`packages/core/src/diagnostics.ts`), from 1 for all to 0.1 for one in ten.
+
+## Switching it off
+
+Empty `SENTRY_DSN` in `apps/web/.dev.vars` and deploy. The deploy says "Error reports stay off". Nothing is sent from then on, by the server or by any phone, including pages that are already open: the server drops what they send. Nothing else changes. Put the value back to switch it on.
+
+Faster, with no deploy: in Sentry, project `ajinkyans`, Settings, Client Keys (DSN), switch the key off. Sentry then refuses everything.
+
+## The settings
+
+| Setting | Where | What it does |
+|---|---|---|
+| `SENTRY_DSN` | `apps/web/.dev.vars`, sent to the Worker by a deploy | The project's address, from Client Keys (DSN). Not a secret, but it is not in the code either. The development server never uses it: only what a deploy made sends reports |
+| `SENTRY_ORG`, `SENTRY_AUTH_TOKEN` | `apps/web/.dev.vars`, used by the deploy alone | Let the deploy send Sentry the source maps. The token is an organisation token, which can do nothing else. Without them reports still come, with the names of the built scripts and not our own lines |
+
+In Sentry, set on 26 December 2026: Data Scrubber on, default scrubbers on, IP addresses not stored, spike protection on, only error monitoring in use, and one email for each new fault. The free plan keeps 5,000 reports a month and stores them in the United States.
+
+## What keeps it safe
+
+Written before the code, and each line has a test.
+
+| What could go wrong | What stops it |
+|---|---|
+| A report holds something about a member | A report is built from a short list of allowed facts, not cleaned of forbidden ones. The browser does it, our server does it again, and Sentry's scrubbers are a third net. There is no field for a member, so deleting an account leaves nothing behind |
+| Somebody floods the address to use up the month's reports | 5 a minute from one address, and 10 a minute in all from browsers and 10 from the server, counted by Cloudflare at each of its locations and nearly, not exactly. If it cannot count, nothing goes through. An open page sends at most 5. Somebody who kept at it for hours could still use up the month: then reports stop until the next one, and the app itself is not touched |
+| Somebody sends junk or something huge | Over 64 KB is refused before it is read. Only one error of the exact shape is taken: no files, no recordings |
+| Somebody uses the address to reach another server | Reports go only to the project in our own setting. An address inside a report is ignored |
+| Another site has its visitors send reports | Only our own pages may |
+| Our code is published | The deploy takes the source maps out before anything is sent, and stops if one is left. No script says that there is one |
+| Reporting a fault causes another | It never throws, never waits, is never tried again, and a report about reporting is not made |
+
+The page talks to no new site: reports go to `/api/v1/diagnostics` on our own address, so the content policy did not change.
+
+## Checking that it works
+
+On the live site, open the browser's console and run this. It breaks nothing.
+
+```js
+window.dispatchEvent(new ErrorEvent("error", { error: Object.assign(new TypeError("Load failed"), { stack: "" }) }));
+```
+
+Within a minute Sentry shows a `TypeError: Load failed`, `area: screen`, with the live commit as its release. It must show no name, email, address of a page or IP address. Then choose Resolve.

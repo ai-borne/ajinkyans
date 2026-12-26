@@ -82,11 +82,12 @@ Not state, but the same pattern.
 | The line: offline, data-saver, slow, and when it goes or comes back | `lib/connection.ts`. Screens follow it through `view-models/use-offline.ts` | `lib/connection-web.ts`. Safari tells only whether there is a line, so after a photograph that did not get through a send goes one at a time | The phone's network service |
 | The place in the page: how far down it is, being told when that changes, whether the top is near, and going there | `lib/page-top.ts` | In the same file | The app's own list |
 | Waiting a while | `lib/timers.ts` | `lib/timers-web.ts` | The same, until sending goes on behind a closed app: the phone's own background tasks then |
+| Telling us that something broke | `lib/diagnostics.ts`: report, note a step, say the version, watch for what nobody caught | `lib/diagnostics-web.ts`, which fetches the rest (`lib/diagnostics-sentry.ts`) only after something broke, and sends it to our own address | Sentry's kit for phones, in the same Sentry project. What a report may say is in `packages/core/src/diagnostics.ts` for all of them |
 
 ## Adding a version for an app
 
 1. Write the app's version of the interface in a file of its own.
-2. Run the shared suite against it: `screen-test/device-photos-contract.ts`, `screen-test/upload-store-contract.ts`, `screen-test/photo-layout-contract.ts`, `screen-test/connection-contract.ts` or `screen-test/timers-contract.ts`. The website's versions pass the same suites, each in the `lib/…-contract.test.ts` of the same name.
+2. Run the shared suite against it: `screen-test/device-photos-contract.ts`, `screen-test/upload-store-contract.ts`, `screen-test/photo-layout-contract.ts`, `screen-test/connection-contract.ts`, `screen-test/timers-contract.ts` or `screen-test/diagnostics-contract.ts`. The website's versions pass the same suites, each in the `lib/…-contract.test.ts` of the same name.
 3. Change the one line that chooses the version, at the end of the interface's file.
 
 `lib/state-boundary.test.ts` fails if a screen or a view-model imports a website version, or uses the service worker, a cookie,

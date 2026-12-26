@@ -25,6 +25,8 @@ const WEB_VERSIONS: Record<string, readonly string[]> = {
   // The server draws the first screen, so the two layouts that hold photographs read the choice there. A packaged app has no server.
   "lib/connection-web": ["lib/connection.ts"],
   "lib/timers-web": ["lib/timers.ts"],
+  "lib/diagnostics-web": ["lib/diagnostics.ts"],
+  "lib/diagnostics-sentry": ["lib/diagnostics-web.ts"],
   "lib/leave-guard-web": ["lib/leave-guard.ts"],
   "lib/photo-source-web": ["lib/photo-source.ts"],
   "lib/photo-layout-server": ["app/(member)/layout.tsx", "app/shared/layout.tsx"],
@@ -76,7 +78,7 @@ describe("what is kept on the device", () => {
 
 describe("the interfaces themselves", () => {
   it("name nothing of the browser, so an app can put its own version behind them", () => {
-    for (const path of ["lib/device-photos.ts", "lib/photo-layout.ts", "lib/photo-layout-store.ts", "lib/connection.ts", "lib/timers.ts", "lib/photo-source.ts", "lib/upload-recovery.ts", "lib/upload-status.ts", "lib/upload-store.ts", "lib/unsent-count.ts", "lib/clear-device.ts"]) {
+    for (const path of ["lib/device-photos.ts", "lib/photo-layout.ts", "lib/photo-layout-store.ts", "lib/connection.ts", "lib/timers.ts", "lib/diagnostics.ts", "lib/photo-source.ts", "lib/upload-recovery.ts", "lib/upload-status.ts", "lib/upload-store.ts", "lib/unsent-count.ts", "lib/clear-device.ts"]) {
       assert.doesNotMatch(code(read(path)), /\bsetTimeout\b|\bindexedDB\b|\bLockManager\b|\bnavigator\b|\bwindow\b|\bdocument\b|\bCache(?:Storage)?\b|\bcookie\b(?!")/i, path);
     }
   });
@@ -110,6 +112,8 @@ describe("the interfaces themselves", () => {
       "lib/connection-web.ts",
       "lib/timers.ts",
       "lib/timers-web.ts",
+      "lib/diagnostics.ts",
+      "lib/diagnostics-web.ts",
       "lib/native-share.ts",
       "lib/photo-source.ts",
       "lib/photo-source-web.ts",
@@ -119,6 +123,7 @@ describe("the interfaces themselves", () => {
       "screen-test/photo-layout-contract.ts",
       "screen-test/connection-contract.ts",
       "screen-test/timers-contract.ts",
+      "screen-test/diagnostics-contract.ts",
     ]) assert.ok(page.includes(name), `${name} is not in the page`);
   });
 });
