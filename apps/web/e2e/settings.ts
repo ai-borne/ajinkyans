@@ -38,5 +38,8 @@ export async function changeCity(page: Page): Promise<string> {
   await live(page);
   const city = `${MEMBER.city ?? ""} by the well`.trim();
   await page.getByLabel(copy.profile.city).fill(city);
+  // The page can be typed in some milliseconds before it stands guard over what was typed, and a test is quick enough to leave in
+  // between. The mark in the history is the guard's own (lib/leave-guard-web.ts).
+  await page.waitForFunction(() => (history.state as { unsaved?: boolean } | null)?.unsaved === true);
   return city;
 }
