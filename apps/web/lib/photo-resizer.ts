@@ -17,8 +17,8 @@ export type ResizeEnvironment = {
   // The ways to open a photograph, best first. Each one turns it the way its EXIF says.
   openers: readonly ((file: Blob) => Promise<OpenPicture>)[];
   createCanvas: () => HTMLCanvasElement;
-  // Has the page draw once more. See encodeJpeg.
-  askForFrame: () => void;
+  // Has the page draw once more, and calls back as it does. See encodeJpeg.
+  askForFrame: (drawn: () => void) => void;
 };
 
 const BEST_QUALITY = 100;
@@ -64,11 +64,20 @@ function canvasTools({ createCanvas, askForFrame }: ResizeEnvironment): PictureT
     encodeJpeg({ canvas }, quality) {
       return new Promise((resolve) => {
         if (!canvas) return resolve(null);
-        // A browser that cannot write a type quietly hands back a PNG. Only a JPEG counts.
-        canvas.toBlob((blob) => resolve(blob?.type === UPLOAD_COPY_TYPE ? blob : null), UPLOAD_COPY_TYPE, quality / BEST_QUALITY);
+        let written = false;
+        const done = (blob: Blob | null) => {
+          written = true;
+          // A browser that cannot write a type quietly hands back a PNG. Only a JPEG counts.
+          resolve(blob?.type === UPLOAD_COPY_TYPE ? blob : null);
+        };
+        canvas.toBlob(done, UPLOAD_COPY_TYPE, quality / BEST_QUALITY);
         // Chrome writes the file when the page is next idle, and after a click that closed a sheet over a still page it
-        // waits a full second to call it idle, for every copy. Drawing a frame ends that wait.
-        askForFrame();
+        // waits a full second to call it idle, for every copy. Drawing a frame ends that wait, unless the frame comes too
+        // soon, so the page goes on drawing until the file is there.
+        const draw = () => {
+          if (!written) askForFrame(draw);
+        };
+        draw();
       });
     },
     release: (picture) => picture.close(),
@@ -93,7 +102,7 @@ export type BrowserParts = {
   createImageBitmap?: (file: Blob, options: ImageBitmapOptions) => Promise<ImageBitmap>;
   createImage: () => HTMLImageElement;
   createCanvas: () => HTMLCanvasElement;
-  askForFrame: () => void;
+  askForFrame: (drawn: () => void) => void;
   url: { createObjectURL: (file: Blob) => string; revokeObjectURL: (address: string) => void };
 };
 
@@ -126,7 +135,7 @@ export const resizePhoto: PhotoResizer = oneAtATime((file: Blob) =>
       createImageBitmap: typeof createImageBitmap === "function" ? (source, options) => createImageBitmap(source, options) : undefined,
       createImage: () => new Image(),
       createCanvas: () => document.createElement("canvas"),
-      askForFrame: () => void requestAnimationFrame(() => undefined),
+      askForFrame: (drawn) => void requestAnimationFrame(drawn),
       url: URL,
     }),
   )(file),

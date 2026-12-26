@@ -3,6 +3,7 @@ import { PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
+import { TOP_BAR_HEIGHT } from "../lib/top-bar-room.ts";
 import { EMPTY_BATCH, MEMBER } from "./fake-data.ts";
 import { expect, live, scrollUpTo, showAs, test, tiles } from "./member.ts";
 
@@ -21,6 +22,9 @@ const bottomOf = (page: Page) => bar(page).evaluate((element) => element.getBoun
 async function open(page: Page, path: string) {
   await page.goto(path);
   await live(page);
+  // Its buttons work a moment before the bar follows the page. It tells the page its height as it begins to (view-models/use-top-bar.ts),
+  // and a scroll that came sooner would pass it by.
+  await page.waitForFunction((height) => document.documentElement.style.getPropertyValue(height) !== "", TOP_BAR_HEIGHT);
 }
 
 for (const [path, count] of [[MEMBER_PATHS.feed, 3], [BATCH, 3], [MEMBER_PATHS.me, 2]] as const) {
