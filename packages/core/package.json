@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./client": "./src/client.ts"
+    "./client": "./src/client.ts",
+    "./diagnostics": "./src/diagnostics.ts",
+    "./diagnostic-schema": "./src/diagnostic-schema.ts"
   },
   "scripts": {
     "test": "vitest run",

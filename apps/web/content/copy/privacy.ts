@@ -36,7 +36,7 @@ export const privacy = {
     },
     {
       title: "The services we use",
-      body: "Google, for signing in. Supabase, for accounts and the database. Cloudflare, to run the site, store photographs, check that sign-ins come from a person, run the automatic photograph check, and count visits. Resend, to send tag emails. Each handles only what its part needs.",
+      body: "Google, for signing in. Supabase, for accounts and the database. Cloudflare, to run the site, store photographs, check that sign-ins come from a person, run the automatic photograph check, and count visits. Resend, to send tag emails. Each handles only what its part needs. When something in the app breaks, an error report with no photographs or personal details goes to Sentry, which stores it in the United States, so that we can fix it.",
     },
     {
       title: "Counting visits",

@@ -55,6 +55,13 @@ describe("privacy page", () => {
     expect(FAMILY_IMAGE_SECONDS).toBe(60 * 60);
   });
 
+  it("says, among the services, where an error report goes and what is not in it", () => {
+    const services = words.sections.find((section) => section.title === "The services we use")?.body ?? "";
+    expect(services).toContain(
+      "When something in the app breaks, an error report with no photographs or personal details goes to Sentry, which stores it in the United States, so that we can fix it.",
+    );
+  });
+
   it("offers the one contact address from content/contact.ts as a mailto: link", () => {
     render(<Page />);
     expect(screen.getByText(words.contact, { exact: false })).toBeInTheDocument();

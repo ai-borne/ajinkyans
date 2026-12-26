@@ -19,6 +19,10 @@ Tagging is rate limited: the zone's one rate limit rule covers `/api/v1/photos/â
 
 **If the site stops serving for no clear reason, check the spend block first:** Cloudflare dashboard, Billing, Spend limits, Workers. Once Workers spend reaches $10 in a cycle, the Worker stops until the next cycle. Raise or remove the block there.
 
+## Sentry
+
+The settings of the project `ajinkyans`, and what keeps reports free of personal details, are in [the diagnostics runbook](diagnostics.md).
+
 ## HTTPS and HSTS (both domains)
 
 - Always Use HTTPS is on. Plain `http://` answers with a permanent redirect.

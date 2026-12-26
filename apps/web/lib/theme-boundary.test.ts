@@ -42,7 +42,7 @@ describe("the root layout", () => {
   });
 
   it("lets the script change the <html> element before React takes over, without a hydration warning", () => {
-    assert.match(layout, /<html lang="en" suppressHydrationWarning>/);
+    assert.match(layout, /<html lang="en"[^>]* suppressHydrationWarning>/);
   });
 });
 

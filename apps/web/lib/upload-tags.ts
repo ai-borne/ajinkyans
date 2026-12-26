@@ -1,5 +1,6 @@
-import { MAX_TAGS_PER_PHOTO, type Database } from "@ajinkyans/core";
+import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, type Database } from "@ajinkyans/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { reportServerError } from "./diagnostics-server";
 
 // The school numbers that come with a new photograph. The photograph is saved first and stays saved, so what becomes of the
 // numbers is answered apart, for the member to be told.
@@ -8,6 +9,7 @@ export async function saveUploadTags(client: SupabaseClient<Database>, tag: { ph
   const { error } = await client
     .from("photo_tags")
     .insert(tag.schoolNumbers.map((schoolNumber) => ({ photo_id: tag.photoId, school_number: schoolNumber, created_by: tag.userId })));
+  if (error && error.code !== DB_ERROR_CODES.tagsFull) reportServerError({ area: "tags", step: "save", code: error.code });
   return !error;
 }
 

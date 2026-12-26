@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, schemaMessages } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { reportServerError } from "@/lib/diagnostics-server";
 import { POST } from "./route";
 
 // The real route and database client over a made-up database that answers a repeated number as Postgres does: the whole request is
@@ -33,6 +34,7 @@ vi.mock("@/lib/http", () => ({
   authedClient: async () => ({ client: createClient("https://database.test", "anon", { global: { fetch: database }, auth: { persistSession: false } }), userId: "u1" }),
 }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({}), siteUrl: () => "https://example.test" }));
+vi.mock("@/lib/diagnostics-server", () => ({ reportServerError: vi.fn() }));
 vi.mock("@/lib/tag-email-service", () => ({ tagEmailService: () => null }));
 vi.mock("@/lib/tags", () => ({ deliverTagEmails: async () => void (world.emailed += 1) }));
 
@@ -83,5 +85,15 @@ describe("adding school numbers to a photograph", () => {
       expect(await tag("1188")).toEqual({ status: 400, body: { error: copy.photo.tagFailed } });
     }
     expect(world.emailed).toBe(0);
+  });
+
+  it("reports numbers that could not be saved, with the database's code and none of its words, but not a full photograph", async () => {
+    world.refusal = { code: "42501", message: "permission denied for 1188" };
+    expect((await tag("1188")).status).toBe(400);
+    expect(vi.mocked(reportServerError).mock.calls).toEqual([[{ area: "tags", step: "save", code: "42501" }]]);
+    vi.mocked(reportServerError).mockClear();
+    world.refusal = { code: DB_ERROR_CODES.tagsFull, message: "full" };
+    await tag("1188");
+    expect(reportServerError).not.toHaveBeenCalled();
   });
 });

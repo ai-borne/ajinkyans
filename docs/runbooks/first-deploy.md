@@ -118,6 +118,7 @@ Sunil runs it because it reads the secrets in `apps/web/.dev.vars`, which Claude
 - refuses a folder that is not exactly the newest `main`;
 - sends the secrets the Worker declares and nothing else, so no `R2_*` key can go;
 - takes `SITE_URL`, `TURNSTILE_HOSTNAMES` and `SERVER_TIMING=off` from the code, not from the local file;
+- sends the source maps to Sentry if `SENTRY_ORG` and `SENTRY_AUTH_TOKEN` are there, and stops if one is left among the files the site would serve ([diagnostics](diagnostics.md));
 - refuses a missing secret, Turnstile's test keys, a short salt or a Supabase address that is not https.
 
 **Do not open the site on a phone until it says "ready to open on phones".** Once the app is sent, the command checks the live site from this computer, every 5 seconds for up to 5 minutes or a little more:

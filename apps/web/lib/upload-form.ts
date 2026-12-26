@@ -1,31 +1,18 @@
 import { MAX_COPY_BYTES, MAX_UPLOAD_REQUEST_BYTES, PHOTO_IMAGE_VARIANTS, UPLOAD_COPY_TYPE, type PhotoCopies } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
+import { limitedBody, saysTooLarge } from "./limited-body";
 
 type Refused = { ok: false; status: 400 | 413; error: string };
-
-// The body, cut off with an error as soon as it passes the limit, for a request that does not say how long it is.
-function limited(body: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
-  let read = 0;
-  const limit = new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      read += chunk.byteLength;
-      if (read > MAX_UPLOAD_REQUEST_BYTES) controller.error(new Error("upload is too large"));
-      else controller.enqueue(chunk);
-    },
-  });
-  return body.pipeThrough(limit);
-}
 
 // Reads the form of an upload without ever holding more than one upload's worth of it in memory. A request that says it
 // is too big is refused before any of it is read; a body cannot be longer than the length it gives.
 export async function readUploadForm(request: Request): Promise<{ ok: true; form: FormData } | Refused> {
-  const length = request.headers.get("content-length");
-  if (Number(length ?? 0) > MAX_UPLOAD_REQUEST_BYTES) {
+  if (saysTooLarge(request, MAX_UPLOAD_REQUEST_BYTES)) {
     return { ok: false, status: 413, error: apiErrors.tooLarge };
   }
   try {
-    const known = length !== null || request.body === null;
-    const source = known ? request : new Response(limited(request.body!), { headers: request.headers });
+    const known = request.headers.has("content-length") || request.body === null;
+    const source = known ? request : new Response(limitedBody(request.body!, MAX_UPLOAD_REQUEST_BYTES), { headers: request.headers });
     return { ok: true, form: await source.formData() };
   } catch {
     return { ok: false, status: 400, error: apiErrors.outdatedPage };

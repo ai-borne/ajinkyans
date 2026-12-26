@@ -15,6 +15,9 @@ type CloudflareEnv = {
   GLANCE_TOKEN_SECRET: string;
   PHOTO_LINK_SECRET?: string;
   SERVER_TIMING?: string;
+  SENTRY_DSN?: string;
+  DIAGNOSTICS_PER_ADDRESS?: import("./lib/diagnostics-limit").Limiter;
+  DIAGNOSTICS_IN_ALL?: import("./lib/diagnostics-limit").Limiter;
   AI?: {
     run: (model: "@cf/cloudflare/clef-flash", input: Record<string, unknown>) => Promise<unknown>;
   };

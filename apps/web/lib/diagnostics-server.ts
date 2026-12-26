@@ -1,0 +1,54 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createStackParser } from "@sentry/core";
+import { nodeStackLineParser } from "@sentry/core/server";
+import type { DiagnosticStep } from "@ajinkyans/core/diagnostics";
+import type { DiagnosticReport } from "./diagnostics";
+import { diagnosticEvent, isNoFault } from "./diagnostics-event";
+import { hasRoom, type Limiter } from "./diagnostics-limit";
+import type { Relay } from "./diagnostics-relay";
+
+// The server's side of the diagnostics. worker.ts wraps every request in it. A request is reported at most once: the first to say what
+// went wrong knows most, and an answer of 500 or more that nobody has explained is reported as such.
+
+type Tell = (report: DiagnosticReport) => void;
+type Handler = (request: Request) => Promise<Response>;
+type World = { relay: Relay | null; limiter: Limiter | undefined; keepGoing: (work: Promise<unknown>) => void; release: string };
+
+const FIRST_SERVER_ERROR = 500;
+const EVERYBODY = "server";
+const parser = createStackParser(nodeStackLineParser());
+const requests = new AsyncLocalStorage<Tell>();
+
+/** For a route that has an ordinary answer for a failure nobody should have. Outside a request, and with the reports off, it does nothing. */
+export const reportServerError: Tell = (report) => requests.getStore()?.(report);
+
+const STEPS: Readonly<Record<string, DiagnosticStep>> = { render: "page", route: "route", action: "route", proxy: "middleware" };
+
+/** For what a page or a route threw (instrumentation.ts). `routePath` is the route's pattern, with no id in it. */
+export function reportThrown(error: unknown, { routePath, routeType }: { routePath: string; routeType: string }): void {
+  reportServerError({ area: "server", step: STEPS[routeType], error, route: routePath });
+}
+
+export function withDiagnostics(handler: Handler, { relay, limiter, keepGoing, release }: World): Handler {
+  if (!relay) return handler;
+  return (request) => {
+    let told = false;
+    const tell: Tell = (report) => {
+      if (told || isNoFault(report.error)) return;
+      told = true;
+      const event = diagnosticEvent(report, { release, crumbs: [], side: "server", parser });
+      keepGoing(hasRoom(limiter, EVERYBODY).then((room) => (room ? relay.send(event) : undefined)));
+    };
+    return requests.run(tell, async () => {
+      const route = new URL(request.url).pathname;
+      try {
+        const response = await handler(request);
+        if (response.status >= FIRST_SERVER_ERROR) tell({ area: "server", status: response.status, route });
+        return response;
+      } catch (error) {
+        tell({ area: "server", error, route });
+        throw error;
+      }
+    });
+  };
+}

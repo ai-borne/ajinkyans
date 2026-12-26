@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { useSupabase } from "@/components/providers";
 import { devicePhotos } from "@/lib/device-photos";
+import { deviceDiagnostics } from "@/lib/diagnostics";
 import { memberFetch } from "@/lib/member-fetch";
 import { sessionHeaders as bearer } from "./session-headers";
 import { useListsChanged } from "./use-lists-changed";
@@ -89,7 +90,12 @@ export function useTagPhoto(photoId: string) {
     setBusy(true);
     try {
       // A request that never arrives is a failure too: it is said, and what was typed stays to send again.
-      const answer = await requestTags(client, photoId, schoolNumbers).catch(() => null);
+      deviceDiagnostics().crumb("tagsSent");
+      const answer = await requestTags(client, photoId, schoolNumbers).catch((error: unknown) => {
+        // Numbers the server could not save are reported there, where the reason is known.
+        deviceDiagnostics().report({ area: "tags", step: "request", error });
+        return null;
+      });
       if (!answer || !("saved" in answer) || !answer.saved) {
         toast.error(answer?.error ?? copy.photo.tagFailed);
         return;
