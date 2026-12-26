@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { avatar } from "@/lib/avatar";
 import { axe } from "@/screen-test/axe";
+import { ListMemory } from "@/screen-test/list-memory";
 import { AppHeader } from "./app-header";
 
 let pathname = "/archive";
@@ -12,7 +13,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () =
 const member = { id: "11111111-1111-4111-8111-111111111111", username: "Ravi Patil", passoutYear: 2001 };
 
 function header(unread = 0) {
-  return render(<AppHeader member={member} unread={unread} />);
+  return render(<AppHeader member={member} unread={unread} />, { wrapper: ListMemory });
 }
 
 describe("AppHeader screen", () => {

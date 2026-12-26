@@ -1,7 +1,11 @@
-import { copy } from "@/content/copy";
-import { Button } from "./ui/button";
+"use client";
 
-// Remove as two steps, for an admin on Review and for a whole post in the viewer: Remove asks, then "Yes, remove it" or Cancel.
+import { copy } from "@/content/copy";
+import { useFocusBack } from "@/view-models/use-focus-back";
+import { Button } from "./ui/button";
+import { TakenOver } from "./ui/taken-over";
+
+// Remove as two steps, on Review and for a photograph or a whole post in the viewer: Remove asks, then "Yes, remove it" or Cancel.
 // Removing cannot be taken back from the app, so it is never one tap.
 export function ConfirmRemove({
   asking,
@@ -21,16 +25,17 @@ export function ConfirmRemove({
   label?: string;
   question?: string;
 }) {
+  const back = useFocusBack(asking);
   if (!asking) {
     return (
-      <Button type="button" variant="outline" disabled={busy} onClick={onAsk}>
+      <Button ref={back} type="button" variant="outline" disabled={busy} onClick={onAsk}>
         {label}
       </Button>
     );
   }
   return (
     <div className="flex flex-wrap items-center gap-grid-2">
-      <p className="text-base text-text">{question}</p>
+      <TakenOver>{question}</TakenOver>
       <Button type="button" disabled={busy} onClick={onConfirm}>
         {copy.review.removeYes}
       </Button>

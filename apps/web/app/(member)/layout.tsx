@@ -24,7 +24,8 @@ export const dynamic = "force-dynamic";
 async function memberFrame(): Promise<MemberFrame> {
   const viewer = await getViewer();
   const open = hasArchiveAccess(viewer.profile?.status, viewer.vouchingEnabled);
-  const unread = open && viewer.userId ? viewer.unread : 0;
+  const memberId = open ? viewer.userId : null;
+  const unread = memberId ? viewer.unread : 0;
   const profile = viewer.profile;
   const passoutYear = profile?.passout_year ?? null;
   return {
@@ -32,8 +33,8 @@ async function memberFrame(): Promise<MemberFrame> {
     footer: !open,
     header: (
       <>
-        <DevicePhotosKeeper memberId={open ? viewer.userId : null} />
-        <UploadsOf memberId={open ? viewer.userId : null} passoutYear={passoutYear} />
+        <DevicePhotosKeeper memberId={memberId} />
+        <UploadsOf memberId={memberId} passoutYear={passoutYear} />
         {open && profile ? (
           <TopBar>
             <AppHeader member={{ id: profile.id, username: profile.username, passoutYear }} unread={unread} />
@@ -50,7 +51,7 @@ async function memberFrame(): Promise<MemberFrame> {
     tabs: (
       <>
         {open ? <UploadFab /> : null}
-        <BottomTabs member={open} passoutYear={passoutYear} />
+        <BottomTabs memberId={memberId} passoutYear={passoutYear} />
       </>
     ),
   };

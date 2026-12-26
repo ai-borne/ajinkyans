@@ -7,7 +7,7 @@ import { homePath, loginErrorCopy } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/ui/page-title";
 
-export const metadata = { robots: { index: false, follow: false } };
+export const metadata = { title: copy.login.title, robots: { index: false, follow: false } };
 
 export default async function LoginPage({
   searchParams,

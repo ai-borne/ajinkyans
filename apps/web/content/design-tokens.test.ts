@@ -105,7 +105,7 @@ describe("components use the tokens", () => {
   it("styles the basic parts with role names only, never a raw palette name or hex value", () => {
     const dir = join(root, "components/ui");
     const files = readdirSync(dir).filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"));
-    assert.deepEqual(files.sort(), ["arrow.tsx", "button.tsx", "card.tsx", "choice.tsx", "disclosure.tsx", "input.tsx", "label.tsx", "page-title.tsx", "section-title.tsx", "select.tsx", "sheet.tsx", "textarea.tsx"]);
+    assert.deepEqual(files.sort(), ["arrow.tsx", "button.tsx", "card.tsx", "choice.tsx", "disclosure.tsx", "input.tsx", "label.tsx", "page-title.tsx", "section-title.tsx", "select.tsx", "sheet.tsx", "taken-over.tsx", "textarea.tsx"]);
     for (const file of files) {
       const source = readFileSync(join(dir, file), "utf8");
       assert.doesNotMatch(source, RAW_PALETTE, file);

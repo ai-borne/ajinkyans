@@ -27,10 +27,10 @@ describe("ShareLinksList screen", () => {
 
   it("says it is loading, or that the list could not be read, from the content file", () => {
     const view = showing({ loading: true });
-    expect(screen.getByText(copy.shared.loading)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(copy.shared.loading);
     view.unmount();
     showing({ failed: true });
-    expect(screen.getByText(copy.shared.loadFailed)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.shared.loadFailed);
   });
 
   it("lists each link by its batch and when it ends, with a Revoke that names it, handing the tap over by id", async () => {

@@ -135,3 +135,39 @@ describe("useViewer: the controls", () => {
     expect(result.current.controlsShown).toBe(false);
   });
 });
+
+describe("useViewer: the arrow keys", () => {
+  const press = (key: string) => {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    act(() => void document.body.dispatchEvent(event));
+    return event.defaultPrevented;
+  };
+
+  it("move a zoomed photograph, as far as its edge, so a face away from the middle can be reached without a finger", () => {
+    const { result } = viewer();
+    act(() => result.current.zoomIn());
+    expect(press("ArrowRight")).toBe(true);
+    expect(result.current.zoom).toEqual({ scale: 2, offset: { x: -100, y: 0 } });
+    press("ArrowDown");
+    expect(result.current.zoom.offset).toEqual({ x: -100, y: -100 });
+    for (let again = 0; again < 5; again += 1) press("ArrowRight");
+    expect(result.current.zoom.offset).toEqual({ x: -200, y: -100 });
+    press("ArrowLeft");
+    press("ArrowUp");
+    expect(result.current.zoom.offset).toEqual({ x: -100, y: 0 });
+  });
+
+  it("are left to the viewer, to change the photograph, while it is not zoomed", () => {
+    const { result } = viewer();
+    expect(press("ArrowRight")).toBe(false);
+    expect(result.current.zoom.offset).toEqual({ x: 0, y: 0 });
+  });
+
+  it("are left to a sheet that is open over it", () => {
+    const { result } = viewer();
+    act(() => result.current.zoomIn());
+    window.history.replaceState({ [SHEET_HISTORY_KEY]: true }, "");
+    expect(press("ArrowRight")).toBe(false);
+    expect(result.current.zoom.offset).toEqual({ x: 0, y: 0 });
+  });
+});

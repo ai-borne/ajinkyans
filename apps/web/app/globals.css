@@ -202,6 +202,22 @@
   }
 }
 
+/* How far from the top of the screen a message comes: under the header and the band below it (lib/top-bar-room.ts measures them).
+   An open sheet covers those, and has a title and a close button of its own a little lower, so there it comes at the top. */
+:root:not(:has([data-sheet-panel])) {
+  --message-under: var(--top-bar-height);
+}
+:root {
+  --message-room: calc(var(--message-under, env(safe-area-inset-top, 0px)) + var(--spacing-grid-1));
+}
+
+/* What the keyboard moves to comes to rest above a phone's tab bar, never behind it. */
+html {
+  @media (width < 48rem) {
+    scroll-padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-surface);

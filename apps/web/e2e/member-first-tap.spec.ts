@@ -3,7 +3,7 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, live, test } from "./member.ts";
 import { hold } from "./still.ts";
-import { heading, isPrefetch, PLACES, RESPONDS_WITHIN_MS, timeToPlaceholder, untilQuiet } from "./taps.ts";
+import { heading, isPrefetch, PLACES, RESPONDS_WITHIN_MS, TABS, timeToKeptPage, timeToPlaceholder, untilQuiet } from "./taps.ts";
 
 // The first taps after a screen is opened by its address, in the real build. Nothing from the network may reach the browser
 // between the tap and the outline, neither a page nor an outline nor a script: whatever the outline needs must be here already.
@@ -33,9 +33,13 @@ async function goTo(page: Page, { path, title, link }: Place, quiet: () => Promi
   await quiet();
 }
 
-async function answersAloneTo(page: Page, { path, title, link }: Place) {
+const isTab = (path: string) => TABS.some((each) => each.path === path);
+
+/** `seen` when that screen was open a moment ago: a tab is then kept whole, and any other screen shows its outline. */
+async function answersAloneTo(page: Page, { path, title, link }: Place, seen = false) {
   const release = await hold(page, EVERYTHING);
-  expect(await timeToPlaceholder(page, link(page))).toBeLessThan(RESPONDS_WITHIN_MS);
+  const answer = seen && isTab(path) ? timeToKeptPage(page, link(page), title) : timeToPlaceholder(page, link(page));
+  expect(await answer).toBeLessThan(RESPONDS_WITHIN_MS);
   release();
   await expect(page).toHaveURL((url) => url.pathname === path);
   await expect(page.locator("[data-loading-screen]")).toHaveCount(0);
@@ -43,10 +47,10 @@ async function answersAloneTo(page: Page, { path, title, link }: Place) {
 }
 
 for (const opened of PLACES) {
-  test(`${opened.path}, opened by its address, shows its outline at once on the first tap back`, async ({ memberPage: page }) => {
+  test(`${opened.path}, opened by its address, answers at once on the first tap back, a tab with its photographs`, async ({ memberPage: page }) => {
     const quiet = await open(page, opened);
     await goTo(page, place(opened.path === MEMBER_PATHS.settings ? MEMBER_PATHS.notifications : MEMBER_PATHS.settings), quiet);
-    await answersAloneTo(page, opened);
+    await answersAloneTo(page, opened, true);
   });
 }
 
@@ -66,7 +70,7 @@ test("the first tap back is as quick when the screen was read again meanwhile, a
   await readAgain;
   await quiet();
   await goTo(page, place(MEMBER_PATHS.settings), quiet);
-  await answersAloneTo(page, me);
+  await answersAloneTo(page, me, true);
 });
 
 test("the open screen's outline is asked for once, costs the database nothing and holds nothing of the member's", async ({ memberPage: page }) => {

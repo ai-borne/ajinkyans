@@ -40,6 +40,15 @@ beforeEach(() => {
 });
 
 describe("the profile form in Settings", () => {
+  it("tells the phone what the member's own boxes are for, so it can offer to fill them in", () => {
+    open();
+    expect([copy.profile.username, copy.profile.city, copy.profile.profession].map((label) => screen.getByLabelText(label).getAttribute("autocomplete"))).toEqual([
+      "nickname",
+      "address-level2",
+      "organization-title",
+    ]);
+  });
+
   it("is two groups, School and Now, with the locked number as plain text and nothing to type it in", () => {
     open();
     const school = screen.getByRole("group", { name: copy.profile.school });

@@ -97,7 +97,7 @@ pnpm --filter web brand:images
 
 The script uses Playwright's Chromium, a dev dependency like the other test tools (it never reaches users). On the Mac that drew them, redrawing from an unchanged tokens file and copy gave the committed files byte for byte; another machine's font rendering may differ slightly, so commit a redraw only when the tokens or the copy changed. `manifest.webmanifest` and `icon.svg` repeat two token colours because a file cannot import them; `lib/manifest.test.ts` checks both.
 
-`public/sw.js` keeps a versioned copy of the app's own public files (icons, fonts, manifest) and nothing else: never a page, a photograph or an API answer. Change a file in its list, then raise `VERSION`. `lib/service-worker.test.ts` runs the real file and tries to make it keep something private.
+`public/sw.js` keeps two things: a versioned copy of the app's own public files (icons, fonts, manifest), and the photographs a signed-in member has seen, as described under [Photograph copies and thumbnails](#photograph-copies-and-thumbnails). Never a page, a list, an original or anything from a family link. Change a file in its list, then raise `VERSION`. `lib/service-worker.test.ts` runs the real file and tries to make it keep something private.
 
 ## Speed budget
 
@@ -112,6 +112,8 @@ The browser tests serve the build with `vite.e2e.config.ts`, which reads no env 
 
 The member screens get a second server, pointed at a fake backend (`e2e/fake-backend.ts`) that Playwright starts with it: a made-up member, made-up photographs (`e2e/fake-data.ts`) and a sign-in whose signing key is made fresh for each run. It answers on this computer only, and refuses to start with any other address or with one of the app's secrets set. A screen that asks it for something it does not know gets a 501 and the test fails; add the call to `e2e/fake-rest.ts`.
 
+How fast the live site is on a real phone, against its targets, is in [the final proof](docs/audits/final-proof-results.md), with how to measure it again.
+
 ## Checks on every pull request
 
 `.github/workflows/ci.yml` runs every check on every pull request and on `main`, side by side on separate machines. The browser tests are split over several. The last job, "Lint, types, tests, and build", is the one check `main` requires. It fails unless every other job passed and `scripts/check-browser-tests.ts` finds that the machines together ran every browser test in the unsplit list, once each. To use more or fewer machines, change the `shard` list and nothing else. The browser machines start from Playwright's own image, so after a Playwright update change its version and digest there too (a test says so). The measurements, and what was left out and why, are in `docs/audits/ci-speed-results.md`.
@@ -120,7 +122,7 @@ The member screens get a second server, pointed at a fake backend (`e2e/fake-bac
 
 Phase 1 is operational: invite 8–10 alumni from the 1970s through the 2010s, load 200–300 photographs, and share `/batch/YYYY` with anniversary batches. Move on after about 500–1,000 verified alumni and 3,000 tagged photographs.
 
-Phase 2 adds `apps/mobile` against `packages/core` and `/api/v1`, plus push tokens, book orders, and restoration. The print master is already stored at `photos/{id}/master.jpg` (`master.webp` for photographs saved before). A mobile app uploads as the website does: `POST /api/v1/uploads` with the files `master`, `display` and `thumb` made by `makePhotoCopies`, and the day the photograph was taken as `captureDay`. Photograph read and upload policies stay free of any subscription check.
+Phase 2 adds the Android and iPhone apps, plus push tokens, book orders, and restoration. The apps are the same screens and view-models in a Capacitor shell, on `packages/core` and `/api/v1`. Only what touches the device changes: each such piece is one interface in `apps/web/lib` with the website's version beside it (`device-photos.ts` and `device-photos-web.ts`, for example), and [Who owns each piece of state](docs/architecture/state.md) says for each what an app puts in its place. Sign-in and links stay real addresses through `/auth/callback`, so a deep link can open them. Older phones and iPads have been tested at their screen sizes only, not on real devices ([the final proof](docs/audits/final-proof-results.md)). The print master is already stored at `photos/{id}/master.jpg` (`master.webp` for photographs saved before). A mobile app uploads as the website does: `POST /api/v1/uploads` with the files `master`, `display` and `thumb` made by `makePhotoCopies`, and the day the photograph was taken as `captureDay`. Photograph read and upload policies stay free of any subscription check.
 
 Phase 3 adds an opt-in directory listing table. City and profession on the profile stay free. No ads and no donation prompts.
 

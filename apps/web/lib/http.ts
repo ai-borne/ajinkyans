@@ -5,7 +5,7 @@ import type { Database } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { configured, workerEnv, type CloudflareEnv } from "./env";
 import { json } from "./responses";
-import { readSessionIdentity, verifySessionIdentity, type SessionCheck } from "./session-claims";
+import { SessionNotChecked, readSessionIdentity, verifySessionIdentity, type SessionCheck, type SessionIdentity } from "./session-claims";
 import { timedSupabaseFetch } from "./server-timing";
 
 export { json };
@@ -52,8 +52,15 @@ type Auth = Parameters<typeof readSessionIdentity>[0] & Parameters<typeof verify
 
 // Who is signed in. The default asks the sign-in service, so a signed-out or revoked session stops at once. A route that
 // only reads asks for the fast check by name; it checks the signature here and a revoked session passes until it expires.
-function identityFor(auth: Auth, check: SessionCheck = "network", token?: string) {
-  return check === "local" ? readSessionIdentity(auth, token) : verifySessionIdentity(auth, token);
+// Who is asking, or the answer to give them. Only a session that has really ended is a 401: the phone wipes what it keeps at one.
+async function identityFor(auth: Auth, check: SessionCheck = "network", token?: string): Promise<SessionIdentity | { error: Response }> {
+  try {
+    const identity = await (check === "local" ? readSessionIdentity(auth, token) : verifySessionIdentity(auth, token));
+    return identity ?? { error: json({ error: copy.errors.signInRequired }, 401) };
+  } catch (error) {
+    if (error instanceof SessionNotChecked) return { error: json({ error: copy.errors.sessionNotChecked }, 503) };
+    throw error;
+  }
 }
 
 export async function authedClient(
@@ -70,13 +77,13 @@ export async function authedClient(
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const identity = await identityFor(client.auth, options.check, token);
-    if (!identity) return { error: json({ error: copy.errors.signInRequired }, 401) };
+    if ("error" in identity) return identity;
     return { client, userId: identity.userId, email: identity.email };
   }
 
   const client = await createSupabaseServer();
   if (!client) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
   const identity = await identityFor(client.auth, options.check);
-  if (!identity) return { error: json({ error: copy.errors.signInRequired }, 401) };
+  if ("error" in identity) return identity;
   return { client, userId: identity.userId, email: identity.email };
 }

@@ -6,6 +6,7 @@ import { copy } from "@/content/copy";
 import { PLACEHOLDER_TONES } from "@/lib/photo-placeholder";
 import { axe } from "@/screen-test/axe";
 import { TILE_SIZE } from "@/view-models/photo-images";
+import { AT_ONCE_MS } from "@/view-models/use-tile-reveal";
 import { ArchiveTile } from "./archive-tile";
 
 const id = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
@@ -140,14 +141,28 @@ describe("ArchiveTile soft colour", () => {
 });
 
 describe("ArchiveTile fade-in", () => {
-  it("starts see-through and fades the picture in once it has loaded", () => {
+  it("starts see-through and fades in a picture that had to come over the line", () => {
     reduceMotion(false);
+    const now = vi.spyOn(performance, "now").mockReturnValue(1_000);
     tile();
     const image = screen.getByRole("img", { name: alt });
     expect(image).toHaveClass("opacity-0", "transition-opacity");
+    now.mockReturnValue(1_000 + AT_ONCE_MS);
     fireEvent.load(image);
     expect(image).toHaveClass("opacity-100", "transition-opacity");
     expect(image).not.toHaveClass("opacity-0");
+  });
+
+  // Coming back to a tab, every picture is on the phone already. A fade there is only a wait.
+  it("shows a picture that is there at once with no fade", () => {
+    reduceMotion(false);
+    const now = vi.spyOn(performance, "now").mockReturnValue(1_000);
+    tile();
+    const image = screen.getByRole("img", { name: alt });
+    now.mockReturnValue(1_000 + AT_ONCE_MS - 1);
+    fireEvent.load(image);
+    expect(image).toHaveClass("opacity-100");
+    expect(image.className).not.toMatch(/transition-|duration-|ease-/);
   });
 
   it("shows a picture the browser already had without waiting for a load event", () => {

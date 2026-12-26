@@ -16,6 +16,10 @@ import { MemberGallery } from "./member-gallery";
 import { OpenShareSheet } from "./open-share-sheet";
 import { PhotoPageTitle } from "./photo-page-title";
 
+// The Me tab's own small part is handed out from here, so that whichever tab is opened first brings the script of all three. From its
+// own file it would be fetched after the first tap, and hold the finished screen back.
+export { MyPhotos } from "./my-photos";
+
 // The Feed and a Batch page: the filters that are on, then the photographs. Its layout, Filter and Share buttons are in the top bar.
 export function ArchiveBrowser({
   title,
@@ -76,7 +80,7 @@ export function ArchiveBrowser({
 
   if (!archive.client) return frame(<p>{copy.archive.missingKeys}</p>);
   if (waiting) return frame(<ArchiveSkeleton />);
-  if (archive.blocked === "error") return frame(<p className="text-action">{archive.error}</p>);
+  if (archive.blocked === "error") return frame(<p role="alert" className="text-action">{archive.error}</p>);
   if (presentation.mode === "invite" && presentation.invite && presentation.addLabel) {
     return frame(<ArchiveEmpty sentence={presentation.invite} action={presentation.addLabel} href={presentation.uploadHref} />);
   }

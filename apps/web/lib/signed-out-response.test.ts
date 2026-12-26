@@ -23,9 +23,9 @@ describe("what a member's browser is told when they sign out", () => {
 
   it("is what the sign-out route sends, once the session is ended", () => {
     const route = readFileSync(join(import.meta.dirname, "../app/auth/sign-out/route.ts"), "utf8");
-    assert.match(route, /signOut\(\)/);
+    assert.match(route, /endSession\("global"\)/);
     assert.match(route, /return signedOutResponse\(request\.url\)/);
-    assert.ok(route.indexOf("signOut()") < route.indexOf("signedOutResponse(request.url)"));
+    assert.ok(route.indexOf('endSession("global")') < route.indexOf("signedOutResponse(request.url)"));
   });
 });
 

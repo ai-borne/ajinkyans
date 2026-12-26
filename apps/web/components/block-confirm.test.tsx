@@ -65,3 +65,16 @@ describe("BlockConfirm screen", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("BlockConfirm screen, for the keyboard and a screen reader", () => {
+  it("goes to what a block does when it asks, back to the button after Not now, and to what happened once it is done", () => {
+    const { props, rerender } = shown();
+    expect(document.body).toHaveFocus();
+    rerender(<BlockConfirm {...props} confirming />);
+    expect(screen.getByText(copy.block.explain)).toHaveFocus();
+    rerender(<BlockConfirm {...props} />);
+    expect(screen.getByRole("button", { name: copy.block.ask("Meera") })).toHaveFocus();
+    rerender(<BlockConfirm {...props} done message={copy.block.blocked("Meera")} />);
+    expect(screen.getByRole("status")).toHaveFocus();
+  });
+});

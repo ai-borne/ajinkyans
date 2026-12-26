@@ -14,7 +14,7 @@ const local: Record<string, string> = {
   RESEND_FROM: `Ajinkyans <archive@${SITE_HOST}>`,
   SITE_URL: "http://localhost:5173",
   TURNSTILE_HOSTNAMES: "localhost,127.0.0.1",
-  SERVER_TIMING: "off",
+  SERVER_TIMING: "on",
   R2_SECRET_ACCESS_KEY: "never-sent",
 };
 
@@ -28,12 +28,13 @@ describe("the secrets a production deploy sends", () => {
     assert.ok(names.length > 0 && names.every((name) => !name.startsWith("R2_")));
   });
 
-  it("take the live address from the code, never from the local file", () => {
+  // The local file has the timing header on, for the tests and for measuring. Visitors have no use for it, so a deploy must not turn it on.
+  it("take the live address, and the timing header being off, from the code and never from the local file", () => {
     const plan = planned();
     assert.ok(plan.ok);
     assert.equal(plan.secrets.SITE_URL, SITE_ORIGIN);
     assert.equal(plan.secrets.TURNSTILE_HOSTNAMES, SITE_HOST);
-    assert.equal(plan.secrets.SERVER_TIMING, "on");
+    assert.equal(plan.secrets.SERVER_TIMING, "off");
     assert.equal(plan.secrets.IP_HASH_SALT, local.IP_HASH_SALT);
   });
 

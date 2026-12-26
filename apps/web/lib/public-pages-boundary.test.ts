@@ -77,7 +77,7 @@ describe("member pages", () => {
     assert.match(layout, /<AppProviders/);
     assert.match(layout, /<SiteHeader/);
     assert.match(layout, /<AppHeader/);
-    assert.match(layout, /<BottomTabs member=\{open\}/);
+    assert.match(layout, /<BottomTabs memberId=\{memberId\}/);
     assert.match(layout, /pb-tab-bar/);
     const code = clientCode([app("(member)/layout.tsx")], root);
     for (const name of ["@supabase/ssr", "@tanstack/react-query", "sonner"]) assert.ok(code.packages.has(name), `${name} should load for members`);

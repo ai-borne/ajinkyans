@@ -46,7 +46,7 @@
   --save-bar-room: calc(var(--spacing-touch) + var(--spacing-grid-4));
   padding-bottom: var(--save-bar-room);
   & :is(input, select) {
-    scroll-margin-bottom: calc(var(--save-bar-room) + var(--spacing-tabs));
+    scroll-margin-bottom: var(--save-bar-room);
   }
 }
 
@@ -153,6 +153,23 @@
 /* A photograph the keyboard moves to comes to rest below the top bar and the band under it, or the family link's row, never under them. */
 @utility clear-of-photo-bar {
   scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 2 * var(--spacing-touch) + 2 * var(--spacing-grid-3));
+}
+
+/* The ring round a photograph the keyboard is on. It is drawn over the picture, which would hide one drawn under it, and in two
+   colours, so one of them shows on any photograph. The line itself stays where the system chooses the colours. */
+@utility photo-focus {
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 3px solid var(--color-focus);
+    box-shadow: inset 0 0 0 3px var(--color-surface);
+    pointer-events: none;
+  }
 }
 
 /* A post's photographs side by side, one to a screen: a swipe goes to the next and stops there, and never to the page before. */

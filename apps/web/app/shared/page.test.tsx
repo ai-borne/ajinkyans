@@ -71,6 +71,7 @@ describe("Shared page", () => {
     shown.unmount();
     header = [];
     const ended = await open("ended");
+    expect(screen.getByRole("heading", { level: 1, name: copy.shared.title })).toBeInTheDocument();
     expect(await axe(ended.container)).toHaveNoViolations();
   });
 });

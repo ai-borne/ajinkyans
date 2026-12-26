@@ -85,7 +85,8 @@ describe("tab bar boundary", () => {
 
   it("is drawn by the member layout for members only, and leaves room for itself and the phone's bottom edge", () => {
     const layout = read("app/(member)/layout.tsx");
-    assert.match(layout, /<BottomTabs member=\{open\}/);
+    assert.match(layout, /const memberId = open \? viewer\.userId : null;/);
+    assert.match(layout, /<BottomTabs memberId=\{memberId\}/);
     assert.match(layout, /pb-tab-bar/);
     assert.match(read("app/utilities.css"), /@utility pb-tab-bar\s*\{[^}]*var\(--spacing-tabs\)[^}]*env\(safe-area-inset-bottom/);
   });

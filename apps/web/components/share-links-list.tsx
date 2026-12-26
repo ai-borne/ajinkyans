@@ -13,9 +13,9 @@ export function ShareLinksList() {
     <div className="grid gap-grid-2">
       <p className="text-small text-text-muted">{copy.shared.linksLede(SHARE_LINK_HOURS)}</p>
       {links.loading ? (
-        <p>{copy.shared.loading}</p>
+        <p role="status">{copy.shared.loading}</p>
       ) : links.failed ? (
-        <p>{copy.shared.loadFailed}</p>
+        <p role="alert">{copy.shared.loadFailed}</p>
       ) : links.links.length === 0 ? (
         <p>{copy.shared.linksEmpty}</p>
       ) : (

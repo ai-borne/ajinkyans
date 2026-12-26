@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { PHOTO_PAGE_SIZE } from "@ajinkyans/core";
 import { FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
@@ -10,13 +10,12 @@ import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { EMPTY_BATCH, FEED_PHOTOS, MEMBER } from "./fake-data.ts";
 import { FAMILY_POSTS } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
-import { expect, live, readOn, scrollUpTo, showAs, tab, test, tiles } from "./member.ts";
+import { expect, live, readOn, remember, scrollUpTo, showAs, tab, test, tiles } from "./member.ts";
 import { hold, PICTURES } from "./still.ts";
 
 // Photographs as a grid or one at a time, in the real build: the choice is drawn by the server, kept from screen to screen and
 // from visit to visit, changed without losing the member's place, and read on without a tap.
 
-const remember = (context: BrowserContext, baseURL: string, value: string) => context.addCookies([{ name: PHOTO_LAYOUT_COOKIE, value, url: baseURL }]);
 const radio = (page: Page, layout: PhotoLayout) => page.getByRole("radio", { name: copy.archive.layouts[layout], exact: true });
 const choose = (page: Page, layout: PhotoLayout) => showAs(page, layout).click();
 const loadMore = (page: Page) => page.getByRole("button", { name: copy.archive.loadMore });
@@ -25,8 +24,9 @@ const column = (page: Page) => page.locator("ul.photo-column");
 const photograph = (page: Page, id: string) => page.locator(`button[data-photo-id="${id}"]`);
 const scrollTo = (page: Page, top: number) => page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), top);
 
-async function openFeed(page: Page) {
-  await page.goto(MEMBER_PATHS.feed);
+async function openFeed(page: Page, waitUntil?: "commit") {
+  await page.goto(MEMBER_PATHS.feed, { waitUntil });
+  if (waitUntil) await expect(tiles(page).first()).toBeAttached();
   await live(page);
 }
 
@@ -76,7 +76,7 @@ test.describe("with scripts off", () => {
 test("Single shows every photograph whole, in a box of its own shape that is there before the picture is", async ({ memberPage: page, baseURL }) => {
   await remember(page.context(), baseURL!, "single");
   const release = await hold(page, PICTURES);
-  await openFeed(page);
+  await openFeed(page, "commit");
   const boxes = () => tiles(page).evaluateAll((all) => all.slice(0, 6).map((one) => {
     const { top, width, height } = one.getBoundingClientRect();
     return { top: Math.round(top + window.scrollY), width: Math.round(width), height: Math.round(height) };

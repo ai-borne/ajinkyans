@@ -48,8 +48,8 @@ export function DeleteAccountSheet({
   onDelete: () => void;
 }) {
   let body: ReactNode;
-  if (loading) body = <p className="text-base text-text">{words.loading}</p>;
-  else if (failed) body = <p className="text-base text-error">{words.loadFailed}</p>;
+  if (loading) body = <p role="status" className="text-base text-text">{words.loading}</p>;
+  else if (failed) body = <p role="alert" className="text-base text-error">{words.loadFailed}</p>;
   else if (lastAdmin) body = <p className="text-base text-text">{words.lastAdmin}</p>;
   else {
     body = (

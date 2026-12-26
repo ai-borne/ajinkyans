@@ -1,8 +1,7 @@
-import { createSupabaseServer } from "@/lib/http";
+import { endSession } from "@/lib/end-session";
 import { signedOutResponse } from "@/lib/signed-out-response";
 
 export async function POST(request: Request) {
-  const supabase = await createSupabaseServer();
-  await supabase?.auth.signOut();
+  await endSession("global");
   return signedOutResponse(request.url);
 }

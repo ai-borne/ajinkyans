@@ -120,7 +120,6 @@ export function useUpload(siteKey: string, host: UploadHost = {}) {
 
   return {
     busy: submit.busy,
-    picker: queue.picker,
     previews,
     progress,
     finished,

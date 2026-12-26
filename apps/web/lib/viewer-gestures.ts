@@ -86,6 +86,18 @@ function zoomCarrying(zoom: Zoom, scale: number, from: Point, to: Point, { box, 
 // Zooms with whatever is under this point staying under it.
 export const zoomAround = (zoom: Zoom, scale: number, at: Point, room: Room): Zoom => zoomCarrying(zoom, scale, at, at, room);
 
+// How far one press of an arrow key goes: a quarter of the screen, so that nothing is passed by.
+const KEY_STEP = 1 / 4;
+const KEY_WAYS: Record<string, Point> = { ArrowRight: { x: -1, y: 0 }, ArrowLeft: { x: 1, y: 0 }, ArrowDown: { x: 0, y: -1 }, ArrowUp: { x: 0, y: 1 } };
+
+/** A zoomed photograph moved by an arrow key, towards what lies that way. Null for any other key, or while it is not zoomed. */
+export function movedByKey(zoom: Zoom, key: string, { box, photo }: Room): Zoom | null {
+  const way = KEY_WAYS[key];
+  if (!way || zoom.scale <= MIN_SCALE) return null;
+  const offset = { x: zoom.offset.x + way.x * box.width * KEY_STEP, y: zoom.offset.y + way.y * box.height * KEY_STEP };
+  return { scale: zoom.scale, offset: clampPan(offset, zoom.scale, box, drawnSize(box, photo)) };
+}
+
 export type TwoFingers = readonly [Point, Point];
 const between = ([a, b]: TwoFingers): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 

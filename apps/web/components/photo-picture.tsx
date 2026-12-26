@@ -13,11 +13,13 @@ export type PictureProps = {
   size: Size;
   placeholder: PlaceholderTone;
   alt: string;
+  // One of the first the member sees. On a slow line it comes ahead of the app's scripts; any other waits until it is near.
+  first?: boolean;
 };
 
 // A photograph's picture in a list, filling the box around it over a soft colour until it has come. "cover" crops it to the box, as
 // a square of the grid does; "contain" always shows the whole of it.
-export function PhotoPicture({ url, size, placeholder, alt, fit, children }: PictureProps & { fit: "cover" | "contain"; children?: ReactNode }) {
+export function PhotoPicture({ url, size, placeholder, alt, first = false, fit, children }: PictureProps & { fit: "cover" | "contain"; children?: ReactNode }) {
   const { visible, fades, watch, onLoad, onError } = useTileReveal(url);
   return (
     <span className={cn("relative block size-full overflow-hidden", placeholderClass[placeholder], !url && fades && "animate-pulse")}>
@@ -28,7 +30,8 @@ export function PhotoPicture({ url, size, placeholder, alt, fit, children }: Pic
           alt={alt}
           width={size.width}
           height={size.height}
-          loading="lazy"
+          loading={first ? "eager" : "lazy"}
+          fetchPriority={first ? "high" : undefined}
           decoding="async"
           onLoad={onLoad}
           onError={onError}

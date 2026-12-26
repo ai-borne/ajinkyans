@@ -17,7 +17,7 @@ const inner = vinextHandler as FetchHandler;
 // Every request goes through the wrappers. One for another name of the site is sent to the real address before the framework
 // sees it. The framework is given a one-time code for its scripts. Every answer carries the security headers and a
 // Server-Timing header (names and durations only).
-// Setting the SERVER_TIMING secret to "off" switches that one off without a deploy of new code.
+// Setting the SERVER_TIMING secret to "off" switches that one off, as it is on the live site (lib/production-deploy.ts).
 export default {
   fetch(request: Request, env: WorkerEnv, context: WorkerContext): Promise<Response> {
     const timed = withServerTiming((timedRequest) => inner.fetch(timedRequest, env, context), {

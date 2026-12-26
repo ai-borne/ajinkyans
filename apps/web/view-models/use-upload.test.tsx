@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -48,7 +50,17 @@ async function ready(files: File[]) {
   return hook;
 }
 
+// The only files that are given the upload.
+const READERS = ["components/upload-form.tsx", "components/upload-host.tsx", "view-models/use-upload-host.ts"];
+
 describe("useUpload", () => {
+  it("hands out nothing that no screen reads, so what is left over from an older screen cannot stay", async () => {
+    const { result } = await ready([]);
+    const readers = READERS.map((file) => readFileSync(join(process.cwd(), file), "utf8")).join("\n");
+    const isRead = (name: string) => new RegExp(`\\bupload\\.${name}\\b|\\{[^}]*\\b${name}\\b[^}]*\\} = upload\\b`).test(readers);
+    expect(Object.keys(result.current).filter((name) => !isRead(name))).toEqual([]);
+  });
+
   it("lists each chosen photograph, in order, with a preview address and the submit label", async () => {
     const { result } = await ready([photo("a.jpg"), photo("b.jpg")]);
     expect(result.current.previews.map((item) => [item.name, item.previewUrl, item.status])).toEqual([
@@ -96,7 +108,6 @@ describe("useUpload", () => {
     expect(router.refresh).toHaveBeenCalled();
     expect(result.current.previews).toEqual([]);
     expect(result.current.progress).toBeNull();
-    expect(result.current.picker).toBe(1);
     expect(result.current.busy).toBe(false);
     expect(env.revoked.sort()).toEqual(["blob:photo-1", "blob:photo-2"]);
   });

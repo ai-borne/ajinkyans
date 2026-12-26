@@ -14,7 +14,6 @@ let fake: Upload;
 function model(over: Partial<Upload> = {}): Upload {
   return {
     busy: false,
-    picker: 0,
     previews: [],
     progress: null,
     finished: null,

@@ -46,3 +46,29 @@ describe("PhotoManage screen, removing a post", () => {
     expect(screen.queryByRole("button", { name: copy.post.remove })).not.toBeInTheDocument();
   });
 });
+
+describe("PhotoManage screen, removing one photograph", () => {
+  const remove = () => screen.getByRole("button", { name: copy.photo.remove });
+
+  it("asks first too, and puts the question where a screen reader and the keyboard now are", async () => {
+    const user = userEvent.setup();
+    const onRemoved = vi.fn();
+    manage({ canRemove: true, onRemoved });
+    await user.click(remove());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText(copy.review.removeAsk)).toHaveFocus();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1));
+  });
+
+  it("gives the focus back to the button when the member changes their mind, but does not take it before", async () => {
+    const user = userEvent.setup();
+    manage({ canRemove: true });
+    expect(remove()).not.toHaveFocus();
+    await user.click(remove());
+    await user.click(screen.getByRole("button", { name: copy.review.cancel }));
+    expect(remove()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

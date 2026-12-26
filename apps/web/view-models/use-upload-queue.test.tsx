@@ -23,7 +23,6 @@ describe("useUploadQueue", () => {
     expect(result.current.items).toEqual([]);
     expect(result.current.rows).toEqual([]);
     expect(result.current.previews).toEqual([]);
-    expect(result.current.picker).toBe(0);
   });
 
   it("adds chosen photographs in order, each with its own preview address", () => {
@@ -112,7 +111,7 @@ describe("useUploadQueue", () => {
     expect(result.current.rows.map((row) => row.id)).toEqual([a!.id]);
   });
 
-  it("release lets go of every preview address, empties the list, and gives the file picker a new key", () => {
+  it("release lets go of every preview address and empties the list", () => {
     const { result } = queue();
     act(() => result.current.onFiles([photo("a.jpg"), photo("b.jpg")]));
     const snapshot = result.current.items;
@@ -120,7 +119,6 @@ describe("useUploadQueue", () => {
     expect(env.revoked.sort()).toEqual(["blob:photo-1", "blob:photo-2"]);
     expect(result.current.items).toEqual([]);
     expect(result.current.rows).toEqual([]);
-    expect(result.current.picker).toBe(1);
   });
 
   it("release keeps the photographs it was not given, with what is said of them", () => {

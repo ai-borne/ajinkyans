@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy, DISCLAIMER } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
@@ -50,6 +50,12 @@ afterEach(() => {
 
 async function open() {
   return render(await HomePage());
+}
+
+/** Presses the button and waits for the check to start: its script comes after the press, a moment later on a slow machine. */
+async function pressAndCheck(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: copy.login.continue }));
+  await waitFor(() => expect(turnstile.execute).toHaveBeenCalled());
 }
 
 describe("landing page", () => {
@@ -109,7 +115,7 @@ describe("landing page sign-in", () => {
   it("starts the Turnstile check when pressed, then opens Google once the check has passed", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(screen.getByRole("button", { name: copy.login.continue }));
+    await pressAndCheck(user);
     expect(turnstile.render).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ sitekey: "site-key", action: "login", execution: "execute" }));
     expect(turnstile.execute).toHaveBeenCalledWith("widget-1");
     expect(screen.getByRole("button", { name: copy.login.opening })).toBeDisabled();
@@ -127,7 +133,7 @@ describe("landing page sign-in", () => {
     fetchMock.mockResolvedValue({ ok: false });
     const user = userEvent.setup();
     await open();
-    await user.click(screen.getByRole("button", { name: copy.login.continue }));
+    await pressAndCheck(user);
     challengePassed("turnstile-token");
     expect(await screen.findByRole("alert")).toHaveTextContent(copy.login.checkFailed);
     expect(signInWithOAuth).not.toHaveBeenCalled();

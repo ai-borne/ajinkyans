@@ -212,7 +212,7 @@ describe("ArchiveBrowser waiting and failing", () => {
   it("says in words that the photographs could not load", () => {
     fake = archive({ blocked: "error", error: copy.archive.loadFailed, tiles: [] });
     render(<ArchiveBrowser title={copy.nav.feed} role="alumnus" memberId="member-1" />);
-    expect(screen.getByText(copy.archive.loadFailed)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.archive.loadFailed);
   });
 
   it("says what is missing when the archive cannot reach its database", () => {

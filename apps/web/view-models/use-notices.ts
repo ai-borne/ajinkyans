@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useNotifications } from "@ajinkyans/core/client";
 import { useSupabase } from "@/components/providers";
 import { shownNotices, SHOWN_NOTICE_KINDS } from "@/lib/notice-kinds";
@@ -10,12 +11,15 @@ import { noticeLines } from "./notice-lines";
 // name (a like's liker) and which photographs can still be opened, so a removed photograph's notice shows without a link.
 export function useNotices(userId: string) {
   const client = useSupabase();
+  const router = useRouter();
   const query = useNotifications(client, userId, SHOWN_NOTICE_KINDS);
   const rows = shownNotices(query.data ?? []);
 
   async function markRead(id: string) {
     await client.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
     await query.refetch();
+    // The bell's count is in the header the server drew, and in every tab that is kept (lib/kept-tabs.ts).
+    router.refresh();
   }
 
   return {

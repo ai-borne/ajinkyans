@@ -25,10 +25,14 @@ export function ProfileForm({ suggestedName, vouchingEnabled }: { suggestedName?
       {form.showUsername ? (
         <label className="grid gap-1 text-base">
           {copy.profile.username}
-          <Input name="username" required defaultValue={form.username} />
+          <Input name="username" autoComplete="nickname" required defaultValue={form.username} />
         </label>
       ) : null}
-      {form.error ? <p className="text-base text-error">{form.error}</p> : null}
+      {form.error ? (
+        <p role="alert" className="text-base text-error">
+          {form.error}
+        </p>
+      ) : null}
       <Button disabled={form.busy} type="submit">
         {form.busy ? copy.profile.saving : copy.profile.addPhotograph}
       </Button>

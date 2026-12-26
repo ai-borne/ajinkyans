@@ -11,6 +11,7 @@ Paths are under `apps/web` unless they start with `packages/`.
 | --- | --- | --- |
 | Posts, photographs, profiles, notices, the review queue | The database, read through the queries in `packages/core/src/queries.ts` and `/api/v1`, and remembered for the visit by TanStack Query (`lib/query-client.ts`) | The same |
 | When a list is read again | `view-models/use-lists-changed.ts`, called by whatever changed it | The same |
+| The pages of the Feed, Batch and Me, for 5 minutes, so that going back to one asks the server for nothing | The framework, told by `lib/kept-tabs.ts`. `router.refresh()` after a save drops them. A first tap asks for the page and its list together (`view-models/use-member-tabs.ts`) | Not needed where the screens are in the app itself |
 | Pages of a list, and the rest of a long post | `view-models/use-photo-pages.ts`, `view-models/use-rest-of-posts.ts` | The same |
 | The member's own likes, before the server has answered | `view-models/use-likes.ts` | The same |
 | Who is signed in | The server, by the session cookie. A screen is told; it never works it out | The same cookie, through `/auth/callback` |

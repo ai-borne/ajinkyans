@@ -113,6 +113,9 @@ const captureYearField = z
   .min(CAPTURE_YEAR_MIN, schemaMessages.yearMin(CAPTURE_YEAR_MIN))
   .max(YEAR_MAX_ABSOLUTE, schemaMessages.yearMax(YEAR_MAX_ABSOLUTE));
 
+/** The school numbers tagged in one photograph, whether they come with it or are added later. */
+export const photoTagsSchema = z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO, schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO));
+
 export function createUploadFieldsSchema(now = new Date()) {
   const max = yearMax(now);
   return z.object({
@@ -121,7 +124,7 @@ export function createUploadFieldsSchema(now = new Date()) {
     house: z.enum(photoHouseValues, chooseFromList).nullable(),
     occasion: z.enum(occasionValues, chooseFromList).nullable(),
     occasionNote: z.string().trim().max(OCCASION_NOTE_MAX, schemaMessages.textTooLong(OCCASION_NOTE_MAX)).nullable(),
-    schoolNumbers: z.array(schoolNumberSchema).max(MAX_TAGS_PER_PHOTO, schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO)),
+    schoolNumbers: photoTagsSchema,
   });
 }
 

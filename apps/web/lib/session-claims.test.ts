@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { identityFromClaims, readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
+import { AuthApiError, AuthInvalidJwtError, AuthRetryableFetchError, AuthUnknownError } from "@supabase/supabase-js";
+import { SessionNotChecked, identityFromClaims, readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
 
 const ID = "0b0e8b2c-0000-4000-8000-000000000001";
 
@@ -70,13 +71,13 @@ describe("readSessionIdentity (checked on this server, no call to the sign-in se
     assert.equal(seen, "the-token");
   });
 
-  it("treats a failed check, an empty answer and a thrown error all as signed out", async () => {
-    assert.equal(await readSessionIdentity({ getClaims: async () => ({ data: null, error: new Error("expired") }) }), null);
+  it("treats a refused session, an empty answer and a cookie that cannot be read all as signed out", async () => {
+    assert.equal(await readSessionIdentity({ getClaims: async () => ({ data: null, error: new AuthInvalidJwtError("expired") }) }), null);
     assert.equal(await readSessionIdentity({ getClaims: async () => ({ data: null, error: null }) }), null);
     assert.equal(
       await readSessionIdentity({
         getClaims: async () => {
-          throw new Error("keys unreachable");
+          throw new SyntaxError("not JSON");
         },
       }),
       null,
@@ -113,5 +114,30 @@ describe("verifySessionIdentity (asks the sign-in service, for writes that canno
   it("returns nothing when the service refuses the session or finds no user", async () => {
     assert.equal(await verifySessionIdentity({ getUser: async () => ({ data: { user: null }, error: new Error("revoked") }) }), null);
     assert.equal(await verifySessionIdentity({ getUser: async () => ({ data: { user: null }, error: null }) }), null);
+  });
+});
+
+// An answer that means "signed out" wipes what the member's phone keeps, photographs still to be sent included. So a sign-in
+// service that is down, busy or out of reach must never be taken for one.
+describe("a session that could not be checked", () => {
+  const troubles: [string, Error][] = [
+    ["no connection", new AuthRetryableFetchError("fetch failed", 0)],
+    ["a gateway error", new AuthRetryableFetchError("HTTP 503", 503)],
+    ["a fault of the service", new AuthApiError("Database error", 500, "unexpected_failure")],
+    ["too many requests", new AuthApiError("Slow down", 429, "over_request_rate_limit")],
+    ["an answer that is not the service's own", new AuthUnknownError("Unexpected token <", new SyntaxError())],
+  ];
+  for (const [name, error] of troubles) {
+    it(`is said to be just that, and not signed out: ${name}`, async () => {
+      await assert.rejects(readSessionIdentity({ getClaims: async () => ({ data: null, error }) }), SessionNotChecked);
+      await assert.rejects(verifySessionIdentity({ getUser: async () => ({ data: { user: null }, error }) }), SessionNotChecked);
+      await assert.rejects(readSessionIdentity({ getClaims: () => Promise.reject(error) }), SessionNotChecked);
+    });
+  }
+
+  it("is not what a session the service refuses is", async () => {
+    for (const error of [new AuthApiError("revoked", 403, "session_not_found"), new AuthApiError("bad", 401, "bad_jwt")]) {
+      assert.equal(await verifySessionIdentity({ getUser: async () => ({ data: { user: null }, error }) }), null);
+    }
   });
 });

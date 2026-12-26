@@ -2,7 +2,7 @@ import type { Locator, Page, Request } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { MEMBER } from "./fake-data.ts";
-import { avatar, expect, tab } from "./member.ts";
+import { avatar, expect, tab, tiles } from "./member.ts";
 
 // For the tests that time how soon a tap shows something.
 
@@ -57,13 +57,28 @@ export function untilQuiet(page: Page): () => Promise<void> {
 
 /** Milliseconds from the tap to the outline being in the page, timed inside the page so the test's own travel is not counted. */
 export async function timeToPlaceholder(page: Page, link: Locator): Promise<number> {
-  await page.evaluate(() => {
+  const answered = await timeTo(page, link, null);
+  await expect(page.locator("[data-loading-screen]")).toBeVisible();
+  return answered();
+}
+
+/** The same, to the page itself with its photographs and no outline: a tab that was open a moment ago is kept. */
+export async function timeToKeptPage(page: Page, link: Locator, title: string): Promise<number> {
+  const answered = await timeTo(page, link, title);
+  await expect(heading(page, title)).toBeVisible();
+  await expect(tiles(page).first()).toBeVisible();
+  await expect(page.locator("[data-loading-screen]")).toHaveCount(0);
+  return answered();
+}
+
+async function timeTo(page: Page, link: Locator, title: string | null): Promise<() => Promise<number>> {
+  await page.evaluate((title) => {
     const store = window as unknown as { answered: Promise<number> };
     store.answered = new Promise((resolve) => {
       document.addEventListener(
         "click",
         (event) => {
-          const seen = () => document.querySelector("[data-loading-screen]") !== null;
+          const seen = () => (title === null ? document.querySelector("[data-loading-screen]") !== null : document.querySelector("h1")?.textContent === title);
           const watcher = new MutationObserver(() => {
             if (!seen()) return;
             watcher.disconnect();
@@ -74,8 +89,7 @@ export async function timeToPlaceholder(page: Page, link: Locator): Promise<numb
         { once: true, capture: true },
       );
     });
-  });
+  }, title);
   await link.click();
-  await expect(page.locator("[data-loading-screen]")).toBeVisible();
-  return page.evaluate(() => (window as unknown as { answered: Promise<number> }).answered);
+  return () => page.evaluate(() => (window as unknown as { answered: Promise<number> }).answered);
 }

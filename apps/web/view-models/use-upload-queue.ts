@@ -20,7 +20,6 @@ export function useUploadQueue({
 }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [rows, setRows] = useState<UploadRow[]>([]);
-  const [picker, setPicker] = useState(0);
   const itemsRef = useRef<UploadItem[]>([]);
   // The next photograph number. It only grows, so a removed photograph's id is never given to a new one.
   const stampFloor = useRef(0);
@@ -72,13 +71,12 @@ export function useUploadQueue({
     return { items: remaining, rows: remainingRows };
   }
 
-  // Lets go of photographs that are added. One that could not be stays, with its explanation. The picker's new key clears the browser's own file choice.
+  // Lets go of photographs that are added. One that could not be stays, with its explanation.
   function release(snapshot: readonly UploadItem[]) {
     for (const item of snapshot) URL.revokeObjectURL(item.previewUrl);
     const gone = new Set(snapshot.map(({ id }) => id));
     setItems((current) => current.filter(({ id }) => !gone.has(id)));
     setRows((current) => current.filter(({ id }) => !gone.has(id)));
-    setPicker((value) => value + 1);
   }
 
   // Photographs kept on the device since an earlier visit. There is no file of theirs any more, only their small copy to show.
@@ -95,7 +93,7 @@ export function useUploadQueue({
     error: item.error,
   }));
 
-  return { items, rows, picker, previews, setRows, onFiles, remove, release, restore };
+  return { items, rows, previews, setRows, onFiles, remove, release, restore };
 }
 
 export type UploadQueue = ReturnType<typeof useUploadQueue>;

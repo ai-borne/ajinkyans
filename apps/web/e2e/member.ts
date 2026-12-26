@@ -8,6 +8,7 @@ import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { samplePhotonImage } from "../lib/image-fixtures.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import type { PhotoLayout } from "../lib/photo-layout.ts";
+import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { FEED_PHOTOS, MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, test as base } from "./policy-reports.ts";
@@ -83,6 +84,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     expect(failed, "answers that were server errors").toEqual([]);
   },
 });
+
+/** Has the browser remember Grid or Single, as the member's own choice does. Any words can be given, as anybody can write a cookie. */
+export const remember = (context: BrowserContext, baseURL: string, layout: string) => context.addCookies([{ name: PHOTO_LAYOUT_COOKIE, value: layout, url: baseURL }]);
 
 /** Every post on the screen, by its first photograph: its square in the grid, or the first of its photographs shown whole. */
 export const tiles = (page: Page) => page.locator("button[data-photo-id]:first-child");

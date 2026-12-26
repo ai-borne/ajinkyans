@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { PHOTO_LAYOUT_COOKIE } from "@/lib/photo-layout-cookie";
 import { PHOTO_BAR } from "@/lib/photo-place";
+import { TOP_BAR_HEIGHT } from "@/lib/top-bar-room";
 import { axe } from "@/screen-test/axe";
 import { barMember, underTopBar } from "@/screen-test/top-bar";
 import { useOfferPhotoTools } from "@/view-models/use-photo-tools";
@@ -136,5 +137,16 @@ describe("the top bar as the page is scrolled", () => {
     scrollTo(400);
     expect(bar()).not.toHaveAttribute("data-away");
     expect(bar()).not.toHaveClass("top-bar");
+  });
+});
+
+describe("the bar's own height", () => {
+  it("is told to the page's styles, so that a message comes under the bar, and is taken back with it", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(73);
+    const told = () => document.documentElement.style.getPropertyValue(TOP_BAR_HEIGHT);
+    const { unmount } = render(underTopBar(<Page />));
+    expect(told()).toBe("73px");
+    unmount();
+    expect(told()).toBe("");
   });
 });
