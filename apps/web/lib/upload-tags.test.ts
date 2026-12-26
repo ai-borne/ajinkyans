@@ -28,7 +28,9 @@ describe("the school numbers that come with a new photograph", () => {
     const { saved, sent } = await save(403, { code: "42501", message: "permission denied for 1204" });
     assert.equal(saved, false);
     assert.deepEqual(sent.map(({ tags }) => tags), [{ area: "tags", side: "server", step: "save", code: "42501" }]);
-    assert.doesNotMatch(JSON.stringify(sent), /1204/);
+    // The report's own id and time are made of digits by chance, so those two may well hold these four.
+    const said = sent.map((event) => ({ ...event, event_id: "", timestamp: 0 }));
+    assert.doesNotMatch(JSON.stringify(said), /1204/);
   });
 
   it("are not when they are saved, or when the photograph is simply full", async () => {
