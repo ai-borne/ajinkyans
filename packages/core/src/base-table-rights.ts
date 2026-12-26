@@ -111,6 +111,7 @@ const AS_MIGRATED: Audit = { columns: COLUMNS, needed: NEEDED_RIGHTS };
 // What a photograph has gained since: its post, and its place in it (Phase 8b, 20261224120000_posts.sql).
 const POST_PLACE = ["post_id", "position"] as const;
 const members = NEEDED_RIGHTS.photos.authenticated!;
+const taggers = NEEDED_RIGHTS.photo_tags.authenticated!;
 // What it has lost: its caption is its post's (20261224200000_remove_photo_captions.sql).
 const asNow = (columns: readonly string[]) => [...columns.filter((column) => column !== "occasion_note"), ...POST_PLACE];
 /** The same audit with everything later migrations changed, for the database as every migration so far leaves it. */
@@ -127,6 +128,9 @@ export const AUDIT_NOW = {
       ...NEEDED_RIGHTS.photos,
       authenticated: { ...members, select: asNow(members.select!), insert: asNow(members.insert!) },
     },
+    // Members: the tag route asks which numbers were saved, and the API hands back the tag's id with them, so it must be readable
+    // (20261226180000_tag_id_readable.sql). Never who added a tag, or when.
+    photo_tags: { authenticated: { ...taggers, select: ["id", ...taggers.select!] } },
     // Members: feed_posts reads these as the caller. Never the phone's key or who removed a post, and nobody writes a post
     // directly: join_post, remove_post and the two triggers do, as the owner. The server reads posts only through shared_posts.
     posts: {
