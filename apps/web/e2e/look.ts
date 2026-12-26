@@ -65,11 +65,14 @@ export async function measure(page: Page): Promise<Measured> {
       !element || ["fixed", "absolute"].includes(getComputedStyle(element).position) ? element : layerOf(element.parentElement);
     const scrollerOf = (element: Element | null): Element | null =>
       !element || ["auto", "scroll"].includes(getComputedStyle(element).overflowY) ? element : scrollerOf(element.parentElement);
-    /** A piece as another one meets it: whole if they scroll together, and if not, only the part its scrolling area shows. */
+    /** A piece as another one meets it: whole if they scroll together, and if not, only the part its scrolling areas show: a row of photographs has one of its own inside the sheet's. */
     const metBy = (piece: Piece, other: Piece): Box => {
-      if (!piece.scroller || piece.scroller === other.scroller) return piece;
-      const { top, bottom } = piece.scroller.getBoundingClientRect();
-      return { ...piece, top: Math.max(piece.top, top), bottom: Math.min(piece.bottom, bottom) };
+      let { top, bottom } = piece;
+      for (let area = piece.scroller; area && area !== other.scroller; area = scrollerOf(area.parentElement)) {
+        const edge = area.getBoundingClientRect();
+        [top, bottom] = [Math.max(top, edge.top), Math.min(bottom, edge.bottom)];
+      }
+      return { ...piece, top, bottom };
     };
     // A post's photographs lie side by side and stop one at a time. It is the one thing meant to be swiped sideways, and it hides the
     // ones to either side. Anything else that can be moved sideways is a fault.

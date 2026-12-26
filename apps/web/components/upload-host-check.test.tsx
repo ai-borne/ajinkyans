@@ -44,6 +44,8 @@ describe("a member who has added a great many", () => {
     expect(checks()).toHaveLength(1);
     expect(within(dialog()).getByText(copy.upload.check)).toBeInTheDocument();
     expect(within(dialog()).getByRole("button", { name: copy.upload.waitingForCheck })).toBeDisabled();
+    // Said once, at the top. With large letters every further line would take the room the check needs.
+    for (const words of [copy.status.check, copy.upload.mayLeave, copy.upload.stayOpen]) expect(within(dialog()).queryByText(words)).toBeNull();
     // Nothing is on its way, so nothing turns.
     expect(dialog().querySelector(".motion-safe\\:animate-spin")).toBeNull();
     await closeSheet(user);

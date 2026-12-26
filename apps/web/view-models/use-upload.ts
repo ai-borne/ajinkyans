@@ -85,8 +85,9 @@ export function useUpload(host: UploadHost = {}) {
           percent: totals.percent,
           text: uploadProgress({ done: totals.saved, total: totals.total }),
           valueText: copy.upload.progressValue(totals.percent, totals.saved, totals.total),
-          note: submit.busy ? statusLine({ offline, unsent, waiting, check }) : null,
-          hint: submit.busy ? (kept ? copy.upload.mayLeave : copy.upload.stayOpen) : null,
+          // The check says why at the top of the sheet, and needs the room these lines would take.
+          note: submit.busy && (offline || !check) ? statusLine({ offline, unsent, waiting, check }) : null,
+          hint: submit.busy && !check ? (kept ? copy.upload.mayLeave : copy.upload.stayOpen) : null,
           failedText: totals.failed > 0 ? copy.upload.notAdded(totals.failed) : null,
         }
       : null;

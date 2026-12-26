@@ -36,6 +36,8 @@ const NEEDING_A_CHECK = ["one.jpg", "two.jpg", "three.jpg"];
 export async function postUntilCheck(page: Page, picture: Buffer): Promise<void> {
   await post(await openAndAdd(page, NEEDING_A_CHECK, picture), NEEDING_A_CHECK.length);
   await page.getByText(copy.status.check, { exact: true }).waitFor();
+  // On a wide screen Chromium moves the page down by the height of the band as it appears, and photographs would lie under it.
+  await page.evaluate(() => scrollTo(0, 0));
 }
 
 /** The band's button leads to the sheet, which draws the check. */
