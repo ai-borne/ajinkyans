@@ -31,6 +31,8 @@ async function closeHalfway(page: Page, context: BrowserContext, picture: Buffer
   await standInForBotCheck(context);
   const server = await standInForUploads(context, { "two.jpg": "savedUnanswered", "three.jpg": "lost" });
   const sheet = await openAndAdd(page, NAMES, picture);
+  // The sheet takes the focus just after it is drawn. Typing in that moment, sooner than anyone could, would go to its close button.
+  await expect(sheet.locator(":focus")).toHaveCount(1);
   await sheet.getByRole("textbox", { name: copy.upload.note }).fill(CAPTION);
   await post(sheet, NAMES.length);
   // These words alone: while the app has to stay open, the band says that too.
