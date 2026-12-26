@@ -25,7 +25,9 @@ export const photo = {
   tagLabel: "Tag school numbers",
   tagPlaceholder: "1204, 1188",
   tag: "Tag",
-  tagSaved: "Tags saved",
+  // What adding numbers did, in one line: which were saved, and which the photograph had already.
+  tagResult: (saved: readonly string[], skipped: readonly string[]) =>
+    [saved.length > 0 && `Tagged ${saved.join(", ")}`, skipped.length > 0 && `Already on this photograph: ${skipped.join(", ")}`].filter(Boolean).join(". "),
   tagFailed: "Could not tag",
   unavailable: "Photograph unavailable",
   original: "Original",

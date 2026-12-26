@@ -20,7 +20,7 @@ vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
     auth,
     from: () => ({
-      upsert: async (rows: unknown[]) => (inserted(rows), { error: refusal.now }),
+      upsert: (rows: unknown[]) => (inserted(rows), { select: async () => ({ data: refusal.now ? null : [], error: refusal.now }) }),
       select: () => ({ eq: () => ({ limit: async () => ({ data: tagged.now, error: null }) }) }),
     }),
   }),

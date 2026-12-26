@@ -4,7 +4,7 @@ import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeSupabase, withProviders } from "@/screen-test/fake-supabase";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
-import { useDeletePhoto, useDeletePost } from "./use-photo-actions";
+import { useDeletePhoto, useDeletePost, useTagPhoto } from "./use-photo-actions";
 
 const router = { push: vi.fn(), refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -72,5 +72,47 @@ describe("removing a post", () => {
     expect(onRemoved).not.toHaveBeenCalled();
     expect(photos.forget).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenLastCalledWith("Not yours");
+  });
+});
+
+describe("tagging a photograph", () => {
+  beforeEach(() => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+
+  async function submit(answer: () => Promise<Response>) {
+    fetchMock.mockReset().mockImplementation(answer);
+    const form = document.createElement("form");
+    form.innerHTML = '<input name="schoolNumbers" value="">';
+    (form.elements[0] as HTMLInputElement).value = "1204, 1188";
+    const { result } = renderHook(() => useTagPhoto(photoId), { wrapper: withProviders(fakeSupabase().client).Providers });
+    await act(() => result.current.onSubmit({ preventDefault: vi.fn(), currentTarget: form } as unknown as React.FormEvent<HTMLFormElement>));
+    return { typed: (form.elements[0] as HTMLInputElement).value, busy: result.current.busy };
+  }
+
+  it.each([
+    [["1188"], ["1204"]],
+    [["1188", "1204"], []],
+    [[], ["1188", "1204"]],
+  ])("says exactly what was saved (%j) and what was skipped (%j)", async (saved, skipped) => {
+    const { typed } = await submit(async () => Response.json({ saved, skipped }));
+    expect(toast.success).toHaveBeenCalledWith(copy.photo.tagResult(saved, skipped));
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(typed).toBe("");
+  });
+
+  it.each([
+    ["the server refused, in its own words", async () => Response.json({ error: "Full" }, { status: 400 }), "Full"],
+    ["a block page came back", async () => new Response("<html>blocked</html>", { status: 429 }), copy.photo.tagFailed],
+    ["an answer that says nothing of what was saved", async () => new Response("<html></html>"), copy.photo.tagFailed],
+    ["the connection dropped", async () => Promise.reject(new TypeError("Failed to fetch")), copy.photo.tagFailed],
+  ])("never fails silently: %s", async (_case, answer, words) => {
+    const { typed, busy } = await submit(answer);
+    expect(toast.error).toHaveBeenCalledWith(words);
+    expect(toast.success).not.toHaveBeenCalled();
+    // What was typed stays, to send again.
+    expect(typed).toBe("1204, 1188");
+    expect(busy).toBe(false);
   });
 });

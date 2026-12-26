@@ -75,7 +75,9 @@ describe("a photograph's tags, with the limit in the database", () => {
   it.each(taggers)("lets a %s add the new numbers beside one already there, up to the limit and no further", async (as) => {
     const there = numbers(1)[0]!;
     await story(after, async () => {
-      await actAs(after, as, add(as, shot.nearlyFull, [there, NEW[0]!], skippingThere));
+      // It hands back only what it added: the app tells the member from this which numbers were saved and which skipped.
+      const saved = await actAs(after, as, add(as, shot.nearlyFull, [there, NEW[0]!], `${skippingThere} returning school_number`));
+      expect(saved).toEqual([{ school_number: NEW[0] }]);
       expect(await tagsOf(after, shot.nearlyFull)).toBe(MAX_TAGS_PER_PHOTO);
     });
     expect(await refusal(after, as, add(as, shot.nearlyFull, [there, ...NEW], skippingThere))).toBe(DB_ERROR_CODES.tagsFull);
