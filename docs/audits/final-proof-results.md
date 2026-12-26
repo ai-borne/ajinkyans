@@ -1,6 +1,34 @@
 # The final proof (results)
 
-The live site on a real phone, against the targets of the speed plan, and what the last checks of accessibility and security changed. Measured on the night of 25 to 26 December 2026, on the version of pull request 101.
+The live site on a real phone, against the targets of the speed plan, and what the last checks of accessibility and security changed. Measured on the night of 25 to 26 December 2026, on the version of pull request 101, and again on 26 December once pull request 102 was live.
+
+## The version now live
+
+The same phone on Airtel LTE with Wi-Fi off, at signal level 3 of 4 with a round trip of 300 to 450 ms.
+
+**Going to a tab**, from the tap to its first photograph fully shown. The signal was at the same level before and after, so these can be compared.
+
+| | Before, middle / worst | Now, middle / worst | Runs before / now |
+|---|---|---|---|
+| Back to a tab already seen, Single | 627 / 1,010 ms | **82 / 89 ms** | 24 / 24 |
+| Back to a tab already seen, Grid | 608 / 1,161 ms | **50 / 84 ms** | 24 / 24 |
+| Back to a tab already seen, Wi-Fi, Single | 396 / 660 ms | **69 / 91 ms** | 16 / 16 |
+| First opening of Batch or Me, Single | 1,612 / 2,185 ms | **846 / 1,030 ms** | 12 / 12 |
+| First opening of Batch or Me, Grid | 1,686 / 1,928 ms | **602 / 854 ms** | 12 / 12 |
+| First opening of Batch or Me, Wi-Fi, Single | 1,311 / 1,625 ms | **564 / 996 ms** | 8 / 8 |
+
+Every tap back to a tab met the target of 100 ms.
+
+**The first Feed photograph** (Grid, target 1.5 s). The signal was weaker the night before (level 2, a round trip of 400 to 700 ms), so this does not show how much of the gain is the app's and how much is the signal's.
+
+| | The night before, middle / worst | Now, middle / worst | Runs over 1.5 s now | |
+|---|---|---|---|---|
+| The Feed opened again | 1.23 / 1.53 s | **0.73 / 1.01 s** | 0 of 10 | met |
+| New photographs, the app kept | 1.84 / 2.88 s | **0.99 / 1.21 s** | 0 of 10 | met |
+| Nothing on the phone, first round | 1.74 / 3.24 s | **1.00 / 1.74 s** | 2 of 10 | the middle met, the worst not |
+| Nothing on the phone, second round | 2.22 / 3.48 s | **1.13 / 2.40 s** | 1 of 10 | the middle met, the worst not |
+
+The rest of this page is the first measurement, and what was changed because of it.
 
 ## Speed on the phone
 
@@ -33,7 +61,7 @@ The first row counts to the outline of the next screen, not to its photographs, 
 | First opening of Batch or Me, mobile data, Grid | 1,686 ms | 1,928 ms | 12 |
 | First opening of Batch or Me, Wi-Fi, Single | 1,311 ms | 1,625 ms | 8 |
 
-The change is timed on a computer so far, because the phone can only be timed on a deployed version: the real build, Chromium at phone size with the processor slowed four times, and 600 ms added to each request for a page or a list.
+Before it was deployed, the change was timed on a computer: the real build, Chromium at phone size with the processor slowed four times, and 600 ms added to each request for a page or a list.
 
 | First photograph, fully shown | Before | After |
 |---|---|---|
@@ -65,7 +93,7 @@ The Feed's pictures were asked for late and at low priority. Now the first six s
 | Third photograph, middle | 1,360 ms | 1,119 ms |
 | Twelfth photograph, middle | 2,334 ms | 1,726 ms |
 
-So the screen fills sooner, and the first photograph does not come sooner. This does not close the gap above. It was tried by changing the live page on its way to the phone, and is not yet measured as a deployed version.
+So the screen fills sooner, and the first photograph does not come sooner. This does not close the gap above. It was tried by changing the live page on its way to the phone.
 
 ### How to measure it again
 
@@ -113,6 +141,5 @@ Every deploy turned the `Server-Timing` header on. It is a measuring tool that v
 - **A real iPhone.** It cannot be measured over the cable from here. Safari was tested in Apple's simulator (the thumbnails) and as WebKit in the browser tests.
 - **An iPad and older phones.** Only their screen sizes were tested.
 - **Screen readers.** The names, roles and announcements are tested, but nobody has listened to the app with VoiceOver or TalkBack.
-- **The quicker tabs, on the phone.** The times after the change are from a computer.
-- **This version live.** The numbers above are of the version before it.
+- **The first Feed photograph on a weak signal, on the version now live.** It was measured only at level 3 of 4.
 - **Clearing a phone when a member signs out**, with two real members on both phones, and **the test with older alumni**: both need people.
