@@ -9,8 +9,8 @@ const KEY = "SENTRY_AUTH_TOKEN";
 const ORGANISATION = "SENTRY_ORG";
 const MAP = ".map";
 const SCRIPT_NAMES = "**/*.js.map";
-const BROWSER = { folder: "browser", from: "assets/_next/static/chunks", prefix: "app:///_next/static/chunks" };
-const WORKER = { folder: "worker", from: "bundle", prefix: "app:///worker" };
+const BROWSER = { folder: "browser", from: "assets/_next/static/chunks", prefix: "app:///_next/static/chunks/" };
+const WORKER = { folder: "worker", from: "bundle", prefix: "app:///worker/" };
 
 type Values = Readonly<Record<string, string | undefined>>;
 

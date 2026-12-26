@@ -118,7 +118,7 @@ export const safeType = (name: string | undefined): string => (name && ERROR_NAM
 
 const PAGE_SCRIPT = /^(?:https?:\/\/[^/?#]+|app:\/\/)\/(_next\/static\/chunks\/[\w.-]{1,100}\.js)(?:[?#]|$)/;
 // The server's scripts have no address of their own. It names them as files, in one folder, wherever that is on the computer.
-const SERVER_SCRIPT = /^(?:app:\/\/\/worker\/|(?:file:\/\/)?\/(?:[^?#]*\/bundle\/)?)?((?:[\w-]{1,60}\/){0,6}[\w.-]{1,100}\.m?js)$/;
+const SERVER_SCRIPT = /^(?:app:\/\/\/worker\/|(?:file:\/\/)?\/(?:[^?#]*\/bundle\/)?)?((?:[\w-]{1,60}\/){0,6}[\w.~-]{1,200}\.m?js)$/;
 
 /** Which of our scripts it was. A page's own address, or anybody else's script, is only "other". */
 export function safeFile(file: string | undefined): string {
