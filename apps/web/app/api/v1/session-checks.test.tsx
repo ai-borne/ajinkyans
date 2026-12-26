@@ -1,17 +1,18 @@
 // @vitest-environment node
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_TAGS_PER_PHOTO, schemaMessages } from "@ajinkyans/core";
+import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, schemaMessages } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { memberFetch } from "@/lib/member-fetch";
 import { POST as signOut } from "../../auth/sign-out/route";
 import { POST as tag } from "./photos/[id]/tags/route";
 
 // The real routes and the real session check. Only the sign-in service, the database and the browser's cookies are made up.
-const { auth, cookies, inserted, tagged } = vi.hoisted(() => ({
+const { auth, cookies, inserted, refusal, tagged } = vi.hoisted(() => ({
   auth: { getUser: vi.fn(), signOut: vi.fn() },
   cookies: new Map<string, string>(),
   inserted: vi.fn(),
+  refusal: { now: null as { code: string; message: string } | null },
   tagged: { now: [] as { school_number: string }[] },
 }));
 
@@ -19,7 +20,7 @@ vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
     auth,
     from: () => ({
-      insert: async (rows: unknown[]) => (inserted(rows), { error: null }),
+      insert: async (rows: unknown[]) => (inserted(rows), { error: refusal.now }),
       select: () => ({ eq: () => ({ limit: async () => ({ data: tagged.now, error: null }) }) }),
     }),
   }),
@@ -42,6 +43,7 @@ beforeEach(() => {
   auth.getUser.mockReset().mockResolvedValue(signedIn);
   auth.signOut.mockReset().mockResolvedValue({ error: null });
   inserted.mockReset();
+  refusal.now = null;
   tagged.now = [];
   cookies.clear();
   for (const name of ["sb-db-auth-token.0", "sb-db-auth-token.1", "theme"]) cookies.set(name, "x");
@@ -85,6 +87,13 @@ describe("tagging a photograph", () => {
     expect((await askToTag(numbers(1, 5000))).status).toBe(200);
     expect((await askToTag(numbers(2, 5000))).status).toBe(400);
     expect((await askToTag(["1000", "5000"])).status).toBe(200);
+  });
+
+  it("says the same when the last place went to another request between the count and the save", async () => {
+    refusal.now = { code: DB_ERROR_CODES.tagsFull, message: "the database's own words" };
+    const answer = await askToTag(numbers(1));
+    expect(answer.status).toBe(400);
+    expect(await answer.json()).toEqual({ error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) });
   });
 });
 
