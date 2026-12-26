@@ -57,6 +57,8 @@ describe("upload queue", () => {
             return { copies: { master: chosen, display: chosen, thumb: chosen }, width: 4, height: 3 };
           },
           captureDay: async () => null,
+          ready: async () => undefined,
+          report: () => undefined,
         }),
       upload: async () => undefined,
       onRow: (row) => rows.push(row),

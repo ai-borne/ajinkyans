@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 import config from "../cloudflare.config.ts";
+import { WORKERS_FOLDER } from "./built-files.ts";
 import { ALIAS_HOSTS, SITE_HOST, SITE_ORIGIN } from "./site-origin.ts";
 import { filesUnder } from "./source-files.ts";
 
@@ -37,6 +38,10 @@ describe("what answers for a file", () => {
     const files = filesUnder(join(root, "public")).map((file) => `/${relative(join(root, "public"), file)}`);
     assert.ok(files.length > 5);
     for (const file of files) assert.ok(covers(file), file);
+  });
+
+  it("is the worker for the HEIC decoder, or it would run without its own policy", () => {
+    assert.ok(covers(`/${WORKERS_FOLDER}/v2-abc.js`));
   });
 
   // Cloudflare answers for a path left out with "!" all by itself, a missing file too, and lets a phone keep that answer for a year.

@@ -32,7 +32,7 @@ describe("the worker entry and its timing wrapper", () => {
     const worker = code("worker.ts");
     assert.match(worker, /withSecurityHeaders\([\s\S]*\{\s*supabaseUrl: env\.SUPABASE_URL,\s*devServer: DEV_SERVER,?\s*\}/);
     // The code is on the request the wrapper passes in; the outer one still holds whatever the visitor sent.
-    assert.match(worker, /async \(asked\) => canonicalRedirect\(new URL\(asked\.url\)\) \?\? timed\(asked\)/);
+    assert.match(worker, /async \(asked\) => canonicalRedirect\(new URL\(asked\.url\)\) \?\? \(await workerFile\(asked, env\.ASSETS\)\) \?\? timed\(asked\)/);
     assert.match(worker, /inner\.fetch\(timedRequest, env, context\)/);
   });
 });
