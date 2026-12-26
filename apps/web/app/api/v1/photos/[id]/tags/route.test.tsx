@@ -21,8 +21,11 @@ async function database(input: string | URL | Request, init?: RequestInit) {
     request.headers.get("prefer")?.includes("resolution=ignore-duplicates") && new URL(request.url).searchParams.get("on_conflict") === "photo_id,school_number";
   world.saving = rows.map((row) => row.school_number);
   if (!passesOver && rows.some((row) => world.tags.has(row.school_number))) return answer({ code: DB_ERROR_CODES.duplicate, message: "duplicate key" }, 409);
-  for (const row of rows) world.tags.add(row.school_number);
-  return answer(null, 201);
+  const added = rows.filter((row) => !world.tags.has(row.school_number));
+  for (const row of added) world.tags.add(row.school_number);
+  // As Postgres does: what comes back is only what was added, and only when it is asked for.
+  const wanted = request.headers.get("prefer")?.includes("return=representation");
+  return answer(wanted ? added.map(({ school_number }) => ({ school_number })) : null, 201);
 }
 
 vi.mock("@/lib/http", () => ({
@@ -36,21 +39,28 @@ vi.mock("@/lib/tags", () => ({ deliverTagEmails: async () => void (world.emailed
 async function tag(schoolNumbers: string) {
   const request = new Request(`http://localhost/api/v1/photos/${PHOTO}/tags`, { method: "POST", body: JSON.stringify({ schoolNumbers }) });
   const response = await POST(request, { params: Promise.resolve({ id: PHOTO }) });
-  return { status: response.status, body: (await response.json()) as { ok?: boolean; error?: string } };
+  return { status: response.status, body: (await response.json()) as { saved?: string[]; skipped?: string[]; error?: string } };
 }
 
 beforeEach(() => Object.assign(world, { tags: new Set(["1204"]), refusal: null, emailed: 0 }));
 
 describe("adding school numbers to a photograph", () => {
-  it("saves the new ones when one of those sent is already there, so that \"saved\" is true", async () => {
-    expect(await tag("1204, 1188, 1190")).toEqual({ status: 200, body: { ok: true } });
+  it("saves the new ones when one of those sent is already there, and says which were saved and which were already there", async () => {
+    expect(await tag("1204, 1188, 1190")).toEqual({ status: 200, body: { saved: ["1188", "1190"], skipped: ["1204"] } });
     expect([...world.tags].sort()).toEqual(["1188", "1190", "1204"]);
     expect(world.emailed).toBe(1);
+  });
+
+  it("says nothing was saved when every number sent is already there", async () => {
+    expect(await tag("1204")).toEqual({ status: 200, body: { saved: [], skipped: ["1204"] } });
   });
 
   it("keeps every new number when two requests arrive at once with some in common", async () => {
     const both = await Promise.all([tag("1188, 1190"), tag("1190, 1192")]);
     expect(both.map(({ status }) => status)).toEqual([200, 200]);
+    // The number both sent is saved by one of them, and the other is told it was already there.
+    expect(both.flatMap(({ body }) => body.saved).sort()).toEqual(["1188", "1190", "1192"]);
+    expect(both.flatMap(({ body }) => body.skipped)).toEqual(["1190"]);
     expect([...world.tags].sort()).toEqual(["1188", "1190", "1192", "1204"]);
   });
 

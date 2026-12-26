@@ -1,4 +1,4 @@
-import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, parseSchoolNumberList, photoTagsSchema, schemaMessages, schoolNumberSchema } from "@ajinkyans/core";
+import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, parseSchoolNumberList, photoTagsSchema, schemaMessages, schoolNumberSchema, type TagResult } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
 import { siteUrl, workerEnv } from "@/lib/env";
@@ -24,18 +24,23 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!photoTagsSchema.safeParse([...all]).success) return tooMany();
   // A number already on the photograph is passed over by the database as it saves, so one that another request has just added
   // does not take the others down with it. They are saved in one order, so two requests never wait for each other in a ring.
-  const { error } = await auth.client.from("photo_tags").upsert(
-    numbers.toSorted().map((schoolNumber) => ({
-      photo_id: id,
-      school_number: schoolNumber,
-      created_by: auth.userId,
-    })),
-    { onConflict: "photo_id,school_number", ignoreDuplicates: true },
-  );
+  // What comes back is only what was added, so the member is told exactly which numbers were saved and which passed over.
+  const { data: added, error } = await auth.client
+    .from("photo_tags")
+    .upsert(
+      numbers.toSorted().map((schoolNumber) => ({
+        photo_id: id,
+        school_number: schoolNumber,
+        created_by: auth.userId,
+      })),
+      { onConflict: "photo_id,school_number", ignoreDuplicates: true },
+    )
+    .select("school_number");
   // Another request took the last place since the count above: the database counts again as it saves.
   if (error?.code === DB_ERROR_CODES.tagsFull) return tooMany();
   if (error) return json({ error: copy.photo.tagFailed }, 400);
   const env = workerEnv();
   await deliverTagEmails(tagEmailService(env), env, { photoId: id, taggerId: auth.userId, site: siteUrl(request, env) });
-  return json({ ok: true });
+  const saved = new Set(added.map(({ school_number }) => school_number));
+  return json({ saved: numbers.filter((number) => saved.has(number)), skipped: numbers.filter((number) => !saved.has(number)) } satisfies TagResult);
 }

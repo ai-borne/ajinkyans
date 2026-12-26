@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import type { TagResult } from "@ajinkyans/core";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { useSupabase } from "@/components/providers";
@@ -64,6 +65,17 @@ export function useDeletePost({ id, photoIds, onRemoved }: RemovablePost) {
   return useRemoval({ path: `/api/v1/posts/${id}/delete`, photoIds, words: copy.post, onRemoved });
 }
 
+// An answer that is not JSON (a block page in front of the site, say) names nothing saved, so it counts as a failure.
+async function requestTags(client: ReturnType<typeof useSupabase>, photoId: string, schoolNumbers: string) {
+  const response = await memberFetch(`/api/v1/photos/${photoId}/tags`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(await bearer(client)) },
+    body: JSON.stringify({ schoolNumbers }),
+  });
+  const payload = (await response.json().catch(() => ({}))) as Partial<TagResult> & { error?: string };
+  return response.ok ? payload : { error: payload.error };
+}
+
 export function useTagPhoto(photoId: string) {
   const client = useSupabase();
   const router = useRouter();
@@ -76,17 +88,13 @@ export function useTagPhoto(photoId: string) {
     const schoolNumbers = String(new FormData(form).get("schoolNumbers") ?? "");
     setBusy(true);
     try {
-      const response = await memberFetch(`/api/v1/photos/${photoId}/tags`, {
-        method: "POST",
-        headers: { "content-type": "application/json", ...(await bearer(client)) },
-        body: JSON.stringify({ schoolNumbers }),
-      });
-      const payload = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        toast.error(payload.error ?? copy.photo.tagFailed);
+      // A request that never arrives is a failure too: it is said, and what was typed stays to send again.
+      const answer = await requestTags(client, photoId, schoolNumbers).catch(() => null);
+      if (!answer || !("saved" in answer) || !answer.saved) {
+        toast.error(answer?.error ?? copy.photo.tagFailed);
         return;
       }
-      toast.success(copy.photo.tagSaved);
+      toast.success(copy.photo.tagResult(answer.saved, answer.skipped ?? []));
       form.reset();
       // The page and any photograph list read their tags again, so the new names show where the member is.
       router.refresh();

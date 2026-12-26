@@ -4,6 +4,8 @@ These settings are kept in the Cloudflare, Hostinger and GitHub dashboards. Noth
 
 This file holds settings and public values only. Never put a key, token or password in it: the repository is public.
 
+Tagging is rate limited: the zone's one rate limit rule covers `/api/v1/photos/…/tags` (read back in the dashboard on 26 December 2026).
+
 ## Cloudflare account
 
 | Setting | Value | Set |

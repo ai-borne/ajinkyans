@@ -5,6 +5,7 @@
 // removed the glance keys for making, copying and replacing the whole-archive family link, which can no longer be made. Speed fix 5
 // removed the rest of the glance keys with that link. The new home page (fast plan, Phase 12) removed
 // home.lede, home.lines and home.points: it says less, in Sunil's own words.
+// photo.tagSaved gave way to photo.tagResult(), which names the numbers saved and those passed over.
 export const COPY_KEY_PATHS: readonly string[] = [
   "DISCLAIMER",
   "any",
@@ -79,7 +80,6 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "photo.tagFailed",
   "photo.tagLabel",
   "photo.tagPlaceholder",
-  "photo.tagSaved",
   "photo.unavailable",
   "profile.addPhotograph",
   "profile.check",

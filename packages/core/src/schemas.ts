@@ -157,6 +157,9 @@ export function emptyToNull(value: FormDataEntryValue | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+/** What adding school numbers to a photograph did: the ones saved now, and the ones passed over because it had them already. */
+export type TagResult = { saved: string[]; skipped: string[] };
+
 export function parseSchoolNumberList(value: string | null): string[] {
   if (!value) return [];
   const parts = value
