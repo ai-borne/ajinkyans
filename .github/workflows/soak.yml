@@ -25,3 +25,5 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm --filter web build
       - run: pnpm --filter web test:e2e e2e/member-soak.spec.ts --project=member-chromium-360 --repeat-each=1000 --timeout=90000 --reporter=line
+      - if: always()
+        run: pnpm --filter web test:e2e e2e/member-top-bar.spec.ts -g "the bar goes as a member reads down" --project=member-webkit-1366 --repeat-each=500 --reporter=line

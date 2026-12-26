@@ -7,12 +7,14 @@ import { browserResizeEnvironment, webResizer, type OpenPicture, type ResizeEnvi
 // decoding, turning and encoding are checked in e2e/photo-resize.spec.ts.
 type Write = { width: number; height: number; type: string; quality: number };
 
-function browser(options: { type?: string; noContext?: boolean; size?: { width: number; height: number } } = {}) {
+/** `framesToWrite` is how many times the page has to draw before a copy is written. */
+function browser({ framesToWrite = 1, ...options }: { type?: string; noContext?: boolean; size?: { width: number; height: number }; framesToWrite?: number } = {}) {
   const writes: Write[] = [];
   const contexts: unknown[] = [];
   const canvases: { width: number; height: number }[] = [];
   let closed = 0;
   let frames = 0;
+  let writing: { left: number; finish: () => void } | null = null;
   const picture: OpenPicture = {
     image: {} as CanvasImageSource,
     ...(options.size ?? { width: 4000, height: 3000 }),
@@ -20,7 +22,13 @@ function browser(options: { type?: string; noContext?: boolean; size?: { width: 
   };
   const env: ResizeEnvironment = {
     openers: [async () => picture],
-    askForFrame: () => void (frames += 1),
+    askForFrame(drawn) {
+      frames += 1;
+      setImmediate(() => {
+        if (writing && (writing.left -= 1) === 0) writing.finish();
+        drawn();
+      });
+    },
     createCanvas: () => {
       const canvas = {
         width: 0,
@@ -31,7 +39,11 @@ function browser(options: { type?: string; noContext?: boolean; size?: { width: 
         },
         toBlob(done: (blob: Blob | null) => void, type: string, quality: number) {
           writes.push({ width: canvas.width, height: canvas.height, type, quality });
-          done(new Blob([new Uint8Array(100)], { type: options.type ?? type }));
+          const finish = () => {
+            writing = null;
+            done(new Blob([new Uint8Array(100)], { type: options.type ?? type }));
+          };
+          writing = { left: framesToWrite, finish };
         },
       };
       canvases.push(canvas);
@@ -55,10 +67,14 @@ describe("resizing a photograph in the browser", () => {
     for (const copy of Object.values(made!.copies)) assert.equal(copy.type, "image/jpeg");
   });
 
-  it("asks for a frame for every copy, so a still page does not make the member wait a second for each", async () => {
-    const { env, writes, frames } = browser();
-    await webResizer(env)(file);
-    assert.equal(frames(), writes.length);
+  it("has the page draw until each copy is written, and no longer, so a still page does not make the member wait", { timeout: 5_000 }, async () => {
+    for (const framesToWrite of [1, 3]) {
+      const { env, writes, frames } = browser({ framesToWrite });
+      await webResizer(env)(file);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      assert.equal(writes.length, 3);
+      assert.equal(frames(), writes.length * framesToWrite);
+    }
   });
 
   it("draws on a canvas with no see-through layer, because a JPEG has none", async () => {
