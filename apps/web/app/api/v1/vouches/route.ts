@@ -1,8 +1,11 @@
 import { hashIp, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
+import { copy } from "@/content/copy";
+import { reportServerError } from "@/lib/diagnostics-server";
 import { workerEnv } from "@/lib/env";
 import { authedClient, clientIp, json } from "@/lib/http";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { vouchRefusal } from "@/lib/vouch-refusal";
 
 export async function POST(request: Request) {
   const auth = await authedClient(request);
@@ -23,6 +26,10 @@ export async function POST(request: Request) {
   if (!env.IP_HASH_SALT) return json({ error: apiErrors.saltMissing }, 503);
   const ipHash = await hashIp(clientIp(request), env.IP_HASH_SALT);
   const { error } = await auth.client.rpc("vouch_for", { subject: body.subjectId, ip_hash: ipHash });
-  if (error) return json({ error: error.message }, 400);
+  if (error) {
+    const reason = vouchRefusal(error);
+    if (!reason) reportServerError({ area: "server", step: "save", code: error.code });
+    return json({ error: reason ?? copy.directory.failed }, 400);
+  }
   return json({ ok: true });
 }

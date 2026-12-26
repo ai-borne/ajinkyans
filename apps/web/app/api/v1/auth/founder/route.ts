@@ -1,4 +1,6 @@
 import { apiErrors } from "@/content/api";
+import { copy } from "@/content/copy";
+import { reportServerError } from "@/lib/diagnostics-server";
 import { authedClient, createServiceClient, json } from "@/lib/http";
 import { workerEnv } from "@/lib/env";
 
@@ -14,6 +16,9 @@ export async function POST(request: Request) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: apiErrors.serviceRole }, 503);
   const service = createServiceClient(env);
   const { error } = await service.rpc("promote_founder", { target: auth.userId });
-  if (error) return json({ error: error.message }, 400);
+  if (error) {
+    reportServerError({ area: "server", step: "save", code: error.code });
+    return json({ error: copy.profile.founderSkipped }, 400);
+  }
   return json({ ok: true });
 }
