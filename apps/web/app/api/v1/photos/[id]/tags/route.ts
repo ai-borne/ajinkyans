@@ -1,5 +1,6 @@
 import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, parseSchoolNumberList, photoTagsSchema, schemaMessages, schoolNumberSchema } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
+import { copy } from "@/content/copy";
 import { siteUrl, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
 import { tagEmailService } from "@/lib/tag-email-service";
@@ -21,16 +22,19 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { data: tagged } = await auth.client.from("photo_tags").select("school_number").eq("photo_id", id).limit(MAX_TAGS_PER_PHOTO);
   const all = new Set([...(tagged ?? []).map(({ school_number }) => school_number), ...numbers]);
   if (!photoTagsSchema.safeParse([...all]).success) return tooMany();
-  const { error } = await auth.client.from("photo_tags").insert(
-    numbers.map((schoolNumber) => ({
+  // A number already on the photograph is passed over by the database as it saves, so one that another request has just added
+  // does not take the others down with it. They are saved in one order, so two requests never wait for each other in a ring.
+  const { error } = await auth.client.from("photo_tags").upsert(
+    numbers.toSorted().map((schoolNumber) => ({
       photo_id: id,
       school_number: schoolNumber,
       created_by: auth.userId,
     })),
+    { onConflict: "photo_id,school_number", ignoreDuplicates: true },
   );
   // Another request took the last place since the count above: the database counts again as it saves.
   if (error?.code === DB_ERROR_CODES.tagsFull) return tooMany();
-  if (error && error.code !== DB_ERROR_CODES.duplicate) return json({ error: error.message }, 400);
+  if (error) return json({ error: copy.photo.tagFailed }, 400);
   const env = workerEnv();
   await deliverTagEmails(tagEmailService(env), env, { photoId: id, taggerId: auth.userId, site: siteUrl(request, env) });
   return json({ ok: true });

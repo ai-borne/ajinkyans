@@ -17,7 +17,8 @@ import { readUploadCopies, readUploadForm } from "./upload-form";
 import { REFUSAL, type Refusal } from "./upload-failure";
 import { assessUpload, savedUploadError } from "./upload-gate";
 import { joinPost, readUploadPost } from "./upload-post";
-import { findSavedUpload, isDuplicateKeyError, readUploadKey, replayResult } from "./upload-replay";
+import { findSavedUpload, isDuplicateKeyError, readUploadKey, replayResult, type SavedUpload } from "./upload-replay";
+import { saveUploadTags, uploadTagsMissing } from "./upload-tags";
 
 type Session = { client: SupabaseClient<Database>; userId: string };
 
@@ -44,14 +45,17 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
   const { form } = read;
   if (!(await world.human(form.get("turnstileToken")))) return refuse(403, apiErrors.uploadCheckFailed, REFUSAL.botCheck);
 
-  // A retry of a photograph that is already saved gets that photograph back. It stores nothing and sends nothing again.
+  // A retry of a photograph that is already saved gets that photograph back. It stores nothing and sends nothing again, and says
+  // whether the school numbers are on it, since the first answer may never have arrived.
+  const replayed = async (saved: SavedUpload) =>
+    json({ ...replayResult(saved), ...((await uploadTagsMissing(auth.client, saved.id, detailsOf(form).schoolNumbers)) && { tagsNotSaved: true }) });
   const key = readUploadKey(form.get("uploadKey"));
   if (!key.ok) return refuse(400, apiErrors.badUploadKey);
   const place = readUploadPost(form, key.key ?? crypto.randomUUID());
   if (!place.ok) return refuse(400, apiErrors.badUploadKey);
   if (key.key) {
     const saved = await findSavedUpload(auth.client, auth.userId, key.key);
-    if (saved) return json(replayResult(saved));
+    if (saved) return replayed(saved);
   }
 
   const sent = await readUploadCopies(form);
@@ -105,23 +109,23 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
     // Two requests with the same key can race. The database lets one save, and the other returns that one.
     if (key.key && isDuplicateKeyError(error.code)) {
       const saved = await findSavedUpload(auth.client, auth.userId, key.key);
-      if (saved) return json(replayResult(saved));
+      if (saved) return replayed(saved);
     }
     const failure = savedUploadError(error.code, error.message);
     return refuse(failure.status, failure.error);
   }
 
+  let tagsNotSaved = false;
   if (fields.schoolNumbers.length > 0) {
-    await auth.client
-      .from("photo_tags")
-      .insert(fields.schoolNumbers.map((schoolNumber) => ({ photo_id: id, school_number: schoolNumber, created_by: auth.userId })));
-    await world.sendTagEmails(id, auth.userId);
+    tagsNotSaved = !(await saveUploadTags(auth.client, { photoId: id, userId: auth.userId, schoolNumbers: fields.schoolNumbers }));
+    if (!tagsNotSaved) await world.sendTagEmails(id, auth.userId);
   }
   const moderation = await moderateStoredPhoto({
     pictures: Object.values(copies),
     scorer: world.scorer,
     mark: (status) => world.mark(id, status),
   });
+  if (tagsNotSaved) return json({ id, moderation, tagsNotSaved });
   return json({ id, moderation });
 }
 

@@ -187,3 +187,11 @@ describe("held sentences", () => {
     assert.deepEqual(finished.sentences, [copy.upload.addedHeld]);
   });
 });
+
+describe("an answer that says the school numbers were not saved", () => {
+  it("is passed on only when it says exactly that", () => {
+    const read = (tagsNotSaved: unknown) => acceptedUploadDecision(readUploadReply({ id: clearId, moderation: "clear", tagsNotSaved }));
+    assert.deepEqual(read(true), { id: clearId, moderation: "clear", tagsNotSaved: true });
+    for (const other of [false, "true", 1, null, undefined]) assert.deepEqual(read(other), { id: clearId, moderation: "clear" });
+  });
+});

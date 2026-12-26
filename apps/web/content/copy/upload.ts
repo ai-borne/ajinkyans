@@ -40,6 +40,8 @@ export const upload = {
   // One kept since an earlier visit, when the phone itself has cleared it away.
   copyGone: "This photograph is no longer on this phone. Choose it again to add it.",
   rowFailed: "That photograph was not added",
+  // Said once for a post, however many of its photographs are affected.
+  tagsNotSaved: "Added, but the school numbers were not saved. Open the photograph to add them again.",
   // Under the row of photographs, for one that has something wrong with it.
   problem: (position: number, reason: string) => `Photograph ${position}: ${reason}`,
   retry: (count: number) => (count === 1 ? "Retry 1 photograph" : `Retry ${count} photographs`),
