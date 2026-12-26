@@ -90,7 +90,7 @@ function App() {
 }
 
 /** What a test looks at and changes of the made-up server. */
-export const world = {} as { env: ReturnType<typeof stubUploadEnvironment>; failNames: string[] };
+export const world = {} as { env: ReturnType<typeof stubUploadEnvironment>; failNames: string[]; device: ReturnType<typeof fakeUnsentDevice> };
 beforeEach(() => {
   window.history.replaceState(null, "");
   address.at = "/archive";
@@ -98,7 +98,8 @@ beforeEach(() => {
   window.localStorage.clear();
   world.failNames = [];
   widgets.length = 0;
-  store = fakeUnsentDevice().open();
+  world.device = fakeUnsentDevice();
+  store = world.device.open();
   world.env = stubUploadEnvironment(() => world.failNames);
   vi.mocked(resizePhoto).mockImplementation(async (file) => copiesOf(file));
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
@@ -110,6 +111,13 @@ afterEach(() => {
 
 export type User = ReturnType<typeof userEvent.setup>;
 export const openApp = () => ({ user: userEvent.setup(), ...render(<App />, { wrapper: withProviders(null).Providers }) });
+/** The app is closed, as when it is swiped away, and opened again on the same device. */
+export function reopenApp(app: ReturnType<typeof openApp>) {
+  app.unmount();
+  world.device.close(store);
+  store = world.device.open();
+  return openApp();
+}
 export const theSheet = () => screen.queryByRole("dialog", { name: copy.upload.title });
 export const dialog = () => screen.getByRole("dialog", { name: copy.upload.title });
 /** The browser's chooser, while it is open. */

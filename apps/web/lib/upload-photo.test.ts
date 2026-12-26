@@ -217,9 +217,10 @@ describe("who may upload", () => {
 
 describe("retries and failures", () => {
   it("gives a retry of a saved photograph that photograph, and stores, checks and sends nothing again", async () => {
-    const { status, body, log } = await send({ saved: true }, uploadRequest({ fields: { schoolNumbers: "1204" } }));
+    const { status, body, log } = await send({ saved: true, tagsThere: ["1204"] }, uploadRequest({ fields: { schoolNumbers: "1204" } }));
     assert.deepEqual({ status, body }, { status: 200, body: { id: savedId, moderation: "clear" } });
-    assert.equal(log.length, 3, "sign-in, bot check, lookup");
+    assert.equal(log.length, 4, "sign-in, bot check, lookup, and a read of the numbers it has");
+    assert.ok(!wrote(log) && !log.some((line) => line.startsWith("POST database.test/rest/v1/photo_tags")), log.join("\n"));
   });
 
   it("settles a lost race by removing its own files and returning the winner", async () => {
@@ -244,5 +245,27 @@ describe("retries and failures", () => {
     const { status, body, stored } = await send({ insertFails: true });
     assert.deepEqual({ status, body }, { status: 503, body: { error: apiErrors.saveFailed } });
     assert.equal(stored.size, 0);
+  });
+});
+
+describe("school numbers that are not saved with a photograph", () => {
+  const sending = () => uploadRequest({ fields: { schoolNumbers: "1204, 1188" } });
+
+  it("are said in the answer, with the photograph still added and nobody emailed", async () => {
+    const { status, body, marks, log } = await send({ tagsFail: true, tagged: 2 }, sending());
+    assert.deepEqual([status, body.tagsNotSaved, body.moderation, marks], [200, true, "clear", ["clear"]]);
+    assert.ok(!JSON.stringify(body).includes("internal detail"));
+    assert.ok(!log.some((line) => line.includes("tag_email") || line.includes("resend")), log.join("\n"));
+  });
+
+  it("are not mentioned when they were saved, or when none were sent", async () => {
+    for (const made of [await send({}, sending()), await send({ tagsFail: true })]) assert.ok(!("tagsNotSaved" in made.body));
+  });
+
+  it("are said to a retry too, and to the loser of a race, whose first answer may never have arrived", async () => {
+    for (const scenario of [{ saved: true }, { raced: true }]) {
+      assert.equal((await send({ ...scenario, tagsThere: ["1204"] }, sending())).body.tagsNotSaved, true);
+      assert.ok(!("tagsNotSaved" in (await send({ ...scenario, tagsThere: ["1204", "1188"] }, sending())).body));
+    }
   });
 });

@@ -69,6 +69,19 @@ describe("a photograph's tags, with the limit in the database", () => {
     expect(await refusal(after, "member", add("member", shot.over, [NEW[0]!]))).toBe(DB_ERROR_CODES.tagsFull);
   });
 
+  // The app saves tags this way (apps/web/app/api/v1/photos/[id]/tags): a number already there is passed over, not refused.
+  const skippingThere = "on conflict (photo_id, school_number) do nothing";
+
+  it.each(taggers)("lets a %s add the new numbers beside one already there, up to the limit and no further", async (as) => {
+    const there = numbers(1)[0]!;
+    await story(after, async () => {
+      await actAs(after, as, add(as, shot.nearlyFull, [there, NEW[0]!], skippingThere));
+      expect(await tagsOf(after, shot.nearlyFull)).toBe(MAX_TAGS_PER_PHOTO);
+    });
+    expect(await refusal(after, as, add(as, shot.nearlyFull, [there, ...NEW], skippingThere))).toBe(DB_ERROR_CODES.tagsFull);
+    for (const photo of [shot.full, shot.over]) expect(await refusal(after, as, add(as, photo, [there], skippingThere))).toBe("ran");
+  });
+
   it("still answers that a tag is already there, on a full photograph and one over the limit", async () => {
     for (const photo of [shot.full, shot.over]) {
       const again = numbers(1);

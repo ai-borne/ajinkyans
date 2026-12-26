@@ -24,6 +24,7 @@ import { createUploadCopies } from "./upload-copies";
 import { UPLOAD_CONCURRENCY } from "./upload-queue";
 import { useBotChecks } from "./use-bot-checks";
 import { useListsChanged } from "./use-lists-changed";
+import { useTagsNotice } from "./use-tags-notice";
 import { useUnsentPhotos } from "./use-unsent-photos";
 import type { UploadItem, UploadQueue } from "./use-upload-queue";
 import type { UploadTransfer } from "./use-upload-transfer";
@@ -62,6 +63,7 @@ export function useUploadSubmit({
   const supabase = useSupabase();
   const router = useRouter();
   const listsChanged = useListsChanged();
+  const tellTagsNotSaved = useTagsNotice();
   const { tokens, slots: turnstileSlots, ready: turnstileReady } = useBotChecks();
   const [sending, setSending] = useState(false);
   // Photographs of an earlier visit are here, and go on as soon as the bot check is.
@@ -181,6 +183,8 @@ export function useUploadSubmit({
           saved.current.set(id, accepted);
           copies.forget(id);
           listsChanged();
+          // At once: the rest may not go, or the app may be closed, before there is an end to say it at.
+          if (accepted.tagsNotSaved) tellTagsNotSaved(jobs.of(id).post.postKey);
         },
         onBusy: (value) => {
           // The queue clears its flag when its last photograph settles. Stay busy until this handler finishes.

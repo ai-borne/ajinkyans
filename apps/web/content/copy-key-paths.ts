@@ -152,6 +152,7 @@ export const COPY_KEY_PATHS: readonly string[] = [
   "upload.submit()",
   "upload.tagPlaceholder",
   "upload.tags",
+  "upload.tagsNotSaved",
   "upload.title",
   "upload.tooLarge()",
   "waiting.body()",

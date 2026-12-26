@@ -178,7 +178,7 @@ These live only in Cloudflare, not in the code. The two domains are on Cloudflar
 |---|---|---|
 | Cloudflare's own free firewall rules and DDoS protection | on (default) | on (default) |
 | Block scanners asking for software this site does not run (`.php`, `/wp-`, `/.env`, `/.git` and the like) | on | on |
-| Rate limit: 50 requests in 10 seconds from one address to sign-in, family links, uploads, vouches, shares and account deletion. Then blocked for 10 seconds. The Free plan allows one such rule | on | not needed, it only redirects |
+| Rate limit: 50 requests in 10 seconds from one address to sign-in, family links, uploads, vouches, shares, account deletion and adding tags. Then blocked for 10 seconds. The Free plan allows one such rule | on | not needed, it only redirects |
 | Minimum TLS 1.2, SSL mode "Full (strict)" | on | on |
 | SPF `-all` and DMARC `p=reject` on the domain's name, so others cannot send mail in it. On `.com`, Resend is allowed through its own records (step 6) | on | on |
 | Always Use HTTPS; HSTS for 6 months (subdomains and preload off) and No-Sniff | on | on |

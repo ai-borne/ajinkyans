@@ -51,6 +51,10 @@ export type Scenario = {
   // The score for nudity the photo check gives each picture, in the order it is asked.
   nudity?: (number | null)[];
   tagged?: number;
+  // The database cannot save the school numbers.
+  tagsFail?: boolean;
+  // The school numbers the saved photograph already has.
+  tagsThere?: string[];
 };
 
 export type Stored = Map<string, Uint8Array>;
@@ -95,6 +99,8 @@ export function setup(scenario: Scenario = {}) {
       if (scenario.insertFails) return rows({ code: "XX000", message: "internal detail that must not leak" }, 500);
       inserted.push(JSON.parse(body) as Record<string, unknown>);
     }
+    if (path === "/rest/v1/photo_tags" && method === "GET") return rows((scenario.tagsThere ?? []).map((school_number) => ({ school_number })));
+    if (path === "/rest/v1/photo_tags" && scenario.tagsFail) return rows({ code: "XX000", message: "internal detail that must not leak" }, 500);
     return new Response(null, { status: 204 });
   }
 

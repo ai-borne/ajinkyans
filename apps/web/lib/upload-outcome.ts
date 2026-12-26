@@ -6,6 +6,8 @@ export type UploadDecision = "clear" | "quarantined";
 export type UploadResult = {
   id?: string;
   moderation: UploadDecision;
+  /** The photograph is saved and its school numbers are not. */
+  tagsNotSaved?: true;
 };
 
 export type UploadOutcome = {
@@ -62,9 +64,9 @@ export function finishedUpload(
   };
 }
 
-export type UploadReply = { error?: string; reason?: string; id?: string; moderation?: string };
+export type UploadReply = { error?: string; reason?: string; id?: string; moderation?: string; tagsNotSaved?: true };
 
-// The upload route's answer, as far as it can be trusted: only text fields are kept, and anything else is dropped.
+// The upload route's answer, as far as it can be trusted: only text fields and a plain yes are kept, and anything else is dropped.
 export function readUploadReply(payload: unknown): UploadReply | null {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return null;
   const record = payload as Record<string, unknown>;
@@ -73,13 +75,11 @@ export function readUploadReply(payload: unknown): UploadReply | null {
   if (typeof record.reason === "string") reply.reason = record.reason;
   if (typeof record.id === "string") reply.id = record.id;
   if (typeof record.moderation === "string") reply.moderation = record.moderation;
+  if (record.tagsNotSaved === true) reply.tagsNotSaved = true;
   return reply;
 }
 
-export function acceptedUploadDecision(payload: { id?: string; moderation?: string } | null): {
-  id: string;
-  moderation: UploadDecision;
-} | null {
+export function acceptedUploadDecision(payload: UploadReply | null): (UploadResult & { id: string }) | null {
   if (!payload || typeof payload.id !== "string" || payload.id.length === 0) return null;
-  return { id: payload.id, moderation: payload.moderation === "clear" ? "clear" : "quarantined" };
+  return { id: payload.id, moderation: payload.moderation === "clear" ? "clear" : "quarantined", ...(payload.tagsNotSaved && { tagsNotSaved: true }) };
 }

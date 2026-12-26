@@ -10,6 +10,7 @@ const UPLOAD_HOOK_FILES = [
   "view-models/use-bot-checks.ts",
   "view-models/send-photo.ts",
   "view-models/use-unsent-photos.ts",
+  "view-models/use-tags-notice.ts",
   "view-models/use-upload-submit.ts",
   "view-models/use-upload.ts",
 ] as const;

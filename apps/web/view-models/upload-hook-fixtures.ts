@@ -52,7 +52,8 @@ const REFUSED: Partial<Record<Fate, { status: number; reason?: string }>> = {
 };
 
 // Stands in for the browser's address maker and for the upload route. `revoked` and `sent` fill as the hook works.
-// A photograph whose name starts with "held" is answered as held for review. One named by `failNames` is refused by the hourly
+// A photograph whose name starts with "held" is answered as held for review, and one that starts with "untagged" as saved without its
+// school numbers. One named by `failNames` is refused by the hourly
 // limit, or as a session that has ended if its name starts with "signed-out". `fates` says instead what becomes of each send of a
 // photograph in turn; after the last it is added. Like the real route, it saves a photograph once for each upload key. While `hold()` is on, a send waits
 // until `release()`, and `progress(name, bytes)` reports bytes sent for it in the meantime.
@@ -110,7 +111,9 @@ export function stubUploadEnvironment(failNames: () => string[], fates: Record<s
         if (fate === "droppedAfter") return this.onerror?.();
         const moderation = file.name.startsWith("held") ? "quarantined" : "clear";
         this.status = refused?.status ?? 200;
-        this.responseText = JSON.stringify(refused ? { error: "Upload failed", reason: refused.reason } : { id: `saved-${file.name}`, moderation });
+        this.responseText = JSON.stringify(
+          refused ? { error: "Upload failed", reason: refused.reason } : { id: `saved-${file.name}`, moderation, ...(file.name.startsWith("untagged") && { tagsNotSaved: true }) },
+        );
         this.onload?.();
       };
       live.set(file.name, this);
