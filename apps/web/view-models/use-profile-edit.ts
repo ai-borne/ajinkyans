@@ -8,6 +8,7 @@ import { useSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 import { profileWriteError } from "@/lib/profile-create";
 import { profileFields, profileFormValues, sameProfileFields } from "@/lib/profile-fields";
+import { reportRefusedSave } from "@/lib/refused-save";
 import { useListsChanged } from "./use-lists-changed";
 import { useUnsavedChanges } from "./use-unsaved-changes";
 
@@ -67,7 +68,9 @@ export function useProfileEdit(profile: Profile) {
           profession: data.profession,
         })
         .eq("id", profile.id);
-      return refused ? profileWriteError(refused).message : null;
+      if (!refused) return null;
+      reportRefusedSave("profile", refused.code);
+      return profileWriteError(refused).message;
     } catch (lost) {
       return profileWriteError(lost instanceof Error ? lost : {}).message;
     }

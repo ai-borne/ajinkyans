@@ -9,6 +9,7 @@ import {
   type UploadFields,
 } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
+import { refusedForGood } from "./database-refusal";
 import { REFUSAL, type Refusal } from "./upload-failure";
 
 export type UploadDecision =
@@ -50,10 +51,6 @@ export function assessUpload(input: {
   return { ok: true, fields: parsed.data, copies: checked.copies, width: checked.width, height: checked.height };
 }
 
-// Postgres' own classes for a row it will not have, now or later: bad data, a broken rule, no right to it, a refusal by a trigger.
-// Any other code, or none, is the database's trouble and not the photograph's, so the phone may try again.
-const REFUSED_FOR_GOOD = /^(22|23|42|P0)/;
-
 /** What a member is told when the database refuses a photograph, or the post it was to go in. Never the database's own words. */
 export function savedUploadError(code: string | undefined, detail?: string): { status: 400 | 429 | 503; error: string; reason?: Refusal } {
   if (code === DB_ERROR_CODES.uploadCheck) return { status: 429, error: apiErrors.uploadNeedsCheck, reason: REFUSAL.botCheck };
@@ -61,5 +58,5 @@ export function savedUploadError(code: string | undefined, detail?: string): { s
     return { status: 429, error: apiErrors.burst };
   }
   if (code === DB_ERROR_CODES.postFull) return { status: 400, error: apiErrors.postFull };
-  return { status: REFUSED_FOR_GOOD.test(code ?? "") ? 400 : 503, error: apiErrors.saveFailed };
+  return { status: refusedForGood(code) ? 400 : 503, error: apiErrors.saveFailed };
 }

@@ -1,6 +1,8 @@
 import { uploadPostSchema, type Database, type UploadFields, type UploadPost } from "@ajinkyans/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { apiErrors } from "@/content/api";
+import { refusedForGood } from "./database-refusal";
+import { reportServerError } from "./diagnostics-server";
 import { savedUploadError } from "./upload-gate";
 
 type Refused = { ok: false; status: 400 | 429 | 503; error: string };
@@ -29,6 +31,11 @@ export async function joinPost(
     p_house: fields.house,
     p_occasion: fields.occasion,
   });
-  if (error) return { ok: false, ...savedUploadError(error.code, error.message) };
+  if (error) {
+    const refused = savedUploadError(error.code, error.message);
+    // The route has checked the same rules already, so the two have drifted apart.
+    if (refusedForGood(error.code)) reportServerError({ area: "upload", step: "save", status: refused.status, code: error.code });
+    return { ok: false, ...refused };
+  }
   return data ? { ok: true, postId: data } : { ok: false, status: 400, error: apiErrors.postGone };
 }

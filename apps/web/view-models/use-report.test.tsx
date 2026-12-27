@@ -1,9 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REPORT_NOTE_MAX, REPORT_REASONS } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import type { DiagnosticReport } from "@/lib/diagnostics";
 import { fakeSupabase, held, withProviders, type FakeAnswer } from "@/screen-test/fake-supabase";
 import { useReport } from "./use-report";
+
+const reported = vi.hoisted(() => [] as DiagnosticReport[]);
+vi.mock("@/lib/diagnostics", () => ({ deviceDiagnostics: () => ({ report: (report: DiagnosticReport) => void reported.push(report) }) }));
 
 const photoId = "7d3f5a52-0c2e-4f6e-9a55-000000000001";
 const reason = REPORT_REASONS[1];
@@ -15,7 +19,10 @@ function ready(answer: FakeAnswer | (() => Promise<FakeAnswer>) = {}) {
   return { database, ...hook };
 }
 
-beforeEach(() => window.history.replaceState(null, ""));
+beforeEach(() => {
+  window.history.replaceState(null, "");
+  reported.length = 0;
+});
 
 describe("useReport", () => {
   it("offers every reason the database knows, worded from the content file, and the note's limit", () => {
@@ -73,6 +80,19 @@ describe("useReport", () => {
       expect(result.current.busy).toBe(false);
       unmount();
     }
+  });
+
+  it("tells the makers when the database will not have a report, by its code alone, and not of an ordinary refusal", async () => {
+    for (const answer of [{ error: { code: "23514", message: "my note" } }, { error: { code: "23505" } }, { error: { code: "P4290" } }, "throws"] as const) {
+      const { result, unmount } = ready(answer);
+      act(() => {
+        result.current.choose(reason);
+        result.current.setNote("my note");
+      });
+      await act(() => result.current.send());
+      unmount();
+    }
+    expect(reported).toEqual([{ area: "report", step: "save", code: "23514" }]);
   });
 
   it("refuses a note over the limit before sending anything", async () => {

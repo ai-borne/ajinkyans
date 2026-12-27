@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { REPORT_NOTE_MAX, REPORT_REASONS, reportPhoto, type ReportReason, type ReportResult } from "@ajinkyans/core";
 import { useOptionalSupabase } from "@/components/providers-context";
 import { copy } from "@/content/copy";
+import { reportRefusedSave } from "@/lib/refused-save";
 import { useSheet } from "./use-sheet";
 
 type Refusal = Extract<ReportResult, { ok: false }>["reason"];
@@ -50,7 +51,10 @@ export function useReport(photoId: string) {
     try {
       const answer = await reportPhoto(client, { photoId, reason, note });
       if (answer.ok) setSent(true);
-      else setMessage(refusalWords[answer.reason]);
+      else {
+        reportRefusedSave("report", answer.code);
+        setMessage(refusalWords[answer.reason]);
+      }
     } finally {
       sending.current = false;
       setBusy(false);

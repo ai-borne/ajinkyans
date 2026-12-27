@@ -11,6 +11,8 @@ export const DIAGNOSTIC_FAILURES = {
   upload: "UploadError",
   signIn: "SignInError",
   tags: "TagsError",
+  profile: "ProfileError",
+  report: "ReportError",
   server: "ServerError",
 } as const;
 export type DiagnosticArea = keyof typeof DIAGNOSTIC_FAILURES;
