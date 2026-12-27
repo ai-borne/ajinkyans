@@ -143,6 +143,70 @@ describe("useUploadQueue", () => {
     expect(env.revoked).toEqual(["blob:photo-1"]);
   });
 
+  describe("the small copy of a photograph, once it is made", () => {
+    const thumb = () => new Blob(["small"], { type: "image/jpeg" });
+    function two() {
+      const hook = queue();
+      act(() => hook.result.current.onFiles([photo("a.heic"), photo("b.heic")]));
+      return { ...hook, a: hook.result.current.items[0]!, b: hook.result.current.items[1]! };
+    }
+
+    it("gets an address of its own beside the first one, on that photograph only", () => {
+      const { result, b } = two();
+      const small = thumb();
+      act(() => result.current.showCopy(b.id, small));
+      expect(result.current.previews.map(({ previewUrl, copyUrl }) => [previewUrl, copyUrl])).toEqual([
+        ["blob:photo-1", undefined],
+        ["blob:photo-2", "blob:photo-3"],
+      ]);
+      expect(env.pictureAt("blob:photo-3")).toBe(small);
+      expect(env.revoked).toEqual([]);
+    });
+
+    it("takes the place of an earlier one, which is let go of", () => {
+      const { result, a } = two();
+      act(() => result.current.showCopy(a.id, thumb()));
+      act(() => result.current.showCopy(a.id, thumb()));
+      expect(result.current.previews[0]!.copyUrl).toBe("blob:photo-4");
+      expect(env.revoked).toEqual(["blob:photo-3"]);
+    });
+
+    it("is let go of with its photograph, even when that is released from a list taken before it was made", () => {
+      const { result, a, b } = two();
+      const before = result.current.items;
+      act(() => result.current.showCopy(a.id, thumb()));
+      act(() => result.current.showCopy(b.id, thumb()));
+      act(() => void result.current.remove(a.id));
+      expect(env.heldAddresses()).toEqual(["blob:photo-2", "blob:photo-4"]);
+      act(() => result.current.release(before));
+      expect(env.heldAddresses()).toEqual([]);
+    });
+
+    it("is not missed when it is made in the same moment as its photograph goes, before the screen is drawn again", () => {
+      const { result, a, b } = two();
+      act(() => {
+        result.current.showCopy(a.id, thumb());
+        result.current.release([a]);
+        result.current.remove(b.id);
+        result.current.showCopy(b.id, thumb());
+      });
+      expect(result.current.items).toEqual([]);
+      expect(env.heldAddresses()).toEqual([]);
+    });
+
+    it("gets no address, and brings nothing back, for a photograph that is gone or a page that was left", () => {
+      const { result, unmount, a, b } = two();
+      act(() => void result.current.remove(a.id));
+      act(() => result.current.showCopy(a.id, thumb()));
+      expect(result.current.items.map(({ id }) => id)).toEqual([b.id]);
+      act(() => result.current.showCopy(b.id, thumb()));
+      unmount();
+      result.current.showCopy(b.id, thumb());
+      expect(env.heldAddresses()).toEqual([]);
+      expect(env.pictureAt("blob:photo-4")).toBeUndefined();
+    });
+  });
+
   it("never hands a removed photograph's id to a later one", () => {
     const { result } = queue();
     act(() => result.current.onFiles([photo("a.jpg")]));

@@ -34,15 +34,7 @@ export const opensHeic = (context: BrowserContext, itself: boolean): Promise<unk
       return real(canvas);
     }) as typeof createImageBitmap;
     if (own) return;
-    const blobs = new Map<string, string>();
+    // An address of one leads to nothing, so no image element can draw it either, in the upload list or anywhere else.
     const make = URL.createObjectURL.bind(URL);
-    URL.createObjectURL = (source: Blob) => {
-      const address = make(source);
-      blobs.set(address, source.type);
-      return address;
-    };
-    const decode = HTMLImageElement.prototype.decode;
-    HTMLImageElement.prototype.decode = function () {
-      return blobs.get(this.src) === HEIC ? Promise.reject(new DOMException("cannot decode", "EncodingError")) : decode.call(this);
-    };
+    URL.createObjectURL = (source: Blob) => make(source.type === HEIC ? new Blob([], { type: HEIC }) : source);
   }, itself);

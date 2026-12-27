@@ -30,9 +30,9 @@ export function UploadPhotoRow({ previews, onMore, onRemove }: { previews: Uploa
   return (
     <>
       <ul className="photo-row">
-        {previews.map(({ id, previewUrl, status, note, held, canRemove }, index) => (
+        {previews.map(({ id, previewUrl, copyUrl, status, note, held, canRemove }, index) => (
           <li key={id} className={place}>
-            <UploadPreviewPicture url={previewUrl} failed={status === "error"} />
+            <UploadPreviewPicture url={previewUrl} copyUrl={copyUrl} failed={status === "error"} />
             <Sign status={status} held={held} />
             {status === "done" ? <span className="sr-only">{copy.upload.added}</span> : null}
             {note ? <span className="sr-only">{note}</span> : null}

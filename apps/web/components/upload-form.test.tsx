@@ -234,7 +234,7 @@ describe("UploadForm screen", () => {
   it("hands dropped files, removals and the submit to the view-model", async () => {
     const onRemove = vi.fn();
     fake = model({
-      previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", status: "idle", error: null, note: null, held: false, canRemove: true }],
+      previews: [{ id: "1:a.jpg", name: "a.jpg", previewUrl: "blob:a", copyUrl: undefined, status: "idle", error: null, note: null, held: false, canRemove: true }],
       onRemove,
       submitEnabled: true,
       submitLabel: copy.upload.submit(1),

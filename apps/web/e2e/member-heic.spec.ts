@@ -1,11 +1,12 @@
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { CAPTURE_DAY_FIELD, checkPhotoCopies, type PhotoCopies } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { WORKERS_FOLDER } from "../lib/built-files.ts";
 import { DIAGNOSTICS_PATH } from "../lib/diagnostics-sentry.ts";
-import { readQuarters, topLeftColor } from "../lib/image-fixtures.ts";
+import { quarterFile, readQuarters, topLeftColor } from "../lib/image-fixtures.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { addButton, chooseFrom, post, uploadSheet } from "./adding.ts";
+import { accessibilityProblems } from "./axe.ts";
 import { decoderAsked, heicFile, heicPhoto, opensHeic } from "./heic-files.ts";
 import { expect, live, test } from "./member.ts";
 import { standInForUploads } from "./upload-route.ts";
@@ -75,6 +76,43 @@ test("a browser that opens a HEIC itself, as Safari does, never fetches the deco
   expect(asked).toEqual([]);
 });
 
+/** What each tile of the upload list shows: the plain sign, or its picture's shape and the colour of its top left corner. */
+const tiles = (sheet: Locator) =>
+  sheet.locator("ul.photo-row > li").evaluateAll((all) =>
+    all.map((tile) => {
+      const picture = tile.querySelector("img");
+      if (!picture) return tile.querySelector("[data-no-preview]") ? "sign" : "nothing";
+      if (!picture.naturalWidth) return "not drawn yet";
+      const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!;
+      context.drawImage(picture, 0, 0, picture.naturalWidth / 4, picture.naturalHeight / 4, 0, 0, 1, 1);
+      const [red, , blue] = context.getImageData(0, 0, 1, 1).data;
+      return `${picture.naturalWidth > picture.naturalHeight ? "wide" : "tall"} ${red! > blue! ? "red" : "blue"}`;
+    }),
+  );
+
+test("each HEIC shows the plain sign, and its own picture once it is made ready; a JPG keeps the picture it had", async ({ memberPage: page }) => {
+  await opensHeic(page.context(), false);
+  const asked = decoderAsked(page);
+  // The server never answers, so every photograph stays in the list to be looked at.
+  await page.route("**/api/v1/uploads", () => undefined);
+  await page.goto(MEMBER_PATHS.me);
+  await live(page);
+  const jpg = { name: "four.jpg", mimeType: "image/jpeg", buffer: Buffer.from(quarterFile(120, 80, "jpeg")) };
+  const heics = [heicFile("wide-colour"), heicFile("turned").subarray(0, 900), heicFile("turned")];
+  await chooseFrom(page, addButton(page), [...heics.map((buffer, index) => heicPhoto(`${index}.heic`, buffer)), jpg]);
+  const sheet = uploadSheet(page);
+  await expect.poll(() => tiles(sheet)).toEqual(["sign", "sign", "sign", "wide red", "nothing"]);
+  const chosen = await sheet.locator("li img").getAttribute("src");
+  expect(asked, "nothing is fetched before Post").toEqual([]);
+
+  await post(sheet, 4);
+  await addButton(page).click();
+  await expect.poll(() => tiles(sheet)).toEqual(["wide red", "sign", "tall blue", "wide red"]);
+  await expect(sheet.locator("li img").last()).toHaveAttribute("src", chosen!);
+  await expect(sheet.getByText(copy.upload.problem(2, copy.upload.heic))).toBeVisible();
+  expect(await accessibilityProblems(page)).toEqual([]);
+});
+
 test("a broken HEIC gets its explanation and no Retry, and the report says nothing of the photograph", async ({ memberPage: page }) => {
   await opensHeic(page.context(), false);
   const report = page.waitForRequest((request) => new URL(request.url()).pathname === DIAGNOSTICS_PATH);
@@ -82,6 +120,7 @@ test("a broken HEIC gets its explanation and no Retry, and the report says nothi
   await post(sheet, 1);
   await page.getByRole("button", { name: copy.status.show, exact: true }).click();
   await expect(sheet.getByText(copy.upload.problem(1, copy.upload.heic))).toBeVisible();
+  await expect(sheet.locator("li [data-no-preview]")).toBeVisible();
   await expect(sheet.getByRole("button", { name: copy.upload.submit(0), exact: true })).toBeDisabled();
   const said = (await report).postData() ?? "";
   expect(said).toContain('"code":"heic_unreadable"');
