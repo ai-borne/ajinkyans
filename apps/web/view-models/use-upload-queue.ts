@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { addSelection, attachRowStatus, nextStamp, removeSelection } from "@/lib/upload-selection";
-import { dropPhoto, type UploadRow } from "./upload-queue";
+import { dropPhoto, freePictures, type UploadRow } from "./upload-queue";
 
-export type UploadItem = { id: string; file: File; previewUrl: string };
+/** `previewUrl` leads to the chosen file, and `copyUrl`, once there is one, to the small copy made of it, for a phone that cannot draw the file. */
+export type UploadItem = { id: string; file: File; previewUrl: string; copyUrl?: string };
+
+const free = (url: string) => URL.revokeObjectURL(url);
 
 // The photographs the member has chosen and how each send went. It knows nothing about the network.
 // `busyRef` is true while a send is in progress; photographs cannot be added then, and one can be taken out only
@@ -20,17 +23,21 @@ export function useUploadQueue({
 }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [rows, setRows] = useState<UploadRow[]>([]);
+  // The list as it is at this moment. The screen follows it, so an address made between two drawings is not missed when its photograph goes.
   const itemsRef = useRef<UploadItem[]>([]);
   // The next photograph number. It only grows, so a removed photograph's id is never given to a new one.
   const stampFloor = useRef(0);
 
-  useEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
+  function change(next: UploadItem[]) {
+    itemsRef.current = next;
+    setItems(next);
+  }
 
   useEffect(() => {
     return () => {
-      for (const item of itemsRef.current) URL.revokeObjectURL(item.previewUrl);
+      for (const item of itemsRef.current) freePictures(item, free);
+      // A photograph that is made ready after this gets no address.
+      itemsRef.current = [];
     };
   }, []);
 
@@ -38,62 +45,61 @@ export function useUploadQueue({
     if (busyRef.current) return;
     const incoming = Array.from(list);
     if (incoming.length === 0) return;
-    const created = incoming.map((file) => URL.createObjectURL(file));
     const floor = stampFloor.current;
     const chosen = addSelection(itemsRef.current, incoming, floor);
     stampFloor.current = nextStamp(chosen, floor);
     const kept = new Set(chosen.map((item) => item.id));
-    setItems((current) => {
-      const selected = addSelection(current, incoming, floor);
-      const known = new Map(current.map((item) => [item.id, item.previewUrl]));
-      let fresh = 0;
-      return selected.map((item) => {
-        const existing = known.get(item.id);
-        if (existing) return { id: item.id, file: item.file, previewUrl: existing };
-        const previewUrl = created[fresh] ?? URL.createObjectURL(item.file);
-        fresh += 1;
-        return { id: item.id, file: item.file, previewUrl };
-      });
-    });
+    change([...itemsRef.current, ...chosen.slice(itemsRef.current.length).map((item) => ({ ...item, previewUrl: URL.createObjectURL(item.file) }))]);
     setRows((current) => current.filter((row) => kept.has(row.id)));
   }
 
-  // Takes one photograph out and lets go of its preview address. Returns what is left, or null when a send has
+  // Takes one photograph out and lets go of its addresses. Returns what is left, or null when a send has
   // already reached that photograph and nothing changed.
   function remove(id: string): { items: UploadItem[]; rows: UploadRow[] } | null {
     if (busyRef.current && !(removableWhileBusy?.(id) ?? false)) return null;
     const existed = itemsRef.current.some((item) => item.id === id);
-    const remaining = dropPhoto(itemsRef.current, id, (previewUrl) => URL.revokeObjectURL(previewUrl));
+    const remaining = dropPhoto(itemsRef.current, id, free);
     const remainingRows = removeSelection(rows, id);
-    setItems(remaining);
+    change(remaining);
     setRows(remainingRows);
     if (existed) onRemoved?.(id);
     return { items: remaining, rows: remainingRows };
   }
 
-  // Lets go of photographs that are added. One that could not be stays, with its explanation.
-  function release(snapshot: readonly UploadItem[]) {
-    for (const item of snapshot) URL.revokeObjectURL(item.previewUrl);
+  // Lets go of photographs that are added. One that could not be stays, with its explanation. The list given may be older than an
+  // address made since, so what is let go of is what they have now.
+  function release(snapshot: readonly Pick<UploadItem, "id">[]) {
     const gone = new Set(snapshot.map(({ id }) => id));
-    setItems((current) => current.filter(({ id }) => !gone.has(id)));
+    for (const item of itemsRef.current) if (gone.has(item.id)) freePictures(item, free);
+    change(itemsRef.current.filter(({ id }) => !gone.has(id)));
     setRows((current) => current.filter(({ id }) => !gone.has(id)));
   }
 
   // Photographs kept on the device since an earlier visit. There is no file of theirs any more, only their small copy to show.
   function restore(photos: readonly { id: string; name: string; thumb: Blob }[]) {
     const found = photos.map(({ id, name, thumb }) => ({ id, file: new File([thumb], name, { type: thumb.type }), previewUrl: URL.createObjectURL(thumb) }));
-    setItems((current) => [...found, ...current]);
+    change([...found, ...itemsRef.current]);
+  }
+
+  // The small copy of a photograph is made. One made again takes the place of the first, and one taken out meanwhile stays out.
+  function showCopy(id: string, thumb: Blob) {
+    const item = itemsRef.current.find((one) => one.id === id);
+    if (!item) return;
+    if (item.copyUrl) free(item.copyUrl);
+    const copyUrl = URL.createObjectURL(thumb);
+    change(itemsRef.current.map((one) => (one.id === id ? { ...one, copyUrl } : one)));
   }
 
   const previews = attachRowStatus(items, rows).map((item) => ({
     id: item.id,
     name: item.file.name,
     previewUrl: item.previewUrl,
+    copyUrl: item.copyUrl,
     status: item.status,
     error: item.error,
   }));
 
-  return { items, rows, previews, setRows, onFiles, remove, release, restore };
+  return { items, rows, previews, setRows, onFiles, remove, release, restore, showCopy };
 }
 
 export type UploadQueue = ReturnType<typeof useUploadQueue>;

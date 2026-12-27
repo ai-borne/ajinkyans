@@ -104,7 +104,8 @@ describe("useUpload", () => {
     expect(result.current.previews).toEqual([]);
     expect(result.current.progress).toBeNull();
     expect(result.current.busy).toBe(false);
-    expect(env.revoked.sort()).toEqual(["blob:photo-1", "blob:photo-2"]);
+    expect(env.revoked).toEqual(expect.arrayContaining(["blob:photo-1", "blob:photo-2"]));
+    expect(env.heldAddresses()).toEqual([]);
   });
 
   it("points a single added photograph at its own page", async () => {

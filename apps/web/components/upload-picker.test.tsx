@@ -149,6 +149,44 @@ describe("UploadPicker screen", () => {
     expect(can!.querySelector("img")).not.toBeNull();
   });
 
+  describe("a photograph this phone cannot draw, once its small copy is made", () => {
+    // The last tile is the +.
+    const pictures = (container: HTMLElement) => [...container.querySelectorAll("li")].slice(0, -1).map((tile) => tile.querySelector("img")?.getAttribute("src") ?? null);
+    const redraw = (view: ReturnType<typeof draw>, previews: UploadPreview[]) =>
+      view.rerender(<UploadPicker busy={false} previews={previews} onChoose={vi.fn()} onFiles={vi.fn()} onRemove={vi.fn()} />);
+
+    it("shows the copy in place of the sign, each in its own tile, and says nothing new to a screen reader", async () => {
+      const view = draw({ previews: three });
+      for (const img of view.container.querySelectorAll("img")) fireEvent.error(img);
+      expect(pictures(view.container)).toEqual([null, null, null]);
+      const said = view.container.textContent;
+      redraw(view, [preview(1, { copyUrl: "blob:copy1" }), preview(2), preview(3, { copyUrl: "blob:copy3" })]);
+      expect(pictures(view.container)).toEqual(["blob:copy1", null, "blob:copy3"]);
+      expect(view.container.querySelectorAll("[data-no-preview]")).toHaveLength(1);
+      expect(view.container.querySelector("img")).toHaveAttribute("alt", "");
+      expect(view.container.textContent).toBe(said);
+      expect(await axe(view.container)).toHaveNoViolations();
+    });
+
+    it("shows a copy that is made again, and the sign when even the copy cannot be drawn", () => {
+      const view = draw({ previews: [preview(1, { copyUrl: "blob:first" })] });
+      fireEvent.error(view.container.querySelector("img")!);
+      expect(pictures(view.container)).toEqual(["blob:first"]);
+      redraw(view, [preview(1, { copyUrl: "blob:second" })]);
+      expect(pictures(view.container)).toEqual(["blob:second"]);
+      fireEvent.error(view.container.querySelector("img")!);
+      expect(view.container.querySelector("[data-no-preview]")).not.toBeNull();
+    });
+
+    it("leaves a photograph it can draw exactly as it was", () => {
+      const view = draw({ previews: [preview(1)] });
+      const img = view.container.querySelector("img");
+      redraw(view, [preview(1, { copyUrl: "blob:copy1" })]);
+      expect(view.container.querySelector("img")).toBe(img);
+      expect(pictures(view.container)).toEqual(["blob:p1"]);
+    });
+  });
+
   it("has no accessibility violations, empty or with photographs in every state", async () => {
     const empty = draw();
     expect(await axe(empty.container)).toHaveNoViolations();

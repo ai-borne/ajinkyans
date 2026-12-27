@@ -5,15 +5,23 @@ export type UploadRow = ProgressRow & { name: string };
 
 export const UPLOAD_CONCURRENCY = 2;
 
-// Takes one photograph out of a list and lets go of its preview address, so nothing is held for a photograph that is gone.
+type Pictured = { previewUrl: string; copyUrl?: string };
+
+// Lets go of every address of a photograph's pictures.
+export function freePictures({ previewUrl, copyUrl }: Pictured, free: (url: string) => void): void {
+  free(previewUrl);
+  if (copyUrl) free(copyUrl);
+}
+
+// Takes one photograph out of a list and lets go of its addresses, so nothing is held for a photograph that is gone.
 // The list it was given is not changed.
-export function dropPhoto<T extends { id: string; previewUrl: string }>(
+export function dropPhoto<T extends { id: string } & Pictured>(
   items: readonly T[],
   id: string,
-  free: (previewUrl: string) => void,
+  free: (url: string) => void,
 ): T[] {
   const removed = items.find((item) => item.id === id);
-  if (removed) free(removed.previewUrl);
+  if (removed) freePictures(removed, free);
   return removeSelection(items, id);
 }
 

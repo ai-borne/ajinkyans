@@ -125,6 +125,12 @@ describe("removing a photograph while the queue works", () => {
     assert.equal(listed.length, 3, "the list it was given is not changed");
   });
 
+  it("lets go of the address of its small copy too, when it has one", () => {
+    const freed: string[] = [];
+    dropPhoto([{ id: "0:a.heic", previewUrl: "blob:a", copyUrl: "blob:copy of a" }, { id: "1:b.heic", previewUrl: "blob:b", copyUrl: "blob:copy of b" }], "0:a.heic", (url) => freed.push(url));
+    assert.deepEqual(freed, ["blob:a", "blob:copy of a"]);
+  });
+
   it("changes nothing and frees nothing for a photograph that is not in the list", () => {
     const freed: string[] = [];
     const left = dropPhoto(listed, "9:gone.jpg", (url) => freed.push(url));

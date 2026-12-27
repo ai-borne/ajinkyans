@@ -50,7 +50,8 @@ const REFUSED: Partial<Record<Fate, { status: number; reason?: string }>> = {
   refused: { status: 400 },
 };
 
-// Stands in for the browser's address maker and for the upload route. `revoked` and `sent` fill as the hook works.
+// Stands in for the browser's address maker and for the upload route. `revoked` and `sent` fill as the hook works; `heldAddresses()` are
+// the picture addresses not let go of yet, and `pictureAt(address)` is what one leads to.
 // A photograph whose name starts with "held" is answered as held for review, and one that starts with "untagged" as saved without its
 // school numbers. One named by `failNames` is refused by the hourly
 // limit, or as a session that has ended if its name starts with "signed-out". `fates` says instead what becomes of each send of a
@@ -69,13 +70,20 @@ export function stubUploadEnvironment(failNames: () => string[], fates: Record<s
   const checks: string[] = [];
   const sent: Sent[] = [];
   const revoked: string[] = [];
+  const pictures = new Map<string, Blob>();
   const waiting = new Map<string, () => void>();
   const live = new Map<string, { upload: { onprogress: ((event: Progress) => void) | null } }>();
   let holding = false;
-  let urls = 0;
   vi.stubGlobal(
     "URL",
-    Object.assign(URL, { createObjectURL: () => `blob:photo-${(urls += 1)}`, revokeObjectURL: (url: string) => revoked.push(url) }),
+    Object.assign(URL, {
+      createObjectURL: (picture: Blob) => {
+        const address = `blob:photo-${pictures.size + 1}`;
+        pictures.set(address, picture);
+        return address;
+      },
+      revokeObjectURL: (url: string) => revoked.push(url),
+    }),
   );
   class FakeRequest {
     upload: { onprogress: ((event: Progress) => void) | null } = { onprogress: null };
@@ -130,6 +138,8 @@ export function stubUploadEnvironment(failNames: () => string[], fates: Record<s
   return {
     sent,
     revoked,
+    heldAddresses: () => [...pictures.keys()].filter((address) => !revoked.includes(address)),
+    pictureAt: (address: string | undefined) => pictures.get(address ?? ""),
     /** From here the server saves so many and then asks for a check, until one is passed. `answers` are its answers to them, in turn. */
     limit(count: number, answers: (number | "dropped")[] = [200]) {
       limit = count;

@@ -22,8 +22,10 @@ async function phone({ keeps = true } = {}) {
   const removed = new Set<string>();
   const breaks = new Map<string, Error>();
   let caption = "Sports day";
-  const make = async (file: File): Promise<PreparedUpload> => {
+  const madeFor: string[] = [];
+  const make = async ({ id, file }: { id: string; file: File }): Promise<PreparedUpload> => {
     opened.push(file.name);
+    madeFor.push(id);
     await settle();
     const why = breaks.get(file.name);
     if (why) throw why;
@@ -35,7 +37,7 @@ async function phone({ keeps = true } = {}) {
     isRemoved: (id) => removed.has(id),
     onKept: (id) => kept.push(id),
   });
-  return { device, store, copies, make, opened, kept, removed, breaks, say: (words: string) => (caption = words) };
+  return { device, store, copies, make, madeFor, opened, kept, removed, breaks, say: (words: string) => (caption = words) };
 }
 const master = async (photo: PreparedUpload) => photo.copies.master.text();
 const failure = (kind: string, message: string) => (error: unknown) => error instanceof UploadFailure && error.kind === kind && error.message === message;
@@ -101,6 +103,15 @@ describe("making photographs ready and keeping them until they are sent", () => 
     device.close(store);
     const [found] = await device.open().openFor(MEMBER);
     assert.equal(found!.details.occasionNote, "Annual day");
+  });
+
+  it("says which photograph it makes ready, also when it has to do so again, so a picture is never shown for another one", async () => {
+    const { store, copies, make, madeFor } = await phone();
+    copies.start(["a", "b"].map(item), make);
+    await soon();
+    await store.clear();
+    await copies.take(item("b"));
+    assert.deepEqual(madeFor, ["a", "b", "b"]);
   });
 
   it("sends one kept since an earlier visit from its copies, for there is no file to open", async () => {

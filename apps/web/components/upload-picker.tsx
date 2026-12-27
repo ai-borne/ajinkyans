@@ -11,6 +11,8 @@ export type UploadPreview = {
   id: string;
   name: string;
   previewUrl: string;
+  // Its small copy, once that is made. It is shown when the phone cannot draw the first one.
+  copyUrl?: string;
   status: "idle" | "uploading" | "done" | "error";
   error: string | null;
   // What is happening to it, while it is on its way.

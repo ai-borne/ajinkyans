@@ -5,7 +5,7 @@ import type { UnsentPhoto, UploadStore } from "@/lib/upload-store";
 import type { PreparedUpload } from "./prepare-upload";
 
 type Item = { id: string; file: File };
-type Make = (file: File) => Promise<PreparedUpload>;
+type Make = (item: Item) => Promise<PreparedUpload>;
 
 /**
  * The smaller copies of the photographs being sent. They are made ready one after another, without waiting for any to be sent, and each
@@ -34,14 +34,14 @@ export function createUploadCopies({
 
   /** Nothing once the device has it. */
   async function makeReady(item: Item): Promise<PreparedUpload | null> {
-    const { id, file } = item;
+    const { id } = item;
     if (isRemoved(id)) return null;
     if (kept.has(id)) {
       await store().reword(describe(item));
       onKept(id);
       return null;
     }
-    const photo = await make(file);
+    const photo = await make(item);
     if (isRemoved(id)) return null;
     const { copies, captureDay } = photo;
     const described = describe(item);
@@ -90,7 +90,7 @@ export function createUploadCopies({
       if (own && copies) return { copies, captureDay: own.captureDay };
       kept.delete(id);
       if (own && !own.hasFile) throw new UploadFailure("cannotWork", copy.upload.copyGone);
-      return make(file);
+      return make({ id, file });
     },
 
     /** It was sent, or taken out, or can never be added. Nothing of it stays on the device. */

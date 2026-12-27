@@ -43,7 +43,7 @@ export type UploadHost = {
 };
 
 // What submit needs from the queue: the list, a way to record rows, and ways to fill and empty the list.
-type SubmitQueue = Pick<UploadQueue, "items" | "rows" | "setRows" | "release" | "restore">;
+type SubmitQueue = Pick<UploadQueue, "items" | "rows" | "setRows" | "release" | "restore" | "showCopy">;
 
 // Sends the chosen photographs: resizing on the device, keeping the copies there until they are sent (upload-copies.ts), one upload per
 // photograph, getting them through a bad line (lib/upload-recovery.ts), the rare check (use-upload-check.ts), retry of the ones that
@@ -112,7 +112,7 @@ export function useUploadSubmit({
       onKept: (id) => setKept((current) => (current.includes(id) ? current : [...current, id])),
     }),
   );
-  const { items, rows, setRows, release, restore } = queue;
+  const { items, rows, setRows, release, restore, showCopy } = queue;
   const busy = sending || resuming;
 
   const stop = useCallback(() => {
@@ -160,16 +160,18 @@ export function useUploadSubmit({
     setSending(true);
     setResuming(false);
     setRows((current) => keepFinishedRows(current));
-    copies.start(toSend, async (file) => {
+    copies.start(toSend, async ({ id, file }) => {
       // After a stop, or with the session gone, there is nobody to make it ready for. After a limit it is kept for later.
       const why = recovery.over();
       if (why && why.kind !== "wait") throw why;
-      return prepareUpload(file, {
+      const photo = await prepareUpload(file, {
         resize: resizePhoto,
         captureDay: (chosen) => captureDayOf(chosen, { ready: recovery.ready }),
         ready: recovery.ready,
         report: diagnostics.report,
       });
+      showCopy(id, photo.copies.thumb);
+      return photo;
     });
     try {
       const attempt = await runUploadAttempt({

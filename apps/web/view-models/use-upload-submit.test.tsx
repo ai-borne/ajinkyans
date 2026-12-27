@@ -44,7 +44,7 @@ function item(name: string, index: number) {
 // The queue the hook works on, as plain data and spies. The real queue is covered in use-upload-queue.test.tsx.
 function submit(names: string[]) {
   const items = names.map(item);
-  const queue = { items, rows: [], setRows: vi.fn(), release: vi.fn(), restore: vi.fn() };
+  const queue = { items, rows: [], setRows: vi.fn(), release: vi.fn(), restore: vi.fn(), showCopy: vi.fn() };
   const busyRef = { current: false };
   const { Providers, queries } = withProviders(null);
   const hook = renderHook(
