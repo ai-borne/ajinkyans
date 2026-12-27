@@ -32,7 +32,7 @@ export const privacy = {
     },
     {
       title: "Copies, and what happens when something is removed",
-      body: `So that a mistake or an attack cannot lose the archive, we keep locked copies of the photographs in a separate private place at Cloudflare. Members cannot see them. When you remove a photograph, it disappears for everyone at once, and its files are deleted ${REMOVED_PHOTO_DAYS} days later. When you delete your account, the files of your photographs are deleted at once. Within ${REMOVED_FOR_GOOD_DAYS} days they have left the copies too. A photograph that an admin takes down is kept for ${TAKEN_DOWN_PHOTO_DAYS} days, where no member can see it, in case the law asks for it, and is then deleted in the same way.`,
+      body: `So that a mistake or an attack cannot lose the archive, we keep locked copies of the photographs in a separate private place. Members cannot see them. When you remove a photograph, it disappears for everyone at once, and its files are deleted ${REMOVED_PHOTO_DAYS} days later. When you delete your account, the files of your photographs are deleted at once. Within ${REMOVED_FOR_GOOD_DAYS} days they have left the copies too. A photograph that an admin takes down is kept for ${TAKEN_DOWN_PHOTO_DAYS} days, where no member can see it, in case the law asks for it, and is then deleted in the same way.`,
     },
     {
       title: "Emails",
