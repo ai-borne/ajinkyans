@@ -56,6 +56,8 @@ Read what it says, then run it again with `--restore` at the end. The id is the 
 
 Only photographs that the database still shows are brought back. If the database is lost too, restore that first. A post its member removed by mistake can be put back within 7 days in the database alone, since its files are still there. After that, put the row back, then run the command, then delete the photograph's row in `erased_photos`.
 
+Tried on 2026-12-27: the three files of a test photograph were deleted from live storage, and the site answered "not found". The command brought all three back, each the same as before, and the site showed the photograph again. Deleting a locked copy, with the owner's own sign-in, was refused: "The object is locked by the bucket policy."
+
 ## When Sentry writes
 
 - **`gone`: many photographs' files left live storage.** Somebody deleted a large account, or something is wrong. Look the same day. In Supabase, compare the number of rows in `photos` with last week. If the rows are there and the files are not, find out why first, then bring them back with `--all`. You have 23 days before the first copies go.
