@@ -169,6 +169,19 @@ describe("every security definer function in the migrations", () => {
     expect(rows).toEqual([{ prosecdef: false, proconfig: ['search_path=""'] }]);
   });
 
+  it("covers connecting a second sign-in (Phase 18a): both run as owner with an empty search_path; members may only ask", async () => {
+    const { rows } = await db.query<Record<string, unknown>>(
+      `select proname, prosecdef, proconfig, has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+       from pg_proc where pronamespace = 'public'::regnamespace and proname in ('ask_sign_in_link', 'guard_sign_in_link') order by proname`,
+    );
+    const owner = { prosecdef: true, proconfig: ['search_path=""'], anon: false, server: false };
+    expect(rows).toEqual([
+      { proname: "ask_sign_in_link", ...owner, member: true },
+      { proname: "guard_sign_in_link", ...owner, member: false },
+    ]);
+  });
+
   it("covers the text cleaner: its trigger runs as owner, both have an empty search_path, and nobody can call either", async () => {
     const { rows } = await db.query<Record<string, unknown>>(
       `select proname, prosecdef, proconfig, has_function_privilege('authenticated', oid, 'execute') as member,

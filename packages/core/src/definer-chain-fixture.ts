@@ -6,7 +6,7 @@ import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { SUPABASE_API_ROLES, SUPABASE_DEFAULT_GRANTS } from "./supabase-defaults";
 
 // A database built the way Supabase builds it: the real migrations, in order, on top of the few things Supabase
-// provides itself (roles, the auth schema, pgcrypto). Nothing here copies a function body, so a test sees the real ones.
+// provides itself (roles, the auth schema with the sign-in service's own role, pgcrypto). Nothing here copies a function body, so a test sees the real ones.
 export const supabaseDir = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase");
 export const hardeningName = "20261218230000_harden_definer_search_path";
 export const readSupabase = (path: string) => readFileSync(join(supabaseDir, path), "utf8");
@@ -15,9 +15,21 @@ const platform = `
   ${SUPABASE_API_ROLES}
   create schema auth;
   create table auth.users (id uuid primary key, email text);
+  create table auth.identities (
+    id uuid primary key default gen_random_uuid(),
+    provider_id text not null,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    identity_data jsonb not null default '{}',
+    provider text not null,
+    unique (provider_id, provider)
+  );
+  alter table auth.identities enable row level security;
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
   $$;
+  create role supabase_auth_admin noinherit bypassrls;
+  grant all on schema auth to supabase_auth_admin;
+  grant all on all tables in schema auth to supabase_auth_admin;
   grant usage on schema public, auth to authenticated, anon, service_role;
   grant execute on function auth.uid() to authenticated, anon, service_role;
   ${SUPABASE_DEFAULT_GRANTS}
