@@ -1,3 +1,11 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Package safety, held by apps/web/lib/package-safety.test.ts.
+# Minutes a new version must have been public before pnpm picks it: 7 days.
+minimumReleaseAge: 10080
+# A dependency's own dependencies come from the registry, never from git or a web address.
+blockExoticSubdeps: true
+# An install script not in package.json's onlyBuiltDependencies fails the install.
+strictDepBuilds: true
