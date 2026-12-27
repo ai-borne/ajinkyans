@@ -51,6 +51,8 @@ export const THUMB_QUALITIES = [...DERIVED_QUALITIES, 50] as const;
 export const MAX_TAGS_PER_PHOTO = 20;
 export const OCCASION_NOTE_MAX = 160;
 export const PROFILE_TEXT_MAX = 80;
+// How much of a text is read at all when it is cleaned. Far more than any box takes, so only a text nobody typed meets it.
+export const CLEAN_TEXT_READ_MAX = 10_000;
 export const UPLOAD_BURST_LIMIT = 40;
 export const UPLOAD_BURST_WINDOW_MINUTES = 10;
 // How many photographs a member adds before they are asked to show that a person is there (Phase 17). Passing that check starts both

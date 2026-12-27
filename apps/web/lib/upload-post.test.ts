@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { DiagnosticEvent } from "@ajinkyans/core/diagnostics";
 import { apiErrors } from "@/content/api";
+import { withDiagnostics } from "./diagnostics-server.ts";
 import { joinPost, readUploadPost } from "./upload-post.ts";
 
 const postKey = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
@@ -45,5 +47,26 @@ describe("joining the post", () => {
     assert.deepEqual(await answering({ data: null, error: null }).join(), { ok: false, status: 400, error: apiErrors.postGone });
     const refused = await answering({ data: null, error: { code: "42501", message: "secret detail" } }).join();
     assert.deepEqual(refused, { ok: false, status: 400, error: apiErrors.saveFailed });
+  });
+
+  it("reports a refusal by the database's code alone, and nothing of the caption", async () => {
+    const reportsFor = async (code: string) => {
+      const sent: DiagnosticEvent[] = [];
+      const kept: Promise<unknown>[] = [];
+      const joining = async () => (await answering({ data: null, error: { code, message: "After the match" } }).join(), new Response());
+      await withDiagnostics(joining, {
+        relay: { send: async (event) => void sent.push(event) },
+        limiter: { limit: async () => ({ success: true }) },
+        keepGoing: (work) => void kept.push(work),
+        release: "local",
+      })(new Request("https://ajinkyans.com/api/v1/uploads"));
+      await Promise.all(kept);
+      return sent;
+    };
+    const [report, ...more] = await reportsFor("23514");
+    assert.deepEqual([report?.tags, more], [{ area: "upload", side: "server", step: "save", status: 400, code: "23514" }, []]);
+    assert.doesNotMatch(JSON.stringify(report), /After the match/);
+    // Too many, a full post and trouble on the line have their own answers.
+    assert.deepEqual(await reportsFor("P4290"), []);
   });
 });

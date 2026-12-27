@@ -70,6 +70,12 @@ describe("the post a photograph goes in", () => {
     assert.ok(log.findIndex((line) => line.endsWith("/join_post")) < log.findIndex((line) => line.startsWith("R2 put")));
   });
 
+  it("has its caption tidied, and is not refused for what cannot be seen in it", async () => {
+    const captions = async (occasionNote: string) => (await send({}, uploadRequest({ fields: { ...words, occasionNote } }))).joined.map((post) => post.p_caption);
+    assert.deepEqual(await captions(`किल्ले\u202E अजिंक्यतारा \u{1F3F0}${"\u200B".repeat(400)}`), ["किल्ले अजिंक्यतारा \u{1F3F0}"]);
+    assert.deepEqual(await captions("\u200B\u2060"), [null]);
+  });
+
   it("is the photograph's own for a page opened before posts, which sends no key: the caption is kept and a retry finds the same post", async () => {
     const { status, joined, inserted } = await send({}, uploadRequest({ fields: { ...words, postKey: null, position: null } }));
     assert.equal(status, 200);

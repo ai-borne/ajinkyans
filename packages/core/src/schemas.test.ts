@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { OCCASION_NOTE_MAX, OCCASIONS, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "./constants";
+import { cleanText } from "./clean-text";
+import { HIDDEN_KINDS, KEPT_TEXT, TIDIED_TEXT } from "./clean-text-examples";
+import { OCCASION_NOTE_MAX, OCCASIONS, PROFILE_TEXT_MAX, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "./constants";
 import {
   createProfileInputSchema,
+  createProfileUpdateSchema,
   createUploadFieldsSchema,
   displayNameFromGoogle,
   schoolNumberSchema,
@@ -95,5 +98,29 @@ describe("google display names", () => {
     expect(displayNameFromGoogle("Sunil@Pawar")).toBeNull();
     expect(displayNameFromGoogle("")).toBeNull();
     expect(displayNameFromGoogle(null)).toBeNull();
+  });
+});
+
+describe("the text a member types, in every schema that takes any", () => {
+  const profile = { username: "Ajinkya J", schoolNumber: "1204", joiningYear: null, passoutYear: 1996, juniorHouse: null, seniorHouse: null, girlsHostel: false, city: null, profession: null };
+  const upload = { captureYear: null, batchYear: null, house: null, occasion: null, occasionNote: null, schoolNumbers: [] };
+  const fields = [
+    ["a caption", OCCASION_NOTE_MAX, (text: string) => createUploadFieldsSchema().safeParse({ ...upload, occasionNote: text }).data?.occasionNote],
+    ["a new profile's city", PROFILE_TEXT_MAX, (text: string) => createProfileInputSchema().safeParse({ ...profile, city: text }).data?.city],
+    ["a new profile's profession", PROFILE_TEXT_MAX, (text: string) => createProfileInputSchema().safeParse({ ...profile, profession: text }).data?.profession],
+    ["a changed city", PROFILE_TEXT_MAX, (text: string) => createProfileUpdateSchema().safeParse({ ...profile, city: text }).data?.city],
+    ["a changed profession", PROFILE_TEXT_MAX, (text: string) => createProfileUpdateSchema().safeParse({ ...profile, profession: text }).data?.profession],
+  ] as const;
+
+  it.each(fields)("%s is tidied, and never refused for what cannot be seen", (_name, max, save) => {
+    for (const [, hidden] of HIDDEN_KINDS) expect(save(`Pu${hidden}ne`)).toBe("Pune");
+    for (const [name, typed, saved] of [...KEPT_TEXT, ...TIDIED_TEXT]) expect(save(typed), name).toBe(saved);
+    expect(save("\u200B".repeat(max * 5))).toBeNull();
+  });
+
+  it.each(fields)("%s is measured once it is tidied, an emoji counted once, as the database does", (_name, max, save) => {
+    const most = "\u{1F44D}".repeat(max);
+    expect(save(`\u202E${most}\u200B `)).toBe(cleanText(most));
+    expect(save(`${most}a`)).toBeUndefined();
   });
 });

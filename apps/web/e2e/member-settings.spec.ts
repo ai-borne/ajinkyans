@@ -127,6 +127,18 @@ test("Save comes with a change, sends it once, and Back is then one press again"
   await expect(question(page)).toHaveCount(0);
 });
 
+test("Marathi and emoji are sent whole, and what cannot be seen is not sent", async ({ memberPage: page }) => {
+  const sent = changesSent(page);
+  await openProfile(page);
+  await changeCity(page);
+  // The joiner within the second word shapes its letter, and the one within the emoji joins two into one.
+  const shown = "सातारा, दुसऱ्या र्\u200Dहास \u{1F469}\u{1F3FD}\u200D\u{1F680}";
+  await city(page).fill(`\u200B${shown}\u202E `);
+  await save(page).click();
+  await expect(save(page)).toBeHidden();
+  expect(sent).toEqual([expect.objectContaining({ city: shown })]);
+});
+
 test("something typed before the page's script has come is not missed: Save is there as soon as it can work", async ({ memberPage: page }) => {
   const letGo = await hold(page, "**/*.js");
   await page.goto(PROFILE, { waitUntil: "commit" });

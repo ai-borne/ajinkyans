@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cleanText, textLength } from "./clean-text";
 import {
   BOT_CHECK_TOKEN_MAX,
   CAPTURE_YEAR_MIN,
@@ -44,6 +45,14 @@ type SeniorValue = (typeof SENIOR_HOUSES)[number]["value"];
 type PhotoHouseValue = (typeof PHOTO_HOUSES)[number]["value"];
 type OccasionValue = (typeof OCCASIONS)[number]["value"];
 
+/** What a member types in their own words. Tidied, then measured, as the database does (clean-text.ts). Nothing left of it is none. */
+const freeText = (max: number) =>
+  z
+    .string()
+    .transform(cleanText)
+    .refine((text) => text === null || textLength(text) <= max, schemaMessages.textTooLong(max))
+    .nullable();
+
 export const schoolNumberSchema = z
   .string()
   .trim()
@@ -81,8 +90,8 @@ function profileObject(now = new Date()) {
     juniorHouse: z.enum(juniorValues, chooseFromList).nullable(),
     seniorHouse: z.enum(seniorValues, chooseFromList).nullable(),
     girlsHostel: z.boolean(),
-    city: z.string().trim().max(PROFILE_TEXT_MAX, schemaMessages.textTooLong(PROFILE_TEXT_MAX)).nullable(),
-    profession: z.string().trim().max(PROFILE_TEXT_MAX, schemaMessages.textTooLong(PROFILE_TEXT_MAX)).nullable(),
+    city: freeText(PROFILE_TEXT_MAX),
+    profession: freeText(PROFILE_TEXT_MAX),
   });
 }
 
@@ -124,7 +133,7 @@ export function createUploadFieldsSchema(now = new Date()) {
     batchYear: yearField(now).nullable(),
     house: z.enum(photoHouseValues, chooseFromList).nullable(),
     occasion: z.enum(occasionValues, chooseFromList).nullable(),
-    occasionNote: z.string().trim().max(OCCASION_NOTE_MAX, schemaMessages.textTooLong(OCCASION_NOTE_MAX)).nullable(),
+    occasionNote: freeText(OCCASION_NOTE_MAX),
     schoolNumbers: photoTagsSchema,
   });
 }

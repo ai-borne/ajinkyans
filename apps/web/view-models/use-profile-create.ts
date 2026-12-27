@@ -7,6 +7,7 @@ import { createProfileInputSchema } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { afterCreatePath, archiveAccessAfterCreate, profileCreateFields, profileWriteError } from "@/lib/profile-create";
 import { profileFields } from "@/lib/profile-fields";
+import { reportRefusedSave } from "@/lib/refused-save";
 import { useSupabase } from "@/components/providers";
 
 type Options = {
@@ -60,6 +61,7 @@ export function useProfileCreate(options: Options = {}) {
         role: "alumnus",
       });
       if (insertError) {
+        reportRefusedSave("profile", insertError.code);
         const failure = profileWriteError(insertError);
         if (failure.nameTaken) setNameTaken(true);
         setError(failure.message);

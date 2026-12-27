@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TEXT_EXAMPLES } from "./clean-text-examples";
 import { REPORT_NOTE_MAX, REPORT_REASONS } from "./constants";
 import { fakeCoreClient as fake, plainFailures } from "./fake-core-client";
 import { reportPhoto, resolvePhotoReports } from "./reports";
@@ -34,6 +35,16 @@ describe("reportPhoto", () => {
     expect(await reportPhoto(fake({}).client, { photoId: a, reason, note: "x".repeat(REPORT_NOTE_MAX) })).toEqual({ ok: true });
   });
 
+  it("sends the note tidied, and measures it then, an emoji counted once", async () => {
+    const most = "\u{1F44D}".repeat(REPORT_NOTE_MAX);
+    for (const [typed, note] of [...TEXT_EXAMPLES.map(([, from, to]) => [from, to] as const), [`\u202E${most}\u200B`, most] as const]) {
+      const database = fake({});
+      expect(await reportPhoto(database.client, { photoId: a, reason, note: typed })).toEqual({ ok: true });
+      expect(database.asked[1]).toEqual(["insert", { photo_id: a, reason, note }]);
+    }
+    expect(await reportPhoto(fake({}).client, { photoId: a, reason, note: `${most}a` })).toEqual({ ok: false, reason: "note_too_long" });
+  });
+
   it("names the two refusals a member can act on: already reported, and the daily limit", async () => {
     expect(await reportPhoto(fake({ error: { code: "23505" } }).client, { photoId: a, reason })).toEqual({
       ok: false,
@@ -47,8 +58,13 @@ describe("reportPhoto", () => {
 
   it("has failed for any other refusal, or when the call throws", async () => {
     for (const answer of plainFailures) {
-      expect(await reportPhoto(fake(answer).client, { photoId: a, reason })).toEqual({ ok: false, reason: "failed" });
+      expect(await reportPhoto(fake(answer).client, { photoId: a, reason })).toMatchObject({ ok: false, reason: "failed" });
     }
+  });
+
+  it("passes on the database's short code with any other refusal, and none of its words", async () => {
+    const answer = { error: { code: "23514", message: "a member's words" } };
+    expect(await reportPhoto(fake(answer).client, { photoId: a, reason })).toEqual({ ok: false, reason: "failed", code: "23514" });
   });
 });
 

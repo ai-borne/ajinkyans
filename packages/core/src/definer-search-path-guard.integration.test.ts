@@ -168,6 +168,19 @@ describe("every security definer function in the migrations", () => {
     );
     expect(rows).toEqual([{ prosecdef: false, proconfig: ['search_path=""'] }]);
   });
+
+  it("covers the text cleaner: its trigger runs as owner, both have an empty search_path, and nobody can call either", async () => {
+    const { rows } = await db.query<Record<string, unknown>>(
+      `select proname, prosecdef, proconfig, has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+       from pg_proc where pronamespace = 'public'::regnamespace and proname in ('clean_member_text', 'clean_text') order by proname`,
+    );
+    const closed = { proconfig: ['search_path=""'], member: false, anon: false, server: false };
+    expect(rows).toEqual([
+      { proname: "clean_member_text", prosecdef: true, ...closed },
+      { proname: "clean_text", prosecdef: false, ...closed },
+    ]);
+  });
 });
 
 describe("the guard itself", () => {

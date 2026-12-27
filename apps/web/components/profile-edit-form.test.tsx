@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { Profile } from "@ajinkyans/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
+import type { DiagnosticReport } from "@/lib/diagnostics";
 import { SAVE_BAR_HEIGHT } from "@/lib/bar-heights";
 import { axe } from "@/screen-test/axe";
 import { fakeSupabase, held, withProviders, type FakeAnswer } from "@/screen-test/fake-supabase";
@@ -12,6 +13,8 @@ const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
+const reported = vi.hoisted(() => [] as DiagnosticReport[]);
+vi.mock("@/lib/diagnostics", () => ({ deviceDiagnostics: () => ({ report: (report: DiagnosticReport) => void reported.push(report) }) }));
 
 const PROFILE = {
   id: "m1",
@@ -37,6 +40,7 @@ const city = () => screen.getByLabelText(copy.profile.city);
 
 beforeEach(() => {
   window.history.replaceState(null, "");
+  reported.length = 0;
   for (const mock of [...Object.values(router), ...Object.values(toast)]) mock.mockReset();
 });
 
@@ -188,5 +192,40 @@ describe("the profile form in Settings", () => {
     await userEvent.click(screen.getByRole("link", { name: copy.nav.me }));
     await screen.findByRole("dialog");
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("what is sent and what goes wrong", () => {
+  const typeCity = async (text: string) => {
+    const user = userEvent.setup();
+    await user.clear(city());
+    await user.click(city());
+    await user.paste(text);
+    await user.click(save()!);
+  };
+
+  it("sends a city tidied, and none when nothing can be seen in it", async () => {
+    const { sent } = open();
+    await typeCity("सातारा\u202E \u{1F3F0}\u200B");
+    await typeCity("\u200B");
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent()).toEqual([expect.objectContaining({ city: "सातारा \u{1F3F0}" }), expect.objectContaining({ city: null })]);
+  });
+
+  it("tells the makers when the database will not have a profile, by its code alone", async () => {
+    open({ error: { code: "23514", message: "Asha of Pune" } });
+    await typeCity("Pune");
+    expect(await screen.findByRole("alert")).toHaveTextContent(copy.profile.check);
+    expect(reported).toEqual([{ area: "profile", step: "save", code: "23514" }]);
+  });
+
+  it("does not when the name is taken, or the line is down", async () => {
+    for (const answer of [{ error: { code: "23505", message: "username" } }, "throws"] as const) {
+      const { unmount } = open(answer);
+      await typeCity("Pune");
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      unmount();
+    }
+    expect(reported).toEqual([]);
   });
 });
