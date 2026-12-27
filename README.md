@@ -81,6 +81,8 @@ A small program of its own (`apps/web/vault`) copies every photograph to a secon
 
 Supabase Free will not restore itself. [Restoring the database](docs/runbooks/restore-database.md) has the steps, and `pnpm --filter web restore:database` does the work: into a new, empty project only, with the rights from the migrations and the rows from the backup. Only you hold the passphrase.
 
+If somebody got in, or photographs or details got out: [the bad day](docs/runbooks/bad-day.md).
+
 ## Sharing, install and the landing page
 
 The landing and sign-in pages are drawn on the server and send no member code to the browser: the Supabase client, the query cache and the toasts load only on member pages (`app/(member)/layout.tsx`) and the family link page. Sign-in loads the Supabase client when the button is pressed. `lib/landing-bundle.test.ts` measures the built landing page and fails if that changes, so CI builds before it tests.
