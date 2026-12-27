@@ -62,7 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-          pg_dump --no-owner --no-acl --format=custom "$SUPABASE_DB_URL" --file "backup-${stamp}.dump"
+          # By its full path: the runner has newer versions too, and the restore tools have to be as new as what writes the file.
+          /usr/lib/postgresql/17/bin/pg_dump --no-owner --no-acl --format=custom "$SUPABASE_DB_URL" --file "backup-${stamp}.dump"
           gpg --symmetric --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --cipher-algo AES256 --output "backup-${stamp}.dump.gpg" "backup-${stamp}.dump"
           rm -f "backup-${stamp}.dump"
           aws s3 cp "backup-${stamp}.dump.gpg" "s3://${R2_BACKUP_BUCKET}/weekly/backup-${stamp}.dump.gpg" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
