@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
-import { UPLOAD_NEWS_SHOWN_MS } from "@/lib/upload-news-time";
+import { UPLOAD_NEWS_SHOWN_MS, uploadMessagePlace } from "@/lib/upload-message";
 import type { UploadNews } from "@/view-models/use-upload-host";
 import { Button } from "./ui/button";
 
@@ -12,6 +12,7 @@ export function tellUploadNews({ sentences, onView, onTell }: UploadNews): void 
   ];
   const message = toast.success(sentences.join(" "), {
     duration: UPLOAD_NEWS_SHOWN_MS,
+    ...uploadMessagePlace(false),
     description: (
       <span className="flex flex-wrap gap-grid-1 pt-grid-1">
         {ways.map(({ words, act }) =>

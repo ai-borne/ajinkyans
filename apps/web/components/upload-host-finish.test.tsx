@@ -23,6 +23,8 @@ describe("the message at the end, with the sheet closed", () => {
     const { user } = openApp();
     const done = await finished(user, ["a.jpg"]);
     expect(done.words).toBe(copy.upload.addedArchive);
+    // The new photograph is at the top of the Feed, and the message would lie over it there.
+    expect(told.success.mock.calls[0]![1]).toMatchObject({ position: "bottom-center" });
     act(() => goTo("/settings"));
     await user.click(done.getByRole("button", { name: copy.upload.view }));
     expect(address.push.mock.calls).toEqual([["/photo/saved-a.jpg"]]);

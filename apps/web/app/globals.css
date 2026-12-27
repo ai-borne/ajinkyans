@@ -211,6 +211,12 @@
   --message-room: calc(var(--message-under, env(safe-area-inset-top, 0px)) + var(--spacing-grid-1));
 }
 
+/* How far from the bottom of the screen a message about an upload comes: just above where a phone has the floating Add button
+   (fab-offset in utilities.css), and as high on a wide screen. */
+:root {
+  --message-rise: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) + var(--spacing-fab) + var(--spacing-grid-1));
+}
+
 /* What the keyboard moves to comes to rest above a phone's tab bar, never behind it. */
 html {
   @media (width < 48rem) {
