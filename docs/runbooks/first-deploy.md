@@ -43,7 +43,7 @@ Undo: put the Site URL back to `http://localhost:5173`.
 
 Google Cloud console, the project that holds the "Ajinkyans Supabase" OAuth client:
 
-1. Google Auth Platform, Clients, "Ajinkyans Supabase". Authorized redirect URIs holds only the callback on [the database's project](database.md). Authorized JavaScript origins stays empty: the browser goes to Supabase, which talks to Google, so the site's own address is never a Google origin or redirect. **Change nothing here** if that is what it shows.
+1. Google Auth Platform, Clients, "Ajinkyans Supabase". Authorized redirect URIs holds only the callback on [the database's project](database.md). Authorized JavaScript origins is not used, whatever it lists: the browser goes to Supabase, which talks to Google, so the site's own address is never a Google origin or redirect. **Change nothing here** if that is what it shows.
 2. Google Auth Platform, Audience. Publishing status must be **In production**. In "Testing", only listed test users can sign in. Press "Publish app" if needed. The app asks only for the name and email address, so Google needs no review for that.
 3. Google Auth Platform, Branding. Home page `https://ajinkyans.com`, privacy policy `https://ajinkyans.com/privacy`, authorized domain `ajinkyans.com`. Do not upload a logo now: a logo starts a review.
 

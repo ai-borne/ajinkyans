@@ -30,9 +30,9 @@ Read back in the dashboards on 27 December 2026, unless a row says otherwise.
 | Where | Setting | Value |
 |---|---|---|
 | Supabase, Sign In / Providers | Google | on |
-| | Apple | on only while the live site offers it. Client IDs: `com.ajinkyans.app.web`. The phone app's `com.ajinkyans.app` is added when there is an app |
+| | Apple | on since 27 December 2026, when the live site began to offer it. Client IDs: `com.ajinkyans.app.web`. The phone app's `com.ajinkyans.app` is added when there is an app |
 | | Email, phone, anonymous sign-ins and every other method | off. The app uses none of them, and each one left on is another way in |
-| | Manual linking | on once the live site has "Connect" in Settings. The database still refuses a second sign-in that the member did not ask for there |
+| | Manual linking | on since 27 December 2026, for "Connect" in Settings. The database still refuses a second sign-in that the member did not ask for there |
 | Supabase, URL Configuration | Site URL and redirect URLs | exact addresses, no `*`: see [the first deploy runbook](first-deploy.md) |
 | Apple, Identifiers | App ID | `com.ajinkyans.app`. It can never change once an app with it is in a store |
 | | Services ID, for the website | `com.ajinkyans.app.web`, with the domains and return addresses of Supabase and of `ajinkyans.com/auth/apple/callback`, and no others |
