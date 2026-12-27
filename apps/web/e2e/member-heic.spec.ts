@@ -8,7 +8,7 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { addButton, chooseFrom, post, uploadSheet } from "./adding.ts";
 import { accessibilityProblems } from "./axe.ts";
 import { decoderAsked, heicFile, heicNamedJpg, heicPhoto, opensHeic, timesOpened } from "./heic-files.ts";
-import { expect, live, test } from "./member.ts";
+import { expect, live, loseTheLine, test } from "./member.ts";
 import { standInForUploads } from "./upload-route.ts";
 
 // A HEIC from an iPhone, chosen in a browser that cannot open one: the worker, the decoder, its policy and the canvas are the built
@@ -159,7 +159,7 @@ test("without a line the sign stays and nothing is said, and Post adds the HEIC 
   const server = await standInForUploads(page);
   await page.goto(MEMBER_PATHS.me);
   await live(page);
-  await context.setOffline(true);
+  await loseTheLine(page);
   await chooseFrom(page, addButton(page), [heicPhoto(NAME, heicFile("turned"))]);
   const sheet = uploadSheet(page);
   await expect.poll(() => timesOpened(page)).toBe(1);

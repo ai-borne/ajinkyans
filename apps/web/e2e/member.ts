@@ -124,6 +124,12 @@ export async function live(page: Page): Promise<void> {
   });
 }
 
+/** The line goes, for a member whose page is open. While its own scripts still come, a page without one says that it could not load. */
+export async function loseTheLine(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  await page.context().setOffline(true);
+}
+
 /** The times this browser itself asks for the first page of the Feed or a batch. The next page, read ahead, is not one of them. */
 export function feedReads(page: Page): string[] {
   const reads: string[] = [];

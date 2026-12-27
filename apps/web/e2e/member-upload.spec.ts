@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { addButton, chooseFrom, openAndAdd, post, uploadSheet } from "./adding.ts";
-import { expect, live, test } from "./member.ts";
+import { expect, live, loseTheLine, test } from "./member.ts";
 import { standInForUploads } from "./upload-route.ts";
 
 // A send that loses its line halfway, in a real browser: resizing, sending and waiting are the app's own. Only the
@@ -59,7 +59,7 @@ test("the band under the header says that the phone is offline, and goes when it
   await live(page);
   const band = page.getByText(copy.status.offline, { exact: true });
   await expect(band).toHaveCount(0);
-  await context.setOffline(true);
+  await loseTheLine(page);
   await expect(band).toBeVisible();
   const [header, line] = [await page.locator("header").first().boundingBox(), await band.boundingBox()];
   expect(line!.y).toBeGreaterThanOrEqual(header!.y + header!.height);

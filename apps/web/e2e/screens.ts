@@ -8,7 +8,7 @@ import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
 import { DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
 import { add, openCheck, post, postUntilCheck } from "./adding.ts";
-import { avatar, expect, live, remember, tiles } from "./member.ts";
+import { avatar, expect, live, loseTheLine, remember, tiles } from "./member.ts";
 import { changeCity, openAccount, SETTINGS_PAGES, settingsAddress, settingsRow } from "./settings.ts";
 import { needACheck, standInForUploads } from "./upload-route.ts";
 import { openDetails } from "./viewer.ts";
@@ -125,7 +125,7 @@ export const SCREENS: readonly Screen[] = [
     ready: async ({ page }) => {
       await photographsShown(page);
       await live(page);
-      await page.context().setOffline(true);
+      await loseTheLine(page);
       await expect(page.getByText(copy.status.offline, { exact: true })).toBeVisible();
     },
   },
