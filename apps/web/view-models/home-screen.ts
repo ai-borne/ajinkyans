@@ -7,10 +7,9 @@ export type HomeScreen = {
   readonly title: string;
   // The real number of alumni and batches, in words. Null when it is not to be shown, and then its line is not drawn.
   readonly counts: string | null;
-  readonly button: string;
   readonly line: string;
 };
 
 export function homeScreen(counts: RealCounts | null): HomeScreen {
-  return { title: copy.home.title, counts: countsLine(counts), button: copy.login.continue, line: copy.home.line };
+  return { title: copy.home.title, counts: countsLine(counts), line: copy.home.line };
 }

@@ -14,6 +14,7 @@ type CloudflareEnv = {
   SITE_URL: string;
   GLANCE_TOKEN_SECRET: string;
   PHOTO_LINK_SECRET?: string;
+  APPLE_SIGN_IN?: string;
   SERVER_TIMING?: string;
   SENTRY_DSN?: string;
   DIAGNOSTICS_PER_ADDRESS?: import("./lib/diagnostics-limit").Limiter;

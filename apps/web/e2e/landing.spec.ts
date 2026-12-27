@@ -99,7 +99,8 @@ for (const view of FIRST_VIEWS) {
     });
 
     test("ends at the bottom of the screen, with the spare room between the button and the line under it", async ({ page }) => {
-      const button = (await (await signInIsInFirstView(page, view)).boundingBox())!;
+      const last = (await signInIsInFirstView(page, view)).at(-1)!;
+      const button = (await last.boundingBox())!;
       const line = (await page.getByText(copy.home.line).boundingBox())!;
       const footer = (await page.getByRole("contentinfo").boundingBox())!;
       const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);

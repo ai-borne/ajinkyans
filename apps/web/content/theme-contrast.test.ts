@@ -18,8 +18,8 @@ const roles = Object.entries(tokens)
   .map(([name]) => name.slice("--color-".length));
 const isViewerRole = (role: string) => /^(on-)?viewer(-|$)/.test(role);
 // Colours that carry no text and no control edge: the soft divider between areas, the dimmed page behind a sheet, and the tint a
-// photograph shows while it loads.
-const decorative = new Set(["border-subtle", "scrim", "placeholder-1", "placeholder-2", "placeholder-3", "placeholder-4", "placeholder-5"]);
+// photograph shows while it loads. Google's mark is its own trademark, whose colours nobody may change; the words beside it say the same.
+const decorative = new Set(["border-subtle", "scrim", "placeholder-1", "placeholder-2", "placeholder-3", "placeholder-4", "placeholder-5", "google-mark-red", "google-mark-blue", "google-mark-yellow", "google-mark-green"]);
 
 for (const theme of THEMES) {
   describe(`${theme} theme contrast`, () => {

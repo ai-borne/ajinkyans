@@ -10,6 +10,7 @@
 //
 // Nothing else on the server may call auth.getUser or auth.getClaims (lib/session-check-boundary.test.ts checks that).
 
+import type { SignInProvider } from "@ajinkyans/core";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 export type SessionCheck = "network" | "local";
@@ -20,13 +21,16 @@ export type SessionIdentity = {
   metadata: Record<string, unknown>;
 };
 
+/** What the sign-in service itself adds: the address Google vouches for, which nothing a member writes can change. */
+export type VerifiedIdentity = SessionIdentity & { googleEmail: string | null };
+
 type ClaimsAuth = {
   getClaims: (token?: string) => Promise<{ data: { claims: unknown } | null; error: unknown }>;
 };
 
 type UserAuth = {
   getUser: (token?: string) => Promise<{
-    data: { user: { id: string; email?: string | null; user_metadata?: unknown } | null };
+    data: { user: { id: string; email?: string | null; user_metadata?: unknown; identities?: unknown } | null };
     error: unknown;
   }>;
 };
@@ -58,6 +62,20 @@ function build(id: unknown, email: unknown, metadata: unknown): SessionIdentity 
   };
 }
 
+const GOOGLE: SignInProvider = "google";
+const PLAIN_LETTERS = /^[\x21-\x7e]+$/;
+
+/**
+ * The address in the member's Google sign-in, in small letters, if Google says it is verified. Founder rights rest on this one alone:
+ * an Apple address can be a hidden one, and is not always verified. Letters outside plain English are refused, as a few turn into an
+ * English one when made small.
+ */
+export function googleEmailOf(identities: unknown): string | null {
+  const google = (Array.isArray(identities) ? identities : []).find((one) => isRecord(one) && one.provider === GOOGLE);
+  const { email, email_verified: verified } = isRecord(google?.identity_data) ? google.identity_data : {};
+  return typeof email === "string" && verified === true && PLAIN_LETTERS.test(email) ? email.toLowerCase() : null;
+}
+
 // Only a signed-in member's claims count. The project's anon and service keys are validly signed too, and carry other
 // roles and no member id, so they are refused here.
 export function identityFromClaims(claims: unknown): SessionIdentity | null {
@@ -78,7 +96,8 @@ export async function readSessionIdentity(auth: ClaimsAuth, token?: string): Pro
   return answer?.data ? identityFromClaims(answer.data.claims) : null;
 }
 
-export async function verifySessionIdentity(auth: UserAuth, token?: string): Promise<SessionIdentity | null> {
+export async function verifySessionIdentity(auth: UserAuth, token?: string): Promise<VerifiedIdentity | null> {
   const user = (await ask(() => auth.getUser(token)))?.data.user;
-  return user ? build(user.id, user.email, user.user_metadata) : null;
+  const identity = user ? build(user.id, user.email, user.user_metadata) : null;
+  return identity && { ...identity, googleEmail: googleEmailOf(user?.identities) };
 }

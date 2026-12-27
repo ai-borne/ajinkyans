@@ -33,7 +33,7 @@ async function openWith(context: BrowserContext, html: string, withPolicy: boole
     await route.fulfill({ response, headers, body: (await response.text()).replace("</body>", `${html}</body>`) });
   });
   await page.goto("/login", { waitUntil: "load" });
-  await expect(page.getByRole("button", { name: copy.login.continue })).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.login.continue.google })).toBeVisible();
   return { page, ran: () => page.evaluate((mark) => mark in window, MARK) };
 }
 
@@ -68,7 +68,7 @@ test("the bot check draws its frame, and Google sign-in goes there and comes bac
 
   await page.goto("/login");
   await expect(page.frameLocator("main iframe").getByText(BOT_CHECK_WORDS)).toBeAttached();
-  await page.getByRole("button", { name: copy.login.continue }).click();
+  await page.getByRole("button", { name: copy.login.continue.google }).click();
   await page.getByRole("link", { name: GOOGLE_WORDS }).click();
   await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
   await expect(page.getByRole("heading", { level: 1, name: copy.nav.feed, exact: true })).toBeVisible();

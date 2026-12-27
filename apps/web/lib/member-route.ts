@@ -45,8 +45,8 @@ export function homePath(viewer: MemberViewer): "/" | "/onboarding" | "/waiting"
   return enterPath(viewer);
 }
 
-/** Failed sign-in codes share one sentence. The code itself is not shown. */
+/** One sentence for a robot check that ran out, and one for everything else. The code itself is not shown. */
 export function loginErrorCopy(code: string | null | undefined): string | null {
   if (!code) return null;
-  return copy.login.expired;
+  return code === "turnstile" ? copy.login.expired : copy.login.failed;
 }

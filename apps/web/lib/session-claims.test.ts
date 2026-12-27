@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AuthApiError, AuthInvalidJwtError, AuthRetryableFetchError, AuthUnknownError } from "@supabase/supabase-js";
-import { SessionNotChecked, identityFromClaims, readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
+import { SessionNotChecked, googleEmailOf, identityFromClaims, readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
 
 const ID = "0b0e8b2c-0000-4000-8000-000000000001";
 
@@ -94,6 +94,7 @@ describe("verifySessionIdentity (asks the sign-in service, for writes that canno
       userId: ID,
       email: "member@example.test",
       metadata: { name: "A Member" },
+      googleEmail: null,
     });
   });
 
@@ -114,6 +115,36 @@ describe("verifySessionIdentity (asks the sign-in service, for writes that canno
   it("returns nothing when the service refuses the session or finds no user", async () => {
     assert.equal(await verifySessionIdentity({ getUser: async () => ({ data: { user: null }, error: new Error("revoked") }) }), null);
     assert.equal(await verifySessionIdentity({ getUser: async () => ({ data: { user: null }, error: null }) }), null);
+  });
+});
+
+describe("the address Google vouches for (what founder rights rest on)", () => {
+  const google = (data: unknown) => [{ provider: "google", identity_data: data }];
+
+  it("is the one in the Google sign-in, in small letters, when Google says it is verified", () => {
+    assert.equal(googleEmailOf(google({ email: "Member@Example.test", email_verified: true })), "member@example.test");
+  });
+
+  it("is nothing for an address that is not verified, or not said to be", () => {
+    for (const verified of [false, undefined, "true", 1]) assert.equal(googleEmailOf(google({ email: "member@example.test", email_verified: verified })), null);
+  });
+
+  it("is nothing for an Apple sign-in, whatever address it carries, since Apple does not always verify one", () => {
+    assert.equal(googleEmailOf([{ provider: "apple", identity_data: { email: "member@example.test", email_verified: true } }]), null);
+  });
+
+  it("is nothing for a letter that only turns into an English one when made small", () => {
+    // The Kelvin sign: in small letters it is an ordinary k.
+    assert.equal(googleEmailOf(google({ email: "\u212Aaran@example.test", email_verified: true })), null);
+  });
+
+  it("is nothing when the sign-ins are missing or not what they should be", () => {
+    for (const bad of [undefined, null, "google", [null], google(null), google({ email_verified: true })]) assert.equal(googleEmailOf(bad), null);
+  });
+
+  it("never comes from what a member can write themselves", async () => {
+    const user = { id: ID, email: "founder@example.test", user_metadata: { email: "founder@example.test", email_verified: true }, identities: [] };
+    assert.equal((await verifySessionIdentity({ getUser: async () => ({ data: { user }, error: null }) }))?.googleEmail, null);
   });
 });
 

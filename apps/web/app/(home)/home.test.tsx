@@ -54,7 +54,7 @@ async function open() {
 
 /** Presses the button and waits for the check to start: its script comes after the press, a moment later on a slow machine. */
 async function pressAndCheck(user: UserEvent) {
-  await user.click(screen.getByRole("button", { name: copy.login.continue }));
+  await user.click(screen.getByRole("button", { name: copy.login.continue.google }));
   await waitFor(() => expect(turnstile.execute).toHaveBeenCalled());
 }
 
@@ -63,7 +63,7 @@ describe("landing page", () => {
     await open();
     const inOrder = [
       screen.getByRole("heading", { level: 1, name: copy.home.title }),
-      screen.getByRole("button", { name: copy.login.continue }),
+      screen.getByRole("button", { name: copy.login.continue.google }),
       screen.getByText(copy.home.line),
     ];
     for (const [index, element] of inOrder.slice(1).entries()) {
@@ -109,7 +109,7 @@ describe("landing page", () => {
 describe("landing page sign-in", () => {
   it("offers one sign-in button, ready to use when the keys are there", async () => {
     await open();
-    expect(screen.getByRole("button", { name: copy.login.continue })).toBeEnabled();
+    expect(screen.getByRole("button", { name: copy.login.continue.google })).toBeEnabled();
   });
 
   it("starts the Turnstile check when pressed, then opens Google once the check has passed", async () => {
@@ -118,7 +118,7 @@ describe("landing page sign-in", () => {
     await pressAndCheck(user);
     expect(turnstile.render).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ sitekey: "site-key", action: "login", execution: "execute" }));
     expect(turnstile.execute).toHaveBeenCalledWith("widget-1");
-    expect(screen.getByRole("button", { name: copy.login.opening })).toBeDisabled();
+    expect(screen.getByRole("button", { name: copy.login.opening.google })).toBeDisabled();
     expect(signInWithOAuth).not.toHaveBeenCalled();
 
     challengePassed("turnstile-token");
@@ -137,13 +137,13 @@ describe("landing page sign-in", () => {
     challengePassed("turnstile-token");
     expect(await screen.findByRole("alert")).toHaveTextContent(copy.login.checkFailed);
     expect(signInWithOAuth).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: copy.login.continue })).toBeEnabled();
+    expect(screen.getByRole("button", { name: copy.login.continue.google })).toBeEnabled();
   });
 
   it("cannot be pressed when the sign-in keys are missing", async () => {
     environment = { TURNSTILE_SITE_KEY: "site-key" };
     await open();
-    expect(screen.getByRole("button", { name: copy.login.continue })).toBeDisabled();
+    expect(screen.getByRole("button", { name: copy.login.continue.google })).toBeDisabled();
   });
 
   it("says the check is missing, instead of hiding it, when there is no Turnstile site key", async () => {

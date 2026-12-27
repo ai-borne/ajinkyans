@@ -108,6 +108,7 @@ export function e2eServerEnv(parent: Record<string, string | undefined>, names: 
   env.TURNSTILE_SITE_KEY = TURNSTILE_TEST_KEYS.siteKey;
   env.TURNSTILE_SECRET = TURNSTILE_TEST_KEYS.secret;
   env.TURNSTILE_HOSTNAMES = E2E_HOSTS;
+  env.APPLE_SIGN_IN = "on";
   // Cloudflare's local server writes a trace of every request to disk unless it is told not to. No test reads it, and with
   // several parts running it kept the disk so busy that a sign-out, which empties the browser's cache there, took seconds.
   env.X_LOCAL_OBSERVABILITY = "false";

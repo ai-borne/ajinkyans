@@ -31,9 +31,9 @@ Supabase dashboard, project `Ajinkyans`, Authentication, URL Configuration:
 1. Site URL `https://ajinkyans.com`. Save.
 2. Redirect URLs, exactly these two:
    - `https://ajinkyans.com/auth/callback`
-   - `http://localhost:5173/auth/callback**`
+   - `http://localhost:5173/auth/callback`
 
-The `**` matters. Supabase compares the whole address and sign-in sends `/auth/callback?next=/enter`. Without it, signing in on a computer ends on the live site. Do not use `**` for the live address, which passes because it is the Site URL.
+No `*` in either. Supabase compares the whole address, and sign-in sends exactly these. A `*` would let a sign-in code be sent to an address nobody chose.
 
 Undo: put the Site URL back to `http://localhost:5173`.
 

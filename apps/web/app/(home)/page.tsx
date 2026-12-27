@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { LandingIllustration } from "@/components/landing-illustration";
-import { LoginForm } from "@/components/login-form";
+import { SignIn } from "@/components/sign-in";
 import { PageTitle } from "@/components/ui/page-title";
-import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
 import { homePath } from "@/lib/member-route";
 import { readPublicCounts } from "@/lib/public-facts-server";
@@ -14,7 +13,6 @@ export default async function HomePage() {
   const counts = readPublicCounts();
   const viewer = await getSignedIn();
   if (viewer) redirect(homePath(viewer));
-  const env = workerEnv();
   const screen = homeScreen(await counts);
   // On a phone the drawing runs edge to edge under the header. On a laptop it stands in a frame beside the words. The last line
   // goes to the bottom of the screen with the footer, and any spare room is above it.
@@ -31,7 +29,7 @@ export default async function HomePage() {
               {screen.counts}
             </p>
           ) : null}
-          <LoginForm label={screen.button} siteKey={env.TURNSTILE_SITE_KEY ?? ""} supabase={browserConfig(env)} />
+          <SignIn env={workerEnv()} />
         </div>
       </div>
       <p className="mt-auto text-lg text-text-muted">{screen.line}</p>

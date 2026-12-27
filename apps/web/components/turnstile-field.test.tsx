@@ -120,10 +120,10 @@ describe("the bot check", () => {
 
 describe("signing in before the bot check has loaded", () => {
   it("asks for the check at once, holds the tap, and opens Google when the check arrives", async () => {
-    render(<LoginForm siteKey="key" supabase={supabase} />);
+    render(<LoginForm offers={[{ provider: "google", mark: null, look: "", label: copy.login.continue.google, opening: copy.login.opening.google }]} siteKey="key" supabase={supabase} />);
     await userEvent.click(button());
     expect(loadBotCheck).toHaveBeenCalled();
-    expect(button()).toHaveTextContent(copy.login.opening);
+    expect(button()).toHaveTextContent(copy.login.opening.google);
     expect(signInWithOAuth).not.toHaveBeenCalled();
     await act(async () => arrive());
     await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledOnce());
@@ -132,7 +132,7 @@ describe("signing in before the bot check has loaded", () => {
   });
 
   it("lets go of the button and says so when the check cannot be loaded, and the next tap tries again", async () => {
-    render(<LoginForm siteKey="key" supabase={supabase} />);
+    render(<LoginForm offers={[{ provider: "google", mark: null, look: "", label: copy.login.continue.google, opening: copy.login.opening.google }]} siteKey="key" supabase={supabase} />);
     await userEvent.click(button());
     await act(async () => fail());
     expect(screen.getByRole("alert")).toHaveTextContent(copy.login.checkFailed);

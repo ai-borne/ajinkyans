@@ -89,15 +89,16 @@ describe("the deploy command", () => {
 });
 
 describe("the sign-in addresses the runbooks give Supabase", () => {
-  // Supabase compares the whole address, and sign-in sends "/auth/callback?next=...". The live site passes because its host
-  // is the Site URL. A computer's needs the ** at the end, or signing in there would end on the live site.
-  it("are the live site as the Site URL, and a local entry that accepts what sign-in sends", () => {
-    assert.match(read("view-models/use-login.ts"), /\/auth\/callback\?next=/);
+  // Supabase compares the whole address, so sign-in sends exactly what is on its list and adds nothing. With a * there, a sign-in
+  // code could be sent to an address nobody chose.
+  it("are the live site as the Site URL, and exact addresses with no wildcard, which is all that sign-in sends", () => {
+    assert.match(read("view-models/use-login.ts"), /redirectTo: `\$\{window\.location\.origin\}\/auth\/callback`/);
     for (const path of ["../../docs/runbooks/first-deploy.md", "../../docs/runbooks/database.md"]) {
       const text = read(path);
       assert.ok(text.includes(`Site URL \`${SITE_ORIGIN}\``), path);
       assert.ok(text.includes(`\`${SITE_ORIGIN}/auth/callback\``), path);
-      assert.ok(text.includes("`http://localhost:5173/auth/callback**`"), path);
+      assert.ok(text.includes("`http://localhost:5173/auth/callback`"), path);
+      assert.doesNotMatch(text, /https?:\/\/[^\s`]*\*/, path);
     }
   });
 });

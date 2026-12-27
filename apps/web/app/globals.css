@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./utilities.css";
 @import "./upload-message.css";
+@import "./screen-edges.css";
 
 /* One family, Inter, for headings and body. It is served from this app (public/fonts), never from another site.
    Latin letters only; the file is a variable font covering weights 400 to 700. */
@@ -55,6 +56,18 @@
   --color-red-600: #b3263a; /* the liked heart on a light page */
   --color-red-300: #f08a97; /* the liked heart on dark */
 
+  /* Apple's and Google's sign-in buttons, exactly as each publishes them. */
+  --color-black: #000000;
+  --color-graphite-900: #1f1f1f;
+  --color-graphite-950: #131314;
+  --color-graphite-500: #747775;
+  --color-graphite-400: #8e918f;
+  --color-graphite-200: #e3e3e3;
+  --color-gred-500: #ea4335;
+  --color-gblue-500: #4285f4;
+  --color-gyellow-500: #fbbc05;
+  --color-ggreen-500: #34a853;
+
   /* The dark theme's own palette: a warm near-black (umber) for the page, and a soft stone (taupe) for muted text and edges. */
   --color-umber-950: #0e0b0a;
   --color-umber-900: #14100e;
@@ -105,6 +118,17 @@
 
   /* A liked heart: a warm red, apart from the maroon that marks an action, so it reads as "liked" and not as a button. */
   --color-liked: light-dark(var(--color-red-600), var(--color-red-300));
+
+  /* The sign-in buttons. Apple's is black on a light page and white on a dark one; Google's mark keeps its four colours on both. */
+  --color-apple: light-dark(var(--color-black), var(--color-white));
+  --color-on-apple: light-dark(var(--color-white), var(--color-black));
+  --color-google: light-dark(var(--color-white), var(--color-graphite-950));
+  --color-on-google: light-dark(var(--color-graphite-900), var(--color-graphite-200));
+  --color-google-edge: light-dark(var(--color-graphite-500), var(--color-graphite-400));
+  --color-google-mark-red: var(--color-gred-500);
+  --color-google-mark-blue: var(--color-gblue-500);
+  --color-google-mark-yellow: var(--color-gyellow-500);
+  --color-google-mark-green: var(--color-ggreen-500);
 
   /* Upload progress: the bar's empty track, its fill, and a photograph that was not added. */
   --color-progress-track: var(--color-surface-sunken);
@@ -203,33 +227,6 @@
   }
   to {
     transform: translateY(0);
-  }
-}
-
-/* How far from the top of the screen a message comes: under the header and the band below it (lib/bar-heights.ts measures them).
-   An open sheet covers those, and has a title and a close button of its own a little lower, so there it comes at the top. */
-:root:not(:has([data-sheet-panel])) {
-  --message-under: var(--top-bar-height);
-}
-:root {
-  --message-room: calc(var(--message-under, env(safe-area-inset-top, 0px)) + var(--spacing-grid-1));
-}
-
-/* The foot of the screen, which a phone's tab bar takes up, and how far the floating Add button stands from there and from the side.
-   The message about an upload is level with that button (upload-message.css). */
-:root {
-  --screen-foot: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
-  --fab-inset: var(--spacing-fab-gap);
-  @media (width >= 48rem) {
-    --screen-foot: env(safe-area-inset-bottom, 0px);
-    --fab-inset: calc(var(--spacing-fab-gap) * 2);
-  }
-}
-
-/* What the keyboard moves to comes to rest above a phone's tab bar, never behind it. */
-html {
-  @media (width < 48rem) {
-    scroll-padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
   }
 }
 
