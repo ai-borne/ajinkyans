@@ -16,6 +16,8 @@ export default defineConfig({
     env: {
       PHOTOS_BUCKET: bindings.r2({ name: "ajinkyans-photos" }),
       VAULT_BUCKET: bindings.r2({ name: "ajinkyans-photo-vault" }),
+      // Only looked at: is there a new copy of the database every week (lib/backup-watch.ts)?
+      BACKUPS_BUCKET: bindings.r2({ name: "ajinkyans-backups" }),
       SENTRY_DSN: bindings.secret(),
     },
   }),

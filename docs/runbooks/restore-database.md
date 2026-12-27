@@ -4,6 +4,18 @@ Once a week GitHub makes an encrypted copy of the database and puts it in the pr
 
 This file holds settings only. Never put a key, a password or the passphrase in it: the repository is public.
 
+## Settings of the bucket `ajinkyans-backups`
+
+Cloudflare, R2, the bucket, Settings. Nothing in git sets them.
+
+| Setting | Value |
+|---|---|
+| Public Development URL, custom domains, CORS | off, none, none |
+| Bucket Lock Rules | `keep-backups`: every file, 30 days. Until then nobody can change or delete a backup |
+| Object Lifecycle Rules | `remove-old-backups`: delete every file after 35 days, so about five are kept. **Only while the alert below works** |
+
+The program that copies the photographs also looks here once an hour, and Sentry writes `DatabaseBackupError` when there has been no new backup for 8 days (`apps/web/lib/backup-watch.ts`). GitHub itself says nothing when it stops starting the job.
+
 ## Before you need it
 
 - The backup passphrase has to be somewhere you can reach without this computer. Without it nobody can open a backup, and GitHub does not show it again.
