@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { REMOVED_FOR_GOOD_DAYS } from "@ajinkyans/core";
 import { BACKUPS, backupFaults, type BackupsBucket } from "./backup-watch.ts";
 
 const DAY_MS = 86_400_000;
@@ -17,6 +18,10 @@ describe("the weekly copy of the database", () => {
   it("is reported when a week was missed, before the clean-up can take the last good ones", async () => {
     assert.deepEqual(await backupFaults(bucket(BACKUPS.lateDays + 0.1, 15), NOW), [{ area: "backup", step: "late" }]);
     assert.ok(BACKUPS.lateDays * 2 < BACKUPS.lockDays && BACKUPS.lockDays < BACKUPS.keptDays);
+  });
+
+  it("leaves within the days the privacy page promises, counting a day for the clean-up to run", () => {
+    assert.ok(BACKUPS.keptDays + 1 < REMOVED_FOR_GOOD_DAYS);
   });
 
   it("is reported when there is none at all", async () => {

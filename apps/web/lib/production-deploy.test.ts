@@ -106,6 +106,12 @@ describe("the secrets a production deploy sends", () => {
     assert.doesNotMatch(own.notes.join("\n"), /RESEND/);
   });
 
+  it("says nothing about email to a program that sends none, such as the one that copies the photographs", () => {
+    const plan = planSecrets(["SENTRY_DSN"], local, now);
+    assert.ok(plan.ok);
+    assert.deepEqual(plan.notes, []);
+  });
+
   it("are refused when they would leave the live site open: test keys, a short secret, plain http", () => {
     for (const [name, value] of [
       ["TURNSTILE_SECRET", "1x0000000000000000000000000000000AA"],
