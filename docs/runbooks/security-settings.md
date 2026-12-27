@@ -13,7 +13,7 @@ Tagging is rate limited: the zone's one rate limit rule covers `/api/v1/photos/â
 | Workers spend limit | **Block usage at $10** a billing cycle, with an email alert at $5, both to the founder address | 22 Dec 2026 |
 | Notifications, by email to the founder address | billing budget alert, HTTP DDoS attack alert, Advanced Certificate alert (the Free plan has no Universal SSL alert) | 22 Dec 2026 |
 | Certificate Transparency alerts | on for both domains: an email whenever any authority issues a certificate for them | 22 Dec 2026 |
-| Members | one, Super admin, with two-factor sign-in on | checked 22 Dec 2026 |
+| Members | one, Super admin, with two-factor sign-in on. The mailbox behind it has two-step sign-in too. The second, empty login was deleted | checked 27 Dec 2026 |
 | Email Address Obfuscation | on | left as it was |
 | Bot Fight Mode | off on purpose, see [the first deploy runbook](first-deploy.md#protection-set-in-cloudflare) | left as it was |
 
@@ -115,7 +115,3 @@ Read back on 27 December 2026:
 | Actions | the workflow token is read-only, and workflows cannot approve pull requests |
 
 Read the first three back with `gh api repos/ai-borne/ajinkyans --jq .security_and_analysis` and `gh api repos/ai-borne/ajinkyans/rulesets`.
-
-## Still open
-
-- Multi-factor sign-in on the second, empty Cloudflare login was left for Sunil on 22 December 2026. Record it here once done.
