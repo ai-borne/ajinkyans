@@ -73,6 +73,10 @@ pnpm --filter web backfill:thumbnails -- --apply # writes the thumbnails and dis
 3. Apply `supabase/migrations/20261222140000_master_jpeg_key.sql` by hand, with its pre-check and post-check in `supabase/checks`. Until then the database refuses every new photograph ("Could not save that photograph"), because its first rule took only `master.webp`. It changes no photograph. (Applied to the live database on 22 December 2026.)
 4. Merge and deploy.
 
+## A second copy of the photographs
+
+A small program of its own (`apps/web/vault`) copies every photograph to a second, locked bucket once an hour. The site cannot reach that bucket. Once a day the site erases the files of photographs that were removed a while ago (`apps/web/lib/photo-erasure.ts`, with `supabase/migrations/20261229120000_photo_erasure.sql`, which must be applied before the site is deployed). How both work, the settings, and how to bring a photograph back: [`docs/runbooks/photo-copies.md`](docs/runbooks/photo-copies.md).
+
 ## Restore a backup
 
 Supabase Free will not restore itself. Download the `.gpg` object from the private `ajinkyans-backups` bucket and decrypt it with the passphrase that only you hold:

@@ -117,6 +117,15 @@ export type DatabaseFunctions = {
     Args: { p_member: string };
     Returns: undefined;
   };
+  // Service role only (Phase 19a): removed photographs whose files are due to be erased, and noting that they are gone.
+  removed_photo_ids: {
+    Args: { p_limit: number };
+    Returns: { id: string }[];
+  };
+  note_photos_erased: {
+    Args: { p_ids: string[] };
+    Returns: undefined;
+  };
   upload_burst_count: {
     Args: Record<string, never>;
     Returns: number;

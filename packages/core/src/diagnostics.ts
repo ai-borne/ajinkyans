@@ -16,6 +16,8 @@ export const DIAGNOSTIC_FAILURES = {
   profile: "ProfileError",
   report: "ReportError",
   server: "ServerError",
+  vault: "PhotoCopiesError",
+  erasure: "PhotoErasureError",
 } as const;
 export type DiagnosticArea = keyof typeof DIAGNOSTIC_FAILURES;
 export const DIAGNOSTIC_AREAS = Object.keys(DIAGNOSTIC_FAILURES) as [DiagnosticArea, ...DiagnosticArea[]];
@@ -26,6 +28,7 @@ export const DIAGNOSTIC_STEPS = [
   "uploadStarted", "uploadWaiting", "attempt", "answer", "limit", "heic",
   "tagsSent", "save",
   "page", "route", "middleware",
+  "list", "copy", "behind", "gone", "erase",
 ] as const;
 export type DiagnosticStep = (typeof DIAGNOSTIC_STEPS)[number];
 

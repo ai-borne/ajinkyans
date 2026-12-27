@@ -8,42 +8,19 @@
 // sent, and which take a live value instead, is in lib/production-deploy.ts. Names are printed, values never. The Cloudflare
 // account is CLOUDFLARE_ACCOUNT_ID in .env. The source maps go to Sentry and never to the site (lib/source-maps.ts). At the end it asks the live site for its scripts until the new version is everywhere, and
 // only then says that phones may open it (lib/live-site.ts). How to undo a deploy: docs/runbooks/first-deploy.md.
-import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-import { parseEnv } from "node:util";
 import config from "../cloudflare.config.ts";
 import { builtFiles, liveSiteProblems, untilReady, type Ask } from "../lib/live-site";
-import { checkoutProblems, parseDeployArgs, planSecrets, secretNamesOf, withSecretsFile } from "../lib/production-deploy";
+import { parseDeployArgs, planSecrets, secretNamesOf, withSecretsFile } from "../lib/production-deploy";
 import { SITE_ORIGIN } from "../lib/site-origin";
 import { mapsIn, setMapsAside, sourceMapPlan, uploadSteps } from "../lib/source-maps";
+import { ACCOUNT, NO_ACCOUNT, cfBin, checkedCommit, readEnvFile, root, run, stop } from "./deploy-steps";
 
-const root = join(import.meta.dirname, "..");
 const OUTPUT = join(root, ".cloudflare/output/v1/workers/default");
 const ASSETS = join(OUTPUT, "assets");
-const ACCOUNT = "CLOUDFLARE_ACCOUNT_ID";
-
-function stop(problems: readonly string[], code = 1): never {
-  for (const problem of problems) console.error(problem);
-  process.exit(code);
-}
-
-const readEnvFile = (name: string) => {
-  const path = join(root, name);
-  return existsSync(path) ? parseEnv(readFileSync(path, "utf8")) : {};
-};
-const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
-
-function run(command: string, args: string[], env: NodeJS.ProcessEnv): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd: root, env, stdio: "inherit" });
-    child.once("error", reject);
-    child.once("close", (code) => (code === 0 ? resolve() : reject(new Error(`${args[0]} stopped with code ${code ?? "none"}.`))));
-  });
-}
 
 const args = parseDeployArgs(process.argv.slice(2));
 if (!args.ok) stop([args.message], 2);
@@ -52,24 +29,18 @@ const local = readEnvFile(".dev.vars");
 const plan = planSecrets(secretNamesOf(config.worker.env as Record<string, { type: string }>), local);
 const maps = sourceMapPlan(local);
 const account = readEnvFile(".env")[ACCOUNT];
-if (!plan.ok || !account) stop([...(plan.ok ? [] : plan.problems), ...(account ? [] : [`${ACCOUNT} is missing from apps/web/.env.`])]);
+if (!plan.ok || !account) stop([...(plan.ok ? [] : plan.problems), ...(account ? [] : [NO_ACCOUNT])]);
 
 console.log(`Ready to send: ${Object.keys(plan.secrets).join(", ")}.`);
 for (const note of [...plan.notes, ...maps.notes]) console.log(note);
 
-git("fetch", "--quiet", "origin", "main");
-const head = git("rev-parse", "HEAD");
-const problems = checkoutProblems({ status: git("status", "--porcelain"), head, main: git("rev-parse", "origin/main") });
-if (problems.length > 0) stop(problems);
+const head = checkedCommit();
 
 if (!args.deploy) {
   console.log("Checked only. Nothing was sent. Add -- --deploy to deploy.");
   process.exit(0);
 }
 
-const require = createRequire(import.meta.url);
-const cfPackage = require.resolve("cf/package.json");
-const cfBin = join(dirname(cfPackage), (JSON.parse(readFileSync(cfPackage, "utf8")) as { bin: { cf: string } }).bin.cf);
 const env = { ...process.env, [ACCOUNT]: account, APP_RELEASE: head, SOURCE_MAPS: maps.env ? "on" : "" };
 
 // The site works without this, so a fault here is said and does not stop the deploy. A map left where the site would serve it does.

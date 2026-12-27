@@ -1,6 +1,7 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 import { WORKERS_FOLDER } from "./lib/built-files.ts";
 import { ALIAS_HOSTS, SITE_HOST } from "./lib/site-origin.ts";
+import { ERASURE_SCHEDULE } from "./lib/timed-jobs.ts";
 
 export default defineConfig({
   worker: defineWorker({
@@ -12,6 +13,8 @@ export default defineConfig({
     domains: [SITE_HOST, ...ALIAS_HOSTS],
     // No second public address: it would skip the protection Cloudflare puts in front of the domain.
     workersDev: false,
+    // Erases the files of photographs that were removed a while ago (lib/photo-erasure.ts).
+    triggers: [triggers.scheduled({ schedule: ERASURE_SCHEDULE })],
     previewUrls: false,
     // The app's own log lines and errors are kept. Requests are not: a family link's token is in the path of its address and
     // a sign-in code is in the query. CPU time per request still shows in the Worker's metrics.
