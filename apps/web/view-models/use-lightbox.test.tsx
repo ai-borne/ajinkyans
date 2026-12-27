@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openedPhotoId } from "./lightbox";
 import { useLightbox } from "./use-lightbox";
@@ -43,6 +44,19 @@ describe("useLightbox history", () => {
     act(() => window.history.back());
     await waitFor(() => expect(result.current.index).toBeNull());
     expect(openedPhotoId(window.history.state)).toBeNull();
+  });
+
+  it("closes on a press that comes the moment it is drawn, before anything else has run", async () => {
+    const { result } = renderHook(() => {
+      const viewer = useLightbox(ids);
+      const { index, close } = viewer;
+      useLayoutEffect(() => {
+        if (index != null) close();
+      }, [index, close]);
+      return viewer;
+    });
+    act(() => result.current.open("id-b"));
+    await waitFor(() => expect(result.current.index).toBeNull());
   });
 
   it("closes with the close action and with Escape by taking the same step back, leaving no entry of ours behind", async () => {

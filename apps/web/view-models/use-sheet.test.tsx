@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHEET_HISTORY_KEY, isSheetState, useSheet } from "./use-sheet";
 
@@ -35,6 +36,19 @@ describe("useSheet", () => {
     act(() => result.current.show());
     expect(result.current.open).toBe(true);
     act(() => result.current.close());
+    await waitFor(() => expect(result.current.open).toBe(false));
+  });
+
+  it("closes on a press that comes the moment it is drawn, before anything else has run", async () => {
+    const { result } = renderHook(() => {
+      const drawn = useSheet();
+      const { open, close } = drawn;
+      useLayoutEffect(() => {
+        if (open) close();
+      }, [open, close]);
+      return drawn;
+    });
+    act(() => result.current.show());
     await waitFor(() => expect(result.current.open).toBe(false));
   });
 
