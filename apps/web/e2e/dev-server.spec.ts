@@ -16,7 +16,7 @@ test("the development server opens a page that works, and stays connected to rel
   const response = await page.goto("/login");
   expect(response?.status()).toBe(200);
   await connected;
-  await expect(page.getByRole("button", { name: copy.login.continue })).toBeEnabled();
+  await expect(page.getByRole("button", { name: copy.login.continue.google })).toBeEnabled();
   await botCheck;
 });
 

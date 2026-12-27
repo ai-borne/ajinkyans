@@ -5,7 +5,7 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { JOINED } from "./fake-data.ts";
 import { FIRST_VIEWS, signInIsInFirstView } from "./first-view.ts";
 import { expect, test } from "./member.ts";
-import { GOOGLE_WORDS, standInForBotCheck, standInForGoogle } from "./stand-ins.ts";
+import { PROVIDER_WORDS, standInForBotCheck, standInForProvider } from "./stand-ins.ts";
 
 // The first page a visitor meets, in the real build under the enforced policy: what it asks the database, and when it
 // asks for the bot check.
@@ -19,7 +19,7 @@ async function openLive(page: Page) {
 
 const ONE_FRAME_MS = 1000 / 60;
 
-const signIn = (page: Page) => page.locator("[data-home]").getByRole("button");
+const signIn = (page: Page) => page.locator("[data-home]").getByRole("button").first();
 
 test("home asks the database its one question at most once, and not again on the next visit", async ({ request }) => {
   const asked = async () => {
@@ -31,11 +31,11 @@ test("home asks the database its one question at most once, and not again on the
   expect(await asked()).toBe(0);
 });
 
-test("home shows the whole sign-in button without scrolling, with the count above it", async ({ memberPage: page, context }) => {
+test("home shows both sign-in buttons whole, and the same size, without scrolling, with the count above it", async ({ memberPage: page, context }) => {
   await context.clearCookies();
   for (const view of FIRST_VIEWS) {
-    // Trial: every check of a real press, without pressing. This server has the sign-in keys, so the button is live.
-    await (await signInIsInFirstView(page, view)).click({ trial: true });
+    // Trial: every check of a real press, without pressing. This server has the sign-in keys, so the buttons are live.
+    for (const button of await signInIsInFirstView(page, view)) await button.click({ trial: true });
     await expect(page.locator("[data-landing-counts]")).toHaveText(copy.home.counts(JOINED.alumni, JOINED.batches));
   }
 });
@@ -58,13 +58,13 @@ test("a sign-in tapped before the bot check has loaded waits for it, then goes t
   await context.clearCookies();
   let release: () => void = () => undefined;
   await standInForBotCheck(page, new Promise<void>((resolve) => (release = resolve)));
-  await standInForGoogle(page, context, baseURL!);
+  await standInForProvider(page, context, baseURL!, "google");
 
   await openLive(page);
   await signIn(page).click();
-  await expect(signIn(page)).toHaveText(copy.login.opening);
+  await expect(signIn(page)).toHaveText(copy.login.opening.google);
   release();
-  await page.getByRole("link", { name: GOOGLE_WORDS }).click();
+  await page.getByRole("link", { name: PROVIDER_WORDS.google }).click();
   await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
 });
 

@@ -70,6 +70,7 @@ export const e2eStorage = (env: Record<string, string | undefined>): string => (
 // Words, not keys: they open nothing but the fake backend.
 export const FAKE_KEYS = { anon: "made-up-anon-key", service: "made-up-service-key" } as const;
 const FAKE_LINK_SECRET = "made-up-link-secret";
+const FAKE_APPLE_SECRET = "made-up-apple-secret";
 
 // The secret names come from the example file that lists them, so a secret added later is emptied here too.
 export function secretNames(example: string): string[] {
@@ -108,6 +109,7 @@ export function e2eServerEnv(parent: Record<string, string | undefined>, names: 
   env.TURNSTILE_SITE_KEY = TURNSTILE_TEST_KEYS.siteKey;
   env.TURNSTILE_SECRET = TURNSTILE_TEST_KEYS.secret;
   env.TURNSTILE_HOSTNAMES = E2E_HOSTS;
+  env.APPLE_SIGN_IN = "on";
   // Cloudflare's local server writes a trace of every request to disk unless it is told not to. No test reads it, and with
   // several parts running it kept the disk so busy that a sign-out, which empties the browser's cache there, took seconds.
   env.X_LOCAL_OBSERVABILITY = "false";
@@ -123,5 +125,6 @@ export function e2eMemberEnv(parent: Record<string, string | undefined>, names: 
     SUPABASE_SERVICE_ROLE_KEY: FAKE_KEYS.service,
     GLANCE_TOKEN_SECRET: FAKE_LINK_SECRET,
     PHOTO_LINK_SECRET: FAKE_LINK_SECRET,
+    APPLE_CLIENT_SECRET: FAKE_APPLE_SECRET,
   };
 }

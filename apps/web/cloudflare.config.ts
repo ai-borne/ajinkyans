@@ -63,6 +63,11 @@ export default defineConfig({
       SITE_URL: bindings.secret(),
       GLANCE_TOKEN_SECRET: bindings.secret(),
       PHOTO_LINK_SECRET: bindings.secret(),
+      // "on" shows Apple's sign-in button. Not a secret, but set like one, so it can be changed in Cloudflare without a deploy.
+      APPLE_SIGN_IN: bindings.secret(),
+      // The secret Supabase has too, made from Apple's key for six months at a time (docs/runbooks/security-settings.md). It switches a
+      // member's Apple sign-in off before their account is deleted.
+      APPLE_CLIENT_SECRET: bindings.secret(),
       SERVER_TIMING: bindings.secret(),
       SENTRY_DSN: bindings.secret(),
       // How many error reports are passed on in a minute, from one address and in all. Sentry's free plan takes 5,000 a month.

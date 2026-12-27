@@ -1,5 +1,6 @@
 "use client";
 
+import type { SignInProvider } from "@ajinkyans/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/public-copy";
 import type { BrowserConfig } from "@/lib/browser-config";
@@ -9,24 +10,24 @@ import { deviceDiagnostics, type DiagnosticReport } from "@/lib/diagnostics";
 // browser client is loaded only when the button is pressed (import() makes it a separate download). Problems are shown
 // as words on the page, through `error`.
 export function useLogin(config: BrowserConfig | null) {
-  const [busy, setBusy] = useState(false);
+  // Which button was pressed, until it has led away or failed.
+  const [busy, setBusy] = useState<SignInProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const waiting = useRef(false);
+  const waiting = useRef<SignInProvider | null>(null);
   const execute = useRef<(() => void) | null>(null);
-  const startRef = useRef<(token: string) => Promise<void>>(async () => undefined);
+  const startRef = useRef<(token: string, provider: SignInProvider) => Promise<void>>(async () => undefined);
 
   // `why` is what is reported, for all but missing keys, which the deploy checks (lib/production-deploy.ts).
   const fail = useCallback((message: string, why?: Omit<DiagnosticReport, "area">) => {
     if (why) deviceDiagnostics().report({ area: "signIn", ...why });
-    waiting.current = false;
+    waiting.current = null;
     setError(message);
-    setBusy(false);
+    setBusy(null);
   }, []);
 
   const start = useCallback(
-    async (token: string) => {
+    async (token: string, provider: SignInProvider) => {
       if (!config) return fail(copy.login.missingKeys);
-      setBusy(true);
       try {
         const clearance = await fetch("/api/v1/auth/turnstile", {
           method: "POST",
@@ -36,8 +37,8 @@ export function useLogin(config: BrowserConfig | null) {
         if (!clearance.ok) return fail(copy.login.checkFailed, { step: "request", status: clearance.status });
         const { browserClient } = await import("@/lib/browser-client");
         const { error: oauthError } = await browserClient(config.url, config.anonKey).auth.signInWithOAuth({
-          provider: "google",
-          options: { redirectTo: `${window.location.origin}/auth/callback?next=/enter` },
+          provider,
+          options: { redirectTo: `${window.location.origin}/auth/callback` },
         });
         if (oauthError) fail(oauthError.message, { step: "provider", status: oauthError.status });
       } catch (error) {
@@ -53,10 +54,11 @@ export function useLogin(config: BrowserConfig | null) {
 
   const onToken = useCallback(
     (value: string) => {
-      if (!waiting.current) return;
+      const provider = waiting.current;
+      if (!provider) return;
       if (!value) return fail(copy.login.checkFailed, { step: "botCheck" });
-      waiting.current = false;
-      void startRef.current(value);
+      waiting.current = null;
+      void startRef.current(value, provider);
     },
     [fail],
   );
@@ -66,11 +68,11 @@ export function useLogin(config: BrowserConfig | null) {
     if (waiting.current) widget.execute();
   }, []);
 
-  function signIn() {
+  function signIn(provider: SignInProvider) {
     setError(null);
     if (!config) return fail(copy.login.missingKeys);
-    waiting.current = true;
-    setBusy(true);
+    waiting.current = provider;
+    setBusy(provider);
     execute.current?.();
   }
 

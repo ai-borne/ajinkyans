@@ -10,6 +10,8 @@ export const DIAGNOSTIC_FAILURES = {
   promise: "RejectionError",
   upload: "UploadError",
   signIn: "SignInError",
+  connect: "ConnectError",
+  appleOff: "AppleOffError",
   tags: "TagsError",
   profile: "ProfileError",
   report: "ReportError",
@@ -20,7 +22,7 @@ export const DIAGNOSTIC_AREAS = Object.keys(DIAGNOSTIC_FAILURES) as [DiagnosticA
 
 /** Where in it. Also what a member had just done, for the trail that leads up to a report. Always one of these, never words made up at the time. */
 export const DIAGNOSTIC_STEPS = [
-  "botCheck", "provider", "request", "exchange", "viewer",
+  "botCheck", "provider", "request", "exchange", "viewer", "ask", "token", "revoke",
   "uploadStarted", "uploadWaiting", "attempt", "answer", "limit", "heic",
   "tagsSent", "save",
   "page", "route", "middleware",

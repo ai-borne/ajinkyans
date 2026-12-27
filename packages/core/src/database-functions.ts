@@ -1,4 +1,4 @@
-import type { TagEmailStatus } from "./constants";
+import type { SignInProvider, TagEmailStatus } from "./constants";
 import type { HeldPhoto, Occasion, PhotoHouse } from "./database";
 import type { ShareHeaderRow } from "./database-family-links";
 import type { BlockedRow, FeedRow, NoticeRow, PostRow, SharedPostRow, ViewerContextRow } from "./database-screens";
@@ -101,6 +101,11 @@ export type DatabaseFunctions = {
   tag_emails_sent_today: {
     Args: { p_tagger: string };
     Returns: number;
+  };
+  // Notes that the signed-in member is about to connect this sign-in in Settings (Phase 18a). It counts for SIGN_IN_LINK_MINUTES.
+  ask_sign_in_link: {
+    Args: { p_provider: SignInProvider };
+    Returns: undefined;
   };
   // Counts a photograph before it is stored, or refuses with DB_ERROR_CODES.uploadCheck (Phase 17).
   claim_upload: {

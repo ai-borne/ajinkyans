@@ -1,0 +1,28 @@
+/* What stands at the top and the foot of the screen, and how far everything else keeps from it. Sizes are tokens in globals.css. */
+
+/* How far from the top of the screen a message comes: under the header and the band below it (lib/bar-heights.ts measures them).
+   An open sheet covers those, and has a title and a close button of its own a little lower, so there it comes at the top. */
+:root:not(:has([data-sheet-panel])) {
+  --message-under: var(--top-bar-height);
+}
+:root {
+  --message-room: calc(var(--message-under, env(safe-area-inset-top, 0px)) + var(--spacing-grid-1));
+}
+
+/* The foot of the screen, which a phone's tab bar takes up, and how far the floating Add button stands from there and from the side.
+   The message about an upload is level with that button (upload-message.css). */
+:root {
+  --screen-foot: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+  --fab-inset: var(--spacing-fab-gap);
+  @media (width >= 48rem) {
+    --screen-foot: env(safe-area-inset-bottom, 0px);
+    --fab-inset: calc(var(--spacing-fab-gap) * 2);
+  }
+}
+
+/* What the keyboard moves to comes to rest above a phone's tab bar, never behind it. */
+html {
+  @media (width < 48rem) {
+    scroll-padding-bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -65,7 +65,7 @@ describe("member routes", () => {
 
   it("maps a turnstile failure and an unknown code to the same sign-in sentence", () => {
     assert.equal(loginErrorCopy("turnstile"), copy.login.expired);
-    assert.equal(loginErrorCopy("oauth"), copy.login.expired);
+    assert.equal(loginErrorCopy("oauth"), copy.login.failed);
     assert.equal(loginErrorCopy(undefined), null);
   });
 

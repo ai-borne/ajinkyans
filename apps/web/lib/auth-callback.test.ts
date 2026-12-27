@@ -15,7 +15,7 @@ describe("where the sign-in callback sends a member", () => {
   });
 
   it("never follows a link that leaves the site", () => {
-    for (const bad of ["//evil.test", "https://evil.test", "evil", "/\\evil.test", "/%2F%2Fevil.test", "javascript:alert(1)"]) {
+    for (const bad of ["//evil.test", "https://evil.test", "evil", "/\\evil.test", "/%2F%2Fevil.test", "javascript:alert(1)", "/%5Cevil.test", "/%5c%5cevil.test", "/%252F%252Fevil.test/%5C", "/\tevil", "/\n/evil.test", "/%09/evil.test", "/%", "///evil.test", "\\\\evil.test"]) {
       assert.equal(callbackNext(bad), "/enter", bad);
     }
   });

@@ -5,12 +5,13 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { PUBLIC_PATHS } from "../lib/public-paths.ts";
 import { RETIRED_LINK_PAGE } from "../lib/retired-links.ts";
 import { ADMIN_EMAIL, NEWCOMER_EMAIL, WAITING_EMAIL } from "./fake-accounts.ts";
-import { DELETION, EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
+import { EMPTY_BATCH, FEED_PHOTOS, MEMBER, UNREAD, uuid } from "./fake-data.ts";
 import { FAMILY_HASH, PENDING } from "./fake-screens.ts";
-import { add, openCheck, post, postUntilCheck } from "./adding.ts";
-import { avatar, expect, live, loseTheLine, remember, tiles } from "./member.ts";
-import { changeCity, openAccount, SETTINGS_PAGES, settingsAddress, settingsRow } from "./settings.ts";
-import { needACheck, standInForUploads } from "./upload-route.ts";
+import { add, openCheck, postUntilCheck } from "./adding.ts";
+import { expect, live, loseTheLine, remember, tiles } from "./member.ts";
+import { needACheck } from "./upload-route.ts";
+import { button, heading, photographsShown, pictureShown, sheet, sheetFrom, titled, type Opened, type Screen } from "./screen-parts.ts";
+import { SETTINGS_SCREENS } from "./screens-settings.ts";
 import { openDetails } from "./viewer.ts";
 
 // Every screen the app has, and how a test gets to it: who is looking, the address, and what must be there before it is
@@ -18,29 +19,6 @@ import { openDetails } from "./viewer.ts";
 
 /** The member has chosen to see photographs one at a time. */
 const oneAtATime = (context: BrowserContext, baseURL: string) => remember(context, baseURL, "single");
-
-type Opened = { page: Page; picture: Buffer };
-export type Screen = {
-  name: string;
-  path: string;
-  /** Who is signed in: the made-up member unless said, and null for nobody. */
-  as?: string | null;
-  status?: number;
-  /** Anything the browser needs before the address is opened. */
-  before?: (context: BrowserContext, baseURL: string) => Promise<void>;
-  ready: (opened: Opened) => Promise<void>;
-};
-
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
-const button = (within: Page | Locator, name: string) => within.getByRole("button", { name, exact: true });
-const sheet = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
-const pictureShown = (image: Locator) => expect.poll(() => image.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-
-async function photographsShown(page: Page) {
-  await expect(tiles(page).first().getByRole("img")).toHaveCSS("opacity", "1");
-}
-
-const titled = (title: string) => async ({ page }: Opened) => expect(heading(page, title)).toBeVisible();
 
 async function openViewer(page: Page): Promise<Locator> {
   await live(page);
@@ -67,13 +45,6 @@ async function openMenu(page: Page): Promise<Locator> {
   return viewer;
 }
 
-/** A sheet opened by a button on a page. */
-const sheetFrom = (opener: string, title: string) => async ({ page }: Opened) => {
-  await live(page);
-  await button(page, opener).click();
-  await expect(sheet(page, title).getByRole("heading", { name: title })).toBeVisible();
-};
-
 const viewerDetails = async ({ page }: Opened) => {
   await openViewer(page);
   await expect((await openDetails(page)).getByRole("heading", { name: copy.photo.details })).toBeVisible();
@@ -82,7 +53,7 @@ const viewerDetails = async ({ page }: Opened) => {
 export const SCREENS: readonly Screen[] = [
   { name: "home", path: "/", as: null, ready: titled(copy.home.title) },
   { name: "sign-in", path: "/login", as: null, ready: titled(copy.login.title) },
-  { name: "sign-in, after a sign-in that did not finish", path: "/login?error=oauth", as: null, ready: async ({ page }) => expect(page.getByText(copy.login.expired)).toBeVisible() },
+  { name: "sign-in, after a sign-in that did not finish", path: "/login?error=oauth", as: null, ready: async ({ page }) => expect(page.getByText(copy.login.failed)).toBeVisible() },
   { name: "rules", path: PUBLIC_PATHS.rules, as: null, ready: titled(copy.rules.title) },
   { name: "privacy", path: PUBLIC_PATHS.privacy, as: null, ready: titled(copy.privacy.title) },
   { name: "retired link", path: RETIRED_LINK_PAGE, as: null, ready: titled(copy.retired.title) },
@@ -236,64 +207,5 @@ export const SCREENS: readonly Screen[] = [
       await pictureShown(page.locator("main img").first());
     },
   },
-  {
-    name: "Settings, for an admin",
-    path: MEMBER_PATHS.settings,
-    as: ADMIN_EMAIL,
-    ready: async ({ page }) => {
-      await expect(heading(page, copy.nav.settings)).toBeVisible();
-      await expect(settingsRow(page, copy.nav.review)).toBeVisible();
-      await expect(settingsRow(page, copy.nav.directory)).toBeVisible();
-    },
-  },
-  ...SETTINGS_PAGES.map(({ id, title, holds }) => ({
-    name: `Settings: ${title}`,
-    path: settingsAddress(id),
-    ready: async ({ page }: Opened) => {
-      await expect(heading(page, title)).toBeVisible();
-      await expect(holds(page)).toBeVisible();
-    },
-  })),
-  {
-    name: "Settings: a changed profile, with Save",
-    path: settingsAddress("profile"),
-    ready: async ({ page }) => {
-      await changeCity(page);
-      await expect(button(page, copy.profile.save)).toBeVisible();
-    },
-  },
-  {
-    name: "the question before leaving a changed profile",
-    path: settingsAddress("profile"),
-    ready: async ({ page }) => {
-      await changeCity(page);
-      await avatar(page).click();
-      await expect(sheet(page, copy.profile.unsaved.title).getByText(copy.profile.unsaved.body)).toBeVisible();
-    },
-  },
-  {
-    name: "sign-out sheet, with a photograph not sent yet",
-    path: MEMBER_PATHS.feed,
-    before: async (context) => {
-      await standInForUploads(context, { "made-up.jpg": "lost" });
-    },
-    ready: async ({ page, picture }) => {
-      await photographsShown(page);
-      await live(page);
-      await post(await add(page, ["made-up.jpg"], picture), 1);
-      await expect(page.getByText(copy.status.adding(1, 1), { exact: true })).toBeVisible();
-      await openAccount(page);
-      await button(page, copy.signOut).click();
-      await expect(sheet(page, copy.leaving.title).getByText(copy.status.notSent(1))).toBeVisible();
-    },
-  },
-  {
-    name: "delete-account sheet",
-    path: settingsAddress("account"),
-    ready: async ({ page, picture }) => {
-      const words = copy.settings.deleteAccount;
-      await sheetFrom(words.open, words.title)({ page, picture });
-      await expect(page.getByText(words.photographs(DELETION.photographs))).toBeVisible();
-    },
-  },
+  ...SETTINGS_SCREENS,
 ];

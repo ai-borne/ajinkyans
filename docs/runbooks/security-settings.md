@@ -23,6 +23,44 @@ Tagging is rate limited: the zone's one rate limit rule covers `/api/v1/photos/â
 
 The settings of the project `ajinkyans`, and what keeps reports free of personal details, are in [the diagnostics runbook](diagnostics.md).
 
+## Sign-in: Supabase, Apple and Google
+
+Read back in the dashboards on 27 December 2026, unless a row says otherwise.
+
+| Where | Setting | Value |
+|---|---|---|
+| Supabase, Sign In / Providers | Google | on |
+| | Apple | on only while the live site offers it. Client IDs: `com.ajinkyans.app.web`. The phone app's `com.ajinkyans.app` is added when there is an app |
+| | Email, phone, anonymous sign-ins and every other method | off. The app uses none of them, and each one left on is another way in |
+| | Manual linking | on once the live site has "Connect" in Settings. The database still refuses a second sign-in that the member did not ask for there |
+| Supabase, URL Configuration | Site URL and redirect URLs | exact addresses, no `*`: see [the first deploy runbook](first-deploy.md) |
+| Apple, Identifiers | App ID | `com.ajinkyans.app`. It can never change once an app with it is in a store |
+| | Services ID, for the website | `com.ajinkyans.app.web`, with the domains and return addresses of Supabase and of `ajinkyans.com/auth/apple/callback`, and no others |
+| Apple, Keys | "Ajinkyans Sign in with Apple" | made on 27 December 2026. The key file is in Sunil's password manager and nowhere else |
+| Apple, Services, email communication | `ajinkyans.com` and `send.ajinkyans.com` | registered, so that our emails reach members who hide their address |
+
+### Switching Apple's button off
+
+1. Fast, with no deploy: Supabase, Authentication, Sign In / Providers, Apple, off. Nobody can sign in with Apple from that moment. The button still shows, and leads to a message that the sign-in did not finish.
+2. To take the button away as well: `APPLE_SIGN_IN=off` in `apps/web/.dev.vars`, and deploy.
+
+Members who signed up with Apple alone cannot sign in while it is off. Nothing of theirs is lost.
+
+### Renewing Apple's secret
+
+The secret is made from the key and works for at most six months. **The one made on 27 December 2026 must be replaced by 27 May 2027.** Once it has run out, nobody can sign in with Apple. Every deploy says how many days are left, and stops when none are.
+
+1. Make a new secret from the key with the tool in [Supabase's Apple guide](https://supabase.com/docs/guides/auth/social-login/auth-apple), in your own browser.
+2. Paste it in Supabase (Apple, Secret Key) and save.
+3. Put the same one in `apps/web/.dev.vars` as `APPLE_CLIENT_SECRET`, and deploy. The site uses it to switch Apple's sign-in off when a member deletes their account.
+4. Sign in with Apple once, and write the new date here.
+
+### If the key may have leaked
+
+1. Apple Developer, Certificates, Identifiers & Profiles, Keys, "Ajinkyans Sign in with Apple", Revoke. Every secret made from it stops working at once.
+2. Make a new key for the same App ID, then renew the secret as above.
+3. Members notice nothing but a pause in signing in with Apple: their accounts hang on the App ID and not on the key.
+
 ## HTTPS and HSTS (both domains)
 
 - Always Use HTTPS is on. Plain `http://` answers with a permanent redirect.

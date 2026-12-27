@@ -123,6 +123,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return onePhotoCard(body);
     case "POST /rest/v1/rpc/blocked_members":
       return answer(200, BLOCKED);
+    case "POST /rest/v1/rpc/ask_sign_in_link":
+      return answer(200, null);
     case "POST /rest/v1/rpc/account_deletion_preview":
       return answer(200, [DELETION]);
     case "GET /rest/v1/profiles":

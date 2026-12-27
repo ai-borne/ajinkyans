@@ -5,12 +5,13 @@ import { copy } from "@/content/copy";
 import { reportServerError } from "@/lib/diagnostics-server";
 import { POST } from "./route";
 
-const world = vi.hoisted(() => ({ email: "founder@example.com", refusal: null as { code: string; message: string } | null }));
+const world = vi.hoisted(() => ({ email: "founder@example.com" as string | null, refusal: null as { code: string; message: string } | null }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({ FOUNDER_EMAILS: "founder@example.com", SUPABASE_SERVICE_ROLE_KEY: "made-up" }) }));
 vi.mock("@/lib/diagnostics-server", () => ({ reportServerError: vi.fn() }));
 vi.mock("@/lib/http", () => ({
   json: (body: unknown, status = 200) => Response.json(body, { status }),
-  authedClient: async () => ({ email: world.email, userId: "u1" }),
+  // The session's own address says founder throughout: only the one Google vouches for may count.
+  authedClient: async () => ({ email: "founder@example.com", googleEmail: world.email, userId: "u1" }),
   createServiceClient: () => ({ rpc: async () => ({ error: world.refusal }) }),
 }));
 
@@ -29,6 +30,13 @@ describe("making a founder an admin", () => {
     expect(await ask()).toEqual({ status: 200, body: { ok: true } });
     world.email = "someone@example.com";
     expect(await ask()).toEqual({ status: 403, body: { error: apiErrors.notFounder } });
+  });
+
+  it("refuses a hidden address, one Google has not verified, and one that only looks like a founder's", async () => {
+    for (const email of [null, "x7k2@privaterelay.appleid.com", "founder@example.com.evil.test", "founder+1@example.com", "f\u043eunder@example.com", " "]) {
+      world.email = email;
+      expect(await ask(), String(email)).toEqual({ status: 403, body: { error: apiErrors.notFounder } });
+    }
   });
 
   it("answers a failure in plain words, and reports it by its code alone", async () => {

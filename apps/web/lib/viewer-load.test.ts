@@ -67,6 +67,6 @@ describe("loadViewer", () => {
     const { client, calls } = fake({ claims: null, flag: false });
     const viewer = await loadViewer(client);
     assert.deepEqual(calls, [{ fn: "vouching_enabled", args: undefined }]);
-    assert.deepEqual(viewer, { userId: null, email: null, profile: null, vouchingEnabled: false, unread: 0, suggestedName: null });
+    assert.deepEqual(viewer, { userId: null, email: null, profile: null, vouchingEnabled: false, unread: 0, suggestedName: null, signIns: [] });
   });
 });

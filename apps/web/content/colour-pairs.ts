@@ -52,6 +52,9 @@ export const textPairs: Pair[] = [
   ["accent", "sheet"],
   ["on-badge", "badge"],
   ["on-fab", "fab"],
+  // The sign-in buttons.
+  ["on-apple", "apple"],
+  ["on-google", "google"],
   ["text", "placeholder-1"],
   ["text", "placeholder-2"],
   ["text", "placeholder-3"],
@@ -88,6 +91,9 @@ export const nonTextPairs: Pair[] = [
   ["viewer-liked", "viewer"],
   ["viewer-liked", "viewer-raised"],
   ["viewer-liked", "viewer-hover"],
+  // The sign-in buttons' edges on the page.
+  ["apple", "surface"],
+  ["google-edge", "surface"],
   // The flag on the home page's drawing, against its sky.
   ["flag", "surface"],
 ];

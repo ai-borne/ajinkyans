@@ -3,7 +3,8 @@ import { basename, dirname, join } from "node:path";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { FEED_PHOTOS, MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, signIn, test } from "./member.ts";
-import { SCREENS, type Screen } from "./screens.ts";
+import type { Screen } from "./screen-parts.ts";
+import { SCREENS } from "./screens.ts";
 
 // Cloudflare's Early Hints is on for the live site. It remembers the Link header of an address, and sends it to whoever asks for
 // that address next, before the app has said who they are. So the header may name only files every visitor may have: the build's

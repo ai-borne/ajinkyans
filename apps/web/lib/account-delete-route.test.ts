@@ -94,6 +94,31 @@ describe("deleting an account: the last admin", () => {
   });
 });
 
+describe("deleting an account: Apple's sign-in first", () => {
+  const touched = (log: string[]) => log.some((line) => line.startsWith("files") || line.startsWith("delete user"));
+
+  it("deletes nothing while a member's Apple sign-in is still on, and says what to do", async () => {
+    const { world, log } = setup({ apple: "on" });
+    assert.deepEqual(await answer(await deleteAccount(ask(confirmed), world)), { status: 409, body: { error: apiErrors.appleFirst, needs: "apple" } });
+    assert.ok(!touched(log));
+  });
+
+  it("deletes once it is switched off, and for a member who can no longer use that Apple account", async () => {
+    for (const [scenario, body] of [[{ apple: "off" }, confirmed], [{ apple: "on" }, { ...confirmed, withoutApple: true }]] as const) {
+      const { world, log } = setup(scenario);
+      assert.equal((await deleteAccount(ask(body), world)).status, 200);
+      assert.ok(touched(log));
+    }
+  });
+
+  it("takes no other value for that, and no way around the other checks with it", async () => {
+    const { world } = setup({ apple: "on" });
+    assert.equal((await deleteAccount(ask({ ...confirmed, withoutApple: "true" }), world)).status, 409);
+    const stranger = setup({ apple: "on", human: false });
+    assert.equal((await deleteAccount(ask({ ...confirmed, withoutApple: true }), stranger.world)).status, 403);
+  });
+});
+
 describe("deleting an account: files, then the member, then the session", () => {
   it("deletes every file of every one of the member's photographs, then the member, then ends the session", async () => {
     const ids = photoIds(3);

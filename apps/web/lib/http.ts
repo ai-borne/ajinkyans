@@ -5,7 +5,7 @@ import type { Database } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { configured, workerEnv, type CloudflareEnv } from "./env";
 import { json } from "./responses";
-import { SessionNotChecked, readSessionIdentity, verifySessionIdentity, type SessionCheck, type SessionIdentity } from "./session-claims";
+import { SessionNotChecked, readSessionIdentity, verifySessionIdentity, type SessionCheck, type SessionIdentity, type VerifiedIdentity } from "./session-claims";
 import { timedSupabaseFetch } from "./server-timing";
 
 export { json };
@@ -50,10 +50,14 @@ export function createServiceClient(env: CloudflareEnv) {
 
 type Auth = Parameters<typeof readSessionIdentity>[0] & Parameters<typeof verifySessionIdentity>[0];
 
+// The fast check knows neither what Google says of the address nor which Apple account is connected.
+type Member = SessionIdentity & Partial<Pick<VerifiedIdentity, "googleEmail" | "appleSubject">>;
+export type SignedInClient = { client: SupabaseClient<Database>; userId: string; email: string | null; googleEmail: string | null; appleSubject: string | null };
+
 // Who is signed in. The default asks the sign-in service, so a signed-out or revoked session stops at once. A route that
 // only reads asks for the fast check by name; it checks the signature here and a revoked session passes until it expires.
 // Who is asking, or the answer to give them. Only a session that has really ended is a 401: the phone wipes what it keeps at one.
-async function identityFor(auth: Auth, check: SessionCheck = "network", token?: string): Promise<SessionIdentity | { error: Response }> {
+async function identityFor(auth: Auth, check: SessionCheck = "network", token?: string): Promise<Member | { error: Response }> {
   try {
     const identity = await (check === "local" ? readSessionIdentity(auth, token) : verifySessionIdentity(auth, token));
     return identity ?? { error: json({ error: copy.errors.signInRequired }, 401) };
@@ -66,7 +70,7 @@ async function identityFor(auth: Auth, check: SessionCheck = "network", token?: 
 export async function authedClient(
   request: Request,
   options: { check?: SessionCheck } = {},
-): Promise<{ client: SupabaseClient<Database>; userId: string; email: string | null } | { error: Response }> {
+): Promise<SignedInClient | { error: Response }> {
   const env = workerEnv();
   if (!configured(env)) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
   const header = request.headers.get("authorization");
@@ -78,12 +82,12 @@ export async function authedClient(
     });
     const identity = await identityFor(client.auth, options.check, token);
     if ("error" in identity) return identity;
-    return { client, userId: identity.userId, email: identity.email };
+    return { client, userId: identity.userId, email: identity.email, googleEmail: identity.googleEmail ?? null, appleSubject: identity.appleSubject ?? null };
   }
 
   const client = await createSupabaseServer();
   if (!client) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
   const identity = await identityFor(client.auth, options.check);
   if ("error" in identity) return identity;
-  return { client, userId: identity.userId, email: identity.email };
+  return { client, userId: identity.userId, email: identity.email, googleEmail: identity.googleEmail ?? null, appleSubject: identity.appleSubject ?? null };
 }

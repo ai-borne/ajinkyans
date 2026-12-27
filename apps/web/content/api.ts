@@ -40,6 +40,9 @@ export const apiErrors = {
   familyLinkLimited: "Too many attempts. Wait and try the link again.",
   shareInvalid: "Choose a batch to share",
   shareUnavailable: "Family links are not available right now.",
+  appleNotConnected: "Apple is not connected to your account",
+  appleUnavailable: settings.deleteAccount.apple.unavailable,
+  appleFirst: settings.deleteAccount.apple.again,
   // Deleting an account (Phase 15). Each says what happened to the member's files and account, and never more.
   accountCheckFailed: "The check did not pass. Please try again.",
   wrongSchoolNumber: "That is not your school number.",

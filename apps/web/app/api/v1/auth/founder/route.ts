@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-  if (!auth.email || !allow.includes(auth.email.toLowerCase())) return json({ error: apiErrors.notFounder }, 403);
+  if (!auth.googleEmail || !allow.includes(auth.googleEmail)) return json({ error: apiErrors.notFounder }, 403);
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: apiErrors.serviceRole }, 503);
   const service = createServiceClient(env);
   const { error } = await service.rpc("promote_founder", { target: auth.userId });

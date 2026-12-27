@@ -5,6 +5,7 @@ import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeUploadStore } from "@/screen-test/fake-upload-store";
 import { withProviders } from "@/screen-test/fake-supabase";
 import { DevicePhotosKeeper } from "./device-photos-keeper";
+import { copy } from "@/content/copy";
 import { LoginForm } from "./login-form";
 
 let photos = fakeDevicePhotos();
@@ -79,7 +80,7 @@ describe("the photographs kept on the device, on every member page", () => {
 
 describe("the photographs kept on the device, on the home and sign-in pages, which hold the sign-in form", () => {
   it("are wiped as it opens, with those still to be sent and any older copies", () => {
-    render(<LoginForm siteKey="" supabase={null} />);
+    render(<LoginForm offers={[{ provider: "google", mark: null, look: "", label: copy.login.continue.google, opening: copy.login.opening.google }]} siteKey="" supabase={null} />);
     expect(clearDevicePhotos).toHaveBeenCalledTimes(1);
     expect(clearUnsentPhotos).toHaveBeenCalledTimes(1);
     expect(clearOldCopies).toHaveBeenCalledTimes(1);

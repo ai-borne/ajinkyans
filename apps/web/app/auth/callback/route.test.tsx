@@ -4,28 +4,31 @@ import { reportServerError } from "@/lib/diagnostics-server";
 import { GET } from "./route";
 
 const world = vi.hoisted(() => ({ exchange: { error: null as object | null }, viewer: (async () => null) as () => Promise<null> }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "cleared" }) }) }));
+const cookie = vi.hoisted(() => ({ gone: [] as string[], cleared: true }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "cleared" }), delete: (name: string) => cookie.gone.push(name) }) }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({ TURNSTILE_SECRET: "secret" }) }));
-vi.mock("@/lib/turnstile", () => ({ loginClearanceValid: async () => true, turnstileCookieName: () => "cleared" }));
+vi.mock("@/lib/turnstile", () => ({ loginClearanceValid: async () => cookie.cleared, turnstileCookieName: () => "cleared" }));
 vi.mock("@/lib/http", () => ({ createSupabaseServer: async () => ({ auth: { exchangeCodeForSession: async () => world.exchange } }) }));
 vi.mock("@/lib/viewer", () => ({ loadViewer: () => world.viewer() }));
 vi.mock("@/lib/diagnostics-server", () => ({ reportServerError: vi.fn() }));
 
-const reported = async (query: string) => {
-  const response = await GET(new Request(`https://ajinkyans.com/auth/callback?${query}`));
-  expect(response.headers.get("location")).toBe("https://ajinkyans.com/enter");
+const FAILED = "/login?error=oauth";
+const back = async (query: string) => (await GET(new Request(`https://ajinkyans.com/auth/callback?${query}`))).headers.get("location");
+const reported = async (query: string, page = "/enter") => {
+  expect(await back(query)).toBe(`https://ajinkyans.com${page}`);
   return vi.mocked(reportServerError).mock.calls.map(([report]) => report);
 };
 
 beforeEach(() => {
   vi.mocked(reportServerError).mockClear();
+  Object.assign(cookie, { gone: [], cleared: true });
   Object.assign(world, { exchange: { error: null }, viewer: async () => null });
 });
 
-describe("coming back from Google", () => {
-  it("reports a sign-in that Google finished and we could not", async () => {
+describe("coming back from Google or Apple", () => {
+  it("reports a sign-in that they finished and we could not", async () => {
     world.exchange = { error: { status: 400, code: "flow_state_expired", message: "words" } };
-    expect(await reported("code=9f8e7d")).toEqual([{ area: "signIn", step: "exchange", status: 400, code: "flow_state_expired" }]);
+    expect(await reported("code=9f8e7d", FAILED)).toEqual([{ area: "signIn", step: "exchange", status: 400, code: "flow_state_expired" }]);
   });
 
   it("reports a member whose profile could not be read", async () => {
@@ -34,10 +37,30 @@ describe("coming back from Google", () => {
     expect(await reported("code=9f8e7d")).toEqual([{ area: "signIn", step: "viewer", error }]);
   });
 
-  it("reports a sign-in that failed at Google, but not a member who pressed Cancel there", async () => {
-    expect(await reported("error=server_error&error_code=unexpected_failure")).toEqual([{ area: "signIn", step: "provider", code: "unexpected_failure" }]);
+  it("reports a sign-in that failed there, but not a member who pressed Cancel there", async () => {
+    expect(await reported("error=server_error&error_code=unexpected_failure", FAILED)).toEqual([{ area: "signIn", step: "provider", code: "unexpected_failure" }]);
     vi.mocked(reportServerError).mockClear();
-    expect(await reported("error=access_denied")).toEqual([]);
+    expect(await reported("error=access_denied", "/login")).toEqual([]);
+    expect(await reported("error=user_cancelled_authorize", "/login")).toEqual([]);
+  });
+
+  it("says the same thing whatever went wrong, so nobody learns whether an address belongs to a member", async () => {
+    const unknown = await back("error=server_error&error_code=unexpected_failure&error_description=Database+error+saving+new+user");
+    world.exchange = { error: { status: 403, code: "user_banned", message: "words" } };
+    expect(unknown).toBe(await back("code=9f8e7d"));
+  });
+
+  it("uses the robot check's pass up, however the sign-in ends", async () => {
+    for (const query of ["code=9f8e7d", "error=access_denied", "error=server_error"]) {
+      cookie.gone.length = 0;
+      await back(query);
+      expect(cookie.gone, query).toEqual(["cleared"]);
+    }
+  });
+
+  it("exchanges nothing without the robot check's pass", async () => {
+    cookie.cleared = false;
+    expect(await reported("code=9f8e7d", "/login?error=turnstile")).toEqual([]);
   });
 
   it("reports nothing when all went well", async () => {

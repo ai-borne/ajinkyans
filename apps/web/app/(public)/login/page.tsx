@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import { LoginForm } from "@/components/login-form";
+import { SignIn } from "@/components/sign-in";
 import { copy } from "@/content/copy";
-import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
 import { homePath, loginErrorCopy } from "@/lib/member-route";
 import { getViewer } from "@/lib/viewer";
@@ -15,7 +14,6 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const params = await searchParams;
-  const env = workerEnv();
   const viewer = await getViewer();
   const next = homePath(viewer);
   if (next !== "/") redirect(next);
@@ -24,8 +22,8 @@ export default async function LoginPage({
     <main className="grid gap-4">
       <PageTitle>{copy.login.title}</PageTitle>
       <p className="max-w-reading text-text-muted">{copy.login.lede}</p>
-      {notice ? <p className="text-base text-error">{notice}</p> : null}
-      <LoginForm siteKey={env.TURNSTILE_SITE_KEY ?? ""} supabase={browserConfig(env)} />
+      {notice ? <p className="max-w-reading text-base text-error">{notice}</p> : null}
+      <SignIn env={workerEnv()} />
     </main>
   );
 }

@@ -15,7 +15,7 @@ const joined = (alumni: number, batches: number) => parsePublicCounts([{ alumni,
 
 describe("home screen", () => {
   it("is Sunil's words: a title, the sign-in button and one line", () => {
-    assert.deepEqual(homeScreen(joined(0, 0)), { title: TITLE, counts: null, button: copy.login.continue, line: LINE });
+    assert.deepEqual(homeScreen(joined(0, 0)), { title: TITLE, counts: null, line: LINE });
   });
 
   it("leaves the count out at 99 alumni and gives the exact figures at 100", () => {
@@ -61,10 +61,12 @@ describe("homepage boundary", () => {
     assert.match(footer, /peer-has-\[\[data-home\]\]:mt-4/);
     assert.match(page, /text-lg/);
     assert.equal(page.includes(DISCLAIMER), false);
-    assert.match(login, /copy\.login\.continue/);
+    // Each button's words and shape are in one place, the same for every way to sign in.
+    const button = readFileSync(join(root, "components/provider-button.tsx"), "utf8");
+    assert.match(readFileSync(join(root, "components/sign-in.tsx"), "utf8"), /copy\.login\.continue/);
     assert.match(login, /TurnstileField/);
     assert.doesNotMatch(login, /copy\.home\.signIn/);
-    assert.match(login, /w-full/);
+    assert.match(button, /w-full/);
   });
 
   it("fails when a view uses brass text", () => {

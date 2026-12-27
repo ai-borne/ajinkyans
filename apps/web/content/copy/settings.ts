@@ -26,6 +26,22 @@ export const settings = {
   // The rules, the privacy page and the contact address, for every member.
   help: "Help",
   contact: "Questions or concerns? Write to",
+  // Account, the ways to sign in: connecting a second one, so that both lead to the same account.
+  signIns: {
+    title: "How you sign in",
+    names: { google: "Google", apple: "Apple" },
+    connected: "Connected",
+    connect: { google: "Connect Google", apple: "Connect Apple" },
+    connecting: "Opening…",
+    explain: "Connect a second way to sign in and both will open this same account.",
+    failed: "That could not be connected. Please try again.",
+    // How a visit to Google or Apple to connect it ended (lib/account-return.ts).
+    back: {
+      connected: "Connected. You can sign in either way from now on.",
+      taken: "That sign-in already opens another account here, so it cannot be connected to this one.",
+      notConnected: "That could not be connected. Please try again.",
+    },
+  },
   // Account, "Delete my account": the sheet that says what will go, asks for the school number, and deletes. The counts
   // come from the database's preview, photographs first. The last-admin sentence is also the server's refusal.
   deleteAccount: {
@@ -50,6 +66,23 @@ export const settings = {
       count === 1
         ? "Deleting… 1 photograph left. Keep this page open."
         : `Deleting… ${count} photographs left. Keep this page open.`,
+    // For a member with Apple connected: Apple's sign-in is switched off first.
+    apple: {
+      explain: "You sign in with Apple. Apple asks us to switch that off before we delete your account, so please confirm once with Apple. You will come back here.",
+      confirm: "Confirm with Apple",
+      opening: "Opening Apple…",
+      unable: "I cannot use that Apple account",
+      byHand: "We will delete your account without switching Apple off. You can remove Ajinkyans yourself in your Apple account:",
+      byHandLink: "how to do it, on Apple's site",
+      unavailable: "Apple could not be reached. Please try again.",
+      again: "Please confirm with Apple once more, then delete your account.",
+      back: {
+        appleOff: "Apple's sign-in is switched off. You can now delete your account.",
+        appleOther: "That was a different Apple account. Please use the one you sign in here with.",
+        appleNotOff: "Apple's sign-in was not switched off, and nothing was deleted. Please try again.",
+        appleStopped: "You stopped at Apple, so nothing was changed.",
+      },
+    },
     cancel: "Keep my account",
     failed: "Your account was not deleted. Please try again.",
     stopped: "Deleting stopped part-way: some of your photographs were deleted, but your account was kept. Please try again.",

@@ -1,3 +1,4 @@
+import type { SignInProvider } from "@ajinkyans/core";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
@@ -24,9 +25,9 @@ afterEach(() => {
 });
 
 // Presses the button, then plays the Turnstile widget: it was asked to run, and it hands back a token.
-async function pressAndClear(result: { current: ReturnType<typeof useLogin> }, token = "turnstile-token") {
+async function pressAndClear(result: { current: ReturnType<typeof useLogin> }, token = "turnstile-token", provider: SignInProvider = "google") {
   act(() => result.current.onReady({ execute, reset: vi.fn() }));
-  act(() => result.current.signIn());
+  act(() => result.current.signIn(provider));
   await act(async () => result.current.onToken(token));
 }
 
@@ -44,17 +45,17 @@ describe("useLogin", () => {
 
   it("says in words, not in a toast, that the keys are missing", () => {
     const { result } = renderHook(() => useLogin(null));
-    act(() => result.current.signIn());
+    act(() => result.current.signIn("google"));
     expect(result.current.error).toBe(copy.login.missingKeys);
-    expect(result.current.busy).toBe(false);
+    expect(result.current.busy).toBeNull();
   });
 
   it("runs the Turnstile check when pressed, and is busy until it answers", () => {
     const { result } = renderHook(() => useLogin(config));
     act(() => result.current.onReady({ execute, reset: vi.fn() }));
-    act(() => result.current.signIn());
+    act(() => result.current.signIn("google"));
     expect(execute).toHaveBeenCalledOnce();
-    expect(result.current.busy).toBe(true);
+    expect(result.current.busy).toBe("google");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -68,9 +69,19 @@ describe("useLogin", () => {
     expect(browserClient).toHaveBeenCalledWith(config.url, config.anonKey);
     expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=/enter` },
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
     expect(result.current.error).toBeNull();
+  });
+
+  it("opens Apple the same way, after the same check, when Apple is the one pressed", async () => {
+    const { result } = renderHook(() => useLogin(config));
+    await pressAndClear(result, "turnstile-token", "apple");
+    await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledOnce());
+    expect(JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({ token: "turnstile-token", action: "login" });
+    // The exact address the sign-in service is told to allow, with nothing added to it.
+    expect(signInWithOAuth).toHaveBeenCalledWith({ provider: "apple", options: { redirectTo: `${window.location.origin}/auth/callback` } });
+    expect(result.current.busy).toBe("apple");
   });
 
   it("does not open Google when the login check is refused, and says so", async () => {
@@ -79,7 +90,7 @@ describe("useLogin", () => {
     await pressAndClear(result);
     await waitFor(() => expect(result.current.error).toBe(copy.login.checkFailed));
     expect(signInWithOAuth).not.toHaveBeenCalled();
-    expect(result.current.busy).toBe(false);
+    expect(result.current.busy).toBeNull();
   });
 
   it("stops and says so when the check cannot be reached", async () => {
@@ -87,14 +98,14 @@ describe("useLogin", () => {
     const { result } = renderHook(() => useLogin(config));
     await pressAndClear(result);
     await waitFor(() => expect(result.current.error).toBe(copy.login.checkFailed));
-    expect(result.current.busy).toBe(false);
+    expect(result.current.busy).toBeNull();
   });
 
   it("stops and says so when Turnstile gives no token", async () => {
     const { result } = renderHook(() => useLogin(config));
     await pressAndClear(result, "");
     expect(result.current.error).toBe(copy.login.checkFailed);
-    expect(result.current.busy).toBe(false);
+    expect(result.current.busy).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -103,7 +114,7 @@ describe("useLogin", () => {
     const { result } = renderHook(() => useLogin(config));
     await pressAndClear(result);
     await waitFor(() => expect(result.current.error).toBe("Provider is not enabled"));
-    expect(result.current.busy).toBe(false);
+    expect(result.current.busy).toBeNull();
   });
 
   it("reports each way a sign-in can fail, once, and nothing when it works", async () => {
@@ -133,8 +144,8 @@ describe("useLogin", () => {
     const { result } = renderHook(() => useLogin(config));
     await pressAndClear(result);
     await waitFor(() => expect(result.current.error).toBe(copy.login.checkFailed));
-    act(() => result.current.signIn());
+    act(() => result.current.signIn("google"));
     expect(result.current.error).toBeNull();
-    expect(result.current.busy).toBe(true);
+    expect(result.current.busy).toBe("google");
   });
 });

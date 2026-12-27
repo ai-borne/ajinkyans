@@ -9,7 +9,7 @@ import {
 } from "./clean-text-fixture";
 import { CLEAN_TEXT_READ_MAX, OCCASION_NOTE_MAX, PROFILE_TEXT_MAX, REPORT_NOTE_MAX } from "./constants";
 import { actAs, story } from "./posts-fixture";
-import { displayNameFromGoogle, usernameSchema } from "./schemas";
+import { displayNameFromSignIn, usernameSchema } from "./schemas";
 import * as characters from "./text-characters";
 
 const LIMITS: Record<TextField, number> = { caption: OCCASION_NOTE_MAX, city: PROFILE_TEXT_MAX, profession: PROFILE_TEXT_MAX, "report note": REPORT_NOTE_MAX };
@@ -129,7 +129,7 @@ describe("a member's name in the database", () => {
   });
 
   it("can still come from Google when somebody signs up", async () => {
-    const name = displayNameFromGoogle("  Sunil   Pawar ")!;
+    const name = displayNameFromSignIn("  Sunil   Pawar ")!;
     expect(await answerTo(db, "newcomer", joinSchoolSql(name))).toBe("ran");
   });
 });

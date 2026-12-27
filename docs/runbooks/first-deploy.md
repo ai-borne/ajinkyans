@@ -29,11 +29,13 @@ The deploy command only deploys the newest commit of `main`.
 Supabase dashboard, project `Ajinkyans`, Authentication, URL Configuration:
 
 1. Site URL `https://ajinkyans.com`. Save.
-2. Redirect URLs, exactly these two:
+2. Redirect URLs, exactly these four:
    - `https://ajinkyans.com/auth/callback`
-   - `http://localhost:5173/auth/callback**`
+   - `https://ajinkyans.com/auth/connected`
+   - `http://localhost:5173/auth/callback`
+   - `http://localhost:5173/auth/connected`
 
-The `**` matters. Supabase compares the whole address and sign-in sends `/auth/callback?next=/enter`. Without it, signing in on a computer ends on the live site. Do not use `**` for the live address, which passes because it is the Site URL.
+No `*` in any. The first of each pair is for signing in, the second for connecting another sign-in in Settings. Supabase compares the whole address, and sign-in sends exactly these. A `*` would let a sign-in code be sent to an address nobody chose.
 
 Undo: put the Site URL back to `http://localhost:5173`.
 

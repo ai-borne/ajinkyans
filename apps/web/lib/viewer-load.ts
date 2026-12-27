@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { displayNameFromGoogle, fetchViewerContext, readVouchingEnabled, type Database, type Profile } from "@ajinkyans/core";
+import { displayNameFromSignIn, fetchViewerContext, readVouchingEnabled, type Database, type Profile, type SignInProvider } from "@ajinkyans/core";
 import { SHOWN_NOTICE_KINDS } from "./notice-kinds";
 import { readSessionIdentity, type SessionIdentity } from "./session-claims";
 
@@ -11,6 +11,8 @@ export type Viewer = {
   // Unread notices of the kinds the bell shows, so the header's number needs no read of its own.
   unread: number;
   suggestedName: string | null;
+  /** The ways this member can sign in. */
+  signIns: SignInProvider[];
 };
 
 export const signedOut: Viewer = {
@@ -20,6 +22,7 @@ export const signedOut: Viewer = {
   vouchingEnabled: true,
   unread: 0,
   suggestedName: null,
+  signIns: [],
 };
 
 // One session check and then one call for everything a page needs about the member: their profile, the vouching flag and
@@ -35,7 +38,8 @@ export async function loadSignedIn(supabase: SupabaseClient<Database>, checked?:
     profile: context.profile,
     vouchingEnabled: context.vouchingEnabled,
     unread: context.unread,
-    suggestedName: displayNameFromGoogle(identity.metadata.full_name ?? identity.metadata.name),
+    suggestedName: displayNameFromSignIn(identity.metadata.full_name ?? identity.metadata.name),
+    signIns: identity.signIns,
   };
 }
 

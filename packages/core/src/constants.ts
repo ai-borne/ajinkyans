@@ -83,6 +83,12 @@ export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
 // repeats the code, and account-deletion.integration.test.ts keeps the two in step), a post already holds all it may, and so
 // does a photograph with its tags (Phase 15; photo-tag-limit.integration.test.ts keeps that one in step).
 export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292", uploadCheck: "P4293" } as const;
+// The ways to sign in, in the order they are shown (Phase 18). Each is the name Supabase knows it by.
+export const SIGN_IN_PROVIDERS = ["google", "apple"] as const;
+export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number];
+// How long a member's request to connect a second sign-in counts. The migration repeats both; sign-in-links.integration.test.ts
+// keeps them in step.
+export const SIGN_IN_LINK_MINUTES = 10;
 // Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.
 // A photograph goes back to held once this many different members have an open report on it, until an admin looks.
 export const REPORT_HOLD_THRESHOLD = 3;
