@@ -74,6 +74,17 @@ function nearestColor(red: number, green: number, blue: number): QuarterColor {
   return names.reduce((best, name) => (distance(quarterColors[name]) < distance(quarterColors[best]) ? name : best));
 }
 
+/** The colour in the middle of a stored picture's top left quarter, as it is written. */
+export function topLeftColor(bytes: Uint8Array): number[] {
+  const image = PhotonImage.new_from_byteslice(bytes);
+  try {
+    const start = (Math.floor(image.get_height() / 4) * image.get_width() + Math.floor(image.get_width() / 4)) * 4;
+    return [...image.get_raw_pixels().slice(start, start + 3)];
+  } finally {
+    image.free();
+  }
+}
+
 // Which colour sits in each quarter of a stored picture (any format), and how big the picture is.
 export function readQuarters(bytes: Uint8Array): { quarters: Quarters; width: number; height: number } {
   const image = PhotonImage.new_from_byteslice(bytes);

@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { WORKERS_FOLDER } from "./built-files.ts";
 import { CLEAN_ROUNDS, MAX_ROUNDS, ROUND_EVERY_MS, builtFiles, liveSiteProblems, untilReady, type Ask } from "./live-site.ts";
 
 const ON_PAGE = "/_next/static/chunks/v2-login.js";
@@ -124,14 +125,15 @@ describe("waiting for a deploy to spread", () => {
 });
 
 describe("the files of a build", () => {
-  it("are its scripts and stylesheets, by the addresses a phone asks for", () => {
+  it("are its scripts, its stylesheets and the HEIC decoder, by the addresses a phone asks for", () => {
     const dir = mkdtempSync(join(tmpdir(), "live-site-"));
     try {
-      for (const path of [...BUILT, "/_next/static/chunks/v2-feed.js.map", "/sw.js"]) {
+      const all = [...BUILT, `/${WORKERS_FOLDER}/v2-worker.js`, `/${WORKERS_FOLDER}/v2-libheif.wasm`];
+      for (const path of [...all, "/_next/static/chunks/v2-feed.js.map", "/sw.js"]) {
         mkdirSync(join(dir, path, ".."), { recursive: true });
         writeFileSync(join(dir, path), "");
       }
-      assert.deepEqual(builtFiles(dir).sort(), [...BUILT].sort());
+      assert.deepEqual(builtFiles(dir).sort(), all.sort());
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

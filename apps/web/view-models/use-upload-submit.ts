@@ -164,7 +164,12 @@ export function useUploadSubmit({
       // After a stop, or with the session gone, there is nobody to make it ready for. After a limit it is kept for later.
       const why = recovery.over();
       if (why && why.kind !== "wait") throw why;
-      return prepareUpload(file, { resize: resizePhoto, captureDay: (chosen) => captureDayOf(chosen, { ready: recovery.ready }) });
+      return prepareUpload(file, {
+        resize: resizePhoto,
+        captureDay: (chosen) => captureDayOf(chosen, { ready: recovery.ready }),
+        ready: recovery.ready,
+        report: diagnostics.report,
+      });
     });
     try {
       const attempt = await runUploadAttempt({

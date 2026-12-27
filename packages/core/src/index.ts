@@ -10,6 +10,7 @@ export * from "./photo-image";
 export * from "./device-photos";
 export * from "./image-sizes";
 export * from "./photo-files";
+export * from "./heic";
 export * from "./photo-resize";
 export * from "./jpeg";
 export * from "./photo-copies";

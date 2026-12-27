@@ -35,6 +35,8 @@ export const upload = {
   addedManyHeld: (count: number) =>
     `${count} photographs added. You can see them now. Your batch can see them once an admin approves them.`,
   heic: "This phone or computer cannot open HEIC, the kind of photograph an iPhone takes. Save it as a JPEG and choose that, or add it from the iPhone.",
+  // Only when the part of the app that opens a HEIC did not arrive, though asked for again.
+  heicNotOpened: "The part of the app that opens this kind of photograph did not arrive, so it was not added. Choose Retry. If that does not help, close the app, open it and choose the photograph again.",
   // Only when the part of the app that reads dates did not arrive, though asked for again. A photograph that has no date is simply added.
   dateNotRead: "The date of this photograph could not be read, so it was not added. Choose Retry. If that does not help, close the app, open it and choose the photograph again.",
   // One kept since an earlier visit, when the phone itself has cleared it away.

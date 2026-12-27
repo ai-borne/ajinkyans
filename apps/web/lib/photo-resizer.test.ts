@@ -117,8 +117,9 @@ describe("resizing a photograph in the browser", () => {
 describe("the browser's own ways to open a photograph", () => {
   const bitmap = { width: 30, height: 40, close: () => undefined };
 
-  function page(options: { decode?: () => Promise<void>; bitmap?: boolean } = {}) {
+  function page(options: { decode?: () => Promise<void>; bitmap?: boolean; refuses?: boolean } = {}) {
     const asked: unknown[] = [];
+    const decoded: Blob[] = [];
     const revoked: string[] = [];
     const env = browserResizeEnvironment({
       createImageBitmap:
@@ -126,14 +127,19 @@ describe("the browser's own ways to open a photograph", () => {
           ? undefined
           : async (_file, settings) => {
               asked.push(settings);
+              if (options.refuses) throw new Error("no such format");
               return bitmap as unknown as ImageBitmap;
             },
       createImage: () => ({ src: "", naturalWidth: 30, naturalHeight: 40, decode: options.decode ?? (async () => undefined) }) as unknown as HTMLImageElement,
       createCanvas: () => ({}) as HTMLCanvasElement,
       askForFrame: () => undefined,
       url: { createObjectURL: () => "blob:one", revokeObjectURL: (address) => revoked.push(address) },
+      decodeHeic: async (chosen) => {
+        decoded.push(chosen);
+        return { image: bitmap as unknown as ImageBitmap, width: 64, height: 128, close: () => undefined };
+      },
     });
-    return { env, asked, revoked };
+    return { env, asked, revoked, decoded };
   }
 
   it("asks for the photograph the way up its EXIF says", async () => {
@@ -145,7 +151,7 @@ describe("the browser's own ways to open a photograph", () => {
 
   it("can open it with an image element where there is no createImageBitmap, and lets go of its address", async () => {
     const { env, revoked } = page({ bitmap: false });
-    assert.equal(env.openers.length, 1);
+    assert.equal(env.openers.length, 2, "the image element, and the app's own decoder after it");
     const opened = await env.openers[0]!(file);
     assert.deepEqual({ width: opened.width, height: opened.height }, { width: 30, height: 40 });
     assert.deepEqual(revoked, []);
@@ -157,5 +163,37 @@ describe("the browser's own ways to open a photograph", () => {
     const { env, revoked } = page({ bitmap: false, decode: async () => Promise.reject(new Error("decode")) });
     await assert.rejects(env.openers[0]!(file), /decode/);
     assert.deepEqual(revoked, ["blob:one"]);
+  });
+
+  const openFirst = async (env: ResizeEnvironment, chosen: Blob) => {
+    for (const [index, opener] of env.openers.entries()) {
+      const opened = await opener(chosen).catch(() => null);
+      if (opened) return { index, ...opened };
+    }
+    return null;
+  };
+  const heic = new Blob([Uint8Array.from([0, 0, 0, 16]), "ftypheic", new Uint8Array(8)], { type: "image/heic" });
+  const cannotShow = async () => Promise.reject(new Error("cannot show"));
+
+  it("leaves a HEIC to a browser that opens it, as Safari does, and never fetches the app's own decoder", async () => {
+    for (const options of [{}, { refuses: true }]) {
+      const { env, decoded } = page(options);
+      assert.ok((await openFirst(env, heic))!.index < 2);
+      assert.equal(decoded.length, 0);
+    }
+  });
+
+  it("opens a HEIC with the app's own decoder when the browser cannot in either of its ways", async () => {
+    const { env, decoded, revoked } = page({ refuses: true, decode: cannotShow });
+    const opened = await openFirst(env, heic);
+    assert.deepEqual([opened?.width, opened?.height], [64, 128]);
+    assert.deepEqual(decoded, [heic]);
+    assert.deepEqual(revoked, ["blob:one"]);
+  });
+
+  it("never fetches the decoder for a photograph of another kind, or for one that is a HEIC only in name", async () => {
+    const { env, decoded } = page({ refuses: true, decode: cannotShow });
+    for (const chosen of [file, new Blob(["made up"], { type: "image/heic" }), new Blob([])]) assert.equal(await openFirst(env, chosen), null);
+    assert.equal(decoded.length, 0);
   });
 });

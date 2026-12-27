@@ -1,5 +1,6 @@
 import { appendFileSync, cpSync, globSync, mkdirSync, renameSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
+import { BUILT_FOLDER } from "./built-files.ts";
 
 // The source maps of a deploy (scripts/deploy-production.ts). With them Sentry can say which line of our own code broke. They go there
 // and nowhere else: the site must never serve one.
@@ -9,7 +10,8 @@ const KEY = "SENTRY_AUTH_TOKEN";
 const ORGANISATION = "SENTRY_ORG";
 const MAP = ".map";
 const SCRIPT_NAMES = "**/*.js.map";
-const BROWSER = { folder: "browser", from: "assets/_next/static/chunks", prefix: "app:///_next/static/chunks/" };
+// The pages' scripts and those of the workers they start.
+const BROWSER = { folder: "browser", from: `assets/${BUILT_FOLDER}`, prefix: `app:///${BUILT_FOLDER}/` };
 const WORKER = { folder: "worker", from: "bundle", prefix: "app:///worker/" };
 
 type Values = Readonly<Record<string, string | undefined>>;
@@ -37,7 +39,7 @@ export function setMapsAside(output: string, aside: string): void {
     const to = place(served, BROWSER.folder, join(served, name));
     renameSync(join(served, name), to);
     // The script the site serves does not say that there is a map.
-    appendFileSync(to.slice(0, -MAP.length), `\n//# sourceMappingURL=${name}\n`);
+    appendFileSync(to.slice(0, -MAP.length), `\n//# sourceMappingURL=${basename(name)}\n`);
   }
   const run = join(output, WORKER.from);
   for (const name of globSync(SCRIPT_NAMES, { cwd: run })) cpSync(join(run, name), place(run, WORKER.folder, join(run, name)));

@@ -7,20 +7,21 @@ import { withDiagnostics } from "./lib/diagnostics-server";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { withServerTiming } from "./lib/server-timing";
 import { canonicalRedirect } from "./lib/site-origin";
+import { workerFile, type Assets } from "./lib/worker-files";
 
 // Everything the framework's own entry exports stays exported, so the deployed worker is the same one plus one wrapper.
 export * from "vinext/server/fetch-handler";
 
-type WorkerEnv = { SERVER_TIMING?: string; SUPABASE_URL?: string; SENTRY_DSN?: string; DIAGNOSTICS_IN_ALL?: Limiter };
+type WorkerEnv = { ASSETS: Assets; SERVER_TIMING?: string; SUPABASE_URL?: string; SENTRY_DSN?: string; DIAGNOSTICS_IN_ALL?: Limiter };
 // Passed through untouched, so it is typed by the one method the framework uses, with no need for the generated Cloudflare types.
 type WorkerContext = { waitUntil: (promise: Promise<unknown>) => void };
 type FetchHandler = { fetch: (request: Request, env: WorkerEnv, context: WorkerContext) => Promise<Response> };
 
 const inner = vinextHandler as FetchHandler;
 
-// Every request goes through the wrappers. One for another name of the site is sent to the real address before the framework
-// sees it. The framework is given a one-time code for its scripts. Every answer carries the security headers and a
-// Server-Timing header (names and durations only).
+// Every request goes through the wrappers. One for another name of the site is sent to the real address, and one for a file of a
+// worker that a page starts is answered from the build's files, before the framework sees it. The framework is given a one-time code
+// for its scripts. Every answer carries the security headers and a Server-Timing header (names and durations only).
 // A request that the server failed is reported to Sentry, unless the SENTRY_DSN secret is empty (lib/diagnostics-server.ts).
 // Setting the SERVER_TIMING secret to "off" switches that one off, as it is on the live site (lib/production-deploy.ts).
 export default {
@@ -28,7 +29,7 @@ export default {
     const timed = withServerTiming((timedRequest) => inner.fetch(timedRequest, env, context), {
       off: env.SERVER_TIMING === "off",
     });
-    const handle = withSecurityHeaders(async (asked) => canonicalRedirect(new URL(asked.url)) ?? timed(asked), {
+    const handle = withSecurityHeaders(async (asked) => canonicalRedirect(new URL(asked.url)) ?? (await workerFile(asked, env.ASSETS)) ?? timed(asked), {
       supabaseUrl: env.SUPABASE_URL,
       devServer: DEV_SERVER,
     });

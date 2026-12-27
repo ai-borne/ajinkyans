@@ -65,6 +65,12 @@ export function contentPolicy({ code, supabaseUrl, devServer = false }: PolicyFa
   });
 }
 
+/**
+ * For a worker that a page starts, which goes by the policy its own script came with and not by the page's. The one there is opens a HEIC
+ * (lib/heic-worker.ts). It may run the decoder, which is WebAssembly, and has no network, no other site and no eval. No page is given this.
+ */
+export const WORKER_POLICY = written({ "default-src": [NONE], "script-src": [SELF, "'wasm-unsafe-eval'"] });
+
 /** The request the framework sees: it reads the code for its own scripts from our policy, whichever the mode, and nothing the visitor sent. */
 export function askWithPolicy(request: Request, policy: string): Request {
   const headers = new Headers(request.headers);

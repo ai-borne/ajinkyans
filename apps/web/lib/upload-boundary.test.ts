@@ -35,7 +35,7 @@ describe("resizing happens on the member's device", () => {
 
   it("keeps picture work out of the hook, behind the one resizer an Android or iPhone app can replace", () => {
     const hook = readUploadHook(root);
-    assert.match(hook, /prepareUpload\(file, \{ resize: resizePhoto, captureDay: \(chosen\) => captureDayOf\(chosen, \{ ready: recovery\.ready \}\) \}\)/);
+    assert.match(hook, /prepareUpload\(file, \{\s*resize: resizePhoto,\s*captureDay: \(chosen\) => captureDayOf\(chosen, \{ ready: recovery\.ready \}\),/);
     assert.doesNotMatch(hook, /createImageBitmap|canvas|toBlob/);
     for (const file of ["image-sizes.ts", "photo-resize.ts", "photo-copies.ts", "jpeg.ts", "photo-files.ts"]) {
       assert.doesNotMatch(core(file), /\b(document|window|navigator|canvas|createImageBitmap|Buffer)\b\s*[.(]/, file);
@@ -56,6 +56,25 @@ describe("resizing happens on the member's device", () => {
     assert.equal(copy.upload.tooLarge(100), "Photographs must be 100 MB or smaller");
     assert.equal(copy.upload.shrinkFailed, "This photograph could not be made small enough to add");
     for (const sentence of [apiErrors.outdatedPage, apiErrors.tooLarge, apiErrors.badImage]) assert.match(sentence, /Reload the page and try again$/);
+  });
+});
+
+describe("the decoder for a HEIC", () => {
+  it("is known to one file that is run in a worker, so no page ever loads or runs it", () => {
+    const users = ["app", "components", "lib", "view-models", "content"].flatMap(sources).filter((file) => /^import (?!type ).*"libheif-js/m.test(read(file)));
+    assert.deepEqual(users.sort(), ["lib/heic-web-parts.ts", "lib/heic-worker.ts"]);
+    assert.match(read("lib/heic-web-parts.ts"), /^import \w+ from "libheif-js\/[\w/.-]+\.wasm\?url";$/m);
+  });
+
+  it("is reached through the one interface an Android or iPhone app replaces, and fetched only then", () => {
+    assert.match(read("lib/heic-decoder.ts"), /await import\("\.\/heic-web-parts"\)/);
+    const others = ["app", "components", "lib", "view-models"].flatMap(sources).filter((file) => file !== "lib/heic-decoder.ts");
+    for (const file of others) assert.doesNotMatch(read(file), /heic-web-parts"/, file);
+  });
+
+  it("is one exact version, looked at before it was taken in", () => {
+    const { dependencies } = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
+    assert.match(dependencies["libheif-js"] ?? "", /^\d+\.\d+\.\d+$/);
   });
 });
 

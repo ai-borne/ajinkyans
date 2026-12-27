@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MAX_COPY_BYTES, MAX_SHRINK_SOURCE_BYTES, type MadeCopies } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
+import type { DiagnosticReport } from "../lib/diagnostics.ts";
+import { PART_RETRY_MS } from "../lib/fetched-part.ts";
+import { HeicFailure } from "../lib/heic-failure.ts";
 import { megabytes } from "../lib/megabytes.ts";
+import { fakeClock } from "../screen-test/fake-line.ts";
 import { UploadFailure } from "../lib/upload-failure.ts";
 import { prepareUpload, sentBytes } from "./prepare-upload.ts";
 import { runUploadQueue, type UploadRow } from "./upload-queue.ts";
@@ -18,14 +22,19 @@ const made = (): MadeCopies<Blob> => ({ copies: { master: blob(300), display: bl
 
 function phone(result: () => Promise<MadeCopies<Blob> | null> = async () => made(), day: string | null = "1998-06-21") {
   const resized: string[] = [];
+  const reported: DiagnosticReport[] = [];
+  const clock = fakeClock();
   const tools = {
     resize: async (file: Blob) => {
       resized.push(file instanceof File ? file.name : "");
       return result();
     },
     captureDay: async () => day,
+    ready: async () => undefined,
+    report: (report: DiagnosticReport) => void reported.push(report),
+    timers: clock.timers,
   };
-  return { resized, tools };
+  return { resized, reported, clock, tools };
 }
 
 describe("preparing a photograph on the phone", () => {
@@ -97,6 +106,57 @@ describe("preparing a photograph on the phone", () => {
       prepareUpload(fileOfSize(10, "a.svg", "image/svg+xml"), broken),
     ];
     for (const attempt of refused) await assert.rejects(attempt, { kind: "cannotWork" });
+  });
+});
+
+describe("a HEIC that the app opens itself", () => {
+  const heic = () => fileOfSize(1000, "IMG_2031.heic", "image/heic");
+  const fails = (reason: HeicFailure["reason"]) => phone(async () => Promise.reject(new HeicFailure(reason)));
+
+  it("gets its explanation and no Retry when it is broken, and that is reported with nothing of the photograph", async () => {
+    for (const [reason, code] of [["unreadable", "heic_unreadable"], ["crashed", "heic_crashed"], ["timedOut", "heic_timed_out"]] as const) {
+      const { tools, resized, reported } = fails(reason);
+      await assert.rejects(prepareUpload(heic(), tools), { kind: "cannotWork", message: copy.upload.heic });
+      assert.equal(resized.length, 1, "one that broke the decoder is not given to it again");
+      assert.deepEqual(reported, [{ area: "upload", step: "heic", code }]);
+      assert.doesNotMatch(JSON.stringify(reported), /IMG_2031/);
+    }
+  });
+
+  it("is told apart when it only has too many pixels, which is no fault to report", async () => {
+    const { tools, reported } = fails("tooLarge");
+    await assert.rejects(prepareUpload(heic(), tools), { kind: "cannotWork", message: copy.upload.shrinkFailed });
+    assert.deepEqual(reported, []);
+  });
+
+  it("is added after all when the decoder arrives at a later try", async () => {
+    let tries = 0;
+    const { tools, clock, reported } = phone(async () => ((tries += 1) === 1 ? Promise.reject(new HeicFailure("notLoaded")) : made()));
+    const prepared = prepareUpload(heic(), tools);
+    await clock.pass(PART_RETRY_MS[0]);
+    assert.equal((await prepared).captureDay, "1998-06-21");
+    assert.deepEqual(reported, []);
+  });
+
+  it("can be tried again when the decoder never came, for nothing is wrong with the photograph", async () => {
+    const { tools, clock, reported } = fails("notLoaded");
+    const failed = assert.rejects(prepareUpload(heic(), tools), { kind: "tryAgain", message: copy.upload.heicNotOpened });
+    for (const ms of PART_RETRY_MS) await clock.pass(ms);
+    await failed;
+    assert.deepEqual(reported, [{ area: "upload", step: "heic", code: "heic_not_loaded" }]);
+  });
+
+  it("waits for the line while there is none, and stops with the send", async () => {
+    const { tools, reported } = fails("notLoaded");
+    const stopped = new UploadFailure("signIn", copy.upload.signedOut);
+    await assert.rejects(prepareUpload(heic(), { ...tools, ready: async () => Promise.reject(stopped) }), stopped);
+    assert.deepEqual(reported, []);
+  });
+
+  it("is the only kind that is reported: a photograph no browser can read is not news", async () => {
+    const { tools, reported } = phone(async () => Promise.reject(new Error("decode")));
+    await assert.rejects(prepareUpload(heic(), tools), { message: copy.upload.heic });
+    assert.deepEqual(reported, []);
   });
 });
 

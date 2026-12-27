@@ -1,4 +1,5 @@
-import { MAX_SHRINK_SOURCE_PIXELS, UPLOAD_COPY_TYPE, makePhotoCopies, type MadeCopies, type PictureTools, type Size } from "@ajinkyans/core";
+import { HEIC_HEAD_BYTES, MAX_SHRINK_SOURCE_PIXELS, UPLOAD_COPY_TYPE, isHeicBytes, makePhotoCopies, type MadeCopies, type PictureTools, type Size } from "@ajinkyans/core";
+import { deviceHeicDecoder, type HeicDecoder } from "./heic-decoder";
 import { oneAtATime } from "./one-at-a-time";
 
 /**
@@ -104,6 +105,7 @@ export type BrowserParts = {
   createCanvas: () => HTMLCanvasElement;
   askForFrame: (drawn: () => void) => void;
   url: { createObjectURL: (file: Blob) => string; revokeObjectURL: (address: string) => void };
+  decodeHeic: HeicDecoder;
 };
 
 export function browserResizeEnvironment(parts: BrowserParts): ResizeEnvironment {
@@ -125,7 +127,14 @@ export function browserResizeEnvironment(parts: BrowserParts): ResizeEnvironment
       throw error;
     }
   };
-  return { openers: decode ? [openBitmap, openElement] : [openElement], createCanvas: parts.createCanvas, askForFrame: parts.askForFrame };
+  // The last resort, for a browser that opens no HEIC itself: Chrome on Android and on Windows. The file's own bytes decide, so nothing
+  // else fetches the decoder.
+  const openHeic = async (file: Blob): Promise<OpenPicture> => {
+    const head = new Uint8Array(await file.slice(0, HEIC_HEAD_BYTES).arrayBuffer());
+    if (!isHeicBytes(head)) throw new Error("not a HEIC");
+    return parts.decodeHeic(file);
+  };
+  return { openers: [...(decode ? [openBitmap] : []), openElement, openHeic], createCanvas: parts.createCanvas, askForFrame: parts.askForFrame };
 }
 
 /** The web version, for the browser it runs in. One photograph is open at a time: a big one takes most of a phone's memory. */
@@ -137,6 +146,7 @@ export const resizePhoto: PhotoResizer = oneAtATime((file: Blob) =>
       createCanvas: () => document.createElement("canvas"),
       askForFrame: (drawn) => void requestAnimationFrame(drawn),
       url: URL,
+      decodeHeic: deviceHeicDecoder,
     }),
   )(file),
 );
