@@ -56,6 +56,11 @@ describe("split copy", () => {
       copy.upload.addedManyHeld(3),
       "3 photographs added. You can see them now. Your batch can see them once an admin approves them.",
     );
+    // The same in the short message that comes when the sheet is closed.
+    assert.equal(copy.upload.news.held, "Photograph added. Your batch can see it once an admin approves it.");
+    assert.equal(copy.upload.news.heldMany(3), "3 photographs added. Your batch can see them once an admin approves them.");
+    assert.equal(copy.upload.news.heldToo(1), "Your batch can see 1 more once an admin approves it.");
+    assert.equal(copy.upload.news.heldToo(8), "Your batch can see 8 more once an admin approves them.");
   });
 
   it("has no key, and no sentence, about the retired batch role", () => {

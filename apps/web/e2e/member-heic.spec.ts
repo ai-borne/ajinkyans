@@ -65,7 +65,7 @@ for (const [photo, tile, size, quarters, topLeft] of [
     await post(sheet, 1);
     const { day, copies } = await sent(upload);
     expect(day).toBe("2019-03-09");
-    await expect(page.getByText(copy.upload.addedArchive).first()).toBeVisible();
+    await expect(page.getByText(copy.upload.added, { exact: true }).first()).toBeVisible();
     expect(asked, "Post does not open it again").toHaveLength(fetched.length);
     expect(await timesOpened(page)).toBe(1);
     // WebKit does not show a test the pictures that a page sends.
@@ -92,7 +92,7 @@ test("a browser that draws a HEIC itself, as Safari does, opens none before Post
   const upload = nextUpload(page);
   await post(sheet, 1);
   expect((await sent(upload)).day).toBe("2019-03-09");
-  await expect(page.getByText(copy.upload.addedArchive).first()).toBeVisible();
+  await expect(page.getByText(copy.upload.added, { exact: true }).first()).toBeVisible();
   expect(asked).toEqual([]);
 });
 

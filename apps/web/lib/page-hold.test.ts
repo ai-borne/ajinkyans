@@ -7,7 +7,8 @@ import { appSourceFiles } from "./source-files.ts";
 
 function page(overflow = "") {
   const style = { overflow };
-  return { style, hold: pageHolder(() => style) };
+  const { holdPage, ...asked } = pageHolder(() => style);
+  return { style, hold: holdPage, ...asked };
 }
 
 describe("holding the page still", () => {
@@ -48,6 +49,32 @@ describe("holding the page still", () => {
       hold()();
       assert.equal(style.overflow, "clip");
     }
+  });
+});
+
+describe("what else is told of a held page", () => {
+  it("is whether something is open over it, until the last one lets go", () => {
+    const { hold, pageHeld } = page();
+    assert.equal(pageHeld(), false);
+    const letGo = [hold(), hold()];
+    letGo[0]!();
+    assert.equal(pageHeld(), true);
+    letGo[1]!();
+    assert.equal(pageHeld(), false);
+  });
+
+  it("is the moment something opens over a bare page, and not a second one over the first, for as long as anybody listens", () => {
+    const { hold, whenHeld } = page();
+    let times = 0;
+    const stop = whenHeld(() => (times += 1));
+    const letGo = [hold(), hold()];
+    assert.equal(times, 1);
+    for (const one of letGo) one();
+    hold()();
+    assert.equal(times, 2);
+    stop();
+    hold();
+    assert.equal(times, 2);
   });
 });
 

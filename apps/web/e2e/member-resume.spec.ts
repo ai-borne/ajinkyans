@@ -45,7 +45,7 @@ test("the rest arrives at the next opening, once, in the post it was meant for",
   const before = server.received.length;
   const page = await openApp(context);
   await expect.poll(() => server.saved()).toEqual([...NAMES].sort());
-  await expect(page.getByText(copy.upload.addedManyArchive(3))).toBeVisible();
+  await expect(page.getByText(copy.upload.addedMany(3), { exact: true })).toBeVisible();
   // One the server had saved without its answer reaching the phone is sent again, with the same key, and is not saved twice.
   const again = server.received.slice(before);
   expect(again.map(({ name }) => name).sort()).toEqual(["four.jpg", "three.jpg", "two.jpg"]);

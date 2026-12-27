@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
 import { PHOTO_LAYOUT_COOKIE } from "@/lib/photo-layout-cookie";
 import { PHOTO_BAR } from "@/lib/photo-place";
-import { TOP_BAR_HEIGHT } from "@/lib/top-bar-room";
+import { TOP_BAR_HEIGHT } from "@/lib/bar-heights";
 import { axe } from "@/screen-test/axe";
 import { barMember, underTopBar } from "@/screen-test/top-bar";
 import { useOfferPhotoTools } from "@/view-models/use-photo-tools";

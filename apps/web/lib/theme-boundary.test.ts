@@ -31,7 +31,7 @@ describe("the stylesheet", () => {
     const tokens = parseTokens(css);
     const duplicated = Object.keys(tokens).filter((name) => css.split(`${name}:`).length > 2);
     // Only these sizes step up with the screen's width. No colour is ever written twice.
-    assert.deepEqual(duplicated.sort(), ["--spacing-gutter", "--text-front", "--text-section", "--text-title"]);
+    assert.deepEqual(duplicated.sort(), ["--fab-inset", "--screen-foot", "--spacing-gutter", "--text-front", "--text-section", "--text-title"]);
   });
 });
 

@@ -89,7 +89,7 @@ describe("the upload, over whatever page is open", () => {
     expect(screen.queryByRole("link", { name: copy.profile.addPhotograph })).not.toBeInTheDocument();
     world.env.release();
     await waitFor(() => expect(world.env.saved().sort()).toEqual(["a.jpg", "b.jpg", "c.jpg"]));
-    await waitFor(() => expect(told.success.mock.calls.map(([words]) => words)).toEqual([copy.upload.addedManyArchive(3)]));
+    await waitFor(() => expect(told.success.mock.calls.map(([words]) => words)).toEqual([copy.upload.addedMany(3)]));
     expect(band()).toBeEmptyDOMElement();
   });
 
@@ -146,7 +146,7 @@ describe("the upload, over whatever page is open", () => {
     await post(user, 1);
     act(() => goTo("/settings"));
     await waitFor(() => expect(band()).toHaveTextContent(copy.status.notSent(1)));
-    expect(told.error).toHaveBeenCalledWith(copy.upload.notAdded(1), { position: "bottom-center" });
+    expect(told.error).toHaveBeenCalledWith(copy.upload.notAdded(1), expect.objectContaining({ position: "bottom-center" }));
     await user.click(within(band()).getByRole("button", { name: copy.status.show }));
     world.failNames = [];
     await user.click(within(dialog()).getByRole("button", { name: copy.upload.retry(1) }));

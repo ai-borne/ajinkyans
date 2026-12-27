@@ -21,12 +21,8 @@
 
 /* The floating Add button sits above the tab bar and the phone's bottom edge; on a wide screen there is no tab bar. */
 @utility fab-offset {
-  bottom: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap));
-  right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap));
-  @media (width >= 48rem) {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) * 2);
-    right: calc(env(safe-area-inset-right, 0px) + var(--spacing-fab-gap) * 2);
-  }
+  bottom: calc(var(--screen-foot) + var(--fab-inset));
+  right: calc(env(safe-area-inset-right, 0px) + var(--fab-inset));
 }
 
 /* The bar with Save, which comes with a change to a long form: in reach at the bottom of the screen, above a phone's tab bar. */

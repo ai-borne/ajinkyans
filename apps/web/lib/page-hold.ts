@@ -6,14 +6,16 @@
 export function pageHolder(page: () => { overflow: string }) {
   let holds = 0;
   let before = "";
+  const listeners = new Set<() => void>();
 
   /** Holds the page still, and gives what lets go of it again. */
-  return function holdPage(): () => void {
-    if (holds === 0) {
+  function holdPage(): () => void {
+    holds += 1;
+    if (holds === 1) {
       before = page().overflow;
       page().overflow = "hidden";
+      for (const opened of listeners) opened();
     }
-    holds += 1;
     let holding = true;
     return () => {
       if (!holding) return;
@@ -21,7 +23,18 @@ export function pageHolder(page: () => { overflow: string }) {
       holds -= 1;
       if (holds === 0) page().overflow = before;
     };
-  };
+  }
+
+  /** Whether something is open over the page. */
+  const pageHeld = (): boolean => holds > 0;
+
+  /** Calls back each time something opens over a page that had nothing over it, until it is told to stop. */
+  function whenHeld(opened: () => void): () => void {
+    listeners.add(opened);
+    return () => void listeners.delete(opened);
+  }
+
+  return { holdPage, pageHeld, whenHeld };
 }
 
-export const holdPage = pageHolder(() => document.body.style);
+export const { holdPage, pageHeld, whenHeld } = pageHolder(() => document.body.style);

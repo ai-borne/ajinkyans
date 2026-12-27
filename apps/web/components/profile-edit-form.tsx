@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { JUNIOR_HOUSES, SENIOR_HOUSES, type Profile } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
+import { keepSaveBarHeight } from "@/lib/bar-heights";
 import { useProfileEdit } from "@/view-models/use-profile-edit";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -87,7 +88,7 @@ export function ProfileEditForm({ profile }: { profile: Profile }) {
           </Labelled>
         </Group>
         {changed ? (
-          <div className="save-bar border-t border-border-subtle bg-surface-raised">
+          <div ref={keepSaveBarHeight} className="save-bar border-t border-border-subtle bg-surface-raised">
             <div className="mx-auto grid max-w-6xl gap-grid-1 px-gutter py-grid-1">
               {error ? (
                 <p role="alert" className="text-base text-error">

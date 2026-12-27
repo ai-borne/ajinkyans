@@ -19,7 +19,7 @@ const toastStyle = {
   "--normal-border": "var(--color-border-subtle)",
 } as CSSProperties;
 // Under the header, whose tabs and buttons can still be pressed, and clear of a phone's notch. Those about an upload come at the bottom
-// instead (lib/upload-message.ts), above the + button.
+// instead (lib/upload-message.ts), level with the + button.
 const toastOffset = { top: "var(--message-room)", bottom: "var(--message-rise)" };
 
 // Member pages and the family link only: the Supabase client, the query cache, how photographs are laid out, and the toasts.

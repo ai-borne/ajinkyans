@@ -1,0 +1,89 @@
+/* The message about how an upload went (lib/upload-message.ts gives it this look and its place): a slim bar at the bottom of the screen,
+   level with the floating Add button and beside it. No layer: the message library's own rules have none either, and would win. */
+
+/* How far from the bottom of the screen it comes: as far as the Add button, or just above the bar with Save (lib/bar-heights.ts
+   measures it). And how far from the right: beside that button, where the page has one. */
+:root {
+  --message-rise: calc(var(--screen-foot) + max(var(--fab-inset), var(--save-bar-height, 0px) + var(--spacing-grid-1)));
+  --message-side: var(--spacing-grid-1);
+}
+:root:has([data-upload-fab]) {
+  --message-side: calc(var(--fab-inset) + var(--spacing-fab) + var(--spacing-grid-1));
+}
+
+/* Its border is part of its padding, so one row with buttons in it is exactly as tall as the Add button. */
+.upload-message[data-sonner-toast] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: var(--spacing-fab);
+  padding-block: calc(var(--spacing-grid-1) / 2 - 1px);
+  padding-inline: calc(var(--spacing-grid-1) * 1.5) calc(var(--spacing-grid-1) / 4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  /* It grows with large letters until its longest word fills a small phone's row. */
+  font-size: min(var(--text-small), 7.5vw);
+  font-weight: 500;
+  line-height: var(--leading-message);
+  overflow-wrap: break-word;
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* The words keep to the room the buttons leave, on two lines if need be. The buttons go under them once a word would not fit. */
+  & [data-content] {
+    flex: 1 1 min-content;
+    min-width: 0;
+    padding-block: calc(var(--spacing-grid-1) / 2);
+    text-wrap: balance;
+    &:last-child {
+      padding-inline-end: var(--spacing-grid-1);
+    }
+  }
+  & [data-icon] {
+    flex: none;
+    margin-inline-end: var(--spacing-grid-1);
+    color: var(--color-error);
+  }
+  & button {
+    font-size: inherit;
+    line-height: inherit;
+  }
+}
+/* As wide as other messages where it comes at the top. */
+.upload-message {
+  width: var(--width);
+}
+
+/* Only these messages come at the bottom. On a phone they fill the row beside the Add button; a wide screen has them in the middle. */
+[data-sonner-toaster][data-y-position="bottom"][data-x-position="center"] {
+  left: calc(env(safe-area-inset-left, 0px) + var(--spacing-grid-1));
+  right: calc(env(safe-area-inset-right, 0px) + var(--message-side));
+  width: auto;
+  transform: none;
+  & > .upload-message {
+    inset-inline: 0;
+    width: 100%;
+    max-width: var(--container-lg);
+    margin-inline: auto;
+  }
+  /* Two at once stand one above the other, so that both can be read without a mouse. */
+  & > .upload-message[data-front="false"]:not([data-removed="true"]) {
+    --y: translateY(calc(-1 * var(--offset)));
+    height: auto;
+  }
+  @media (width >= 48rem) {
+    left: calc(env(safe-area-inset-left, 0px) + var(--message-side));
+    & > .upload-message {
+      width: fit-content;
+      padding-inline: var(--spacing-grid-2) var(--spacing-grid-1);
+      & [data-content] {
+        padding-inline-end: var(--spacing-grid-2);
+      }
+    }
+  }
+}

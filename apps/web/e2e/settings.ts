@@ -33,6 +33,13 @@ export async function openAccount(page: Page): Promise<void> {
   await settingsRow(page, copy.settings.account).click();
 }
 
+/** To the profile form, from any member page, as a member goes there. */
+export async function openProfile(page: Page): Promise<void> {
+  await avatar(page).click();
+  await settingsRow(page, settingsPage("profile")!.title).click();
+  await HOLDS.profile(page).waitFor();
+}
+
 /** Types into the profile form, which is then unsaved. */
 export async function changeCity(page: Page): Promise<string> {
   await live(page);

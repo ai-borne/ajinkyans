@@ -34,6 +34,13 @@ export const upload = {
   addedHeld: "Photograph added. You can see it now. Your batch can see it once an admin approves it.",
   addedManyHeld: (count: number) =>
     `${count} photographs added. You can see them now. Your batch can see them once an admin approves them.`,
+  // The same, short, for the message that comes when the sheet is closed. View is beside it, so it says nothing of where they are.
+  news: {
+    held: "Photograph added. Your batch can see it once an admin approves it.",
+    heldMany: (count: number) => `${count} photographs added. Your batch can see them once an admin approves them.`,
+    // After the ones the batch can see already.
+    heldToo: (count: number) => `Your batch can see ${count} more once an admin approves ${count === 1 ? "it" : "them"}.`,
+  },
   heic: "This phone or computer cannot open HEIC, the kind of photograph an iPhone takes. Save it as a JPEG and choose that, or add it from the iPhone.",
   // Only when the part of the app that opens a HEIC did not arrive, though asked for again.
   heicNotOpened: "The part of the app that opens this kind of photograph did not arrive, so it was not added. Choose Retry. If that does not help, close the app, open it and choose the photograph again.",
