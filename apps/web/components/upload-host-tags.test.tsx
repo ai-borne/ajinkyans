@@ -1,4 +1,4 @@
-import { add, dialog, openApp, post, reopenApp, told, world } from "@/screen-test/upload-app";
+import { add, dialog, openApp, post, pressAdd, reopenApp, told, world } from "@/screen-test/upload-app";
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { copy } from "@/content/copy";
@@ -16,6 +16,19 @@ describe("school numbers that were not saved with an upload", () => {
     await added(1);
     expect(copy.upload.tagsNotSaved).toBe("Added, but the school numbers were not saved. Open the photograph to add them again.");
     expect(timesTold()).toBe(1);
+    expect(told.error.mock.calls[0]![1]).toMatchObject({ position: "bottom-center" });
+  });
+
+  it("are told at the top while the sheet is open again, clear of its button", async () => {
+    world.env.hold();
+    const { user } = openApp();
+    await add(user, ["untagged-a.jpg"]);
+    await post(user, 1);
+    await pressAdd(user);
+    expect(dialog()).toBeInTheDocument();
+    world.env.release();
+    await waitFor(() => expect(timesTold()).toBe(1));
+    expect(told.error.mock.calls[0]![1]).not.toHaveProperty("position");
   });
 
   it("are not spoken of when every one was saved", async () => {

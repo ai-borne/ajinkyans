@@ -15,6 +15,7 @@ import { deviceTimers } from "@/lib/timers";
 import { uploadDetailsFrom, type UploadDetails } from "@/lib/upload-form-data";
 import { finishedUpload, type FinishedUpload, type UploadResult } from "@/lib/upload-outcome";
 import { uploadReport } from "@/lib/upload-failure";
+import { uploadMessagePlace } from "@/lib/upload-message";
 import { createRecovery, type Recovery } from "@/lib/upload-recovery";
 import { isRefusedRow, keepFinishedRows, pendingItems, retryNotice, settleAttempt } from "@/lib/upload-retry";
 import { uploadStore } from "@/lib/upload-store";
@@ -203,7 +204,7 @@ export function useUploadSubmit({
           copies.forget(id);
           listsChanged();
           // At once: the rest may not go, or the app may be closed, before there is an end to say it at.
-          if (accepted.tagsNotSaved) tellTagsNotSaved(jobs.of(id).post.postKey);
+          if (accepted.tagsNotSaved) tellTagsNotSaved(jobs.of(id).post.postKey, watched());
         },
         onBusy: (value) => {
           // The queue clears its flag when its last photograph settles. Stay busy until this handler finishes.
@@ -219,10 +220,10 @@ export function useUploadSubmit({
       else if (ended.current) return;
       // With the sheet closed there is no Retry to speak of, and nor is there for a photograph that can never be added.
       else if (next === "retry" && watched()) toast.error(retryNotice({ failed: attempt.failed, added: saved.current.size }));
-      else if (notAdded > 0) toast.error(copy.upload.notAdded(notAdded));
+      else if (notAdded > 0) toast.error(copy.upload.notAdded(notAdded), uploadMessagePlace(watched()));
     } catch (error) {
       diagnostics.report({ area: "upload", error });
-      toast.error(copy.upload.failed);
+      toast.error(copy.upload.failed, uploadMessagePlace(watched()));
     } finally {
       check.drop();
       recovery.stop();

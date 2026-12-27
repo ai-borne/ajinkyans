@@ -56,7 +56,8 @@ knocks on its door (`components/upload-door.ts`): ask for photographs and open t
 say whose photographs these are, end it all, or be told that some were added (`view-models/use-when-added.ts`).
 
 The sheet closes when the member posts. From then on the band under the header says how far the upload is and leads back to whatever
-needs the member, and a message says how it ended (`components/upload-news.tsx`).
+needs the member, and a message says how it ended (`components/upload-news.tsx`). Messages about how a send went come at the
+bottom of the screen, off the new photographs at the top; all others come under the header (`lib/upload-message.ts`).
 
 | State | Owner | In the apps |
 | --- | --- | --- |

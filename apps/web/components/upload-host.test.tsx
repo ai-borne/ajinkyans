@@ -146,7 +146,7 @@ describe("the upload, over whatever page is open", () => {
     await post(user, 1);
     act(() => goTo("/settings"));
     await waitFor(() => expect(band()).toHaveTextContent(copy.status.notSent(1)));
-    expect(told.error).toHaveBeenCalledWith(copy.upload.notAdded(1));
+    expect(told.error).toHaveBeenCalledWith(copy.upload.notAdded(1), { position: "bottom-center" });
     await user.click(within(band()).getByRole("button", { name: copy.status.show }));
     world.failNames = [];
     await user.click(within(dialog()).getByRole("button", { name: copy.upload.retry(1) }));

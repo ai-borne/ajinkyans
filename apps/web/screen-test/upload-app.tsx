@@ -45,7 +45,7 @@ vi.mock("sonner", () => ({
       told.success(words, more);
       return "the message";
     },
-    error: (words: string) => told.error(words),
+    error: (words: string, ...more: object[]) => told.error(words, ...more),
     dismiss: (id: string) => told.dismiss(id),
   },
 }));
