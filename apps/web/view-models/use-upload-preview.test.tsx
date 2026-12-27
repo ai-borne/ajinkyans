@@ -7,8 +7,9 @@ import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
 import { useUpload } from "./use-upload";
 
-// The picture of a photograph that the phone cannot draw, through the whole upload: it is the small copy made for sending, so nothing is
-// opened for it, and every address made for one is let go of. Which of the two pictures a tile shows is in components/upload-picker.test.tsx.
+// The small copy of every photograph made at Post, through the whole upload: nothing is opened for it alone, and every address made for one
+// is let go of. One that the phone cannot draw has it before Post (use-early-copies.test.tsx). Which of the two pictures a tile shows is in
+// components/upload-picker.test.tsx.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/components/providers", () => ({
@@ -58,8 +59,8 @@ async function postAndHold({ result }: Hook) {
 }
 const shown = ({ result }: Hook) => Object.fromEntries(result.current.previews.map(({ name, copyUrl }) => [name, env.pictureAt(copyUrl)]));
 
-describe("the picture of a photograph that the phone cannot draw", () => {
-  it("is not made before Post: nothing is opened for it", async () => {
+describe("the small copy of a photograph", () => {
+  it("is not made before Post while the phone draws the photograph: nothing is opened for it", async () => {
     const hook = choose(NAMES);
     await act(async () => undefined);
     expect(resizePhoto).not.toHaveBeenCalled();

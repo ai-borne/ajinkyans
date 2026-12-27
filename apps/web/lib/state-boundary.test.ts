@@ -97,6 +97,7 @@ describe("the interfaces themselves", () => {
       "view-models/use-viewer.ts",
       "view-models/use-lightbox.ts",
       "view-models/use-upload-queue.ts",
+      "view-models/early-copies.ts",
       "lib/upload-store.ts",
       "lib/upload-store-web.ts",
       "lib/clear-unsent-photos.ts",

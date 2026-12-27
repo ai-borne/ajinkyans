@@ -16,7 +16,7 @@ export type PrepareTools = PartWorld & {
   report: Diagnostics["report"];
 };
 
-export function sentBytes(photo: PreparedUpload): number {
+export function sentBytes(photo: Pick<PreparedUpload, "copies">): number {
   return PHOTO_IMAGE_VARIANTS.reduce((total, variant) => total + photo.copies[variant].size, 0);
 }
 

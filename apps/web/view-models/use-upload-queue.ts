@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { addSelection, attachRowStatus, nextStamp, removeSelection } from "@/lib/upload-selection";
 import { dropPhoto, freePictures, type UploadRow } from "./upload-queue";
 
-/** `previewUrl` leads to the chosen file, and `copyUrl`, once there is one, to the small copy made of it, for a phone that cannot draw the file. */
-export type UploadItem = { id: string; file: File; previewUrl: string; copyUrl?: string };
+/** `previewUrl` leads to the chosen file, and `copyUrl`, once there is one, to the small copy made of it (`copy`), for a phone that cannot draw the file. */
+export type UploadItem = { id: string; file: File; previewUrl: string; copyUrl?: string; copy?: Blob };
 
 const free = (url: string) => URL.revokeObjectURL(url);
 
@@ -81,13 +81,14 @@ export function useUploadQueue({
     change([...found, ...itemsRef.current]);
   }
 
-  // The small copy of a photograph is made. One made again takes the place of the first, and one taken out meanwhile stays out.
+  // The small copy of a photograph is made. One made again takes the place of the first, the same one given again
+  // changes nothing, and one taken out meanwhile stays out.
   function showCopy(id: string, thumb: Blob) {
     const item = itemsRef.current.find((one) => one.id === id);
-    if (!item) return;
+    if (!item || item.copy === thumb) return;
     if (item.copyUrl) free(item.copyUrl);
     const copyUrl = URL.createObjectURL(thumb);
-    change(itemsRef.current.map((one) => (one.id === id ? { ...one, copyUrl } : one)));
+    change(itemsRef.current.map((one) => (one.id === id ? { ...one, copyUrl, copy: thumb } : one)));
   }
 
   const previews = attachRowStatus(items, rows).map((item) => ({

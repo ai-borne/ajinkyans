@@ -11,13 +11,15 @@ import { overallProgress, photoTransfers } from "@/lib/upload-progress";
 import { isRefusedRow, nothingLeftToSend, pendingItems, retryable, sendingNote, submitLabel } from "@/lib/upload-retry";
 import { uploadProgress } from "@/lib/upload-selection";
 import { NOTHING_SENDING, uploadStatus } from "@/lib/upload-status";
+import { useEarlyCopies } from "./use-early-copies";
 import { useOffline } from "./use-offline";
 import { useUploadQueue } from "./use-upload-queue";
 import { useUploadSubmit, type UploadHost } from "./use-upload-submit";
 import { useUploadTransfer } from "./use-upload-transfer";
 
-// The upload's view-model: the chosen photographs (use-upload-queue), the bytes sent for each (use-upload-transfer) and sending them
-// (use-upload-submit). It lives in the member layout (use-upload-host), so a send goes on while the member looks at other tabs.
+// The upload's view-model: the chosen photographs (use-upload-queue), those made ready before Post (use-early-copies), the bytes sent for
+// each (use-upload-transfer) and sending them (use-upload-submit). It lives in the member layout (use-upload-host), so a send goes on while
+// the member looks at other tabs.
 export function useUpload(host: UploadHost = {}) {
   const busyRef = useRef(false);
   const transfer = useUploadTransfer();
@@ -27,7 +29,8 @@ export function useUpload(host: UploadHost = {}) {
     removableWhileBusy: (id) => !transfer.isLocked(id),
     onRemoved: transfer.markRemoved,
   });
-  const submit = useUploadSubmit({ queue, busyRef, transfer, host });
+  const { early, onCannotDraw } = useEarlyCopies(queue, busyRef);
+  const submit = useUploadSubmit({ queue, busyRef, transfer, early, host });
   const { items, rows } = queue;
   const offline = useOffline();
   const working = rows.filter((row) => !isRefusedRow(row));
@@ -132,6 +135,7 @@ export function useUpload(host: UploadHost = {}) {
     words: submit.words,
     onFiles,
     onRemove,
+    onCannotDraw,
     onShare: submit.onShare,
     onSubmit: submit.onSubmit,
     onClosed,

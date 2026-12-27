@@ -31,6 +31,7 @@ export function UploadPicker({
   onChoose,
   onFiles,
   onRemove,
+  onCannotDraw,
 }: {
   busy: boolean;
   previews: UploadPreview[];
@@ -38,6 +39,8 @@ export function UploadPicker({
   onChoose: () => void;
   onFiles: (list: File[]) => void;
   onRemove: (id: string) => void;
+  /** The phone cannot draw this one. */
+  onCannotDraw: (id: string) => void;
 }) {
   const { dragging, bind } = useDropZone({ onFiles, disabled: busy });
   return (
@@ -51,7 +54,7 @@ export function UploadPicker({
       {...bind}
     >
       {previews.length > 0 ? (
-        <UploadPhotoRow previews={previews} onMore={busy || previews.length >= MAX_PHOTOS_PER_POST ? null : onChoose} onRemove={onRemove} />
+        <UploadPhotoRow previews={previews} onMore={busy || previews.length >= MAX_PHOTOS_PER_POST ? null : onChoose} onRemove={onRemove} onCannotDraw={onCannotDraw} />
       ) : (
         <Button type="button" className="w-full sm:w-fit" disabled={busy} onClick={onChoose}>
           {copy.upload.pick}
