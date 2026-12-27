@@ -55,6 +55,13 @@ describe("privacy page", () => {
     expect(FAMILY_IMAGE_SECONDS).toBe(60 * 60);
   });
 
+  it("says that the database is copied too, and when a deleted account has left those copies, in the words Sunil approved", () => {
+    const copies = words.sections.find((section) => section.title.startsWith("Copies"))?.body ?? "";
+    expect(copies).toContain(
+      "Once a week we also make an encrypted copy of the archive's records, such as names, email addresses, tags and the words under photographs. When you delete your account, your details have left those copies too within 40 days.",
+    );
+  });
+
   it("says that the time of each photograph added is noted, why, for how long, and when it goes, in the words Sunil approved", () => {
     const photographs = words.sections.find((section) => section.title === "Photographs")?.body ?? "";
     expect(photographs).toContain(
