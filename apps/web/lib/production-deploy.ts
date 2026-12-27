@@ -39,6 +39,7 @@ export function secretNamesOf(env: Readonly<Record<string, { type: string }>>): 
 }
 
 function emailNotes(secrets: Record<string, string>): string[] {
+  if (!EMAIL.some((name) => name in secrets)) return [];
   const missing = EMAIL.filter((name) => name in secrets && !secrets[name]);
   if (missing.length > 0) return [`Email stays off: ${missing.join(" and ")} is empty.`];
   const sender = /@([^\s>@]+)>?\s*$/.exec(secrets.RESEND_FROM ?? "")?.[1]?.toLowerCase();
