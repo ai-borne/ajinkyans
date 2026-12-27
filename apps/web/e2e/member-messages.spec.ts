@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
+import { uploadNews } from "../lib/upload-outcome.ts";
 import { add, addButton, openAndAdd, post, uploadSheet } from "./adding.ts";
 import { doubleTheLetters } from "./look.ts";
 import { expect, live, test, tiles } from "./member.ts";
@@ -119,6 +120,18 @@ test.describe("the message at the end of an upload", () => {
     const add = await box(addButton(page));
     expect(told.y, "level with the + button").toBeCloseTo(add.y, 0);
   });
+
+  // Another computer draws the same letters a little wider, and the row on the smallest phone has little to spare.
+  for (const count of [1, 12]) {
+    test(`keeps to its one row in slightly wider letters, for ${count} added`, async ({ memberPage: page, picture }) => {
+      await standInForUploads(page);
+      await post(await openAndAdd(page, Array.from({ length: count }, (_, index) => `${index}.jpg`), picture), count);
+      await page.addStyleTag({ content: "[data-sonner-toast] { letter-spacing: 0.5px }" });
+      const told = await box(await settled(message(page, uploadNews(Array(count).fill({ moderation: "clear" })).join(" "))));
+      await clearOfAll(page, told);
+      expect(told.height).toBeLessThanOrEqual(APPROVED.height);
+    });
+  }
 
   test("grows upwards for the words about an admin, which are no smaller than the app's smallest", async ({ memberPage: page, picture }) => {
     await uploaded(page, picture, { moderation: "quarantined" });

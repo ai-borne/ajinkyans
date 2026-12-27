@@ -28,7 +28,8 @@ export const upload = {
   unreadable: "This device could not read that photograph",
   failed: "Upload failed",
   added: "Photograph added",
-  addedMany: (count: number) => `${count} photographs added`,
+  // The number stays on one line with its word, where there is little room.
+  addedMany: (count: number) => `${count}\u00a0photographs added`,
   addedArchive: "Photograph added. It is in the archive.",
   addedManyArchive: (count: number) => `${count} photographs added. They are in the archive.`,
   addedHeld: "Photograph added. You can see it now. Your batch can see it once an admin approves it.",

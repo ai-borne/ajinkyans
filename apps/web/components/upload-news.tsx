@@ -1,7 +1,6 @@
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
 import { UPLOAD_NEWS_SHOWN_MS, uploadMessage } from "@/lib/upload-message";
-import { cn } from "@/lib/utils";
 import type { UploadNews } from "@/view-models/use-upload-host";
 import { Button } from "./ui/button";
 
@@ -18,13 +17,13 @@ export function tellUploadNews({ sentences, onView, onTell }: UploadNews): void 
     duration: UPLOAD_NEWS_SHOWN_MS,
     icon: null,
     action: ways.length === 0 ? undefined : (
-      <span className={cn("ml-auto flex flex-wrap justify-end", under && "basis-full")}>
+      <span data-ways={under ? "under" : "beside"} className="ml-auto flex justify-end">
         {ways.map(({ words, act }) => (
           <Button
             key={words}
             type="button"
             variant="ghost"
-            className="px-1.5 text-end font-semibold text-action focus-visible:ring-offset-0"
+            className="px-1.5 text-center whitespace-normal font-semibold text-action focus-visible:ring-offset-0"
             onClick={() => {
               toast.dismiss(message);
               act();

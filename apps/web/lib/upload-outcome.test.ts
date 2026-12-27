@@ -166,7 +166,7 @@ describe("the short words for the message at the end, with the sheet closed", ()
 
   it("are one short line for photographs everybody can see, and leave the archive to View", () => {
     assert.deepEqual(uploadNews([clear]), ["Photograph added"]);
-    assert.deepEqual(uploadNews(many(clear, 20)), ["20 photographs added"]);
+    assert.deepEqual(uploadNews(many(clear, 20)), ["20\u00a0photographs added"]);
   });
 
   it("still say who has to approve a held photograph before the batch can see it", () => {
@@ -175,7 +175,7 @@ describe("the short words for the message at the end, with the sheet closed", ()
   });
 
   it("count the held ones apart from those the batch can see already", () => {
-    assert.deepEqual(uploadNews([...many(clear, 12), ...many(held, 8)]), ["12 photographs added.", "Your batch can see 8 more once an admin approves them."]);
+    assert.deepEqual(uploadNews([...many(clear, 12), ...many(held, 8)]), ["12\u00a0photographs added.", "Your batch can see 8 more once an admin approves them."]);
     assert.deepEqual(uploadNews([held, clear]), ["Photograph added.", "Your batch can see 1 more once an admin approves it."]);
   });
 

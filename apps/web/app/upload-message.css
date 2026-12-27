@@ -44,6 +44,14 @@
       padding-inline-end: var(--spacing-grid-1);
     }
   }
+  /* The buttons are asked first for the room to spare, up to one line each. Short of it, their words take two lines, no taller than the row. */
+  & [data-ways="beside"] {
+    flex: 999 1 min-content;
+    max-width: fit-content;
+  }
+  & [data-ways="under"] {
+    flex-basis: 100%;
+  }
   & [data-icon] {
     flex: none;
     margin-inline-end: var(--spacing-grid-1);

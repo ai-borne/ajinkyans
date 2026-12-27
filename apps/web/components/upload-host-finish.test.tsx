@@ -30,7 +30,7 @@ describe("the message at the end, with the sheet closed", () => {
     // The new photograph is at the top of the Feed, and the message would lie over it there.
     expect(told.success.mock.calls[0]![1]).toMatchObject({ position: "bottom-center" });
     expect(done.getAllByRole("button").map(({ textContent }) => textContent)).toEqual([copy.upload.view, copy.share.button]);
-    expect(done.ways, "beside the words").not.toHaveClass("basis-full");
+    expect(done.ways, "beside the words").toHaveAttribute("data-ways", "beside");
     act(() => goTo("/settings"));
     await user.click(done.getByRole("button", { name: copy.upload.view }));
     expect(address.push.mock.calls).toEqual([["/photo/saved-a.jpg"]]);
@@ -67,7 +67,7 @@ describe("the message at the end, with the sheet closed", () => {
     const done = await finished(user, ["a.jpg", "held.jpg"]);
     expect(done.words).toBe(`${copy.upload.added}. ${copy.upload.news.heldToo(1)}`);
     expect(done.getAllByRole("button")).toHaveLength(2);
-    expect(done.ways).toHaveClass("basis-full");
+    expect(done.ways).toHaveAttribute("data-ways", "under");
   });
 
   it("has no buttons where there is nothing to see and nothing to tell", () => {
