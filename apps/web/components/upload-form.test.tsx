@@ -26,6 +26,7 @@ function model(over: Partial<Upload> = {}): Upload {
     words: null,
     onFiles: vi.fn(),
     onRemove: vi.fn(),
+    onCannotDraw: vi.fn(),
     onShare: vi.fn(),
     onSubmit: vi.fn((event: { preventDefault: () => void }) => event.preventDefault()),
     ...over,

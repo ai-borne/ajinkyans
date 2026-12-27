@@ -34,7 +34,14 @@ export function UploadForm({
     <form id={FORM_ID} className="grid max-w-reading gap-grid-2" onSubmit={upload.onSubmit} {...strayDrop}>
       {upload.check.needed ? <UploadCheck check={upload.check} siteKey={siteKey} /> : null}
       <div role="status">{upload.finished ? <UploadFinished finished={upload.finished} onShare={upload.onShare} onSee={onSeeAdded} /> : null}</div>
-      <UploadPicker busy={upload.busy} previews={upload.previews} onChoose={onChoose} onFiles={upload.onFiles} onRemove={upload.onRemove} />
+      <UploadPicker
+        busy={upload.busy}
+        previews={upload.previews}
+        onChoose={onChoose}
+        onFiles={upload.onFiles}
+        onRemove={upload.onRemove}
+        onCannotDraw={upload.onCannotDraw}
+      />
       <UploadDetails batchYear={batchYear} words={upload.words} />
       {upload.signInHref ? (
         <Button asChild variant="outline" className="w-full sm:w-fit">

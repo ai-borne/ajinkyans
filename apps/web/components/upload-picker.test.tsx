@@ -14,10 +14,11 @@ function draw(props: Partial<Parameters<typeof UploadPicker>[0]> = {}) {
   const onChoose = vi.fn();
   const onFiles = vi.fn();
   const onRemove = vi.fn();
+  const onCannotDraw = vi.fn();
   const view = render(
-    <UploadPicker busy={false} previews={[]} onChoose={onChoose} onFiles={onFiles} onRemove={onRemove} {...props} />,
+    <UploadPicker busy={false} previews={[]} onChoose={onChoose} onFiles={onFiles} onRemove={onRemove} onCannotDraw={onCannotDraw} {...props} />,
   );
-  return { ...view, onChoose, onFiles, onRemove };
+  return { ...view, onChoose, onFiles, onRemove, onCannotDraw };
 }
 
 const three = [preview(1), preview(2), preview(3)];
@@ -153,7 +154,7 @@ describe("UploadPicker screen", () => {
     // The last tile is the +.
     const pictures = (container: HTMLElement) => [...container.querySelectorAll("li")].slice(0, -1).map((tile) => tile.querySelector("img")?.getAttribute("src") ?? null);
     const redraw = (view: ReturnType<typeof draw>, previews: UploadPreview[]) =>
-      view.rerender(<UploadPicker busy={false} previews={previews} onChoose={vi.fn()} onFiles={vi.fn()} onRemove={vi.fn()} />);
+      view.rerender(<UploadPicker busy={false} previews={previews} onChoose={vi.fn()} onFiles={vi.fn()} onRemove={vi.fn()} onCannotDraw={view.onCannotDraw} />);
 
     it("shows the copy in place of the sign, each in its own tile, and says nothing new to a screen reader", async () => {
       const view = draw({ previews: three });
@@ -176,6 +177,15 @@ describe("UploadPicker screen", () => {
       expect(pictures(view.container)).toEqual(["blob:second"]);
       fireEvent.error(view.container.querySelector("img")!);
       expect(view.container.querySelector("[data-no-preview]")).not.toBeNull();
+    });
+
+    it("says of which photograph it is, once, and says nothing of a copy that cannot be drawn", () => {
+      const view = draw({ previews: three });
+      fireEvent.error(view.container.querySelectorAll("img")[1]!);
+      expect(view.onCannotDraw.mock.calls).toEqual([["2:p2.jpg"]]);
+      redraw(view, [preview(1), preview(2, { copyUrl: "blob:copy2" }), preview(3)]);
+      fireEvent.error(view.container.querySelectorAll("img")[1]!);
+      expect(view.onCannotDraw).toHaveBeenCalledOnce();
     });
 
     it("leaves a photograph it can draw exactly as it was", () => {

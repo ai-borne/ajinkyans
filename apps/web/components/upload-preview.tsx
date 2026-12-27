@@ -6,7 +6,18 @@ import { cn } from "@/lib/utils";
 
 // A chosen photograph in the upload list. A phone that cannot draw it, as Android cannot draw HEIC, shows the small copy once that is
 // made, and until then a plain sign and not the browser's own broken picture. What is wrong with one is under the row once it has been tried.
-export function UploadPreviewPicture({ url, copyUrl, failed }: { url: string; copyUrl?: string; failed: boolean }) {
+export function UploadPreviewPicture({
+  url,
+  copyUrl,
+  failed,
+  onCannotDraw,
+}: {
+  url: string;
+  copyUrl?: string;
+  failed: boolean;
+  /** The phone cannot draw the chosen file. */
+  onCannotDraw: () => void;
+}) {
   const [undrawable, setUndrawable] = useState<readonly string[]>([]);
   const shown = [url, copyUrl].find((address) => address && !undrawable.includes(address));
   const frame = cn("size-full rounded-md", failed ? "border-2 border-progress-failed" : "border border-border-subtle");
@@ -17,5 +28,9 @@ export function UploadPreviewPicture({ url, copyUrl, failed }: { url: string; co
       </div>
     );
   }
-  return <img src={shown} alt="" className={cn(frame, "object-cover")} onError={() => setUndrawable((known) => [...known, shown])} />;
+  const onError = () => {
+    setUndrawable((known) => [...known, shown]);
+    if (shown === url) onCannotDraw();
+  };
+  return <img src={shown} alt="" className={cn(frame, "object-cover")} onError={onError} />;
 }

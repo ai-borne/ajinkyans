@@ -15,6 +15,10 @@ export const MAX_SHRINK_SOURCE_BYTES = 100 * 1024 * 1024;
 export const MAX_SHRINK_SOURCE_PIXELS = 150_000_000;
 // The same for a HEIC that the app has to open itself, which takes several times the memory. An iPhone's biggest has 49 million.
 export const MAX_HEIC_PIXELS = 64_000_000;
+// The most bytes of copies held in memory for photographs that are chosen but not posted. Past it only their small pictures are kept.
+// The copies of a 12-megapixel photograph come to 0.5 to 3.7 MB, so this is room for a whole post of ordinary ones, and still less than a
+// phone needs for the moment to open one big HEIC.
+export const EARLY_COPIES_MAX_BYTES = 64 * 1024 * 1024;
 // The longest side of the stored master and display copies.
 export const MASTER_MAX_EDGE = 4096;
 export const DISPLAY_MAX_EDGE = 1600;

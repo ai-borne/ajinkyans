@@ -35,7 +35,8 @@ describe("resizing happens on the member's device", () => {
 
   it("keeps picture work out of the hook, behind the one resizer an Android or iPhone app can replace", () => {
     const hook = readUploadHook(root);
-    assert.match(hook, /prepareUpload\(file, \{\s*resize: resizePhoto,\s*captureDay: \(chosen\) => captureDayOf\(chosen, \{ ready: recovery\.ready \}\),/);
+    assert.match(hook, /prepareUpload\(file, \{\s*\.\.\.early\.opening\(id, \{ resize: resizePhoto, captureDay: \(chosen\) => captureDayOf\(chosen, \{ ready: recovery\.ready \}\) \}\),/);
+    assert.match(hook, /createEarlyCopies\(\{ resize: resizePhoto,/);
     assert.doesNotMatch(hook, /createImageBitmap|canvas|toBlob/);
     for (const file of ["image-sizes.ts", "photo-resize.ts", "photo-copies.ts", "jpeg.ts", "photo-files.ts"]) {
       assert.doesNotMatch(core(file), /\b(document|window|navigator|canvas|createImageBitmap|Buffer)\b\s*[.(]/, file);
@@ -75,6 +76,17 @@ describe("the decoder for a HEIC", () => {
   it("is one exact version, looked at before it was taken in", () => {
     const { dependencies } = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
     assert.match(dependencies["libheif-js"] ?? "", /^\d+\.\d+\.\d+$/);
+  });
+});
+
+describe("a photograph that is chosen and not posted", () => {
+  // Whatever is in the store of photographs still to be sent goes by itself at the next opening of the app, so it would be published.
+  it("is out of reach of the device's store and of the network", () => {
+    for (const file of ["view-models/early-copies.ts", "view-models/use-early-copies.ts"]) {
+      const imports = read(file).match(/from "[^"]+"/g)?.join("\n") ?? "";
+      assert.doesNotMatch(imports, /store|unsent|upload-copies|send-|use-upload-submit|supabase|diagnostics/, file);
+      assert.doesNotMatch(read(file), /\bfetch\(|XMLHttpRequest|indexedDB|console\./, file);
+    }
   });
 });
 

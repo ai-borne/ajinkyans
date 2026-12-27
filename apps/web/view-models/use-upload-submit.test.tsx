@@ -5,6 +5,7 @@ import { resizePhoto } from "@/lib/photo-resizer";
 import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { withProviders } from "@/screen-test/fake-supabase";
 import { copiesOf, form, photo, stubUploadEnvironment, submitEvent } from "./upload-hook-fixtures";
+import { createEarlyCopies } from "./early-copies";
 import { useUploadSubmit } from "./use-upload-submit";
 import { useUploadTransfer } from "./use-upload-transfer";
 
@@ -46,18 +47,31 @@ function submit(names: string[]) {
   const items = names.map(item);
   const queue = { items, rows: [], setRows: vi.fn(), release: vi.fn(), restore: vi.fn(), showCopy: vi.fn() };
   const busyRef = { current: false };
+  const early = createEarlyCopies({ resize: resizePhoto, captureDay: async () => null, show: vi.fn() });
   const { Providers, queries } = withProviders(null);
   const hook = renderHook(
     () => {
       const transfer = useUploadTransfer();
-      return { transfer, ...useUploadSubmit({ queue, busyRef, transfer, host: {} }) };
+      return { transfer, ...useUploadSubmit({ queue, busyRef, transfer, early, host: {} }) };
     },
     { wrapper: Providers },
   );
-  return { ...hook, queue, items, busyRef, queries };
+  return { ...hook, queue, items, busyRef, queries, early };
 }
 
 describe("useUploadSubmit", () => {
+  it("lets go of what was made ready before Post as it takes it over, so it is not in memory twice for the whole send", async () => {
+    const { result, items, early } = submit(["a.heic"]);
+    early.prepare(items[0]!);
+    await vi.waitFor(() => expect(early.heldBytes()).toBeGreaterThan(0));
+    env.hold();
+    act(() => void result.current.onSubmit(submitEvent(form())));
+    await vi.waitFor(() => expect(env.sent).toHaveLength(1));
+    expect(early.heldBytes()).toBe(0);
+    expect(resizePhoto).toHaveBeenCalledOnce();
+    await act(async () => env.release());
+  });
+
   it("is ready as soon as something is left to send, with no check to wait for", () => {
     const empty = submit([]);
     expect(empty.result.current.submitEnabled).toBe(false);

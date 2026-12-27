@@ -171,6 +171,15 @@ describe("useUploadQueue", () => {
       expect(env.revoked).toEqual(["blob:photo-3"]);
     });
 
+    it("keeps its address when the same one is given again, as at Post, so the picture does not blink", () => {
+      const { result, a } = two();
+      const small = thumb();
+      act(() => result.current.showCopy(a.id, small));
+      act(() => result.current.showCopy(a.id, small));
+      expect(result.current.previews[0]!.copyUrl).toBe("blob:photo-3");
+      expect(env.revoked).toEqual([]);
+    });
+
     it("is let go of with its photograph, even when that is released from a list taken before it was made", () => {
       const { result, a, b } = two();
       const before = result.current.items;

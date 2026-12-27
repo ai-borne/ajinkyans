@@ -26,13 +26,23 @@ function Sign({ status, held }: Pick<UploadPreview, "status" | "held">) {
 
 // The chosen photographs, small and in one row, each with a way to take it out, and a + at the end while the post holds more. How each
 // one is doing is a sign on it, and words for a screen reader; what is wrong with one is said in full under the row.
-export function UploadPhotoRow({ previews, onMore, onRemove }: { previews: UploadPreview[]; onMore: (() => void) | null; onRemove: (id: string) => void }) {
+export function UploadPhotoRow({
+  previews,
+  onMore,
+  onRemove,
+  onCannotDraw,
+}: {
+  previews: UploadPreview[];
+  onMore: (() => void) | null;
+  onRemove: (id: string) => void;
+  onCannotDraw: (id: string) => void;
+}) {
   return (
     <>
       <ul className="photo-row">
         {previews.map(({ id, previewUrl, copyUrl, status, note, held, canRemove }, index) => (
           <li key={id} className={place}>
-            <UploadPreviewPicture url={previewUrl} copyUrl={copyUrl} failed={status === "error"} />
+            <UploadPreviewPicture url={previewUrl} copyUrl={copyUrl} failed={status === "error"} onCannotDraw={() => onCannotDraw(id)} />
             <Sign status={status} held={held} />
             {status === "done" ? <span className="sr-only">{copy.upload.added}</span> : null}
             {note ? <span className="sr-only">{note}</span> : null}

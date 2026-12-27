@@ -18,6 +18,7 @@ import { uploadReport } from "@/lib/upload-failure";
 import { createRecovery, type Recovery } from "@/lib/upload-recovery";
 import { isRefusedRow, keepFinishedRows, pendingItems, retryNotice, settleAttempt } from "@/lib/upload-retry";
 import { uploadStore } from "@/lib/upload-store";
+import type { EarlyCopies } from "./early-copies";
 import { prepareUpload, sentBytes } from "./prepare-upload";
 import { sendPhoto } from "./send-photo";
 import { openBatchShare } from "./share-batch";
@@ -54,11 +55,14 @@ export function useUploadSubmit({
   queue,
   busyRef,
   transfer,
+  early,
   host: { memberId = null, watched = () => true, onFinished, onAdded },
 }: {
   queue: SubmitQueue;
   busyRef: MutableRefObject<boolean>;
   transfer: UploadTransfer;
+  /** What was made ready before Post, for a phone that cannot draw the photograph. */
+  early: EarlyCopies;
   host: UploadHost;
 }) {
   const supabase = useSupabase();
@@ -119,7 +123,8 @@ export function useUploadSubmit({
     ended.current = true;
     going.current?.recovery.stop();
     going.current?.cut.abort();
-  }, []);
+    early.clear();
+  }, [early]);
 
   useEffect(() => {
     ended.current = false;
@@ -160,16 +165,17 @@ export function useUploadSubmit({
     setSending(true);
     setResuming(false);
     setRows((current) => keepFinishedRows(current));
+    early.stopWaiting();
     copies.start(toSend, async ({ id, file }) => {
       // After a stop, or with the session gone, there is nobody to make it ready for. After a limit it is kept for later.
       const why = recovery.over();
       if (why && why.kind !== "wait") throw why;
       const photo = await prepareUpload(file, {
-        resize: resizePhoto,
-        captureDay: (chosen) => captureDayOf(chosen, { ready: recovery.ready }),
+        ...early.opening(id, { resize: resizePhoto, captureDay: (chosen) => captureDayOf(chosen, { ready: recovery.ready }) }),
         ready: recovery.ready,
         report: diagnostics.report,
       });
+      early.forget(id);
       showCopy(id, photo.copies.thumb);
       return photo;
     });
