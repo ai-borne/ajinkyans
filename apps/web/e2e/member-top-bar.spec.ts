@@ -3,7 +3,7 @@ import { PHOTO_HOUSES } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
-import { TOP_BAR_HEIGHT } from "../lib/top-bar-room.ts";
+import { TOP_BAR_HEIGHT } from "../lib/bar-heights.ts";
 import { EMPTY_BATCH, MEMBER } from "./fake-data.ts";
 import { expect, live, scrollUpTo, showAs, test, tiles } from "./member.ts";
 

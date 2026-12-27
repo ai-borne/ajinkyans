@@ -16,6 +16,7 @@ import { splitPhotos } from "@/lib/upload-accept";
 import { openBatchShare } from "./share-batch";
 import { useSheet } from "./use-sheet";
 import { useUpload } from "./use-upload";
+import { useUploadMessagesGo } from "./use-upload-messages-go";
 
 /** What a member is told at the end, when the sheet is closed. Each way on is null where there is none. */
 export type UploadNews = { sentences: string[]; onView: (() => void) | null; onTell: (() => void) | null };
@@ -29,6 +30,7 @@ export function useUploadHost(tell: (news: UploadNews) => void) {
   const pathname = usePathname();
   const router = useRouter();
   const sheet = useSheet();
+  useUploadMessagesGo();
   const { show, close, dismiss } = sheet;
   const [member, setMember] = useState<{ id: string | null; passoutYear: number | null }>({ id: null, passoutYear: null });
   const [batchYear, setBatchYear] = useState<number | null>(null);
@@ -41,9 +43,9 @@ export function useUploadHost(tell: (news: UploadNews) => void) {
     watched: () => watching.current,
     onAdded: () => setAdded((times) => times + 1),
     // With the sheet closed nobody sees what it says at the end.
-    onFinished: ({ sentences, path, shareLink }) => {
+    onFinished: ({ news, path, shareLink }) => {
       if (watching.current) return;
-      tell({ sentences, onView: path === null ? null : () => see(path), onTell: shareLink === null ? null : () => openBatchShare(shareLink) });
+      tell({ sentences: news, onView: path === null ? null : () => see(path), onTell: shareLink === null ? null : () => openBatchShare(shareLink) });
     },
   });
   // For what comes back after the member has been with their photographs for a while.

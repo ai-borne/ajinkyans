@@ -27,13 +27,18 @@ function heldSentence(count: number) {
   return copy.upload.addedManyHeld(count);
 }
 
+/** How many the batch can see already, and how many wait for an admin. */
+function counted(results: readonly UploadResult[]): { clear: number; held: number } {
+  const clear = results.filter((result) => result.moderation === "clear").length;
+  return { clear, held: results.length - clear };
+}
+
 export function uploadOutcome(results: readonly UploadResult[]): UploadOutcome {
-  const clear = results.filter((result) => result.moderation === "clear");
-  const held = results.length - clear.length;
+  const { clear, held } = counted(results);
   const sentences: string[] = [];
-  if (clear.length > 0) sentences.push(archiveSentence(clear.length));
+  if (clear > 0) sentences.push(archiveSentence(clear));
   if (held > 0) sentences.push(heldSentence(held));
-  const shareCount = clear.length;
+  const shareCount = clear;
   if (results.length === 0) return { sentences, path: null, shareCount };
   // The member can open their own photograph at once, held or not, so a single one opens its own page.
   const only = results.length === 1 ? results[0] : undefined;
@@ -41,8 +46,22 @@ export function uploadOutcome(results: readonly UploadResult[]): UploadOutcome {
   return { sentences, path: "/archive", shareCount };
 }
 
+/** The same in the few words of the message that comes when the sheet is closed. `leftOut` is how many could not be added. */
+export function uploadNews(results: readonly UploadResult[], leftOut = 0): string[] {
+  const { clear, held } = counted(results);
+  const more: string[] = [];
+  if (held > 0 && clear > 0) more.push(copy.upload.news.heldToo(held));
+  else if (held > 0) more.push(held === 1 ? copy.upload.news.held : copy.upload.news.heldMany(held));
+  if (leftOut > 0) more.push(copy.upload.leftOut(leftOut));
+  if (clear === 0) return more;
+  const added = clear === 1 ? copy.upload.added : copy.upload.addedMany(clear);
+  return more.length > 0 ? [`${added}.`, ...more] : [added];
+}
+
 export type FinishedUpload = {
   sentences: string[];
+  /** The short words for the same, for a member who does not have the sheet open. */
+  news: string[];
   /** The page that shows what was added, or null when nothing was added. */
   path: string | null;
   /** The "Tell your batch" link. Null unless at least one photograph passed the photo check. */
@@ -59,6 +78,7 @@ export function finishedUpload(
   const outcome = uploadOutcome(results);
   return {
     sentences: leftOut > 0 ? [...outcome.sentences, copy.upload.leftOut(leftOut)] : outcome.sentences,
+    news: uploadNews(results, leftOut),
     path: outcome.path,
     shareLink: shareLink({ count: outcome.shareCount, rawBatchYear: share.rawBatchYear, origin: share.origin }),
   };

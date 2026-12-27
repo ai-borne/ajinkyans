@@ -47,6 +47,8 @@ vi.mock("sonner", () => ({
     },
     error: (words: string, ...more: object[]) => told.error(words, ...more),
     dismiss: (id: string) => told.dismiss(id),
+    // The message at the end, for as long as nothing has let it go.
+    getToasts: () => (told.dismiss.mock.calls.length > 0 ? [] : told.success.mock.calls.map(([, more]) => ({ id: "the message", ...(more as object) }))),
   },
 }));
 vi.mock("@/components/providers", () => ({ useSupabase: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }) }));

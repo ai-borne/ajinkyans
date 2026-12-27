@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "../content/copy/index.ts";
-import { acceptedUploadDecision, finishedUpload, readUploadReply, uploadOutcome } from "./upload-outcome.ts";
+import { acceptedUploadDecision, finishedUpload, readUploadReply, uploadNews, uploadOutcome } from "./upload-outcome.ts";
 
 const clearId = "11111111-1111-4111-8111-111111111111";
 const secondId = "22222222-2222-4222-8222-222222222222";
@@ -156,6 +156,39 @@ describe("finished upload", () => {
   it("offers nothing to share when the site address is not a plain web address", () => {
     const bad = finishedUpload([{ id: clearId, moderation: "clear" }], { rawBatchYear: "1978", origin: "javascript:alert(1)" });
     assert.equal(bad.shareLink, null);
+  });
+});
+
+describe("the short words for the message at the end, with the sheet closed", () => {
+  const clear = { moderation: "clear" as const };
+  const held = { moderation: "quarantined" as const };
+  const many = <T>(one: T, count: number) => Array.from({ length: count }, () => one);
+
+  it("are one short line for photographs everybody can see, and leave the archive to View", () => {
+    assert.deepEqual(uploadNews([clear]), ["Photograph added"]);
+    assert.deepEqual(uploadNews(many(clear, 20)), ["20\u00a0photographs added"]);
+  });
+
+  it("still say who has to approve a held photograph before the batch can see it", () => {
+    assert.deepEqual(uploadNews([held]), ["Photograph added. Your batch can see it once an admin approves it."]);
+    assert.deepEqual(uploadNews(many(held, 3)), ["3 photographs added. Your batch can see them once an admin approves them."]);
+  });
+
+  it("count the held ones apart from those the batch can see already", () => {
+    assert.deepEqual(uploadNews([...many(clear, 12), ...many(held, 8)]), ["12\u00a0photographs added.", "Your batch can see 8 more once an admin approves them."]);
+    assert.deepEqual(uploadNews([held, clear]), ["Photograph added.", "Your batch can see 1 more once an admin approves it."]);
+  });
+
+  it("say how many could not be added, last", () => {
+    assert.deepEqual(uploadNews([clear], 1), ["Photograph added.", copy.upload.leftOut(1)]);
+    assert.deepEqual(uploadNews([held], 2), [copy.upload.news.held, copy.upload.leftOut(2)]);
+    assert.deepEqual(uploadNews([], 1), [copy.upload.leftOut(1)]);
+  });
+
+  it("come with the finished upload, beside the longer ones for the open sheet", () => {
+    const done = finishedUpload([clear, held], { rawBatchYear: "1978", origin: "https://ajinkyans.com" }, 1);
+    assert.deepEqual(done.news, uploadNews([clear, held], 1));
+    assert.deepEqual(done.sentences, [copy.upload.addedArchive, copy.upload.addedHeld, copy.upload.leftOut(1)]);
   });
 });
 

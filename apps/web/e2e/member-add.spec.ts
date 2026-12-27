@@ -116,14 +116,14 @@ test("Post closes the sheet, and the send goes on while the member looks at othe
   await expect.poll(() => server.saved()).toEqual(["one.jpg", "three.jpg", "two.jpg"]);
   expect(server.received).toHaveLength(3);
   expect(new Set(server.received.map((photo) => photo.post)).size, "one post").toBe(1);
-  await expect(page.getByText(copy.upload.addedManyArchive(3))).toBeVisible();
+  await expect(page.getByText(copy.upload.addedMany(3), { exact: true })).toBeVisible();
   await expect(page.getByText(copy.status.adding(1, 3))).toHaveCount(0);
 });
 
 test("the message at the end has room for a finger on View and Tell your batch, and View leads to the photographs", async ({ memberPage: page, picture }) => {
   await standInForUploads(page);
   await post(await openAndAdd(page, ["one.jpg", "two.jpg"], picture, MEMBER_PATHS.me), 2);
-  const message = page.getByRole("listitem").filter({ hasText: copy.upload.addedManyArchive(2) });
+  const message = page.getByRole("listitem").filter({ hasText: copy.upload.addedMany(2) });
   for (const name of [copy.upload.view, copy.share.button]) {
     const box = (await message.getByRole("button", { name, exact: true }).boundingBox())!;
     expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(48);

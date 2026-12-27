@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { Profile } from "@ajinkyans/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/content/copy";
+import { SAVE_BAR_HEIGHT } from "@/lib/bar-heights";
 import { axe } from "@/screen-test/axe";
 import { fakeSupabase, held, withProviders, type FakeAnswer } from "@/screen-test/fake-supabase";
 import { ProfileEditForm } from "./profile-edit-form";
@@ -37,6 +38,20 @@ const city = () => screen.getByLabelText(copy.profile.city);
 beforeEach(() => {
   window.history.replaceState(null, "");
   for (const mock of [...Object.values(router), ...Object.values(toast)]) mock.mockReset();
+});
+
+describe("the bar with Save", () => {
+  it("tells the page's styles how tall it is while it is there, so that a message at the bottom comes above it", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(65);
+    const told = () => document.documentElement.style.getPropertyValue(SAVE_BAR_HEIGHT);
+    const { unmount } = open();
+    expect(told()).toBe("");
+    await userEvent.setup().type(city(), " by the well");
+    expect(save()).toBeInTheDocument();
+    expect(told()).toBe("65px");
+    unmount();
+    expect(told()).toBe("");
+  });
 });
 
 describe("the profile form in Settings", () => {

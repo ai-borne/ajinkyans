@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./utilities.css";
+@import "./upload-message.css";
 
 /* One family, Inter, for headings and body. It is served from this app (public/fonts), never from another site.
    Latin letters only; the file is a variable font covering weights 400 to 700. */
@@ -151,6 +152,9 @@
   --text-5xl: 3rem;
   --text-5xl--line-height: 1.15;
 
+  /* The message about an upload: its words may take two lines and be no taller than the Add button beside it. */
+  --leading-message: 1.3;
+
   /* The widest a line of words may be, 640px, so the eye finds the start of the next one. Forms keep to it too. */
   --container-reading: 40rem;
 
@@ -202,7 +206,7 @@
   }
 }
 
-/* How far from the top of the screen a message comes: under the header and the band below it (lib/top-bar-room.ts measures them).
+/* How far from the top of the screen a message comes: under the header and the band below it (lib/bar-heights.ts measures them).
    An open sheet covers those, and has a title and a close button of its own a little lower, so there it comes at the top. */
 :root:not(:has([data-sheet-panel])) {
   --message-under: var(--top-bar-height);
@@ -211,10 +215,15 @@
   --message-room: calc(var(--message-under, env(safe-area-inset-top, 0px)) + var(--spacing-grid-1));
 }
 
-/* How far from the bottom of the screen a message about an upload comes: just above where a phone has the floating Add button
-   (fab-offset in utilities.css), and as high on a wide screen. */
+/* The foot of the screen, which a phone's tab bar takes up, and how far the floating Add button stands from there and from the side.
+   The message about an upload is level with that button (upload-message.css). */
 :root {
-  --message-rise: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px) + var(--spacing-fab-gap) + var(--spacing-fab) + var(--spacing-grid-1));
+  --screen-foot: calc(var(--spacing-tabs) + env(safe-area-inset-bottom, 0px));
+  --fab-inset: var(--spacing-fab-gap);
+  @media (width >= 48rem) {
+    --screen-foot: env(safe-area-inset-bottom, 0px);
+    --fab-inset: calc(var(--spacing-fab-gap) * 2);
+  }
 }
 
 /* What the keyboard moves to comes to rest above a phone's tab bar, never behind it. */

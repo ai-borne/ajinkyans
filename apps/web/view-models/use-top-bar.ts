@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { barAfter, barAt } from "@/lib/bar-scroll";
 import { pagePlace, whenScrolled } from "@/lib/page-top";
 import { photoPage } from "@/lib/photo-screen";
-import { keepTopBarHeight } from "@/lib/top-bar-room";
+import { keepTopBarHeight } from "@/lib/bar-heights";
 import { usePhotoLayout } from "./use-photo-layout";
 
 /** Whether the top bar stays as the page is scrolled (over photographs only), and whether it is out of the way just now. */

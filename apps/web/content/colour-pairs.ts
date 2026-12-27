@@ -25,6 +25,8 @@ export const textPairs: Pair[] = [
   ["error", "surface-sunken"],
   ["action", "surface"],
   ["action", "surface-raised"],
+  // View and Tell your batch in the message about an upload, with the mouse on them.
+  ["action", "surface-sunken"],
   ["action-hover", "surface"],
   ["on-action", "action"],
   ["on-action", "action-hover"],
