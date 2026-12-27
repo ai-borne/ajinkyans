@@ -79,14 +79,9 @@ A small program of its own (`apps/web/vault`) copies every photograph to a secon
 
 ## Restore a backup
 
-Supabase Free will not restore itself. Download the `.gpg` object from the private `ajinkyans-backups` bucket and decrypt it with the passphrase that only you hold:
+Supabase Free will not restore itself. [Restoring the database](docs/runbooks/restore-database.md) has the steps, and `pnpm --filter web restore:database` does the work: into a new, empty project only, with the rights from the migrations and the rows from the backup. Only you hold the passphrase.
 
-```bash
-gpg --decrypt backup.dump.gpg > backup.dump
-pg_restore --no-owner --no-acl --clean --if-exists --dbname "$SUPABASE_DB_URL" backup.dump
-```
-
-Run that against a new database, then point the Worker at the restored project. Check a known profile and a photograph row before sending alumni back to the site.
+If somebody got in, or photographs or details got out: [the bad day](docs/runbooks/bad-day.md).
 
 ## Sharing, install and the landing page
 

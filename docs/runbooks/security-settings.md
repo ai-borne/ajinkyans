@@ -13,7 +13,7 @@ Tagging is rate limited: the zone's one rate limit rule covers `/api/v1/photos/â
 | Workers spend limit | **Block usage at $10** a billing cycle, with an email alert at $5, both to the founder address | 22 Dec 2026 |
 | Notifications, by email to the founder address | billing budget alert, HTTP DDoS attack alert, Advanced Certificate alert (the Free plan has no Universal SSL alert) | 22 Dec 2026 |
 | Certificate Transparency alerts | on for both domains: an email whenever any authority issues a certificate for them | 22 Dec 2026 |
-| Members | one, Super admin, with two-factor sign-in on | checked 22 Dec 2026 |
+| Members | one, Super admin, with two-factor sign-in on. The mailbox behind it has two-step sign-in too. The second, empty login was deleted | checked 27 Dec 2026 |
 | Email Address Obfuscation | on | left as it was |
 | Bot Fight Mode | off on purpose, see [the first deploy runbook](first-deploy.md#protection-set-in-cloudflare) | left as it was |
 
@@ -21,9 +21,19 @@ Tagging is rate limited: the zone's one rate limit rule covers `/api/v1/photos/â
 
 ## Sentry
 
-The settings of the project `ajinkyans`, and what keeps reports free of personal details, are in [the diagnostics runbook](diagnostics.md).
+The settings of the project `ajinkyans`, and what keeps reports free of personal details, are in [the diagnostics runbook](diagnostics.md). One member, with two-factor sign-in on (read back 27 December 2026).
+
+## Resend
+
+One member, with multi-factor sign-in on (read back 27 December 2026). The app's key can only send mail.
+
+## Google Cloud
+
+The project behind Google sign-in has one member, the owner, and no service accounts (read back 27 December 2026).
 
 ## Sign-in: Supabase, Apple and Google
+
+The Supabase organisation has one member, the owner, with multi-factor sign-in on. It has no access tokens and no connected apps (read back 27 December 2026).
 
 Read back in the dashboards on 27 December 2026, unless a row says otherwise.
 
@@ -86,8 +96,12 @@ These are public: anyone can read them with `dig DS ajinkyans.com`.
 
 ## Hostinger (registrar for both domains)
 
+Read back on 27 December 2026:
+
 - Two-factor sign-in is on. Hostinger offers codes by email only, so the security of that mailbox protects both domains.
-- Registrar lock is on for `ajinkyans.com` and `ajinkyans.in`.
+- The account is shared with nobody, and there are no API tokens.
+- Registrar lock and auto-renewal are on for `ajinkyans.com` and `ajinkyans.in`. Both are paid until 14 August 2029.
+- Both domains publish SPF `v=spf1 -all` and DMARC `p=reject`. Resend signs the app's mail with DKIM for `ajinkyans.com`, and the domain is verified there. Every DNS record points to something that still exists.
 - The account holds other domains too. Changes for this project touch these two only.
 
 ## GitHub (`ai-borne/ajinkyans`)
@@ -97,11 +111,7 @@ These are public: anyone can read them with `dig DS ajinkyans.com`.
 | Ruleset "Protect main" | active: no deletion, no force push, a pull request and passing CI are required, nobody can bypass it |
 | Secret scanning and push protection | on. A push that contains a recognised secret is blocked |
 | Dependabot alerts and security updates | on. Its pull requests go through CI like any other |
+| Two-factor sign-in | required for everyone in the organisation, with secure methods only. One member, no outside collaborators (27 December 2026) |
 | Actions | the workflow token is read-only, and workflows cannot approve pull requests |
 
 Read the first three back with `gh api repos/ai-borne/ajinkyans --jq .security_and_analysis` and `gh api repos/ai-borne/ajinkyans/rulesets`.
-
-## Still open
-
-- The GitHub organisation does not require two-factor sign-in for members. There is one member today; turn it on before adding anyone.
-- Multi-factor sign-in on Supabase and the second, empty Cloudflare login were left for Sunil on 22 December 2026. Record them here once done.

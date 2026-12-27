@@ -36,6 +36,7 @@ This file holds settings only. Never put a key or token in it: the repository is
 | `UploadError`, `step: save` | The database refused the post a photograph was to go in, its caption among it | `code`. The same drift as `ProfileError` |
 | `PhotoCopiesError` | The hourly copying of photographs. `list`: a bucket could not be read, `copy`: a file was not copied, `behind`: this week's set is not whole after a day, `gone`: many photographs' files left live storage within a week | [Photograph copies](photo-copies.md#when-sentry-writes). **For `gone`, look the same day** |
 | Missed check-in for `ajinkyans-photo-copies` | The hourly copying has not run to its end for three hours | [Photograph copies](photo-copies.md#when-sentry-writes) |
+| `DatabaseBackupError` | `late`: there is no new weekly copy of the database for 8 days. `list`: the bucket with the copies could not be read | GitHub, Actions, "Weekly database backup": run it by hand, then find out why it stopped. **Do it within the week**: old copies are deleted after 35 days |
 | `PhotoErasureError` | The daily erasing of removed photographs' files failed. They are tried again the next day | `code`. `42883` or `PGRST202`: the migration `20261229120000_photo_erasure` is not applied |
 | `ServerError` | An answer of 500 or more, or an error thrown while making a page | `route` and `status`, then Workers logs of that minute |
 

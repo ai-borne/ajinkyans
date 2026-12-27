@@ -11,7 +11,7 @@ Where the database lives, and how to rebuild it. `apps/web/lib/database-home.tes
 - Plan: Free (no automatic backups, pauses after 7 days of no traffic; see the README)
 - Session pooler host (IPv4, port 5432, used by the backup job and by `psql`): `aws-0-ap-south-1.pooler.supabase.com`, user `postgres.<project ref>`
 
-The project was moved from Sydney (`ap-southeast-2`) on 2026-12-21, because every Supabase call from India paid about 270 ms of travel. The old Sydney project, `Ajinkyans-Supabase`, was deleted on 2026-12-21 after the weekly backup ran successfully against Mumbai. There is no rollback to Sydney; to go back in time, restore a backup from the private `ajinkyans-backups` bucket into a new project (see the README).
+The project was moved from Sydney (`ap-southeast-2`) on 2026-12-21, because every Supabase call from India paid about 270 ms of travel. The old Sydney project, `Ajinkyans-Supabase`, was deleted on 2026-12-21 after the weekly backup ran successfully against Mumbai. There is no rollback to Sydney; to go back in time, restore a backup from the private `ajinkyans-backups` bucket into a new project ([restoring the database](restore-database.md)).
 
 ## Choosing the region
 
@@ -39,7 +39,7 @@ Compare a new project with an old one by running the same read-only query on bot
 - Authentication, Sign In / Providers: Google on, with the same Client ID, "Skip nonce checks" off, "Allow users without an email" off. "Allow new users to sign up" and "Confirm email" on. Which other ways to sign in are on, and why, is in [the security settings](security-settings.md#sign-in-supabase-apple-and-google).
 - Authentication, URL Configuration: Site URL `https://ajinkyans.com`; redirect URLs `https://ajinkyans.com/auth/callback`, `https://ajinkyans.com/auth/connected`, `http://localhost:5173/auth/callback` and `http://localhost:5173/auth/connected` (exact, with no `*`: step 2 of [the first deploy](first-deploy.md), which is also when these replace the localhost Site URL).
 - Google Cloud, the "Ajinkyans Supabase" OAuth client: only the project's `https://<project ref>.supabase.co/auth/v1/callback` is listed under Authorized redirect URIs (remove the old project's when a project is deleted). Google never shows an existing client secret, so a new project needs a new secret added there; delete the secret the old project used once nothing needs it.
-- Settings, Integrations, GitHub: "Deploy to production" stays **off**. The migrations are applied by hand, and the integration has no record of the ones already applied.
+- Settings, Integrations, GitHub: **not connected**, since 2026-12-27. The migrations are applied by hand, and the integration has no record of the ones already applied.
 
 ## Secrets (names only, never values)
 

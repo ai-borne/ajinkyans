@@ -17,17 +17,19 @@ const NOW = Date.UTC(2026, 11, 28, 6);
 function job() {
   const [live, vault] = [fakeBucket(), fakeBucket()];
   const did: string[] = [];
+  const world = { backups: [{ uploaded: new Date(NOW) }] };
   live.add("photos/a/thumb.jpg");
   live.add("photos/b/thumb.jpg");
   const run = () =>
     runVaultJob({
       photos: live.bucket,
       vault: vault.bucket,
+      backups: { list: async () => ({ objects: world.backups }) },
       clock: () => NOW,
       report: async ({ area, step }) => void did.push(`${area}:${step}`),
       checkIn: async () => void did.push("ran"),
     });
-  return { live, vault, did, run };
+  return { live, vault, world, did, run };
 }
 
 describe("one hourly round", () => {
@@ -42,6 +44,13 @@ describe("one hourly round", () => {
     live.world.failing.add("photos/a/thumb.jpg");
     await run();
     assert.deepEqual(did, ["vault:copy", "ran"]);
+  });
+
+  it("also looks whether the weekly copy of the database is there, and copies the photographs all the same", async () => {
+    const { vault, world, did, run } = job();
+    world.backups = [];
+    await run();
+    assert.deepEqual([did, vault.files.size], [["backup:late", "ran"], 2]);
   });
 
   it("reports storage that cannot be read, never throws, and does not say that it ran", async () => {
@@ -63,7 +72,7 @@ describe("who can reach the copies", () => {
   });
 
   it("the copying program holds no key to the database and no secret but Sentry's address", () => {
-    assert.deepEqual(Object.keys(vaultWorker.env).sort(), ["PHOTOS_BUCKET", "SENTRY_DSN", "VAULT_BUCKET"]);
+    assert.deepEqual(Object.keys(vaultWorker.env).sort(), ["BACKUPS_BUCKET", "PHOTOS_BUCKET", "SENTRY_DSN", "VAULT_BUCKET"]);
     assert.notEqual(vaultWorker.name, site.worker.name);
   });
 
@@ -73,7 +82,7 @@ describe("who can reach the copies", () => {
   });
 
   it("nothing in it deletes, so a mistake in it cannot either", () => {
-    for (const path of ["vault/worker.ts", "lib/vault-job.ts", "lib/photo-vault.ts"]) assert.doesNotMatch(read(path), /\.delete\(/, path);
+    for (const path of ["vault/worker.ts", "lib/vault-job.ts", "lib/photo-vault.ts", "lib/backup-watch.ts"]) assert.doesNotMatch(read(path), /\.delete\(/, path);
   });
 });
 
