@@ -3,12 +3,13 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { configured, workerEnv, type CloudflareEnv } from "./env";
+import { configured, workerEnv } from "./env";
 import { json } from "./responses";
 import { SessionNotChecked, readSessionIdentity, verifySessionIdentity, type SessionCheck, type SessionIdentity, type VerifiedIdentity } from "./session-claims";
 import { timedSupabaseFetch } from "./server-timing";
+import { createServiceClient } from "./service-client";
 
-export { json };
+export { createServiceClient, json };
 
 export function clientIp(request: Request): string {
   return (
@@ -38,13 +39,6 @@ export async function createSupabaseServer() {
         }
       },
     },
-  });
-}
-
-export function createServiceClient(env: CloudflareEnv) {
-  return createClient<Database>(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-    global: { fetch: timedSupabaseFetch },
-    auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 

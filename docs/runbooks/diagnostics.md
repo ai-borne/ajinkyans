@@ -34,6 +34,9 @@ This file holds settings only. Never put a key or token in it: the repository is
 | `ProfileError` | The database refused a new or changed profile that the form had let through. `23514`: one of its rules on names, lengths or years | `code`. The app's rules (`packages/core/src/schemas.ts`) and the database's have drifted apart |
 | `ReportError` | The database refused a member's report of a photograph for a reason the app has no answer for | `code`, in the database's logs of that minute |
 | `UploadError`, `step: save` | The database refused the post a photograph was to go in, its caption among it | `code`. The same drift as `ProfileError` |
+| `PhotoCopiesError` | The hourly copying of photographs. `list`: a bucket could not be read, `copy`: a file was not copied, `behind`: this week's set is not whole after a day, `gone`: many photographs' files left live storage within a week | [Photograph copies](photo-copies.md#when-sentry-writes). **For `gone`, look the same day** |
+| Missed check-in for `ajinkyans-photo-copies` | The hourly copying has not run to its end for three hours | [Photograph copies](photo-copies.md#when-sentry-writes) |
+| `PhotoErasureError` | The daily erasing of removed photographs' files failed. They are tried again the next day | `code`. `42883` or `PGRST202`: the migration `20261229120000_photo_erasure` is not applied |
 | `ServerError` | An answer of 500 or more, or an error thrown while making a page | `route` and `status`, then Workers logs of that minute |
 
 One member with one bad report is often a bad line or an old browser. The same fault from many, or straight after a deploy, is ours: undo the deploy ([first deploy](first-deploy.md#if-something-is-wrong-after-a-deploy)) and then look.

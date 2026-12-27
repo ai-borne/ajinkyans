@@ -29,6 +29,11 @@ export function reportThrown(error: unknown, { routePath, routeType }: { routePa
   reportServerError({ area: "server", step: STEPS[routeType], error, route: routePath });
 }
 
+/** For a timed job, which has no request and no visitor. */
+export async function reportFromJob(report: DiagnosticReport, { relay, release }: Pick<World, "relay" | "release">): Promise<void> {
+  await relay?.send(diagnosticEvent(report, { release, crumbs: [], side: "server", parser }));
+}
+
 export function withDiagnostics(handler: Handler, { relay, limiter, keepGoing, release }: World): Handler {
   if (!relay) return handler;
   return (request) => {

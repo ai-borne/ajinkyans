@@ -1,4 +1,4 @@
-import { DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, UNSENT_PHOTO_DAYS } from "@ajinkyans/core";
+import { DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, REMOVED_FOR_GOOD_DAYS, REMOVED_PHOTO_DAYS, TAKEN_DOWN_PHOTO_DAYS, UNSENT_PHOTO_DAYS } from "@ajinkyans/core";
 import { settings } from "./settings";
 
 const amount = (count: number) => count.toLocaleString("en-IN");
@@ -29,6 +29,10 @@ export const privacy = {
     {
       title: "Photographs you are still adding",
       body: `So that closing the app does not lose photographs you are adding, it keeps them on your phone or computer until they are sent: smaller copies with the location already removed, never the originals, and the details you typed with them. Those left when you close the app are sent the next time you open it, for up to ${UNSENT_PHOTO_DAYS} days. After that they are removed without being sent, when you next open the app. They are also removed as soon as they are sent or you take them out, when you sign out, when your account is deleted, and when another member signs in on the same device.`,
+    },
+    {
+      title: "Copies, and what happens when something is removed",
+      body: `So that a mistake or an attack cannot lose the archive, we keep locked copies of the photographs in a separate private place. Members cannot see them. When you remove a photograph, it disappears for everyone at once, and its files are deleted ${REMOVED_PHOTO_DAYS} days later. When you delete your account, the files of your photographs are deleted at once. Within ${REMOVED_FOR_GOOD_DAYS} days they have left the copies too. A photograph that an admin takes down is kept for ${TAKEN_DOWN_PHOTO_DAYS} days, where no member can see it, in case the law asks for it, and is then deleted in the same way.`,
     },
     {
       title: "Emails",

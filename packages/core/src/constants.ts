@@ -89,6 +89,17 @@ export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number];
 // How long a member's request to connect a second sign-in counts. The migration repeats both; sign-in-links.integration.test.ts
 // keeps them in step.
 export const SIGN_IN_LINK_MINUTES = 10;
+// How long the files of a removed photograph stay in storage, unseen: a week after its own member removed it, so a mistake can be put
+// right, and 180 days after an admin took it down (India's IT Rules, 2021, rule 3(1)(g)). ERASE_PHOTOS_PER_CALL is the most the database
+// lists at once. The migration repeats all three; photo-erasure.integration.test.ts keeps them in step.
+export const REMOVED_PHOTO_DAYS = 7;
+export const TAKEN_DOWN_PHOTO_DAYS = 180;
+export const ERASE_PHOTOS_PER_CALL = 500;
+// Every photograph is copied to a second place, where each copy is locked for this long and then removed by Cloudflare.
+export const PHOTO_COPY_DAYS = 30;
+// The privacy page's promise: a photograph its member removed, or a deleted account's, has left the copies too by then. It holds the days
+// above, one for the daily job and one for Cloudflare to clear away, with a day to spare (apps/web/lib/photo-vault.test.ts).
+export const REMOVED_FOR_GOOD_DAYS = 40;
 // Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.
 // A photograph goes back to held once this many different members have an open report on it, until an admin looks.
 export const REPORT_HOLD_THRESHOLD = 3;

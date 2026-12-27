@@ -62,6 +62,8 @@ export const R2_ATTEMPTS = 2;
 
 // The bucket deletes at most this many keys in one call.
 export const R2_DELETE_BATCH = 1000;
+/** As many photographs as one such call holds, each with every file it may have. */
+export const PHOTOS_PER_ROUND = Math.floor(R2_DELETE_BATCH / photoFileKeys("0").length);
 
 async function attempt<T>(call: () => Promise<T>): Promise<T> {
   for (let tried = 1; tried < R2_ATTEMPTS; tried += 1) {

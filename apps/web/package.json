@@ -56,6 +56,8 @@
     "build": "vite build",
     "start": "vite preview",
     "deploy:production": "node --import ./test-register.mjs --experimental-strip-types scripts/deploy-production.ts",
+    "deploy:vault": "node --import ./test-register.mjs --experimental-strip-types scripts/deploy-vault.ts",
+    "restore:photos": "node --env-file-if-exists=.dev.vars --import ./test-register.mjs --experimental-strip-types scripts/restore-photos.ts",
     "typecheck": "tsc --noEmit",
     "test": "pnpm test:unit && pnpm test:screens",
     "test:unit": "node --import ./test-register.mjs --experimental-strip-types --test content/*.test.ts lib/*.test.ts view-models/*.test.ts",

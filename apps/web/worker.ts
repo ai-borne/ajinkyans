@@ -3,7 +3,9 @@ import { APP_RELEASE } from "./lib/app-release";
 import { DEV_SERVER } from "./lib/dev-server";
 import type { Limiter } from "./lib/diagnostics-limit";
 import { liveRelay } from "./lib/diagnostics-relay";
-import { withDiagnostics } from "./lib/diagnostics-server";
+import { reportFromJob, withDiagnostics } from "./lib/diagnostics-server";
+import type { CloudflareEnv } from "./lib/env";
+import { erasureWorld, runErasure } from "./lib/photo-erasure";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { withServerTiming } from "./lib/server-timing";
 import { canonicalRedirect } from "./lib/site-origin";
@@ -40,5 +42,9 @@ export default {
       release: APP_RELEASE,
     });
     return watched(request);
+  },
+  // Once a day (cloudflare.config.ts), with no request: the files of photographs removed a while ago are erased.
+  scheduled(_when: unknown, env: CloudflareEnv): Promise<void> {
+    return runErasure(erasureWorld(env), (report) => reportFromJob(report, { relay: liveRelay(env.SENTRY_DSN), release: APP_RELEASE }));
   },
 };

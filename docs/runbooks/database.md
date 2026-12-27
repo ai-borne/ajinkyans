@@ -52,4 +52,4 @@ The code treats `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` as opaque st
 
 ## The photograph storage
 
-Photographs live in the Cloudflare R2 bucket `ajinkyans-photos` under `photos/<photo id>/`. One bucket serves whichever database the Worker points at, so never empty it while a database row still names a file in it.
+Photographs live in the Cloudflare R2 bucket `ajinkyans-photos` under `photos/<photo id>/`. One bucket serves whichever database the Worker points at, so never empty it while a database row still names a file in it. Every photograph has locked copies in a second bucket: [photograph copies](photo-copies.md).

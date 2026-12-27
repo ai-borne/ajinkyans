@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { DiagnosticEvent } from "@ajinkyans/core/diagnostics";
 import { envelopeOf } from "./diagnostics-event.ts";
-import { liveRelay, readEnvelope, sentryRelay } from "./diagnostics-relay.ts";
+import { liveRelay, readEnvelope, sentryCheckIn, sentryRelay } from "./diagnostics-relay.ts";
 
 const DSN = "https://0123456789abcdef0123456789abcdef@o1.ingest.us.sentry.io/42";
 const event: DiagnosticEvent = {
@@ -75,5 +75,25 @@ describe("passing a report on to Sentry", () => {
 
   it("never fails the one who asked, with Sentry out of reach", async () => {
     await sentryRelay(DSN, () => Promise.reject(new TypeError("Load failed")))?.send(event);
+  });
+});
+
+describe("telling Sentry that a timed job ran", () => {
+  const job = { name: "a-job", schedule: "23 * * * *" };
+  const asked: { url: string; init: RequestInit }[] = [];
+  const ask = (async (url: string, init: RequestInit) => (asked.push({ url, init }), new Response())) as unknown as typeof fetch;
+
+  it("goes to the project's own address for that job, with when to expect it next", async () => {
+    await sentryCheckIn(DSN, job, ask);
+    assert.equal(asked[0]?.url, "https://o1.ingest.us.sentry.io/api/42/cron/a-job/0123456789abcdef0123456789abcdef/");
+    const sent = JSON.parse(String(asked[0]?.init.body)) as { status: string; monitor_config: { schedule: unknown } };
+    assert.deepEqual([sent.status, sent.monitor_config.schedule], ["ok", { type: "crontab", value: job.schedule }]);
+  });
+
+  it("says nothing with the reports switched off or to anybody but Sentry, and a failure to tell is no fault", async () => {
+    asked.length = 0;
+    for (const dsn of [undefined, "", DSN.replace("sentry.io", "example.com")]) await sentryCheckIn(dsn, job, ask);
+    assert.equal(asked.length, 0);
+    await sentryCheckIn(DSN, job, (async () => Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch);
   });
 });

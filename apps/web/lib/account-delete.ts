@@ -3,8 +3,10 @@ import { apiErrors } from "@/content/api";
 import { ownPhotoIds, ownSchoolNumber, type MemberClient } from "./account-member";
 import { APPLE_FIRST } from "./account-delete-request";
 import { doneDigest, readProgress, signProgress, type Progress } from "./account-delete-progress";
-import { R2_DELETE_BATCH, photoFileKeys } from "./r2";
+import { PHOTOS_PER_ROUND, photoFileKeys } from "./r2";
 import { json } from "./responses";
+
+export { PHOTOS_PER_ROUND };
 
 // The pieces the delete route joins: the member's own session, whether Apple's sign-in is off, Turnstile, storage, the sign-in service's admin delete
 // (null when the server has no service role), the end of the session, the server-only secret progress tokens are
@@ -27,8 +29,6 @@ export type AccountDeletionWorld = {
 // session, Turnstile, the profile, the preview, the pages of ids, the admin delete, the sign-out.
 export const FREE_PLAN_SUBREQUESTS = 50;
 export const OTHER_SUBREQUESTS = 10;
-const FILES_PER_PHOTO = photoFileKeys("0").length;
-export const PHOTOS_PER_ROUND = Math.floor(R2_DELETE_BATCH / FILES_PER_PHOTO);
 
 type Body = { schoolNumber?: unknown; turnstileToken?: unknown; progress?: unknown; withoutApple?: unknown } | null;
 

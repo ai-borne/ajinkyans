@@ -11,13 +11,18 @@ const PATIENCE_MS = 10_000;
 
 export type Relay = { send: (event: DiagnosticEvent) => Promise<void> };
 
+function sentryProject(dsn: string | undefined) {
+  const project = dsn?.trim() ? dsnFromString(dsn.trim()) : undefined;
+  return project && project.protocol === "https" && SENTRY_HOST.test(project.host) ? project : null;
+}
+
 /**
  * `dsn` is the project's address, from the SENTRY_DSN setting. With none, nothing is sent and nothing else changes: that is how to switch
  * the reports off. The address a report names itself is never used, so nobody can have us send anything anywhere else.
  */
 export function sentryRelay(dsn: string | undefined, ask: typeof fetch = fetch): Relay | null {
-  const project = dsn?.trim() ? dsnFromString(dsn.trim()) : undefined;
-  if (!project || project.protocol !== "https" || !SENTRY_HOST.test(project.host)) return null;
+  const project = sentryProject(dsn);
+  if (!project) return null;
   const address = getEnvelopeEndpointWithUrlEncodedAuth(project);
   return {
     async send(event) {
@@ -26,6 +31,18 @@ export function sentryRelay(dsn: string | undefined, ask: typeof fetch = fetch):
       await ask(address, { method: "POST", headers: { "content-type": ENVELOPE_TYPE }, body, redirect: "manual", signal: AbortSignal.timeout(PATIENCE_MS) }).catch(() => undefined);
     },
   };
+}
+
+/** Tells Sentry that a timed job has run. It writes when the job has not been heard of for a while, so a job that stops is noticed. */
+export async function sentryCheckIn(dsn: string | undefined, job: { name: string; schedule: string }, ask: typeof fetch = fetch): Promise<void> {
+  const project = sentryProject(dsn);
+  if (!project) return;
+  const body = JSON.stringify({
+    status: "ok",
+    monitor_config: { schedule: { type: "crontab", value: job.schedule }, timezone: "UTC", checkin_margin: 30, failure_issue_threshold: 3, recovery_threshold: 1 },
+  });
+  const address = `https://${project.host}/api/${project.projectId}/cron/${job.name}/${project.publicKey}/`;
+  await ask(address, { method: "POST", headers: { "content-type": "application/json" }, body, redirect: "manual", signal: AbortSignal.timeout(PATIENCE_MS) }).catch(() => undefined);
 }
 
 /** What the site uses. Only what a deploy made sends anything: a person's own computer has the setting too, for the deploy to read. */
