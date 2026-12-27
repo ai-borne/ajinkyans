@@ -10,7 +10,7 @@
 //
 // Nothing else on the server may call auth.getUser or auth.getClaims (lib/session-check-boundary.test.ts checks that).
 
-import type { SignInProvider } from "@ajinkyans/core";
+import { SIGN_IN_PROVIDERS, type SignInProvider } from "@ajinkyans/core";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 export type SessionCheck = "network" | "local";
@@ -19,10 +19,15 @@ export type SessionIdentity = {
   userId: string;
   email: string | null;
   metadata: Record<string, unknown>;
+  /** The ways this member can sign in, as their session last knew them. */
+  signIns: SignInProvider[];
 };
 
-/** What the sign-in service itself adds: the address Google vouches for, which nothing a member writes can change. */
-export type VerifiedIdentity = SessionIdentity & { googleEmail: string | null };
+/**
+ * What the sign-in service itself adds, which nothing a member writes can change: the address Google vouches for, and which Apple
+ * account is connected, by Apple's own id for it.
+ */
+export type VerifiedIdentity = SessionIdentity & { googleEmail: string | null; appleSubject: string | null };
 
 type ClaimsAuth = {
   getClaims: (token?: string) => Promise<{ data: { claims: unknown } | null; error: unknown }>;
@@ -30,7 +35,7 @@ type ClaimsAuth = {
 
 type UserAuth = {
   getUser: (token?: string) => Promise<{
-    data: { user: { id: string; email?: string | null; user_metadata?: unknown; identities?: unknown } | null };
+    data: { user: { id: string; email?: string | null; user_metadata?: unknown; app_metadata?: unknown; identities?: unknown } | null };
     error: unknown;
   }>;
 };
@@ -53,16 +58,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function build(id: unknown, email: unknown, metadata: unknown): SessionIdentity | null {
+function signInsOf(service: unknown): SignInProvider[] {
+  const names = isRecord(service) && Array.isArray(service.providers) ? service.providers : [];
+  return SIGN_IN_PROVIDERS.filter((provider) => names.includes(provider));
+}
+
+function build(id: unknown, email: unknown, metadata: unknown, service: unknown): SessionIdentity | null {
   if (typeof id !== "string" || !UUID.test(id)) return null;
   return {
     userId: id,
     email: typeof email === "string" ? email : null,
     metadata: isRecord(metadata) ? metadata : {},
+    signIns: signInsOf(service),
   };
 }
 
-const GOOGLE: SignInProvider = "google";
+function signInWith(provider: SignInProvider, identities: unknown): Record<string, unknown> | undefined {
+  return (Array.isArray(identities) ? identities : []).find((one) => isRecord(one) && one.provider === provider);
+}
+
 const PLAIN_LETTERS = /^[\x21-\x7e]+$/;
 
 /**
@@ -71,9 +85,17 @@ const PLAIN_LETTERS = /^[\x21-\x7e]+$/;
  * English one when made small.
  */
 export function googleEmailOf(identities: unknown): string | null {
-  const google = (Array.isArray(identities) ? identities : []).find((one) => isRecord(one) && one.provider === GOOGLE);
+  const google = signInWith("google", identities);
   const { email, email_verified: verified } = isRecord(google?.identity_data) ? google.identity_data : {};
   return typeof email === "string" && verified === true && PLAIN_LETTERS.test(email) ? email.toLowerCase() : null;
+}
+
+/** Apple's own id for the Apple account that is connected, or null when none is. */
+export function appleSubjectOf(identities: unknown): string | null {
+  const apple = signInWith("apple", identities);
+  const subject = isRecord(apple?.identity_data) ? apple.identity_data.sub : undefined;
+  // One without its id still counts as connected: nobody matches the empty one.
+  return apple ? (typeof subject === "string" ? subject : "") : null;
 }
 
 // Only a signed-in member's claims count. The project's anon and service keys are validly signed too, and carry other
@@ -81,7 +103,7 @@ export function googleEmailOf(identities: unknown): string | null {
 export function identityFromClaims(claims: unknown): SessionIdentity | null {
   if (!isRecord(claims)) return null;
   if (claims.role !== "authenticated" || claims.aud !== "authenticated") return null;
-  return build(claims.sub, claims.email, claims.user_metadata);
+  return build(claims.sub, claims.email, claims.user_metadata, claims.app_metadata);
 }
 
 /** Asks one of the two ways. Whatever goes wrong means signed out, a cookie that cannot be read included, unless nobody could say. */
@@ -98,6 +120,6 @@ export async function readSessionIdentity(auth: ClaimsAuth, token?: string): Pro
 
 export async function verifySessionIdentity(auth: UserAuth, token?: string): Promise<VerifiedIdentity | null> {
   const user = (await ask(() => auth.getUser(token)))?.data.user;
-  const identity = user ? build(user.id, user.email, user.user_metadata) : null;
-  return identity && { ...identity, googleEmail: googleEmailOf(user?.identities) };
+  const identity = user ? build(user.id, user.email, user.user_metadata, user.app_metadata) : null;
+  return identity && { ...identity, googleEmail: googleEmailOf(user?.identities), appleSubject: appleSubjectOf(user?.identities) };
 }

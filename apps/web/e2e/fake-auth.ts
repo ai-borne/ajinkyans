@@ -1,4 +1,5 @@
 import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
+import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { ACCOUNTS, type FakeAccount } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
@@ -23,7 +24,17 @@ export function fakeAuth(): FakeAuth {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const kid = randomUUID();
   const live = new Set<string>();
-  const userOf = ({ id, email }: FakeAccount) => ({ id, aud: "authenticated", role: "authenticated", email, user_metadata: {}, app_metadata: {}, created_at: MEMBER.created_at });
+  const metadataOf = ({ signIns }: FakeAccount) => ({ provider: signIns[0], providers: signIns });
+  const userOf = (account: FakeAccount) => ({
+    id: account.id,
+    aud: "authenticated",
+    role: "authenticated",
+    email: account.email,
+    user_metadata: {},
+    app_metadata: metadataOf(account),
+    identities: account.signIns.map((provider) => ({ provider, id: `${provider}-${account.id}`, identity_data: { sub: `${provider}-${account.id}` } })),
+    created_at: MEMBER.created_at,
+  });
 
   function signIn(account: FakeAccount) {
     const user = userOf(account);
@@ -31,7 +42,7 @@ export function fakeAuth(): FakeAuth {
     live.add(session_id);
     const issued = seconds();
     const exp = issued + SESSION_SECONDS;
-    const claims = { sub: user.id, aud: user.aud, role: user.role, email: user.email, user_metadata: {}, session_id, iat: issued, exp };
+    const claims = { sub: user.id, aud: user.aud, role: user.role, email: user.email, user_metadata: {}, app_metadata: user.app_metadata, session_id, iat: issued, exp };
     const body = `${encode({ alg: "ES256", typ: "JWT", kid })}.${encode(claims)}`;
     const signature = sign("sha256", Buffer.from(body), { key: privateKey, dsaEncoding: SIGNATURE }).toString("base64url");
     return { access_token: `${body}.${signature}`, token_type: "bearer", expires_in: SESSION_SECONDS, expires_at: exp, refresh_token: randomUUID(), user };
@@ -65,6 +76,9 @@ export function fakeAuth(): FakeAuth {
           const account = ACCOUNTS.find(({ id }) => id === claims?.sub);
           return claims && account && live.has(claims.session_id) ? answer(200, userOf(account)) : answer(403, { error_code: "session_not_found", msg: "Signed out" });
         }
+        // Connecting a second sign-in: the address to open next, which the tests stand in for (e2e/stand-ins.ts).
+        case "GET /auth/v1/user/identities/authorize":
+          return read(token) ? answer(200, { url: `${E2E_ADDRESSES.backend}/auth/v1/authorize?${query}` }) : answer(401, { error_code: "no_authorization", msg: "Not signed in" });
         case "POST /auth/v1/logout": {
           const claims = read(token);
           if (claims) live.delete(claims.session_id);

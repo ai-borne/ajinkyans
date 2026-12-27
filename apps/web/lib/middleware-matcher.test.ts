@@ -20,7 +20,7 @@ describe("middleware matcher", () => {
   });
 
   it("still runs on the landing page, the sign-in page and every member page and route", () => {
-    for (const path of ["/", "/login", "/archive", "/photo/abc", "/api/v1/photos/0b0e8b2c-0000-4000-8000-000000000001/tags", "/g/token", "/glance", "/auth/callback", "/s/token", "/shared", "/api/v1/shared/photos", "/api/v1/shares"]) {
+    for (const path of ["/", "/login", "/archive", "/photo/abc", "/api/v1/photos/0b0e8b2c-0000-4000-8000-000000000001/tags", "/g/token", "/glance", "/auth/callback", "/auth/connected", "/auth/apple/callback", "/api/v1/account/apple", "/s/token", "/shared", "/api/v1/shared/photos", "/api/v1/shares"]) {
       assert.equal(runsOn(path), true, `${path} skips the middleware`);
     }
   });

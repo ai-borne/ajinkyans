@@ -778,7 +778,7 @@ Ends with the Phase 15 summary.
 
 ## Phase 16: Sign in with Apple
 
-> **Deferred (21 December 2026).** Sunil: "Skip apple sign in for now. We'll add it once entire project stabilises." Nothing in this phase starts, and none of the Apple steps below are needed, until he says the project has stabilised.
+> **Built as Phase 18 (27 December 2026)**, after Sunil lifted the earlier "deferred" note on 26 December. What differs from the plan below: the list of providers is `SIGN_IN_PROVIDERS` in `packages/core` with `lib/sign-in-providers.ts`; the name rule is `displayNameFromSignIn` in `packages/core`; there is a database change (18a, a second sign-in only when the member asked); Apple's token is not stored, so a member with Apple connected goes to Apple once more before the account is deleted. The settings are in [the security settings runbook](../runbooks/security-settings.md#sign-in-supabase-apple-and-google).
 
 **Goal:** Sunil's answer 8: "Continue with Apple" beside "Continue with Google", on the website and later in both apps, so the iPhone app meets App Store guideline 4.8 and both apps can be released together. Same Supabase sign-in, same Turnstile, same profile form and vouching.
 

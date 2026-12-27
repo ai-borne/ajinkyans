@@ -1,14 +1,15 @@
 import type { BrowserContext, Page, Route } from "@playwright/test";
+import type { SignInProvider } from "@ajinkyans/core";
 import { BOT_CHECK } from "../lib/bot-check.ts";
 import { E2E_ADDRESSES, TURNSTILE_TEST_KEYS } from "../lib/e2e-env.ts";
 import { signLoginClearance, turnstileCookieName } from "../lib/turnstile.ts";
 import { MEMBER_EMAIL } from "./fake-data.ts";
 import { expect } from "./policy-reports.ts";
 
-// Stands in for the two outside sites a sign-in passes through, each at its real address: Cloudflare's bot check and Google.
+// Stands in for the two outside sites a sign-in passes through, each at its real address: Cloudflare's bot check, and Google or Apple.
 
 export const BOT_CHECK_WORDS = "Made-up check";
-export const GOOGLE_WORDS = "Google stand-in";
+export const PROVIDER_WORDS: Record<SignInProvider, string> = { google: "Google stand-in", apple: "Apple stand-in" };
 
 // A script that draws a frame and hands back a token, as Cloudflare's does: each widget answers for itself, never twice the same, and
 // by itself unless it is to wait until it is told. One that shows itself only when it has something to ask is never seen here.
@@ -39,8 +40,8 @@ export async function standInForBotCheck(page: Page | BrowserContext, held: Prom
   });
 }
 
-/** Answers for Cloudflare's reply to the server, and for Google's page, which leads back signed in as the made-up member. */
-export async function standInForGoogle(page: Page, context: BrowserContext, site: string) {
+/** Answers for Cloudflare's reply to the server, and for Google's or Apple's page, which leads back signed in as the made-up member, or with whatever `answer` says. */
+export async function standInForProvider(page: Page, context: BrowserContext, site: string, provider: SignInProvider, answer: Record<string, string> = { code: MEMBER_EMAIL }) {
   // Cloudflare's own answer to the server cannot be made up here, so the pass it leads to is.
   await page.route("**/api/v1/auth/turnstile", async (route) => {
     const value = await signLoginClearance(TURNSTILE_TEST_KEYS.secret);
@@ -49,9 +50,9 @@ export async function standInForGoogle(page: Page, context: BrowserContext, site
   });
   await page.route(`${E2E_ADDRESSES.backend}/auth/v1/authorize**`, (route) => {
     const asked = new URL(route.request().url()).searchParams;
-    expect(asked.get("provider")).toBe("google");
+    expect(asked.get("provider")).toBe(provider);
     const back = new URL(asked.get("redirect_to")!);
-    back.searchParams.set("code", MEMBER_EMAIL);
-    return route.fulfill({ contentType: "text/html", body: `<a href="${back.href.replaceAll("&", "&amp;")}">${GOOGLE_WORDS}</a>` });
+    for (const [name, value] of Object.entries(answer)) back.searchParams.set(name, value);
+    return route.fulfill({ contentType: "text/html", body: `<a href="${back.href.replaceAll("&", "&amp;")}">${PROVIDER_WORDS[provider]}</a>` });
   });
 }

@@ -5,7 +5,7 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
 import { expect, live, test } from "./member.ts";
 import { test as signedOut, watchPolicy } from "./policy-reports.ts";
-import { BOT_CHECK_WORDS, GOOGLE_WORDS, standInForBotCheck, standInForGoogle } from "./stand-ins.ts";
+import { BOT_CHECK_WORDS, PROVIDER_WORDS, standInForBotCheck, standInForProvider } from "./stand-ins.ts";
 
 // The content policy at work, in Chromium and WebKit at every size: what somebody slips into a page does not run, and what
 // the app itself needs still does. The tests follow the one setting in lib/content-policy.ts, so undoing it is one line.
@@ -64,12 +64,12 @@ for (const { name, html, report } of SLIPPED_IN) {
 test("the bot check draws its frame, and Google sign-in goes there and comes back signed in", async ({ memberPage: page, context, baseURL }) => {
   await context.clearCookies();
   await standInForBotCheck(page);
-  await standInForGoogle(page, context, baseURL!);
+  await standInForProvider(page, context, baseURL!, "google");
 
   await page.goto("/login");
   await expect(page.frameLocator("main iframe").getByText(BOT_CHECK_WORDS)).toBeAttached();
   await page.getByRole("button", { name: copy.login.continue.google }).click();
-  await page.getByRole("link", { name: GOOGLE_WORDS }).click();
+  await page.getByRole("link", { name: PROVIDER_WORDS.google }).click();
   await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
   await expect(page.getByRole("heading", { level: 1, name: copy.nav.feed, exact: true })).toBeVisible();
 });

@@ -5,7 +5,7 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { JOINED } from "./fake-data.ts";
 import { FIRST_VIEWS, signInIsInFirstView } from "./first-view.ts";
 import { expect, test } from "./member.ts";
-import { GOOGLE_WORDS, standInForBotCheck, standInForGoogle } from "./stand-ins.ts";
+import { PROVIDER_WORDS, standInForBotCheck, standInForProvider } from "./stand-ins.ts";
 
 // The first page a visitor meets, in the real build under the enforced policy: what it asks the database, and when it
 // asks for the bot check.
@@ -58,13 +58,13 @@ test("a sign-in tapped before the bot check has loaded waits for it, then goes t
   await context.clearCookies();
   let release: () => void = () => undefined;
   await standInForBotCheck(page, new Promise<void>((resolve) => (release = resolve)));
-  await standInForGoogle(page, context, baseURL!);
+  await standInForProvider(page, context, baseURL!, "google");
 
   await openLive(page);
   await signIn(page).click();
   await expect(signIn(page)).toHaveText(copy.login.opening.google);
   release();
-  await page.getByRole("link", { name: GOOGLE_WORDS }).click();
+  await page.getByRole("link", { name: PROVIDER_WORDS.google }).click();
   await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
 });
 

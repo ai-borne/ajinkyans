@@ -8,6 +8,13 @@ import { SITE_HOST, SITE_ORIGIN } from "./site-origin.ts";
 
 const names = secretNamesOf(config.worker.env as Record<string, { type: string }>);
 const long = "k".repeat(40);
+const DAY = 24 * 60 * 60;
+const now = Date.UTC(2026, 11, 28);
+/** Shaped as Apple's web secret is, and signed by nobody. */
+function appleSecret(change: object = {}): string {
+  const claims = { iss: "TEAM", sub: "com.ajinkyans.app.web", aud: "https://appleid.apple.com", exp: now / 1000 + 180 * DAY, ...change };
+  return ["{}", JSON.stringify(claims), "made-up"].map((part) => Buffer.from(part).toString("base64url")).join(".");
+}
 const local: Record<string, string> = {
   ...Object.fromEntries(names.map((name) => [name, `${name}-${long}`])),
   SUPABASE_URL: "https://project.supabase.co",
@@ -17,9 +24,11 @@ const local: Record<string, string> = {
   TURNSTILE_HOSTNAMES: "localhost,127.0.0.1",
   SERVER_TIMING: "on",
   R2_SECRET_ACCESS_KEY: "never-sent",
+  APPLE_SIGN_IN: "on",
+  APPLE_CLIENT_SECRET: appleSecret(),
 };
 
-const planned = (changes: Record<string, string | undefined> = {}) => planSecrets(names, { ...local, ...changes });
+const planned = (changes: Record<string, string | undefined> = {}) => planSecrets(names, { ...local, ...changes }, now);
 
 describe("the secrets a production deploy sends", () => {
   it("are exactly the ones the Worker declares, so no R2 key can go with them", () => {
@@ -58,7 +67,34 @@ describe("the secrets a production deploy sends", () => {
     const plan = planned({ SENTRY_DSN: "" });
     assert.ok(plan.ok);
     assert.equal(plan.secrets.SENTRY_DSN, "");
-    assert.deepEqual(plan.notes, ["Error reports stay off: SENTRY_DSN is empty."]);
+    assert.equal(plan.notes[0], "Error reports stay off: SENTRY_DSN is empty.");
+  });
+
+  it("say when Apple's secret stops working, and to renew it when that is near", () => {
+    const plan = planned();
+    assert.ok(plan.ok);
+    assert.deepEqual(plan.notes, ["APPLE_CLIENT_SECRET works until 2027-06-26, 180 days from now."]);
+    const late = planned({ APPLE_CLIENT_SECRET: appleSecret({ exp: now / 1000 + 20 * DAY }) });
+    assert.ok(late.ok);
+    assert.match(late.notes[0]!, /2027-01-17, 20 days from now\. Renew it now/);
+  });
+
+  it("may leave Apple out, which hides its button, and say so", () => {
+    for (const change of [{ APPLE_SIGN_IN: "", APPLE_CLIENT_SECRET: "" }, { APPLE_SIGN_IN: "off", APPLE_CLIENT_SECRET: undefined }]) {
+      const plan = planned(change);
+      assert.ok(plan.ok);
+      assert.deepEqual(plan.notes, ['Apple sign-in stays off: APPLE_SIGN_IN is not "on".']);
+    }
+  });
+
+  it("stop the deploy when Apple's button would lead nowhere, without showing the secret", () => {
+    for (const secret of ["", "not-a-secret", "a.b.c", appleSecret({ exp: now / 1000 - 1 }), appleSecret({ sub: "com.someone.else" })]) {
+      const plan = planned({ APPLE_CLIENT_SECRET: secret });
+      assert.ok(!plan.ok, secret);
+      assert.match(plan.problems.join("\n"), /^APPLE_CLIENT_SECRET /);
+      if (secret) assert.ok(!plan.problems.join("\n").includes(secret));
+    }
+    assert.ok(!planned({ APPLE_SIGN_IN: "yes" }).ok);
   });
 
   it("note a sender that is not on the site's own domain", () => {
@@ -67,7 +103,7 @@ describe("the secrets a production deploy sends", () => {
     assert.match(plan.notes.join("\n"), /RESEND_FROM/);
     const own = planned();
     assert.ok(own.ok);
-    assert.deepEqual(own.notes, []);
+    assert.doesNotMatch(own.notes.join("\n"), /RESEND/);
   });
 
   it("are refused when they would leave the live site open: test keys, a short secret, plain http", () => {

@@ -32,10 +32,11 @@ vi.mock("@/components/blocked-list", () => ({ BlockedList: () => <p>blocked list
 vi.mock("@/components/delete-account", () => ({
   DeleteAccount: ({ schoolNumber, siteKey }: { schoolNumber: string; siteKey: string }) => <p>{`delete account ${schoolNumber} ${siteKey}`}</p>,
 }));
+vi.mock("@/components/connect-sign-ins", () => ({ ConnectSignIns: ({ signIns }: { signIns: string[] }) => <p>{`signs in with ${signIns.join()}`}</p> }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({ TURNSTILE_SITE_KEY: "site-key" }) }));
 
 const signedInAs = (role: string, vouchingEnabled = false) =>
-  requireVouched.mockResolvedValue({ profile: { id: "member-1", role, school_number: "1204" }, vouchingEnabled });
+  requireVouched.mockResolvedValue({ profile: { id: "member-1", role, school_number: "1204" }, vouchingEnabled, signIns: ["google"] });
 const params = (section: string) => ({ params: Promise.resolve({ section }) });
 
 beforeEach(() => {
@@ -58,7 +59,7 @@ const SECTIONS: [section: string, title: string, holds: string[]][] = [
   ["blocked", copy.block.listTitle, ["blocked list"]],
   ["family-links", copy.shared.linksTitle, ["family links list"]],
   ["help", copy.settings.help, [DISCLAIMER]],
-  ["account", copy.settings.account, ["delete account 1204 site-key"]],
+  ["account", copy.settings.account, ["signs in with google", "delete account 1204 site-key"]],
 ];
 const PARTS = SECTIONS.flatMap(([, , holds]) => holds);
 

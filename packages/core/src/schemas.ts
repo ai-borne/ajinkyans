@@ -65,7 +65,8 @@ export const usernameSchema = z
   .max(40, schemaMessages.usernameLong)
   .regex(/^[A-Za-z0-9][A-Za-z0-9 .'-]*$/, schemaMessages.usernameChars);
 
-export function displayNameFromGoogle(value: unknown): string | null {
+/** The name Google or Apple gave, if it is one a member may have. Apple gives it at the first sign-in alone, or not at all. An email never passes. */
+export function displayNameFromSignIn(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const parsed = usernameSchema.safeParse(value.replace(/\s+/g, " "));
   return parsed.success ? parsed.data : null;

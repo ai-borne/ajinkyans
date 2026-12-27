@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { copy } from "@/content/copy";
-import { ACCOUNT_DELETE_PATH, DELETE_ACCOUNT_ACTION, requestAccountDeletion } from "./account-delete-request.ts";
+import { ACCOUNT_DELETE_PATH, APPLE_OFF_PATH, DELETE_ACCOUNT_ACTION, requestAccountDeletion, requestAppleOff } from "./account-delete-request.ts";
 
 const input = { schoolNumber: "1204", turnstileToken: "t" };
 
@@ -24,6 +24,23 @@ describe("asking the server to delete the member's account", () => {
     assert.equal(calls[0]?.path, ACCOUNT_DELETE_PATH);
     assert.equal(calls[0]?.init?.method, "POST");
     assert.deepEqual(JSON.parse(String(calls[0]?.init?.body)), { schoolNumber: "1204", turnstileToken: "t" });
+  });
+
+  it("says when Apple's sign-in is still to be switched off, and sends that a member cannot only when they said so", async () => {
+    const refused = Response.json({ error: "Apple first.", needs: "apple" }, { status: 409 });
+    assert.deepEqual(await requestAccountDeletion(input, { fetcher: fetcher(refused, []) }), { error: "Apple first.", appleFirst: true });
+    const calls: Call[] = [];
+    await requestAccountDeletion({ ...input, withoutApple: true }, { fetcher: fetcher(Response.json({ ok: true }), calls) });
+    assert.deepEqual(JSON.parse(String(calls[0]?.init?.body)), { schoolNumber: "1204", turnstileToken: "t", withoutApple: true });
+  });
+
+  it("asks the server for Apple's address, and has one sentence for whatever goes wrong", async () => {
+    const calls: Call[] = [];
+    assert.deepEqual(await requestAppleOff(fetcher(Response.json({ address: "https://appleid.apple.com/x" }), calls)), { address: "https://appleid.apple.com/x" });
+    assert.deepEqual([calls[0]?.path, calls[0]?.init?.method], [APPLE_OFF_PATH, "POST"]);
+    for (const bad of [new Error("offline"), Response.json({ error: "x" }, { status: 503 }), Response.json({}), new Response("not json")]) {
+      assert.deepEqual(await requestAppleOff(fetcher(bad, [])), { error: copy.settings.deleteAccount.apple.unavailable });
+    }
   });
 
   it("passes on the server's sentence when it refuses", async () => {

@@ -32,6 +32,7 @@ export * from "./share-links";
 export * from "./share-link-store";
 export * from "./public-counts";
 export * from "./account-deletion";
+export * from "./sign-in-links";
 export * from "./ip-hash";
 export * from "./database";
 export * from "./database-family-links";

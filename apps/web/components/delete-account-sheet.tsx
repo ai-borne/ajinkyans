@@ -27,6 +27,8 @@ export function DeleteAccountSheet({
   busy,
   progress,
   message,
+  first = null,
+  note = null,
   onDelete,
 }: {
   open: boolean;
@@ -45,12 +47,16 @@ export function DeleteAccountSheet({
   busy: boolean;
   progress: string | null;
   message: string | null;
+  // What the member has to do before the rest is shown, and words above what will go.
+  first?: ReactNode;
+  note?: ReactNode;
   onDelete: () => void;
 }) {
   let body: ReactNode;
   if (loading) body = <p role="status" className="text-base text-text">{words.loading}</p>;
   else if (failed) body = <p role="alert" className="text-base text-error">{words.loadFailed}</p>;
   else if (lastAdmin) body = <p className="text-base text-text">{words.lastAdmin}</p>;
+  else if (first) body = first;
   else {
     body = (
       <form
@@ -60,6 +66,7 @@ export function DeleteAccountSheet({
           if (canDelete) onDelete();
         }}
       >
+        {note}
         <p className="text-base text-error">{words.warning}</p>
         <ul aria-label={words.listLabel} className="grid list-disc gap-grid-1 pl-grid-3 text-base text-text">
           {lines.map((line) => (

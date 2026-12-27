@@ -50,9 +50,9 @@ export function createServiceClient(env: CloudflareEnv) {
 
 type Auth = Parameters<typeof readSessionIdentity>[0] & Parameters<typeof verifySessionIdentity>[0];
 
-// The fast check does not know what Google says of the address.
-type Member = SessionIdentity & Partial<Pick<VerifiedIdentity, "googleEmail">>;
-export type SignedInClient = { client: SupabaseClient<Database>; userId: string; email: string | null; googleEmail: string | null };
+// The fast check knows neither what Google says of the address nor which Apple account is connected.
+type Member = SessionIdentity & Partial<Pick<VerifiedIdentity, "googleEmail" | "appleSubject">>;
+export type SignedInClient = { client: SupabaseClient<Database>; userId: string; email: string | null; googleEmail: string | null; appleSubject: string | null };
 
 // Who is signed in. The default asks the sign-in service, so a signed-out or revoked session stops at once. A route that
 // only reads asks for the fast check by name; it checks the signature here and a revoked session passes until it expires.
@@ -82,12 +82,12 @@ export async function authedClient(
     });
     const identity = await identityFor(client.auth, options.check, token);
     if ("error" in identity) return identity;
-    return { client, userId: identity.userId, email: identity.email, googleEmail: identity.googleEmail ?? null };
+    return { client, userId: identity.userId, email: identity.email, googleEmail: identity.googleEmail ?? null, appleSubject: identity.appleSubject ?? null };
   }
 
   const client = await createSupabaseServer();
   if (!client) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
   const identity = await identityFor(client.auth, options.check);
   if ("error" in identity) return identity;
-  return { client, userId: identity.userId, email: identity.email, googleEmail: identity.googleEmail ?? null };
+  return { client, userId: identity.userId, email: identity.email, googleEmail: identity.googleEmail ?? null, appleSubject: identity.appleSubject ?? null };
 }

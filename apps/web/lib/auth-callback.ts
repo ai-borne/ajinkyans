@@ -22,8 +22,9 @@ export function callbackNext(raw: string | null): string {
 /** The sign-in page, for one that did not finish. It says one thing whatever the reason, so nobody learns who is a member. */
 export const LOGIN_PATH = "/login";
 export const LOGIN_FAILED_PATH = `${LOGIN_PATH}?error=oauth`;
-/** What Google and Apple both say of a member who pressed Cancel there. Not an error. */
-export const CANCELLED = "access_denied";
+/** What Google and Apple say of a member who pressed Cancel there. Not an error. */
+const CANCELLED: readonly (string | null)[] = ["access_denied", "user_cancelled_authorize"];
+export const cancelledThere = (query: URLSearchParams): boolean => CANCELLED.includes(query.get("error"));
 
 // The entry alias only decides where a member goes next, so a member whose profile is already in view goes there at once,
 // without the extra stop. When no profile can be seen, the alias stays: it decides again, with the whole page.

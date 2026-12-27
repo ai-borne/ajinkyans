@@ -12,7 +12,7 @@ export const privacy = {
   sections: [
     {
       title: "What we keep",
-      body: "Your email address and name from Google when you sign in. The profile you fill in: your school number, the years you joined and passed out, your houses, and, if you choose, your city and profession. The photographs you add, with their date, occasion and house, and the school numbers tagged in them. Your likes, the notices sent to you, and any reports you send or members you block.",
+      body: "Your email address and name from Google or Apple when you sign in. If you choose Hide My Email, Apple gives us a private address in place of your own, and may give no name. The profile you fill in: your school number, the years you joined and passed out, your houses, and, if you choose, your city and profession. The photographs you add, with their date, occasion and house, and the school numbers tagged in them. Your likes, the notices sent to you, and any reports you send or members you block.",
     },
     {
       title: "Who can see it",
@@ -36,7 +36,7 @@ export const privacy = {
     },
     {
       title: "The services we use",
-      body: "Google, for signing in. Supabase, for accounts and the database. Cloudflare, to run the site, store photographs, check that sign-ins come from a person, run the automatic photograph check, and count visits. Resend, to send tag emails. Each handles only what its part needs. When something in the app breaks, an error report with no photographs or personal details goes to Sentry, which stores it in the United States, so that we can fix it.",
+      body: "Google and Apple, for signing in, whichever you choose. Supabase, for accounts and the database. Cloudflare, to run the site, store photographs, check that sign-ins come from a person, run the automatic photograph check, and count visits. Resend, to send tag emails. Each handles only what its part needs. When something in the app breaks, an error report with no photographs or personal details goes to Sentry, which stores it in the United States, so that we can fix it.",
     },
     {
       title: "Counting visits",
@@ -48,7 +48,7 @@ export const privacy = {
     },
     {
       title: "Your choices",
-      body: `You can change your profile in Settings at any time. To have a photograph you appear in taken down, report it or write to us. To have your account and everything it holds deleted, open Settings, then Account, then "${settings.deleteAccount.open}". If you cannot sign in, write to us from the email address you sign in with.`,
+      body: `You can change your profile in Settings at any time. To have a photograph you appear in taken down, report it or write to us. To have your account and everything it holds deleted, open Settings, then Account, then "${settings.deleteAccount.open}". If you sign in with Apple, we first ask you to confirm with Apple, so that Apple stops the sign-in too. If you cannot sign in, write to us from the email address you sign in with.`,
     },
   ],
   contact: "Questions about your privacy? Write to",

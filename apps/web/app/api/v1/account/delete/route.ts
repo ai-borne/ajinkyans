@@ -1,5 +1,7 @@
 import { deleteAccount } from "@/lib/account-delete";
 import { DELETE_ACCOUNT_ACTION } from "@/lib/account-delete-request";
+import { appleWasSwitchedOff } from "@/lib/apple-off";
+import { serverJar } from "@/lib/apple-off-server";
 import { workerEnv } from "@/lib/env";
 import { endSession } from "@/lib/end-session";
 import { authedClient, clientIp, createServiceClient } from "@/lib/http";
@@ -13,8 +15,9 @@ export async function POST(request: Request) {
   return deleteAccount(request, {
     session: async () => {
       const auth = await authedClient(request);
-      return "error" in auth ? auth : { client: auth.client, userId: auth.userId };
+      return "error" in auth ? auth : { client: auth.client, userId: auth.userId, appleSubject: auth.appleSubject };
     },
+    appleOff: async (userId) => appleWasSwitchedOff({ jar: await serverJar(request), secret: env.SUPABASE_SERVICE_ROLE_KEY ?? "", now: Date.now }, userId),
     human: (token) =>
       verifyTurnstile({
         token,

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { CANCELLED, LOGIN_FAILED_PATH, LOGIN_PATH, callbackNext, callbackTarget } from "@/lib/auth-callback";
+import { LOGIN_FAILED_PATH, LOGIN_PATH, callbackNext, callbackTarget, cancelledThere } from "@/lib/auth-callback";
 import { reportServerError } from "@/lib/diagnostics-server";
 import { workerEnv } from "@/lib/env";
 import { createSupabaseServer } from "@/lib/http";
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
         return null;
       });
     }
-  } else if (url.searchParams.get("error") === CANCELLED) {
+  } else if (cancelledThere(url.searchParams)) {
     return Response.redirect(new URL(LOGIN_PATH, url.origin));
   } else if (url.searchParams.has("error")) {
     reportServerError({ area: "signIn", step: "provider", code: url.searchParams.get("error_code") ?? undefined });

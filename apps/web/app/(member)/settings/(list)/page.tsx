@@ -12,7 +12,7 @@ export default async function SettingsPage() {
   const profile = settingsPage("profile")!;
   return (
     <SettingsPane title={profile.title} besideList>
-      <SettingsSection section={profile} profile={viewer.profile!} />
+      <SettingsSection section={profile} profile={viewer.profile!} signIns={viewer.signIns} />
     </SettingsPane>
   );
 }

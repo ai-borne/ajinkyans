@@ -16,6 +16,8 @@ export function photoIds(count: number, prefix = "b"): string[] {
 
 export type Scenario = {
   signedIn?: boolean;
+  // Connected to Apple, and whether that was switched off just now.
+  apple?: "on" | "off";
   human?: boolean;
   serviceRole?: boolean;
   profileNumber?: string | null;
@@ -107,7 +109,8 @@ export function setup(scenario: Scenario = {}) {
     session: async () =>
       scenario.signedIn === false
         ? { error: Response.json({ error: "sign in" }, { status: 401 }) }
-        : { client: { from, rpc } as unknown as MemberClient, userId: memberId },
+        : { client: { from, rpc } as unknown as MemberClient, userId: memberId, appleSubject: scenario.apple ? "001.apple" : null },
+    appleOff: async (id) => id === memberId && scenario.apple === "off",
     human: async (token) => {
       log.push(`human ${String(token)}`);
       return scenario.human ?? true;

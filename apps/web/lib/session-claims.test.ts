@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AuthApiError, AuthInvalidJwtError, AuthRetryableFetchError, AuthUnknownError } from "@supabase/supabase-js";
-import { SessionNotChecked, googleEmailOf, identityFromClaims, readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
+import { SessionNotChecked, appleSubjectOf, googleEmailOf, identityFromClaims, readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
 
 const ID = "0b0e8b2c-0000-4000-8000-000000000001";
 
@@ -11,6 +11,7 @@ const claims = {
   aud: "authenticated",
   email: "member@example.test",
   user_metadata: { full_name: "A Member" },
+  app_metadata: { provider: "google", providers: ["google", "somewhere-else"] },
 };
 
 describe("identityFromClaims", () => {
@@ -19,6 +20,7 @@ describe("identityFromClaims", () => {
       userId: ID,
       email: "member@example.test",
       metadata: { full_name: "A Member" },
+      signIns: ["google"],
     });
   });
 
@@ -27,6 +29,7 @@ describe("identityFromClaims", () => {
       userId: ID,
       email: null,
       metadata: {},
+      signIns: [],
     });
   });
 
@@ -94,7 +97,9 @@ describe("verifySessionIdentity (asks the sign-in service, for writes that canno
       userId: ID,
       email: "member@example.test",
       metadata: { name: "A Member" },
+      signIns: [],
       googleEmail: null,
+      appleSubject: null,
     });
   });
 
@@ -145,6 +150,18 @@ describe("the address Google vouches for (what founder rights rest on)", () => {
   it("never comes from what a member can write themselves", async () => {
     const user = { id: ID, email: "founder@example.test", user_metadata: { email: "founder@example.test", email_verified: true }, identities: [] };
     assert.equal((await verifySessionIdentity({ getUser: async () => ({ data: { user }, error: null }) }))?.googleEmail, null);
+  });
+});
+
+describe("which Apple account is connected", () => {
+  it("is Apple's own id for it, never an address, and nothing when only Google is connected", () => {
+    assert.equal(appleSubjectOf([{ provider: "google", identity_data: { sub: "g" } }, { provider: "apple", identity_data: { sub: "001.a", email: "a@b.test" } }]), "001.a");
+    assert.equal(appleSubjectOf([{ provider: "google", identity_data: { sub: "g" } }]), null);
+    assert.equal(appleSubjectOf(undefined), null);
+  });
+
+  it("still counts as connected when its id cannot be read, so an account is never deleted as if there were none", () => {
+    assert.equal(appleSubjectOf([{ provider: "apple" }]), "");
   });
 });
 

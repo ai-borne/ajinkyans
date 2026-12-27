@@ -4,7 +4,8 @@ import { accessibilityProblems } from "./axe.ts";
 import { doubleTheLetters, lookAt, measure } from "./look.ts";
 import { expect, test } from "./member.ts";
 import { SCHEMES } from "./schemes.ts";
-import { SCREENS, type Screen } from "./screens.ts";
+import type { Screen } from "./screen-parts.ts";
+import { SCREENS } from "./screens.ts";
 import { settingsAddress } from "./settings.ts";
 
 // Every screen in the real build, signed in as a made-up member of a made-up database (e2e/fake-backend.ts), in Chromium and

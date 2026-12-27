@@ -41,6 +41,7 @@ describe("coming back from Google or Apple", () => {
     expect(await reported("error=server_error&error_code=unexpected_failure", FAILED)).toEqual([{ area: "signIn", step: "provider", code: "unexpected_failure" }]);
     vi.mocked(reportServerError).mockClear();
     expect(await reported("error=access_denied", "/login")).toEqual([]);
+    expect(await reported("error=user_cancelled_authorize", "/login")).toEqual([]);
   });
 
   it("says the same thing whatever went wrong, so nobody learns whether an address belongs to a member", async () => {

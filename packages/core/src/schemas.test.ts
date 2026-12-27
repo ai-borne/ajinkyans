@@ -9,7 +9,7 @@ import {
   createProfileInputSchema,
   createProfileUpdateSchema,
   createUploadFieldsSchema,
-  displayNameFromGoogle,
+  displayNameFromSignIn,
   schoolNumberSchema,
 } from "./schemas";
 
@@ -94,10 +94,13 @@ describe("photograph captions", () => {
 
 describe("google display names", () => {
   it("keeps a person's name and drops one the profile cannot store", () => {
-    expect(displayNameFromGoogle("  Sunil   Pawar ")).toBe("Sunil Pawar");
-    expect(displayNameFromGoogle("Sunil@Pawar")).toBeNull();
-    expect(displayNameFromGoogle("")).toBeNull();
-    expect(displayNameFromGoogle(null)).toBeNull();
+    expect(displayNameFromSignIn("  Sunil   Pawar ")).toBe("Sunil Pawar");
+    expect(displayNameFromSignIn("Sunil@Pawar")).toBeNull();
+    // Apple may give no name, and an address is never one, a hidden one least of all.
+    for (const address of ["x7k2m9@privaterelay.appleid.com", "asha.rao@example.com"]) expect(displayNameFromSignIn(address)).toBeNull();
+    expect(displayNameFromSignIn(undefined)).toBeNull();
+    expect(displayNameFromSignIn("")).toBeNull();
+    expect(displayNameFromSignIn(null)).toBeNull();
   });
 });
 

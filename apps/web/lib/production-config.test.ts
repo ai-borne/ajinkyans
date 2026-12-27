@@ -93,8 +93,10 @@ describe("the sign-in addresses the runbooks give Supabase", () => {
   // code could be sent to an address nobody chose.
   it("are the live site as the Site URL, and exact addresses with no wildcard, which is all that sign-in sends", () => {
     assert.match(read("view-models/use-login.ts"), /redirectTo: `\$\{window\.location\.origin\}\/auth\/callback`/);
+    assert.match(read("view-models/use-connect-sign-in.ts"), /CONNECTED_PATH = "\/auth\/connected"/);
     for (const path of ["../../docs/runbooks/first-deploy.md", "../../docs/runbooks/database.md"]) {
       const text = read(path);
+      for (const origin of [SITE_ORIGIN, "http://localhost:5173"]) assert.ok(text.includes(`\`${origin}/auth/connected\``), path);
       assert.ok(text.includes(`Site URL \`${SITE_ORIGIN}\``), path);
       assert.ok(text.includes(`\`${SITE_ORIGIN}/auth/callback\``), path);
       assert.ok(text.includes("`http://localhost:5173/auth/callback`"), path);
