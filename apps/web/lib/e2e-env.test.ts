@@ -57,9 +57,15 @@ describe("the environment the browser tests give the local server", () => {
     assert.equal(env.TURNSTILE_HOSTNAMES, E2E_HOSTS);
   });
 
+  it("has Apple's button on, as a switch of its own, with no secret of Apple's", () => {
+    assert.equal(env.APPLE_SIGN_IN, "on");
+    assert.equal(env.APPLE_CLIENT_SECRET, "");
+    assert.match(e2eMemberEnv(loud, names, E2E_ADDRESSES.backend).APPLE_CLIENT_SECRET!, /^made-up/);
+  });
+
   it("empties every other secret, even when the person's own shell has it set", () => {
     for (const name of names) {
-      if (["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET", "TURNSTILE_HOSTNAMES"].includes(name)) continue;
+      if (["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET", "TURNSTILE_HOSTNAMES", "APPLE_SIGN_IN"].includes(name)) continue;
       assert.equal(env[name], "", `${name} leaked into the test server`);
     }
   });

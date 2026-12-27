@@ -22,7 +22,7 @@ export default async function LoginPage({
     <main className="grid gap-4">
       <PageTitle>{copy.login.title}</PageTitle>
       <p className="max-w-reading text-text-muted">{copy.login.lede}</p>
-      {notice ? <p className="text-base text-error">{notice}</p> : null}
+      {notice ? <p className="max-w-reading text-base text-error">{notice}</p> : null}
       <SignIn env={workerEnv()} />
     </main>
   );

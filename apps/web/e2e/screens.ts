@@ -53,7 +53,7 @@ const viewerDetails = async ({ page }: Opened) => {
 export const SCREENS: readonly Screen[] = [
   { name: "home", path: "/", as: null, ready: titled(copy.home.title) },
   { name: "sign-in", path: "/login", as: null, ready: titled(copy.login.title) },
-  { name: "sign-in, after a sign-in that did not finish", path: "/login?error=oauth", as: null, ready: async ({ page }) => expect(page.getByText(copy.login.expired)).toBeVisible() },
+  { name: "sign-in, after a sign-in that did not finish", path: "/login?error=oauth", as: null, ready: async ({ page }) => expect(page.getByText(copy.login.failed)).toBeVisible() },
   { name: "rules", path: PUBLIC_PATHS.rules, as: null, ready: titled(copy.rules.title) },
   { name: "privacy", path: PUBLIC_PATHS.privacy, as: null, ready: titled(copy.privacy.title) },
   { name: "retired link", path: RETIRED_LINK_PAGE, as: null, ready: titled(copy.retired.title) },
