@@ -11,8 +11,11 @@ const SIZES = [
 ];
 
 // These hang on the browser, and on whether the tabs are in the bottom bar or the header, not on the exact size: how soon a tap
-// answers, what is kept on the device and sent from there, how pictures and pages are fetched, and what a form keeps once it is sent.
-const TYPICAL_SIZES_ONLY = /member-(first-tap|device-photos|resume|shared-phone|signed-links|tags)\.spec\.ts/;
+// answers, what is kept on the device and sent from there, how pictures and pages are fetched, what a form keeps once it is sent, and
+// what the server answers. Anything that looks at the screen, measures it, scrolls it or checks its accessibility belongs in a file
+// that runs at all ten. lib/e2e-env.test.ts names these files too, so that none is added unseen.
+const TYPICAL_SIZES_ONLY =
+  /member-(add-rules|device-photos|first-response|first-tap|heic|home|policy|resume|settings-rules|shared-phone|sign-ins|signed-links|tags|upload)\.spec\.ts/;
 
 const ENGINES = { chromium: devices["Desktop Chrome"]!, webkit: devices["Desktop Safari"]! } as const;
 

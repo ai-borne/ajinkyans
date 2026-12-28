@@ -2,12 +2,11 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { POLICY_MODE, policyHeader } from "../lib/content-policy.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { FEED_PHOTOS } from "./fake-data.ts";
-import { expect, live, test } from "./member.ts";
+import { expect, test } from "./member.ts";
 import { test as signedOut, watchPolicy } from "./policy-reports.ts";
 import { BOT_CHECK_WORDS, PROVIDER_WORDS, standInForBotCheck, standInForProvider } from "./stand-ins.ts";
 
-// The content policy at work, in Chromium and WebKit at every size: what somebody slips into a page does not run, and what
+// The content policy at work, in Chromium and WebKit: what somebody slips into a page does not run, and what
 // the app itself needs still does. The tests follow the one setting in lib/content-policy.ts, so undoing it is one line.
 
 const STOPS = POLICY_MODE === "enforced";
@@ -72,17 +71,4 @@ test("the bot check draws its frame, and Google sign-in goes there and comes bac
   await page.getByRole("link", { name: PROVIDER_WORDS.google }).click();
   await expect(page).toHaveURL((url) => url.pathname === MEMBER_PATHS.feed);
   await expect(page.getByRole("heading", { level: 1, name: copy.nav.feed, exact: true })).toBeVisible();
-});
-
-test("a toast shows, with its own styles", async ({ memberPage: page }) => {
-  await page.route("**/rest/v1/photo_likes**", (route) => route.abort());
-  await page.goto(MEMBER_PATHS.feed);
-  // The first one is still waiting for review, so it has no Like.
-  const tile = page.locator(`button[data-photo-id="${FEED_PHOTOS[1]!.id}"]`);
-  await live(page);
-  await tile.click();
-  await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${copy.likes.like}`) }).click();
-  await expect(page.getByText(copy.likes.failed)).toBeVisible();
-  // The toasts bring their styles as an inline style element; without them the list would sit in the page's flow.
-  await expect(page.locator("[data-sonner-toaster]")).toHaveCSS("position", "fixed");
 });

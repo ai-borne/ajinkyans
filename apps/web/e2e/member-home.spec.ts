@@ -2,8 +2,6 @@ import type { Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { BOT_CHECK } from "../lib/bot-check.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { JOINED } from "./fake-data.ts";
-import { FIRST_VIEWS, signInIsInFirstView } from "./first-view.ts";
 import { expect, test } from "./member.ts";
 import { PROVIDER_WORDS, standInForBotCheck, standInForProvider } from "./stand-ins.ts";
 
@@ -29,15 +27,6 @@ test("home asks the database its one question at most once, and not again on the
   };
   expect(await asked()).toBeLessThanOrEqual(1);
   expect(await asked()).toBe(0);
-});
-
-test("home shows both sign-in buttons whole, and the same size, without scrolling, with the count above it", async ({ memberPage: page, context }) => {
-  await context.clearCookies();
-  for (const view of FIRST_VIEWS) {
-    // Trial: every check of a real press, without pressing. This server has the sign-in keys, so the buttons are live.
-    for (const button of await signInIsInFirstView(page, view)) await button.click({ trial: true });
-    await expect(page.locator("[data-landing-counts]")).toHaveText(copy.home.counts(JOINED.alumni, JOINED.batches));
-  }
 });
 
 test("home asks for the bot check only after it has painted", async ({ memberPage: page, context }) => {

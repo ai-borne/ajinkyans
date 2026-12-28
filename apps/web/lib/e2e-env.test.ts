@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { memberProjects } from "../e2e/member-projects.ts";
+import { MEMBER_SPECS, memberProjects } from "../e2e/member-projects.ts";
 import {
   E2E_ADDRESSES, E2E_FOLDERS, E2E_HOSTS, E2E_PART, FAKE_KEYS, MAX_PARTS, NO_WAY_OUT, TURNSTILE_TEST_KEYS, e2eAddresses, e2eFolders, e2eMemberEnv, e2ePart, e2eServerEnv, e2eStorage, secretNames,
   withoutSecrets,
@@ -184,6 +184,18 @@ describe("the member screens' browsers", () => {
     const seen = memberProjects(E2E_ADDRESSES.member).map(({ use }) => `${use.defaultBrowserType} ${use.viewport?.width}`);
     const widths = [360, 390, 820, 1180, 1366];
     assert.deepEqual(seen.sort(), ["chromium", "webkit"].flatMap((name) => widths.map((width) => `${name} ${width}`)).sort());
+  });
+
+  // Every file here was read test by test, and Sunil said yes to it: nothing in it can come out differently at another size. One test
+  // that looks, measures, scrolls or checks accessibility keeps its whole file off this list.
+  it("run every file at all ten, but for the named ones whose result cannot depend on the size, which run at the phone and the laptop", () => {
+    const at4 = ["add-rules", "device-photos", "first-response", "first-tap", "heic", "home", "policy", "resume", "settings-rules", "shared-phone", "sign-ins", "signed-links", "tags", "upload"];
+    const files = readdirSync(join(root, "e2e")).filter((name) => MEMBER_SPECS.test(name));
+    for (const { name, testMatch, testIgnore, use } of memberProjects(E2E_ADDRESSES.member)) {
+      assert.equal(testMatch, MEMBER_SPECS, name);
+      const leftOut = files.filter((file) => [testIgnore].flat().some((pattern) => pattern.test(file))).sort();
+      assert.deepEqual(leftOut, [390, 1366].includes(use.viewport.width) ? [] : at4.map((file) => `member-${file}.spec.ts`), name);
+    }
   });
 });
 
