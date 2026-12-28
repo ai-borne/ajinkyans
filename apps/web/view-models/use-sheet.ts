@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { holdPage } from "@/lib/page-hold";
 import { stepBack, steppingBack } from "@/lib/step-back";
 
@@ -35,7 +35,8 @@ export function useSheet({ initiallyOpen = false }: { initiallyOpen?: boolean } 
   const opener = useRef<HTMLElement | null>(null);
   const openRef = useRef(open);
 
-  useEffect(() => {
+  // Before it is drawn, so that a press at that very moment is not lost.
+  useLayoutEffect(() => {
     openRef.current = open;
   }, [open]);
 

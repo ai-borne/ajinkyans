@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { afterStepBack, stepBack } from "@/lib/step-back";
 import { sheetOnTop } from "./use-sheet";
 import {
@@ -23,7 +23,8 @@ export function useLightbox(ids: readonly (string | null)[]) {
   const openRef = useRef<string | null>(null);
   const idsRef = useRef(ids);
 
-  useEffect(() => {
+  // Before it is drawn, so that a press at that very moment is not lost.
+  useLayoutEffect(() => {
     openRef.current = openId;
     idsRef.current = ids;
   }, [openId, ids]);
