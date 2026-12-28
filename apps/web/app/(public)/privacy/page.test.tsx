@@ -62,6 +62,13 @@ describe("privacy page", () => {
     );
   });
 
+  it("says how long a photograph an admin took down is kept, and that it goes at once with its member's account, in the words Sunil approved", () => {
+    const copies = words.sections.find((section) => section.title.startsWith("Copies"))?.body ?? "";
+    expect(copies).toContain(
+      "A photograph that an admin takes down is kept for 180 days, where no member can see it, in case the law asks for it, and is then deleted in the same way, unless you delete your account, when it is deleted at once.",
+    );
+  });
+
   it("says that the time of each photograph added is noted, why, for how long, and when it goes, in the words Sunil approved", () => {
     const photographs = words.sections.find((section) => section.title === "Photographs")?.body ?? "";
     expect(photographs).toContain(

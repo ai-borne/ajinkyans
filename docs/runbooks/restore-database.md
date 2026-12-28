@@ -37,7 +37,8 @@ The program that copies the photographs also looks here once an hour, and Sentry
 6. **Read the table it prints.** Every `ok` must say `t`. The rows marked KEEP have no `t`; they show how many photographs came back.
 7. **The settings that no backup holds:** [the ones that live only in the dashboard](database.md#settings-that-live-only-in-the-dashboard), and [sign-in](security-settings.md#sign-in-supabase-apple-and-google).
 8. **Point the site at it:** the new address and keys in `apps/web/.dev.vars`, the new `SUPABASE_DB_URL` in GitHub's secrets, then deploy the site. Look at one profile and one photograph before telling members.
-9. **Photographs** that are missing: [photograph copies](photo-copies.md#bringing-photographs-back), after this.
+9. **Delete again who has left since.** A backup still holds the members who deleted their account after it was made. If the old project can still be opened, run `select id from auth.users;` in the SQL editor of both. An account in the new project whose number is not in the old one has left: delete it in the new project, under Authentication, Users. The rest goes with it. If the old project cannot be opened, look for members whose photographs all have no file, neither in live storage nor among the copies, and ask them before deleting anything. Members can also delete their account again themselves. Do this before step 10 and before telling members.
+10. **Photographs** that are missing: [photograph copies](photo-copies.md#bringing-photographs-back), after this.
 
 Everybody has to sign in again. What was added after the backup is gone: posts, tags and likes of up to a week. A photograph's files without a row are harmless.
 
