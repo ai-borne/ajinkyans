@@ -44,14 +44,14 @@ describe("the pictures a member's archive loads", () => {
     assert.match(memberImages({ id, updated_at: updatedAt }).thumb ?? "", /\?v=\d+$/);
   });
 
-  it("carries the server's link to both small copies when the card has one, and never to the original or the family link", () => {
+  it("carries the server's link to both small copies when the card has one, and never to the photograph page or the family link", () => {
     const link = { by: "22222222-2222-4222-8222-222222222222", until: 1797588900, signature: "a".repeat(64) };
     const photo = { id, updated_at: updatedAt, link };
     assert.deepEqual(memberImages(photo), {
       thumb: photoImagePath(id, "thumb", version, link),
       display: photoImagePath(id, "display", version, link),
     });
-    assert.doesNotMatch(JSON.stringify([sharedImages(photo), photoFrameModel({ ...photo, width: 1, height: 1 }).original]), /sig=/);
+    assert.doesNotMatch(JSON.stringify([sharedImages(photo), photoFrameModel({ ...photo, width: 1, height: 1 })]), /sig=/);
   });
 });
 
@@ -73,19 +73,17 @@ describe("the box a tile reserves", () => {
 });
 
 describe("the photograph page's picture", () => {
-  it("shows the display file, links the original, both versioned, and sizes the picture from the saved master size", () => {
+  it("shows the display file, versioned, gives no address of the original, and sizes the picture from the saved master size", () => {
     assert.deepEqual(photoFrameModel({ id, width: 4096, height: 3072, updated_at: updatedAt }), {
       src: photoImagePath(id, "display", version),
-      original: photoImagePath(id, "master", version),
       size: { width: 1600, height: 1200 },
     });
   });
 
-  it("uses new addresses for both the picture and the original when the files change", () => {
+  it("uses a new address for the picture when the files change", () => {
     const before = photoFrameModel({ id, width: 4096, height: 3072, updated_at: updatedAt });
     const after = photoFrameModel({ id, width: 3072, height: 4096, updated_at: changedAt });
     assert.notEqual(after.src, before.src);
-    assert.notEqual(after.original, before.original);
   });
 
   it("has no size, and so keeps a four to three box, for a photograph saved before sizes were kept", () => {

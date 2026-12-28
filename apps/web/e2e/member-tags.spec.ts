@@ -79,4 +79,7 @@ test("the notice names who tagged the member, and opens the photograph", async (
   await expect(page.getByText(copy.notices.tagged(PHOTO.uploader_username), { exact: true })).toBeVisible();
   await page.getByRole("link", { name: copy.notices.open }).click();
   await expect(page).toHaveURL(new RegExp(`/photo/${PHOTO.id}$`));
+  // Nothing there opens a window outside the app, which on a phone has no way back.
+  await expect(page.getByRole("heading", { level: 2, name: copy.photo.details })).toBeVisible();
+  await expect(page.locator("main a[target=_blank]")).toHaveCount(0);
 });

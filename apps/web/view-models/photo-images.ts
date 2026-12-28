@@ -30,7 +30,6 @@ export function photoFrameModel(photo: { id: string; width: number | null; heigh
   const version = photoVersion(photo.updated_at);
   return {
     src: photoImagePath(photo.id, "display", version),
-    original: photoImagePath(photo.id, "master", version),
     size: variantSize(photo, "display"),
   };
 }

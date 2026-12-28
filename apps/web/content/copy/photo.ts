@@ -32,6 +32,4 @@ export const photo = {
     [saved.length > 0 && `Tagged ${saved.join(", ")}`, skipped.length > 0 && `Already on this photograph: ${skipped.join(", ")}`].filter(Boolean).join(". "),
   tagFailed: "Could not tag",
   unavailable: "Photograph unavailable",
-  original: "Original",
-  originalLabel: "Original photograph, opens in a new tab",
 } as const;
