@@ -9,7 +9,7 @@ import { POST } from "./route";
 // refused, unless it asked for numbers already there to be passed over. That the database allows this to a member is proved in
 // packages/core (photo-tag-limit.integration.test.ts).
 const PHOTO = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
-const world = vi.hoisted(() => ({ tags: new Set<string>(), refusal: null as { code: string; message: string } | null, emailed: 0, saving: [] as string[] }));
+const world = vi.hoisted(() => ({ tags: new Set<string>(), refusal: null as { code: string; message: string } | null, emailed: 0, tagger: "", saving: [] as string[] }));
 
 const answer = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -36,7 +36,7 @@ vi.mock("@/lib/http", () => ({
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({}), siteUrl: () => "https://example.test" }));
 vi.mock("@/lib/diagnostics-server", () => ({ reportServerError: vi.fn() }));
 vi.mock("@/lib/tag-email-service", () => ({ tagEmailService: () => null }));
-vi.mock("@/lib/tags", () => ({ deliverTagEmails: async () => void (world.emailed += 1) }));
+vi.mock("@/lib/tags", () => ({ deliverTagEmails: async (_service: unknown, _env: unknown, job: { tagger: { userId: string } }) => void Object.assign(world, { emailed: world.emailed + 1, tagger: job.tagger.userId }) }));
 
 async function tag(schoolNumbers: string) {
   const request = new Request(`http://localhost/api/v1/photos/${PHOTO}/tags`, { method: "POST", body: JSON.stringify({ schoolNumbers }) });
@@ -51,6 +51,7 @@ describe("adding school numbers to a photograph", () => {
     expect(await tag("1204, 1188, 1190")).toEqual({ status: 200, body: { saved: ["1188", "1190"], skipped: ["1204"] } });
     expect([...world.tags].sort()).toEqual(["1188", "1190", "1204"]);
     expect(world.emailed).toBe(1);
+    expect(world.tagger).toBe("u1");
   });
 
   it("says nothing was saved when every number sent is already there", async () => {

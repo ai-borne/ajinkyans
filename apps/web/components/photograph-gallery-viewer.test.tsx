@@ -37,12 +37,12 @@ describe.each(sources)("PhotographGallery viewer on %s", (_name, imagesFor, path
     expect(screen.getByRole("dialog", { name: copy.archive.alt("21 Jun 1998") })).toBeInTheDocument();
   });
 
-  it("shows names in the details", async () => {
+  it("shows who added it in the details, and leaves who is tagged to the tag box under them", async () => {
     const tagged = photoCard(cardId(1), { tagged_usernames: ["Vikram"], uploader_username: "Meera" });
     render(gallery([tagged], imagesFor, tagged));
     const sheet = await details();
-    expect(sheet).toHaveTextContent("Vikram");
     expect(sheet).toHaveTextContent("Meera");
+    expect(sheet).not.toHaveTextContent("Vikram");
   });
 });
 

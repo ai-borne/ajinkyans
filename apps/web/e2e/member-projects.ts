@@ -11,8 +11,8 @@ const SIZES = [
 ];
 
 // These hang on the browser, and on whether the tabs are in the bottom bar or the header, not on the exact size: how soon a tap
-// answers, what is kept on the device and sent from there, and how pictures and pages are fetched.
-const TYPICAL_SIZES_ONLY = /member-(first-tap|device-photos|resume|shared-phone|signed-links)\.spec\.ts/;
+// answers, what is kept on the device and sent from there, how pictures and pages are fetched, and what a form keeps once it is sent.
+const TYPICAL_SIZES_ONLY = /member-(first-tap|device-photos|resume|shared-phone|signed-links|tags)\.spec\.ts/;
 
 const ENGINES = { chromium: devices["Desktop Chrome"]!, webkit: devices["Desktop Safari"]! } as const;
 

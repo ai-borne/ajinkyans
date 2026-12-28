@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
 import { DAILY_TAG_EMAIL_LIMIT, MAX_TAGS_PER_PHOTO, TAG_EMAIL_STATUS } from "@ajinkyans/core";
-import { tagEmailCopy, tagEmailSender } from "../content/tag-email.ts";
+import { tagEmailSender } from "../content/tag-email.ts";
 import { deliverTagEmails } from "./tags.ts";
 
 // The database decides who may get a tag email (it leaves out anyone who has blocked the tagger); the sender only emails
@@ -13,7 +13,14 @@ type Email = { from: string; to: string; subject: string; text: string };
 const env = { RESEND_API_KEY: "test-key", RESEND_FROM: "archive@example.test" };
 const site = "https://example.test";
 const tagger = "tagger-1";
-const job = { photoId: "photo-1", taggerId: tagger, site };
+// The tagger's own session, which may read their own profile. `asked` counts how often it was.
+function session(username: string | null = "Anil") {
+  const asked: string[] = [];
+  const answer = { maybeSingle: async () => ({ data: username === null ? null : { username }, error: null }) };
+  const client = { from: (table: string) => ({ select: (columns: string) => ({ eq: (column: string, id: string) => (asked.push(`${table}.${columns} ${column}=${id}`), answer) }) }) };
+  return { tagger: { client: client as never, userId: tagger }, asked };
+}
+const job = { photoId: "photo-1", tagger: session().tagger, site };
 const candidate = (n: number) => ({
   notification_id: `note-${n}`,
   to_email: `member${n}@example.test`,
@@ -78,13 +85,42 @@ describe("tag email delivery", () => {
     assert.equal(requests.length + calls.length, MAX_TAGS_PER_PHOTO + 3);
   });
 
-  it("takes its words from content/tag-email.ts and links to the photograph, never attaching it", async () => {
+  async function emailFrom(username: string | null) {
     const requests = recordRequests();
-    const { client } = fakeClient([candidate(1)]);
-    await deliverTagEmails(client, env as never, job);
-    assert.deepEqual(requests[0]!.emails, [
-      { from: env.RESEND_FROM, to: "member1@example.test", subject: tagEmailCopy.subject("4001"), text: tagEmailCopy.text("4001", `${site}/photo/photo-1`) },
-    ]);
+    const { tagger: from, asked } = session(username);
+    await deliverTagEmails(fakeClient([candidate(1)]).client, env as never, { ...job, tagger: from });
+    return { email: requests[0]!.emails[0]!, asked };
+  }
+
+  it("names the tagger and speaks to the member, in the words Sunil approved, and links to the photograph without attaching it", async () => {
+    const { email, asked } = await emailFrom("Anil");
+    assert.deepEqual(email, {
+      from: env.RESEND_FROM,
+      to: "member1@example.test",
+      subject: "Anil tagged you in a photograph on Ajinkyans",
+      text: `Anil tagged you in a photograph on Ajinkyans.\n\nSign in to view it: ${site}/photo/photo-1\n\nThe photograph is not attached.`,
+    });
+    assert.deepEqual(asked, [`profiles.username id=${tagger}`]);
+  });
+
+  it("still goes, from a member, when the tagger's name cannot be read", async () => {
+    assert.equal((await emailFrom(null)).email.subject, "A member tagged you in a photograph on Ajinkyans");
+  });
+
+  it("never carries a name an email app would turn into a link, since anybody may call themselves one", async () => {
+    for (const [name, shown] of [["free-prizes.com", "free-prizes. com"], ["www.a.co", "www. a. co"], ["10.0.0.1", "10. 0. 0. 1"], ["Dr. S.Patil Jr.", "Dr. S. Patil Jr."]] as const) {
+      const { subject, text } = (await emailFrom(name)).email;
+      assert.ok(subject.startsWith(`${shown} tagged you`), subject);
+      assert.ok(text.startsWith(`${shown} tagged you`), text);
+    }
+  });
+
+  it("does not read the tagger's name when nobody is emailed", async () => {
+    recordRequests();
+    const { tagger: from, asked } = session();
+    await deliverTagEmails(fakeClient([]).client, env as never, { ...job, tagger: from });
+    await deliverTagEmails(fakeClient(candidates(1), DAILY_TAG_EMAIL_LIMIT).client, env as never, { ...job, tagger: from });
+    assert.deepEqual(asked, []);
   });
 
   it("sends nothing when the database lists nobody, such as a member who has blocked the tagger", async () => {

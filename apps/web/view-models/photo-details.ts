@@ -3,7 +3,7 @@ import { copy } from "@/content/copy";
 import { photoDate } from "@/lib/photo-dates";
 
 // A photograph's details, as label and value rows, for the viewer's details sheet and the photograph's own page.
-// Names only: a school number is never one of the rows, so the family link shows none either.
+// Who is tagged is not one of the rows: that is said beside the tag box, which a family link does not have (photo-manage.tsx).
 
 export type PhotoDetailsInput = {
   captureOn: string | null;
@@ -12,13 +12,12 @@ export type PhotoDetailsInput = {
   house: PhotoHouse | null;
   occasion: Occasion | null;
   note: string | null;
-  taggedNames: readonly string[];
   uploaderName: string | null;
   // Only exactly true means held. An unknown status is never shown as held.
   held: boolean | null | undefined;
 };
 
-export type PhotoDetailKey = "held" | "taken" | "batch" | "house" | "occasion" | "tagged" | "uploadedBy";
+export type PhotoDetailKey = "held" | "taken" | "batch" | "house" | "occasion" | "uploadedBy";
 export type PhotoDetailRow = { key: PhotoDetailKey; label: string; value: string };
 
 const labels = copy.photo.detailLabels;
@@ -36,8 +35,12 @@ function occasionValue(occasion: Occasion | null, note: string | null): string {
   return name || words;
 }
 
+/** Who is tagged, in the order they are shown: names, and the number itself where no member has it yet. */
+export function taggedList(tagged: readonly string[]): string[] {
+  return tagged.map((name) => name.trim()).filter((name) => name.length > 0).sort(byName);
+}
+
 export function photoDetailRows(input: PhotoDetailsInput): PhotoDetailRow[] {
-  const names = input.taggedNames.map((name) => name.trim()).filter((name) => name.length > 0).sort(byName);
   const uploader = input.uploaderName?.trim() || copy.photo.anonymous;
   const rows: PhotoDetailRow[] = [
     { key: "held", label: labels.review, value: input.held === true ? copy.archive.waitingForReview : "" },
@@ -45,7 +48,6 @@ export function photoDetailRows(input: PhotoDetailsInput): PhotoDetailRow[] {
     { key: "batch", label: labels.batch, value: input.batchYear == null ? "" : String(input.batchYear) },
     { key: "house", label: labels.house, value: labelFor(PHOTO_HOUSES, input.house) },
     { key: "occasion", label: labels.occasion, value: occasionValue(input.occasion, input.note) },
-    { key: "tagged", label: labels.tagged, value: names.join(", ") },
     { key: "uploadedBy", label: labels.uploadedBy, value: uploader },
   ];
   return rows.filter((row) => row.value.length > 0);
@@ -60,7 +62,6 @@ export function cardDetails(photo: PhotoCard): PhotoDetailsInput {
     house: photo.house,
     occasion: photo.occasion,
     note: photo.occasion_note,
-    taggedNames: photo.tagged_usernames ?? [],
     uploaderName: photo.uploader_username,
     held: photo.held === true,
   };
@@ -71,7 +72,7 @@ export function cardDetailRows(photo: PhotoCard): PhotoDetailRow[] {
 }
 
 // The rows that name a member. A batch family link (Phase 11) shows none: a visitor sees no other member's details.
-const memberRows: readonly PhotoDetailKey[] = ["tagged", "uploadedBy"];
+const memberRows: readonly PhotoDetailKey[] = ["uploadedBy"];
 
 /** A batch family link's details: the photograph's own facts only (when, batch, house, occasion). */
 export function familyDetailRows(photo: PhotoCard): PhotoDetailRow[] {

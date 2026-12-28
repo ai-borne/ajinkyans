@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { labelFor, OCCASIONS, PHOTO_HOUSES, type PhotoCard } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
-import { cardDetails, photoDetailRows, photoPageRows, type PhotoDetailsInput } from "./photo-details.ts";
+import { cardDetails, photoDetailRows, photoPageRows, taggedList, type PhotoDetailsInput } from "./photo-details.ts";
 
 const labels = copy.photo.detailLabels;
 
@@ -14,7 +14,6 @@ function input(over: Partial<PhotoDetailsInput> = {}): PhotoDetailsInput {
     house: "karve",
     occasion: "sports",
     note: "Annual sports day",
-    taggedNames: ["Vikram", "Asha"],
     uploaderName: "Meera",
     held: false,
     ...over,
@@ -39,11 +38,11 @@ function card(over: Partial<PhotoCard> = {}): PhotoCard {
 }
 
 describe("photoDetailRows", () => {
-  it("lists date, batch, house, occasion with its note, tagged names and uploader, in that order", () => {
+  it("lists date, batch, house, occasion with its note and uploader, in that order, and leaves the tags to the tag box", () => {
     const rows = photoDetailRows(input());
     assert.deepEqual(
       rows.map((row) => row.label),
-      [labels.taken, labels.batch, labels.house, labels.occasion, labels.tagged, labels.uploadedBy],
+      [labels.taken, labels.batch, labels.house, labels.occasion, labels.uploadedBy],
     );
     assert.deepEqual(
       rows.map((row) => row.value),
@@ -52,7 +51,6 @@ describe("photoDetailRows", () => {
         "2001",
         labelFor(PHOTO_HOUSES, "karve"),
         copy.photo.occasionWithNote(labelFor(OCCASIONS, "sports"), "Annual sports day"),
-        "Asha, Vikram",
         "Meera",
       ],
     );
@@ -64,7 +62,7 @@ describe("photoDetailRows", () => {
 
   it("drops the rows it has nothing for, but always says when and who", () => {
     const rows = photoDetailRows(
-      input({ captureOn: null, captureYear: null, batchYear: null, house: null, occasion: null, note: null, taggedNames: [] }),
+      input({ captureOn: null, captureYear: null, batchYear: null, house: null, occasion: null, note: null }),
     );
     assert.deepEqual(rows, [
       { key: "taken", label: labels.taken, value: copy.dates.undated },
@@ -87,13 +85,6 @@ describe("photoDetailRows", () => {
     }
   });
 
-  it("sorts the tagged names, drops blank ones, and does not change the list it was given", () => {
-    const names = ["Zubin", " ", "asha", "Bharat"];
-    const tagged = photoDetailRows(input({ taggedNames: names })).find((row) => row.key === "tagged");
-    assert.equal(tagged?.value, "Bharat, Zubin, asha");
-    assert.deepEqual(names, ["Zubin", " ", "asha", "Bharat"]);
-  });
-
   it("uses the anonymous wording when the uploader's name is missing", () => {
     for (const uploaderName of [null, "", "  "]) {
       const row = photoDetailRows(input({ uploaderName })).at(-1);
@@ -106,8 +97,16 @@ describe("photoDetailRows", () => {
   });
 });
 
+describe("taggedList", () => {
+  it("puts numbers first and then names, drops blank ones, and does not change the list it was given", () => {
+    const tags = ["Zubin", " ", "asha", "1204", "Bharat"];
+    assert.deepEqual(taggedList(tags), ["1204", "Bharat", "Zubin", "asha"]);
+    assert.deepEqual(tags, ["Zubin", " ", "asha", "1204", "Bharat"]);
+  });
+});
+
 describe("cardDetails", () => {
-  it("reads a photograph card into the details, with names only and never a school number", () => {
+  it("reads a photograph card into the details, and never the uploader's school number", () => {
     const details = cardDetails(card({ held: true, occasion_note: "Finals" }));
     assert.deepEqual(details, {
       captureOn: "1998-06-21",
@@ -116,17 +115,11 @@ describe("cardDetails", () => {
       house: "karve",
       occasion: "sports",
       note: "Finals",
-      taggedNames: ["Vikram", "Asha"],
-      uploaderName: "Meera",
+        uploaderName: "Meera",
       held: true,
     });
     const shown = photoDetailRows(details).map((row) => row.value).join(" ");
     assert.doesNotMatch(shown, /1001/);
-  });
-
-  it("copes with a card that has no tag list", () => {
-    const details = cardDetails({ ...card(), tagged_usernames: undefined as unknown as string[] });
-    assert.deepEqual(details.taggedNames, []);
   });
 });
 
@@ -148,10 +141,9 @@ describe("photoPageRows", () => {
     held: true,
   };
 
-  it("lists the card's own details, with the uploader and the tagged names that came on it, and no short held row", () => {
+  it("lists the card's own details, with the uploader that came on it, and no short held row", () => {
     const rows = photoPageRows(card);
-    assert.deepEqual(rows.map((row) => row.key), ["taken", "batch", "house", "occasion", "tagged", "uploadedBy"]);
-    assert.equal(rows.find((row) => row.key === "tagged")?.value, "Asha, Vikram");
+    assert.deepEqual(rows.map((row) => row.key), ["taken", "batch", "house", "occasion", "uploadedBy"]);
     assert.equal(rows.find((row) => row.key === "uploadedBy")?.value, "Meera");
     assert.doesNotMatch(JSON.stringify(rows), /4321/);
   });

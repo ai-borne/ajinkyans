@@ -36,7 +36,7 @@ export const privacy = {
     },
     {
       title: "Emails",
-      body: "When someone tags your school number we may email you to say so, unless you have blocked them. We send no other emails and no marketing.",
+      body: "When someone tags your school number we may email you to say so, with the name of the member who tagged you, unless you have blocked them. We send no other emails and no marketing.",
     },
     {
       title: "The services we use",

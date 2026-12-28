@@ -186,7 +186,7 @@ export const SCREENS: readonly Screen[] = [
     path: MEMBER_PATHS.notifications,
     ready: async ({ page }) => {
       await expect(heading(page, copy.notices.title)).toBeVisible();
-      await expect(page.getByText(copy.notices.tagged(MEMBER.school_number))).toBeVisible();
+      await expect(page.getByText(copy.notices.tagged(FEED_PHOTOS[1]!.uploader_username))).toBeVisible();
     },
   },
   {

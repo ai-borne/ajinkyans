@@ -3,8 +3,8 @@ import { fetchPhoto, fetchPosts, type CoreClient, type FeedCard, type FeedPost }
 
 /**
  * One photograph for its own page, read through the member's own session so the database's rules decide what comes back.
- * One call: the card already carries the uploader's name and the tagged members' names (names only, never a school
- * number on the page), the files' time and size, whether it is held, and its likes. It is null when the member may not
+ * One call: the card already carries the uploader's name and who is tagged (a member's name, or the number
+ * where no member has it), the files' time and size, whether it is held, and its likes. It is null when the member may not
  * see it, when it does not exist, or when the call fails.
  */
 export async function readPhotoPage(client: CoreClient, id: string): Promise<FeedCard | null> {

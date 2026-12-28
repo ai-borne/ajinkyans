@@ -66,6 +66,7 @@ export function fakeArchive(over: Partial<Archive> = {}): Archive {
     removePost: vi.fn(),
     reachPost: vi.fn(),
     postOf: vi.fn(() => null),
+    readTagsAgain: vi.fn(),
     previousPhoto: null,
     nextPhoto: null,
     place: null,

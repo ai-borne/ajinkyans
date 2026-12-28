@@ -71,6 +71,21 @@ describe("usePhotoGrid", () => {
     expect(ids(result.current.tiles)).toEqual(ids(photos));
   });
 
+  it("reads a tagged photograph's post again by itself, so its names are right though its page of the list is never read again", async () => {
+    const { result } = grid();
+    const tagged = () => [result.current.postOf(cardId(2))!.tagged_usernames, result.current.photos[1]!.tagged_usernames];
+    act(() => result.current.openPhotograph(cardId(2)));
+    const before = result.current.photos[1]!;
+    const post = result.current.postOf(cardId(2))!;
+    whole[post.id] = { ...post, tagged_usernames: ["1204"], photos: [{ ...post.photos[0]!, tagged_usernames: ["1204"], like_count: 99 }] };
+    act(() => result.current.readTagsAgain(cardId(2)));
+    await waitFor(() => expect(tagged()).toEqual([["1204"], ["1204"]]));
+    expect(read.mock.calls).toEqual([[post.id]]);
+    // Only the tags are taken from it. The photograph on the screen stays as it is, and stays open.
+    expect(result.current.photos[1]).toEqual({ ...before, tagged_usernames: ["1204"] });
+    expect(result.current.openPhoto?.id).toBe(cardId(2));
+  });
+
   it("closes the details sheet and the viewer together when the open photograph is removed from its details", async () => {
     window.history.pushState({ start: true }, "");
     const { result } = grid();

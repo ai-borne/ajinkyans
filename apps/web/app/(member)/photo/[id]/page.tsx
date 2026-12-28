@@ -45,7 +45,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
         <PhotoDetailsList rows={photoPageRows(photo)} />
       </section>
       <div className="grid gap-grid-2">
-        <PhotoManage photoId={photo.id} canRemove={canDeletePhoto(viewer.profile!.role)} />
+        <PhotoManage photoId={photo.id} tagged={photo.tagged_usernames} canRemove={canDeletePhoto(viewer.profile!.role)} />
       </div>
     </main>
   );

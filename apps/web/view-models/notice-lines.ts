@@ -6,10 +6,8 @@ export type NoticeLine = {
   id: string;
   // One of the kinds the bell shows (lib/notice-kinds.ts).
   kind: string;
-  // The liker on a like notice, when their name could be read.
+  // Who liked or tagged, when their name could be read.
   actorName: string | null;
-  // The tagged school number on a tag notice.
-  schoolNumber: string | null;
   // The photograph's own page, or null when there is none to open (no photograph, or one removed since). A report
   // notice opens Review instead, where the admin decides.
   href: string | null;
@@ -21,7 +19,6 @@ type NoticeRow = {
   kind: string;
   photo_id: string | null;
   actor_id: string | null;
-  school_number: string | null;
   read_at: string | null;
   // From the same call as the notice: the actor's name, and whether the photograph can still be opened (null: not known).
   actor_username: string | null;
@@ -40,7 +37,6 @@ export function noticeLines(rows: readonly NoticeRow[]): NoticeLine[] {
     id: row.id,
     kind: row.kind,
     actorName: row.actor_id ? row.actor_username : null,
-    schoolNumber: row.school_number,
     href: hrefOf(row),
     unread: row.read_at == null,
   }));

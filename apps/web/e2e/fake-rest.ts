@@ -57,6 +57,23 @@ function likeAnswer(body: Record<string, unknown>): FakeAnswer {
   return own ? answer(201, null) : answer(403, { message: "denied" });
 }
 
+// Saving school numbers, as the tag route asks for it: the ones already there are passed over, and only the new ones come back.
+// Nothing is kept here either, so the photograph is read again without them.
+const ALREADY_TAGGED = "1188";
+
+function tagsAnswer(body: Record<string, unknown>, memberId: string): FakeAnswer {
+  const rows = [body as unknown].flat() as { photo_id: string; school_number: string; created_by: string }[];
+  const allowed = rows.every((row) => row.created_by === memberId && ALL_PHOTOS.some(({ id }) => id === row.photo_id));
+  if (!allowed) return answer(403, { message: "denied" });
+  return answer(201, rows.filter((row) => row.school_number !== ALREADY_TAGGED).map(({ school_number }) => ({ school_number })));
+}
+
+// What the server's own client asks after a tag: who to email. Nobody here has an address.
+function tagEmailAnswer(call: string): FakeAnswer | null {
+  if (call === "POST /rest/v1/rpc/tag_email_candidates") return answer(200, []);
+  return call === "POST /rest/v1/rpc/tag_emails_sent_today" ? answer(200, 0) : null;
+}
+
 // Family links are read by the server's own client, never by a member's session.
 const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_posts", "POST /rest/v1/rpc/share_link_shows"];
 
@@ -103,8 +120,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
   const { method, path, query, body, token } = request;
   const call = `${method} ${path}`;
   if (token === FAKE_KEYS.service) {
-    const family = familyAnswer(call, request);
-    if (family) return family;
+    const own = familyAnswer(call, request) ?? tagEmailAnswer(call);
+    if (own) return own;
   }
   if (FAMILY_CALLS.includes(call)) return answer(403, { message: "denied" });
   // Anyone may ask these two, signed in or not.
@@ -136,6 +153,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return likeAnswer(body);
     case "DELETE /rest/v1/photo_likes":
       return answer(200, null);
+    case "POST /rest/v1/photo_tags":
+      return tagsAnswer(body, memberId);
     case "POST /rest/v1/photo_reports":
       return answer(201, null);
     case "POST /rest/v1/rpc/notices_page":

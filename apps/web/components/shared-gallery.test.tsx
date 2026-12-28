@@ -61,7 +61,7 @@ describe("SharedGallery screen", () => {
     expect(within(details).getByText(copy.photo.detailLabels.taken)).toBeInTheDocument();
     expect(within(details).queryByText(copy.photo.detailLabels.uploadedBy)).not.toBeInTheDocument();
     expect(within(details).queryByText(copy.photo.anonymous)).not.toBeInTheDocument();
-    expect(within(details).queryByText(copy.photo.detailLabels.tagged)).not.toBeInTheDocument();
+    expect(within(details).queryByText(copy.photo.taggedNone)).not.toBeInTheDocument();
     expect(within(details).queryByRole("link")).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });

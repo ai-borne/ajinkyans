@@ -30,6 +30,12 @@ describe("privacy page", () => {
     expect(choices?.body).not.toMatch(/deleted, write to us/i);
   });
 
+  it("says when a member is emailed about a tag, and that the email names who tagged them, in the words Sunil approved", () => {
+    expect(words.sections.find((section) => section.title === "Emails")?.body).toContain(
+      "When someone tags your school number we may email you to say so, with the name of the member who tagged you, unless you have blocked them.",
+    );
+  });
+
   it("names the visitor counter, what it notes, and where it does not run", () => {
     render(<Page />);
     const counter = words.sections.find((section) => section.title === "Counting visits");

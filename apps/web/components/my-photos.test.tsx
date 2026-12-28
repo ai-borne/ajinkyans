@@ -135,12 +135,13 @@ describe("Me screen", () => {
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
   });
 
-  it("offers the tag form in the open photograph's details, and Remove only to someone who may remove it", async () => {
+  it("offers the tag form, with who is tagged, in the open photograph's details, and Remove only to someone who may remove it", async () => {
     const user = userEvent.setup();
     const view = me([row(1, "clear")]);
     await user.click(await screen.findByRole("button", { name: copy.archive.alt("21 Jun 1998") }));
     const sheet = await openDetails(user);
     expect(within(sheet).getByRole("textbox", { name: copy.photo.tagLabel })).toBeInTheDocument();
+    expect(within(sheet).getByText(copy.photo.taggedNone)).toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: copy.photo.remove })).not.toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: copy.post.remove })).toBeInTheDocument();
     view.unmount();

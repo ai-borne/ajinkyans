@@ -5,11 +5,19 @@ import { isWholePost, keepLinks, photoCardOf, type FeedCard, type FeedPost } fro
 /** The rest of a post, once it was asked for by itself. `failed` once there is no more to wait for. */
 export type RestOfPost = { post: FeedPost | null; failed: boolean };
 
+/** A post that had all its photographs was asked for again for its tags, so nothing else is taken from the answer. */
+function withTagsOf(post: FeedPost, read: FeedPost): FeedPost {
+  const tagsOf = new Map(read.photos.map((photo) => [photo.id, photo.tagged_usernames]));
+  const photos = post.photos.map((photo) => ({ ...photo, tagged_usernames: tagsOf.get(photo.id) ?? photo.tagged_usernames }));
+  return { ...post, tagged_usernames: read.tagged_usernames, photos };
+}
+
 /** The post with all its photographs, where they have come. The ones it already showed keep the addresses they had. */
 export function withTheRest(post: FeedPost, rest: RestOfPost | undefined): FeedPost {
-  if (!rest?.post || isWholePost(post)) return post;
+  if (!rest?.post) return post;
+  if (isWholePost(post)) return withTagsOf(post, rest.post);
   const [whole] = keepLinks([post], [rest.post]);
-  return { ...post, photos: whole!.photos, photo_count: whole!.photo_count };
+  return { ...post, tagged_usernames: whole!.tagged_usernames, photos: whole!.photos, photo_count: whole!.photo_count };
 }
 
 /** The posts without what the member has just removed, by a photograph's id or a post's. A post left with nothing goes too. */

@@ -11,11 +11,16 @@ import { Input } from "./ui/input";
 // member may, or the whole post it is in (the server checks again either way). Like and Share are the action row (photo-actions.tsx).
 export function PhotoManage({
   photoId,
+  tagged,
+  onTagged,
   canRemove,
   onRemoved,
   post,
 }: {
   photoId: string;
+  // Who is tagged, as the list the photograph came in says it: a name, or the number where no member has it.
+  tagged: readonly string[];
+  onTagged?: () => void;
   canRemove: boolean;
   onRemoved?: () => void;
   // The post the photograph is in, only when this member may remove it.
@@ -23,7 +28,7 @@ export function PhotoManage({
 }) {
   return (
     <>
-      <TagForm photoId={photoId} />
+      <TagForm photoId={photoId} tagged={tagged} onTagged={onTagged} />
       {canRemove ? <DeletePhotoButton photoId={photoId} onRemoved={onRemoved} /> : null}
       {post ? <DeletePostButton post={post} /> : null}
     </>
@@ -60,10 +65,11 @@ function DeletePostButton({ post }: { post: RemovablePost }) {
   );
 }
 
-function TagForm({ photoId }: { photoId: string }) {
-  const action = useTagPhoto(photoId);
+function TagForm({ photoId, tagged, onTagged }: { photoId: string; tagged: readonly string[]; onTagged?: () => void }) {
+  const action = useTagPhoto(photoId, tagged, onTagged);
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={action.onSubmit}>
+      <p className="w-full text-base text-text">{action.tagged.length > 0 ? copy.photo.tagged(action.tagged) : copy.photo.taggedNone}</p>
       <label className="grid gap-1 text-base">
         {copy.photo.tagLabel}
         <Input name="schoolNumbers" placeholder={copy.photo.tagPlaceholder} />

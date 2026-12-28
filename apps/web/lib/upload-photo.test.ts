@@ -114,7 +114,7 @@ describe("the limits of the Workers Free plan", () => {
     assert.equal(status, 200);
     assert.equal(log.filter((line) => line.endsWith("/complete_tag_email")).length, MAX_TAGS_PER_PHOTO);
     assert.equal(log.filter((line) => line.includes("resend")).length, 1);
-    assert.equal(log.length, 39, log.join("\n"));
+    assert.equal(log.length, 40, log.join("\n"));
     assert.ok(log.length < FREE_PLAN_SUBREQUESTS);
   });
 

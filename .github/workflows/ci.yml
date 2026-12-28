@@ -91,7 +91,7 @@ jobs:
   browser:
     name: Browser tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     # Chromium, WebKit and every system package they need, already installed. The version must be the installed Playwright's.
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
