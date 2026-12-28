@@ -1,0 +1,329 @@
+{
+  "dev-server.spec.ts": {
+    "dev-server": 0.9
+  },
+  "diagnostics.spec.ts": {
+    "chromium": 1.5
+  },
+  "early-hints.spec.ts": {
+    "chromium": 1.8
+  },
+  "landing.spec.ts": {
+    "chromium": 21.6
+  },
+  "member-add-rules.spec.ts": {
+    "member-chromium-1366": 3.4,
+    "member-chromium-390": 3.4,
+    "member-webkit-1366": 5,
+    "member-webkit-390": 5.5
+  },
+  "member-add.spec.ts": {
+    "member-chromium-1180": 5.6,
+    "member-chromium-1366": 6.3,
+    "member-chromium-360": 7.8,
+    "member-chromium-390": 8.5,
+    "member-chromium-820": 7.3,
+    "member-webkit-1180": 10.8,
+    "member-webkit-1366": 12.4,
+    "member-webkit-360": 13.7,
+    "member-webkit-390": 13.5,
+    "member-webkit-820": 12.8
+  },
+  "member-apple-off.spec.ts": {
+    "member-chromium-1180": 1,
+    "member-chromium-1366": 0.9,
+    "member-chromium-360": 1.3,
+    "member-chromium-390": 1.1,
+    "member-chromium-820": 1.1,
+    "member-webkit-1180": 1.1,
+    "member-webkit-1366": 1.5,
+    "member-webkit-360": 2,
+    "member-webkit-390": 1.5,
+    "member-webkit-820": 1.3
+  },
+  "member-check.spec.ts": {
+    "member-chromium-1180": 1.4,
+    "member-chromium-1366": 1.4,
+    "member-chromium-360": 1.5,
+    "member-chromium-390": 1.7,
+    "member-chromium-820": 1.2,
+    "member-webkit-1180": 2.6,
+    "member-webkit-1366": 2.2,
+    "member-webkit-360": 3,
+    "member-webkit-390": 1.9,
+    "member-webkit-820": 3.1
+  },
+  "member-device-photos.spec.ts": {
+    "member-chromium-1366": 41.9,
+    "member-chromium-390": 41,
+    "member-webkit-1366": 49.9,
+    "member-webkit-390": 42.7
+  },
+  "member-first-response.spec.ts": {
+    "member-chromium-1366": 3.9,
+    "member-chromium-390": 4.4,
+    "member-webkit-1366": 6.7,
+    "member-webkit-390": 7.5
+  },
+  "member-first-tap.spec.ts": {
+    "member-chromium-1366": 16.8,
+    "member-chromium-390": 16.6,
+    "member-webkit-1366": 22.1,
+    "member-webkit-390": 21.3
+  },
+  "member-heic-signs.spec.ts": {
+    "member-chromium-1180": 2.2,
+    "member-chromium-1366": 2.5,
+    "member-chromium-360": 2.3,
+    "member-chromium-390": 2.5,
+    "member-chromium-820": 2.4,
+    "member-webkit-1180": 3.7,
+    "member-webkit-1366": 4.1,
+    "member-webkit-360": 4,
+    "member-webkit-390": 4.1,
+    "member-webkit-820": 3.5
+  },
+  "member-heic.spec.ts": {
+    "member-chromium-1366": 10.4,
+    "member-chromium-390": 12,
+    "member-webkit-1366": 16.9,
+    "member-webkit-390": 14.4
+  },
+  "member-home-view.spec.ts": {
+    "member-chromium-1180": 1,
+    "member-chromium-1366": 1,
+    "member-chromium-360": 1.2,
+    "member-chromium-390": 1,
+    "member-chromium-820": 1.1,
+    "member-webkit-1180": 1.4,
+    "member-webkit-1366": 1.1,
+    "member-webkit-360": 1.4,
+    "member-webkit-390": 1.4,
+    "member-webkit-820": 1.6
+  },
+  "member-home.spec.ts": {
+    "member-chromium-1366": 1.2,
+    "member-chromium-390": 1,
+    "member-webkit-1366": 1.9,
+    "member-webkit-390": 1.8
+  },
+  "member-keyboard.spec.ts": {
+    "member-chromium-1180": 5.4,
+    "member-chromium-1366": 4.7,
+    "member-chromium-360": 4.7,
+    "member-chromium-390": 4.9,
+    "member-chromium-820": 5.3,
+    "member-webkit-1180": 8.6,
+    "member-webkit-1366": 8.3,
+    "member-webkit-360": 7.1,
+    "member-webkit-390": 8.2,
+    "member-webkit-820": 9.5
+  },
+  "member-layout.spec.ts": {
+    "member-chromium-1180": 9.9,
+    "member-chromium-1366": 10.8,
+    "member-chromium-360": 9.2,
+    "member-chromium-390": 11,
+    "member-chromium-820": 8.7,
+    "member-webkit-1180": 16.4,
+    "member-webkit-1366": 18.6,
+    "member-webkit-360": 15.5,
+    "member-webkit-390": 14.6,
+    "member-webkit-820": 17.6
+  },
+  "member-messages.spec.ts": {
+    "member-chromium-1180": 19,
+    "member-chromium-1366": 17.1,
+    "member-chromium-360": 18.7,
+    "member-chromium-390": 17.9,
+    "member-chromium-820": 16.4,
+    "member-webkit-1180": 24.1,
+    "member-webkit-1366": 27.2,
+    "member-webkit-360": 24.9,
+    "member-webkit-390": 26.8,
+    "member-webkit-820": 26.5
+  },
+  "member-offline.spec.ts": {
+    "member-chromium-1180": 1,
+    "member-chromium-1366": 1,
+    "member-chromium-360": 1.1,
+    "member-chromium-390": 1,
+    "member-chromium-820": 1.1,
+    "member-webkit-1180": 1.6,
+    "member-webkit-1366": 1.3,
+    "member-webkit-360": 1.4,
+    "member-webkit-390": 1.4,
+    "member-webkit-820": 1.3
+  },
+  "member-photos-arrive.spec.ts": {
+    "member-chromium-1180": 6.1,
+    "member-chromium-1366": 6.4,
+    "member-chromium-360": 7.2,
+    "member-chromium-390": 6.4,
+    "member-chromium-820": 6.5,
+    "member-webkit-1180": 8.9,
+    "member-webkit-1366": 9,
+    "member-webkit-360": 8.8,
+    "member-webkit-390": 8.3,
+    "member-webkit-820": 8.2
+  },
+  "member-policy.spec.ts": {
+    "member-chromium-1366": 2.1,
+    "member-chromium-390": 2,
+    "member-webkit-1366": 4.2,
+    "member-webkit-390": 5
+  },
+  "member-posts.spec.ts": {
+    "member-chromium-1180": 6.3,
+    "member-chromium-1366": 5.7,
+    "member-chromium-360": 7.4,
+    "member-chromium-390": 7.1,
+    "member-chromium-820": 6.3,
+    "member-webkit-1180": 11.7,
+    "member-webkit-1366": 12,
+    "member-webkit-360": 11.3,
+    "member-webkit-390": 10.7,
+    "member-webkit-820": 10.8
+  },
+  "member-resume.spec.ts": {
+    "member-chromium-1366": 13.8,
+    "member-chromium-390": 14,
+    "member-webkit-1366": 17.9,
+    "member-webkit-390": 18
+  },
+  "member-screens.spec.ts": {
+    "member-chromium-1180": 74,
+    "member-chromium-1366": 64.7,
+    "member-chromium-360": 81,
+    "member-chromium-390": 66.4,
+    "member-chromium-820": 69.6,
+    "member-webkit-1180": 124.4,
+    "member-webkit-1366": 107.1,
+    "member-webkit-360": 131.5,
+    "member-webkit-390": 125.8,
+    "member-webkit-820": 124.3
+  },
+  "member-settings-rules.spec.ts": {
+    "member-chromium-1366": 2.9,
+    "member-chromium-390": 2.6,
+    "member-webkit-1366": 5.4,
+    "member-webkit-390": 4.2
+  },
+  "member-settings.spec.ts": {
+    "member-chromium-1180": 4.7,
+    "member-chromium-1366": 5,
+    "member-chromium-360": 6.6,
+    "member-chromium-390": 6.1,
+    "member-chromium-820": 5.3,
+    "member-webkit-1180": 9.4,
+    "member-webkit-1366": 7.6,
+    "member-webkit-360": 11.3,
+    "member-webkit-390": 8.6,
+    "member-webkit-820": 9.3
+  },
+  "member-shared-phone.spec.ts": {
+    "member-chromium-1366": 13.5,
+    "member-chromium-390": 14.3,
+    "member-webkit-1366": 17.9,
+    "member-webkit-390": 16.8
+  },
+  "member-sheets.spec.ts": {
+    "member-chromium-1180": 3.7,
+    "member-chromium-1366": 3.8,
+    "member-chromium-360": 5.1,
+    "member-chromium-390": 4.9,
+    "member-chromium-820": 4.1,
+    "member-webkit-1180": 6.5,
+    "member-webkit-1366": 6.7,
+    "member-webkit-360": 7.2,
+    "member-webkit-390": 7.1,
+    "member-webkit-820": 7.6
+  },
+  "member-sign-ins.spec.ts": {
+    "member-chromium-1366": 2.2,
+    "member-chromium-390": 2.6,
+    "member-webkit-1366": 3.5,
+    "member-webkit-390": 4.9
+  },
+  "member-signed-links.spec.ts": {
+    "member-chromium-1366": 6.1,
+    "member-chromium-390": 5.9,
+    "member-webkit-1366": 7,
+    "member-webkit-390": 8.6
+  },
+  "member-still.spec.ts": {
+    "member-chromium-1180": 9.6,
+    "member-chromium-1366": 9.3,
+    "member-chromium-360": 9.7,
+    "member-chromium-390": 8.9,
+    "member-chromium-820": 9.6,
+    "member-webkit-1180": 11,
+    "member-webkit-1366": 11,
+    "member-webkit-360": 10.6,
+    "member-webkit-390": 10.8,
+    "member-webkit-820": 11.5
+  },
+  "member-tabs.spec.ts": {
+    "member-chromium-1180": 17.5,
+    "member-chromium-1366": 15.9,
+    "member-chromium-360": 18.7,
+    "member-chromium-390": 17.5,
+    "member-chromium-820": 18.4,
+    "member-webkit-1180": 20.8,
+    "member-webkit-1366": 23.4,
+    "member-webkit-360": 21.2,
+    "member-webkit-390": 20.7,
+    "member-webkit-820": 23.8
+  },
+  "member-tags.spec.ts": {
+    "member-chromium-1366": 3.3,
+    "member-chromium-390": 8.5,
+    "member-webkit-1366": 5,
+    "member-webkit-390": 9.3
+  },
+  "member-top-bar.spec.ts": {
+    "member-chromium-1180": 5.4,
+    "member-chromium-1366": 5.3,
+    "member-chromium-360": 5.8,
+    "member-chromium-390": 5.4,
+    "member-chromium-820": 5.5,
+    "member-webkit-1180": 8.9,
+    "member-webkit-1366": 7.6,
+    "member-webkit-360": 8.6,
+    "member-webkit-390": 7.2,
+    "member-webkit-820": 8.1
+  },
+  "member-upload.spec.ts": {
+    "member-chromium-1366": 1.1,
+    "member-chromium-390": 1.5,
+    "member-webkit-1366": 3.2,
+    "member-webkit-390": 2.3
+  },
+  "member-viewer.spec.ts": {
+    "member-chromium-1180": 14.9,
+    "member-chromium-1366": 14.6,
+    "member-chromium-360": 15.8,
+    "member-chromium-390": 14.4,
+    "member-chromium-820": 15.3,
+    "member-webkit-1180": 21.1,
+    "member-webkit-1366": 18.5,
+    "member-webkit-360": 19.5,
+    "member-webkit-390": 19.8,
+    "member-webkit-820": 19.5
+  },
+  "photo-resize.spec.ts": {
+    "chromium": 6.4
+  },
+  "policy.spec.ts": {
+    "chromium": 5.2
+  },
+  "retired-links.spec.ts": {
+    "chromium": 0.5
+  },
+  "site-address.spec.ts": {
+    "chromium": 0.8
+  },
+  "theme.spec.ts": {
+    "chromium": 2.6
+  }
+}

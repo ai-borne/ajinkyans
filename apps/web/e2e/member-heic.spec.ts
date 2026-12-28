@@ -1,13 +1,12 @@
-import type { Locator, Page, Request } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import { CAPTURE_DAY_FIELD, checkPhotoCopies, type PhotoCopies } from "@ajinkyans/core";
 import { copy } from "../content/copy/index.ts";
 import { WORKERS_FOLDER } from "../lib/built-files.ts";
 import { DIAGNOSTICS_PATH } from "../lib/diagnostics-sentry.ts";
-import { quarterFile, readQuarters, topLeftColor } from "../lib/image-fixtures.ts";
+import { readQuarters, topLeftColor } from "../lib/image-fixtures.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { addButton, chooseFrom, post, uploadSheet } from "./adding.ts";
-import { accessibilityProblems } from "./axe.ts";
-import { decoderAsked, heicFile, heicNamedJpg, heicPhoto, opensHeic, timesOpened } from "./heic-files.ts";
+import { aWhile, decoderAsked, heicFile, heicPhoto, opensHeic, tiles, timesOpened } from "./heic-files.ts";
 import { expect, live, loseTheLine, test } from "./member.ts";
 import { standInForUploads } from "./upload-route.ts";
 
@@ -33,20 +32,6 @@ async function sent(asked: Promise<Request>) {
   return { day: form.get(CAPTURE_DAY_FIELD), copies: async () => ({ master: await file("master"), display: await file("display"), thumb: await file("thumb") }) as PhotoCopies<Uint8Array> };
 }
 const nextUpload = (page: Page) => page.waitForRequest((request) => new URL(request.url()).pathname === "/api/v1/uploads");
-
-/** What each tile of the upload list shows: the plain sign, or its picture's shape and the colour of its top left corner. */
-const tiles = (sheet: Locator) =>
-  sheet.locator("ul.photo-row > li").evaluateAll((all) =>
-    all.map((tile) => {
-      const picture = tile.querySelector("img");
-      if (!picture) return tile.querySelector("[data-no-preview]") ? "sign" : "nothing";
-      if (!picture.naturalWidth) return "not drawn yet";
-      const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!;
-      context.drawImage(picture, 0, 0, picture.naturalWidth / 4, picture.naturalHeight / 4, 0, 0, 1, 1);
-      const [red, , blue] = context.getImageData(0, 0, 1, 1).data;
-      return `${picture.naturalWidth > picture.naturalHeight ? "wide" : "tall"} ${red! > blue! ? "red" : "blue"}`;
-    }),
-  );
 
 for (const [photo, tile, size, quarters, topLeft] of [
   ["turned", "tall blue", { width: 64, height: 128 }, ["blue", "red", "yellow", "green"], [26, 26, 204]],
@@ -94,46 +79,6 @@ test("a browser that draws a HEIC itself, as Safari does, opens none before Post
   expect((await sent(upload)).day).toBe("2019-03-09");
   await expect(page.getByText(copy.upload.added, { exact: true }).first()).toBeVisible();
   expect(asked).toEqual([]);
-});
-
-/** Whatever the page would do by itself has begun by then. */
-const aWhile = (page: Page) => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1000)));
-const jpg = () => ({ name: "four.jpg", mimeType: "image/jpeg", buffer: Buffer.from(quarterFile(120, 80, "jpeg")) });
-
-test("each HEIC shows the plain sign and then its own picture, one after another and before Post; a JPG keeps the picture it had", async ({ memberPage: page }) => {
-  await opensHeic(page.context(), false);
-  const asked = decoderAsked(page);
-  const server = await standInForUploads(page);
-  let arrive = () => {};
-  const arrived = new Promise<void>((resolve) => (arrive = resolve));
-  await page.route("**/*.wasm", async (route) => {
-    await arrived;
-    await route.continue();
-  });
-  await page.goto(MEMBER_PATHS.me);
-  await live(page);
-  const heics = [heicPhoto("0.heic", heicFile("wide-colour")), heicPhoto("1.heic", heicFile("turned").subarray(0, 900)), heicNamedJpg(heicFile("turned"))];
-  await chooseFrom(page, addButton(page), [...heics, jpg()]);
-  const sheet = uploadSheet(page);
-  await expect.poll(() => tiles(sheet)).toEqual(["sign", "sign", "sign", "wide red", "nothing"]);
-  const chosen = await sheet.locator("li img").getAttribute("src");
-  await expect.poll(() => asked.filter((path) => path.endsWith(".wasm")).length).toBe(1);
-  await aWhile(page);
-  expect(await timesOpened(page), "the others wait").toBe(1);
-
-  arrive();
-  await expect.poll(() => tiles(sheet)).toEqual(["wide red", "sign", "tall blue", "wide red", "nothing"]);
-  await expect(sheet.locator("li img").last()).toHaveAttribute("src", chosen!);
-  await expect.poll(() => timesOpened(page), "the JPG is not opened").toBe(3);
-  await expect(sheet.getByText(copy.upload.problem(2, copy.upload.heic)), "said at Post").toHaveCount(0);
-  expect(await accessibilityProblems(page)).toEqual([]);
-
-  await sheet.getByRole("button", { name: copy.upload.removePhoto(1), exact: true }).click();
-  await expect.poll(() => tiles(sheet)).toEqual(["sign", "tall blue", "wide red", "nothing"]);
-  expect(server.received).toEqual([]);
-  await post(sheet, 3);
-  await expect.poll(() => server.saved()).toEqual(["four.jpg", "was-heic.jpg"]);
-  expect(await timesOpened(page), "only the JPG is opened for Post").toBe(4);
 });
 
 test("a HEIC that is not posted is never sent, though the window or the app is closed and opened again", async ({ memberPage: page, context }) => {

@@ -1,8 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
+import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
 import { uploadNews } from "../lib/upload-outcome.ts";
 import { add, addButton, openAndAdd, post, uploadSheet } from "./adding.ts";
+import { FEED_PHOTOS } from "./fake-data.ts";
 import { doubleTheLetters } from "./look.ts";
 import { expect, live, test, tiles } from "./member.ts";
 import { changeCity, openProfile, settingsAddress } from "./settings.ts";
@@ -33,6 +35,19 @@ async function save(page: Page): Promise<Locator> {
   await page.evaluate(() => window.scrollTo(0, 0));
   return updated;
 }
+
+test("a toast shows, with its own styles", async ({ memberPage: page }) => {
+  await page.route("**/rest/v1/photo_likes**", (route) => route.abort());
+  await page.goto(MEMBER_PATHS.feed);
+  // The first one is still waiting for review, so it has no Like.
+  const tile = page.locator(`button[data-photo-id="${FEED_PHOTOS[1]!.id}"]`);
+  await live(page);
+  await tile.click();
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${copy.likes.like}`) }).click();
+  await expect(page.getByText(copy.likes.failed)).toBeVisible();
+  // The toasts bring their styles as an inline style element; without them the list would sit in the page's flow.
+  await expect(page.locator("[data-sonner-toaster]")).toHaveCSS("position", "fixed");
+});
 
 test("a message comes under the header, so every tab and button there can still be pressed", async ({ memberPage: page }) => {
   const updated = await box(await save(page));

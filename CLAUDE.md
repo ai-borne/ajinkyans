@@ -50,7 +50,9 @@ A sprint ends only when both parts pass, with nothing failed or skipped.
 1. **Locally, before pushing:** `pnpm lint`, `pnpm typecheck`, `pnpm --filter web build`, `pnpm --filter web test:budget`, `pnpm test --force`, `pnpm audit --audit-level=moderate`, and the browser tests the change touches (`pnpm --filter web test:e2e <file> --project=<name>`). `--force` matters: without it Turbo can replay an old pass when only files outside a package changed, such as a migration.
 2. **On the pull request:** CI green. It runs all of the above again and every browser test, on several machines.
 
-When a change touches how the browser tests themselves run (`playwright.config.ts`, the servers or fake backend in `e2e/`, `lib/e2e-env.ts`), run all of them locally too, with `pnpm --filter web test:e2e:all`. If you cannot tell which browser tests a change touches, run them all. Never skip, retry or loosen a test to get through.
+When a change touches how the browser tests themselves run (`playwright.config.ts`, the servers or fake backend in `e2e/`, `e2e/member-projects.ts`, `lib/e2e-env.ts`, how they are shared out in `lib/browser-test-*.ts`), run all of them locally too, with `pnpm --filter web test:e2e:all`. If you cannot tell which browser tests a change touches, run them all. Never skip, retry or loosen a test to get through.
+
+The browser tests are shared between the machines by recorded times. A new test file needs nothing: it gets a careful guess. A file may run on fewer sizes only when nothing in it can depend on the size, with Sunil's say-so (`TYPICAL_SIZES_ONLY` in `e2e/member-projects.ts`).
 
 # Permissions
 

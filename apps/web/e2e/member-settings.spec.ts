@@ -1,42 +1,17 @@
 import type { Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
-import { ADMIN_EMAIL } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
 import { avatar, expect, live, tab, test } from "./member.ts";
-import { changeCity, SETTINGS_PAGES, settingsAddress, settingsList, settingsRow } from "./settings.ts";
-import { hold } from "./still.ts";
+import { at, changeCity, changesSent, city, openProfileFromMe as openProfile, save, SETTINGS_PAGES, settingsAddress, settingsList, settingsRow } from "./settings.ts";
 import { heading } from "./taps.ts";
 
 // Settings in the real build: every setting found from the avatar, one address each, and nothing typed is lost by leaving.
 
 const PROFILE = settingsAddress("profile");
-const city = (page: Page) => page.getByLabel(copy.profile.city);
-const save = (page: Page) => page.getByRole("button", { name: copy.profile.save, exact: true });
 const question = (page: Page) => page.getByRole("dialog", { name: copy.profile.unsaved.title });
 const answer = (page: Page, words: string) => question(page).getByRole("button", { name: words, exact: true }).click();
-const at = (page: Page, path: string) => expect(page).toHaveURL((url) => url.pathname === path);
 const isPhone = (page: Page) => page.viewportSize()!.width < 768;
-
-/** The changes the browser sends to the member's profile. */
-function changesSent(page: Page): unknown[] {
-  const sent: unknown[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "PATCH" && new URL(request.url()).pathname === "/rest/v1/profiles") sent.push(request.postDataJSON());
-  });
-  return sent;
-}
-
-/** To the profile form as a member gets there, so there is something to go back to. */
-async function openProfile(page: Page) {
-  await page.goto(MEMBER_PATHS.me);
-  await live(page);
-  await avatar(page).click();
-  await settingsRow(page, copy.settings.profile).click();
-  await at(page, PROFILE);
-  await expect(heading(page, copy.settings.profile)).toBeVisible();
-  await expect(page.locator("[data-loading-screen]")).toHaveCount(0);
-}
 
 test("every setting is found from the avatar, and Settings is no tab", async ({ memberPage: page }) => {
   await page.goto(MEMBER_PATHS.feed);
@@ -84,26 +59,6 @@ test("Back goes from a section to the list, and from the list to where the membe
   await expect(heading(page, copy.profile.meTitle)).toBeVisible();
 });
 
-test("an address that is no section is a real not-found answer", async ({ memberPage: page }) => {
-  for (const id of ["nothing", "review", "directory", "admin"]) expect((await page.request.get(`${MEMBER_PATHS.settings}/${id}`)).status(), id).toBe(404);
-  for (const { id } of SETTINGS_PAGES) expect((await page.request.get(settingsAddress(id))).status(), id).toBe(200);
-});
-
-test("a member who is not an admin has no Review in the list", async ({ memberPage: page }) => {
-  await page.goto(MEMBER_PATHS.settings);
-  await expect(settingsRow(page, copy.nav.directory)).toBeVisible();
-  await expect(settingsRow(page, copy.nav.review)).toHaveCount(0);
-});
-
-test.describe("an admin", () => {
-  test.use({ signedInAs: ADMIN_EMAIL });
-  test("goes from the list to Review", async ({ memberPage: page }) => {
-    await page.goto(MEMBER_PATHS.settings);
-    await settingsRow(page, copy.nav.review).click();
-    await at(page, MEMBER_PATHS.review);
-  });
-});
-
 test("Save comes with a change, sends it once, and Back is then one press again", async ({ memberPage: page }) => {
   const sent = changesSent(page);
   await openProfile(page);
@@ -125,28 +80,6 @@ test("Save comes with a change, sends it once, and Back is then one press again"
   await page.goBack();
   await at(page, MEMBER_PATHS.settings);
   await expect(question(page)).toHaveCount(0);
-});
-
-test("Marathi and emoji are sent whole, and what cannot be seen is not sent", async ({ memberPage: page }) => {
-  const sent = changesSent(page);
-  await openProfile(page);
-  await changeCity(page);
-  // The joiner within the second word shapes its letter, and the one within the emoji joins two into one.
-  const shown = "सातारा, दुसऱ्या र्\u200Dहास \u{1F469}\u{1F3FD}\u200D\u{1F680}";
-  await city(page).fill(`\u200B${shown}\u202E `);
-  await save(page).click();
-  await expect(save(page)).toBeHidden();
-  expect(sent).toEqual([expect.objectContaining({ city: shown })]);
-});
-
-test("something typed before the page's script has come is not missed: Save is there as soon as it can work", async ({ memberPage: page }) => {
-  const letGo = await hold(page, "**/*.js");
-  await page.goto(PROFILE, { waitUntil: "commit" });
-  await city(page).fill("Pune");
-  await expect(save(page)).toHaveCount(0);
-  letGo();
-  await expect(save(page)).toBeVisible();
-  await expect(city(page)).toHaveValue("Pune");
 });
 
 test("the box being typed in is never under the bar with Save, and the page keeps its place while the question is asked", async ({ memberPage: page }) => {
@@ -211,20 +144,6 @@ test("Back asks first too, every time, and leaving is then one step back", async
   await at(page, MEMBER_PATHS.settings);
   await expect(heading(page, copy.nav.settings)).toBeVisible();
   await expect(question(page)).toHaveCount(0);
-});
-
-test("the browser itself asks before the page is reloaded with something unsaved, and only then", async ({ memberPage: page }) => {
-  const asked: string[] = [];
-  page.on("dialog", (dialog) => {
-    asked.push(dialog.type());
-    void dialog.accept();
-  });
-  await openProfile(page);
-  await page.reload();
-  expect(asked).toEqual([]);
-  await changeCity(page);
-  await page.reload();
-  expect(asked).toEqual(["beforeunload"]);
 });
 
 test("a change typed on a wide screen stays in sight when the screen becomes narrow", async ({ memberPage: page }) => {

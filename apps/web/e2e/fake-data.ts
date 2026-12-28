@@ -79,6 +79,8 @@ function photo(index: number): FeedRow {
 
 /** The first photograph of every post the member may see, newest first, as feed_photos returns them. e2e/fake-posts.ts makes the posts. */
 export const FEED_PHOTOS: readonly FeedRow[] = Array.from({ length: PHOTO_COUNT }, (_, index) => photo(index));
+/** How many of them are of the member's own batch. */
+export const BATCH_COUNT = FEED_PHOTOS.filter((row) => row.batch_year === MEMBER.passout_year).length;
 
 export const BLOCKED: Functions["blocked_members"]["Returns"] = [
   { member_id: uuid(1, 3), blocked_at: new Date(FIRST_DAY).toISOString(), username: "Made Up Stranger" },

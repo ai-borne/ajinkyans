@@ -10,7 +10,7 @@ const css = read("utilities.css");
 const utility = (name: string) => new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? "";
 
 // The photograph grid is a rule of the stylesheet and nothing else, so it stands before any script has run. The browser tests
-// (e2e/member-first-response.spec.ts) measure the squares it makes.
+// (e2e/member-photos-arrive.spec.ts) measure the squares it makes.
 describe("the photograph grid", () => {
   it("is three squares across a phone, and four and five as the room it is given widens, never fewer", () => {
     const steps = [...utility("photo-grid").matchAll(/(?:@container \(width >= (\d+)px\) \{\s*)?grid-template-columns: repeat\((\d), minmax\(0, 1fr\)\)/g)];

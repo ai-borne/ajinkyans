@@ -1,14 +1,16 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { Readable } from "node:stream";
+import { type Piece, TIMES_FILE, type Times, shareOut, testList } from "./browser-test-share.ts";
 import { LISTED_REPORT } from "./browser-test-tally.ts";
 import { E2E_PART, partNumber } from "./e2e-env.ts";
 
-// Every browser test on this computer, shared between parts that run side by side as CI's machines do
-// (.github/workflows/ci.yml): the same Playwright split, then the same check that each test on the unsplit list ran once.
-// Each part has its own servers, fake database, ports and folders (lib/e2e-env.ts) and still runs one test at a time.
+// Runs the browser tests in shares of about the same length (lib/browser-test-share.ts), one test at a time within a share. On one
+// computer, all the shares run side by side, each with its own servers, fake database, ports and folders (lib/e2e-env.ts), and then
+// each test on the unsplit list is checked to have run once. On CI (.github/workflows/ci.yml) each machine runs one share, and the
+// last job makes that check.
 
 // Measured: docs/audits/local-browser-tests-results.md.
 export const DEFAULT_PARTS = 5;
@@ -28,7 +30,6 @@ type Run = {
   playwright: string;
   /** The web app's folder. */
   web: string;
-  parts: number;
   say: (line: string) => void;
   /** Stops every part and waits for it to close its servers. */
   stop?: AbortSignal;
@@ -41,12 +42,14 @@ async function pass(output: Readable, say: Say): Promise<void> {
   for await (const line of createInterface({ input: output })) say(line);
 }
 
-/** True only if every part passed and together they ran every test on the unsplit list, once each. */
-export async function runBrowserTests({ playwright, web, parts, say, stop }: Run): Promise<boolean> {
+const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
+
+function browserTests({ playwright, web, say, stop }: Run) {
   const results = join(web, RESULTS);
   const reports = join(results, "reports");
+  const lists = join(results, "shares");
   rmSync(results, { recursive: true, force: true });
-  mkdirSync(reports, { recursive: true });
+  for (const folder of [reports, lists]) mkdirSync(folder, { recursive: true });
 
   async function succeeds({ command, args, env, say: hear }: Command): Promise<boolean> {
     const child = spawn(command, args, { cwd: web, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
@@ -57,7 +60,7 @@ export async function runBrowserTests({ playwright, web, parts, say, stop }: Run
     stop?.removeEventListener("abort", end);
     return code === 0;
   }
-  const browserTests = (report: string, args: string[], hear: Say, env?: Record<string, string>) =>
+  const run = (report: string, args: string[], hear: Say, env?: Record<string, string>) =>
     succeeds({
       command: playwright,
       args: ["test", "--forbid-only", ...args],
@@ -65,22 +68,48 @@ export async function runBrowserTests({ playwright, web, parts, say, stop }: Run
       say: hear,
     });
 
-  // A line for every test, which nobody needs unless making the list failed.
-  const list: string[] = [];
-  if (!(await browserTests(LISTED_REPORT, ["--list", "--reporter=json"], (line) => list.push(line)))) {
-    for (const line of list) say(`[list] ${line}`);
-    return false;
-  }
+  return {
+    /** Every test, shared out, or nothing if the tests could not be listed. */
+    async shares(count: number): Promise<Piece[][] | null> {
+      // A line for every test, which nobody needs unless making the list failed.
+      const list: string[] = [];
+      if (!(await run(LISTED_REPORT, ["--list", "--reporter=json"], (line) => list.push(line)))) {
+        for (const line of list) say(`[list] ${line}`);
+        return null;
+      }
+      const times = join(web, TIMES_FILE);
+      return shareOut(readJson(join(reports, LISTED_REPORT)), existsSync(times) ? (readJson(times) as Times) : {}, count);
+    },
 
-  const runPart = async (part: number) => {
-    const hear: Say = (line) => say(`[part ${part}] ${line}`);
-    const started = performance.now();
-    const share = [`--shard=${part}/${parts}`, `--output=${join(results, `part-${part}`)}`, "--reporter=list,json"];
-    const passed = await browserTests(`machine-${part}.json`, share, hear, { [E2E_PART]: String(part) });
-    hear(`${passed ? "passed" : "FAILED"} after ${Math.round((performance.now() - started) / 1000)} s`);
-    return passed;
+    async share(number: number, pieces: Piece[], hear: Say, env?: Record<string, string>): Promise<boolean> {
+      const list = join(lists, `${number}.txt`);
+      writeFileSync(list, testList(pieces));
+      const started = performance.now();
+      const args = [`--test-list=${list}`, `--output=${join(results, `part-${number}`)}`, "--reporter=list,json"];
+      const passed = await run(`machine-${number}.json`, args, hear, env);
+      const expected = Math.round(pieces.reduce((sum, { seconds }) => sum + seconds, 0));
+      hear(`${passed ? "passed" : "FAILED"} after ${Math.round((performance.now() - started) / 1000)} s (${expected} s of tests expected)`);
+      return passed;
+    },
+
+    complete: () => succeeds({ command: process.execPath, args: [CHECK, reports], say: (line) => say(`[check] ${line}`) }),
   };
-  const passed = await Promise.all(Array.from({ length: parts }, (_, index) => runPart(index + 1)));
-  const complete = await succeeds({ command: process.execPath, args: [CHECK, reports], say: (line) => say(`[check] ${line}`) });
-  return complete && passed.every(Boolean);
+}
+
+/** True only if every part passed and together they ran every test on the unsplit list, once each. */
+export async function runBrowserTests({ parts, ...run }: Run & { parts: number }): Promise<boolean> {
+  const tests = browserTests(run);
+  const shares = await tests.shares(parts);
+  if (!shares) return false;
+  const passed = await Promise.all(
+    shares.map((pieces, index) => tests.share(index + 1, pieces, (line) => run.say(`[part ${index + 1}] ${line}`), { [E2E_PART]: String(index + 1) })),
+  );
+  return (await tests.complete()) && passed.every(Boolean);
+}
+
+/** One of CI's machines: only its own share. That every test ran somewhere is for the last job to say. */
+export async function runShare({ machine, machines, ...run }: Run & { machine: number; machines: number }): Promise<boolean> {
+  const tests = browserTests(run);
+  const share = (await tests.shares(machines))?.[machine - 1];
+  return share ? tests.share(machine, share, run.say) : false;
 }

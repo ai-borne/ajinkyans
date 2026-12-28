@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { WORKERS_FOLDER } from "../lib/built-files.ts";
 
 // The HEIC files beside make.swift, and what a test needs to see how a browser opens them.
@@ -47,3 +47,20 @@ export const opensHeic = (context: BrowserContext, itself: boolean): Promise<unk
     const make = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (source: Blob) => make(isHeic(source) ? (own ? drawn : new Blob([], { type: HEIC })) : source);
   }, itself);
+
+/** What each tile of the upload list shows: the plain sign, or its picture's shape and the colour of its top left corner. */
+export const tiles = (sheet: Locator) =>
+  sheet.locator("ul.photo-row > li").evaluateAll((all) =>
+    all.map((tile) => {
+      const picture = tile.querySelector("img");
+      if (!picture) return tile.querySelector("[data-no-preview]") ? "sign" : "nothing";
+      if (!picture.naturalWidth) return "not drawn yet";
+      const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!;
+      context.drawImage(picture, 0, 0, picture.naturalWidth / 4, picture.naturalHeight / 4, 0, 0, 1, 1);
+      const [red, , blue] = context.getImageData(0, 0, 1, 1).data;
+      return `${picture.naturalWidth > picture.naturalHeight ? "wide" : "tall"} ${red! > blue! ? "red" : "blue"}`;
+    }),
+  );
+
+/** Whatever the page would do by itself has begun by then. */
+export const aWhile = (page: Page) => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1000)));

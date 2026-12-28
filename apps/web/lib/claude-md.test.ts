@@ -50,7 +50,7 @@ describe("CLAUDE.md on mobile portability and scale", () => {
   });
 });
 
-// Sunil agreed to this on 24 December 2026: CI runs everything on eight machines, so a Mac need not repeat all of it.
+// Sunil agreed to this on 24 December 2026: CI runs everything on several machines, so a Mac need not repeat all of it.
 describe("CLAUDE.md on the checks before a push", () => {
   const gate = claude.slice(claude.indexOf("# The gate"), claude.indexOf("# Permissions"));
 
