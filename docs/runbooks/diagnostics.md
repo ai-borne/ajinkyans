@@ -44,6 +44,8 @@ This file holds settings only. Never put a key or token in it: the repository is
 
 One member with one bad report is often a bad line or an old browser. The same fault from many, or straight after a deploy, is ours: undo the deploy ([first deploy](first-deploy.md#if-something-is-wrong-after-a-deploy)) and then look.
 
+**A `TypeError` in vinext's `readAppElementsMetadata`** (seen once, on 26 December 2026) is a browser from before the spring of 2022: Safari before 15.4, Chrome before 93. The place it names, line 444, column 28, is `Object.hasOwn`, which those do not have. Nothing of ours is broken, and the page still shows, but its buttons do not work there. Many of them would mean that members use phones that old.
+
 **Words withheld** means the error had words of its own and they were not sent, because they could have held something about a member. Only sentences that browsers write themselves are let through.
 
 ## Alerts about what is unusual
