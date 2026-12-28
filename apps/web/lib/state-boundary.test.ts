@@ -20,7 +20,8 @@ const WEB_VERSIONS: Record<string, readonly string[]> = {
   "lib/device-photos-web": ["lib/device-photos.ts"],
   "lib/device-photo-stores": ["lib/device-photos-web.ts", "lib/clear-device-photos.ts"],
   "lib/upload-store-web": ["lib/upload-store.ts"],
-  "lib/unsent-records": ["lib/upload-store-web.ts", "lib/clear-unsent-photos.ts"],
+  "lib/unsent-records": ["lib/upload-store-web.ts"],
+  "lib/unsent-database": ["lib/upload-store-web.ts", "lib/unsent-records.ts", "lib/clear-unsent-photos.ts"],
   "lib/photo-layout-cookie": ["lib/photo-layout-server.ts", "lib/photo-layout-store.ts"],
   // The server draws the first screen, so the two layouts that hold photographs read the choice there. A packaged app has no server.
   "lib/connection-web": ["lib/connection.ts"],

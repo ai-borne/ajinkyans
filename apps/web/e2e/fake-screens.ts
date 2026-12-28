@@ -25,7 +25,11 @@ export const NOTICES: Functions["notices_page"]["Returns"] = [
   },
 ];
 
-export const PENDING = ACCOUNTS.flatMap(({ profile }) => (profile?.status === "pending" ? [profile] : []));
+export const PENDING: Functions["pending_members"]["Returns"] = ACCOUNTS.flatMap(({ profile }) => {
+  if (profile?.status !== "pending") return [];
+  const { id, username, school_number, joining_year, passout_year, created_at } = profile;
+  return [{ id, username, school_number, joining_year, passout_year, created_at }];
+});
 
 export const HELD: Functions["held_photos"]["Returns"] = FEED_PHOTOS.filter((row) => row.moderation_status !== "clear");
 export const REPORTS = [{ photo_id: FEED_PHOTOS[1]!.id, reason: "other", note: "A made-up note" }] as const;

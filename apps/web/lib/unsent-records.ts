@@ -1,11 +1,6 @@
-/**
- * Where the website writes down the photographs still to be sent: one IndexedDB database, and clearing it. It stands apart from
- * lib/upload-store-web.ts because the home page clears it too and must stay light.
- */
+import { UNSENT_DATABASE, answerOf, destroyUnsent, inTurn, unsentStorage } from "./unsent-database";
 
-export const UNSENT_DATABASE = "ajinkyans-unsent";
-/** Held by whoever changes the records, so a photograph on its way cannot land in a store being cleared. */
-export const UNSENT_LOCK = "ajinkyans-unsent";
+// Reading and writing the photographs still to be sent (lib/unsent-database.ts).
 
 /** Who the store is open for, what is known of each photograph, and the two large copies of each, read one at a time. */
 const SHELVES = ["owner", "photographs", "copies"] as const;
@@ -24,16 +19,7 @@ export type DeviceRecords = {
 
 export type UnsentBrowser = { records: DeviceRecords; locks: LockManager };
 
-/** One change at a time, for every page that is open. */
-export const inTurn = <T>(locks: LockManager, work: () => Promise<T>): Promise<T> => locks.request(UNSENT_LOCK, work) as Promise<T>;
-
 export const clearUnsent = ({ records, locks }: UnsentBrowser): Promise<void> => inTurn(locks, records.destroy);
-
-const answerOf = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 
 function open(databases: IDBFactory): Promise<IDBDatabase> {
   const request = databases.open(UNSENT_DATABASE, 1);
@@ -69,12 +55,12 @@ export function databaseRecords(databases: IDBFactory): DeviceRecords {
           else at.objectStore(shelf).put(value, key);
         }
       }),
-    destroy: async () => void (await answerOf(databases.deleteDatabase(UNSENT_DATABASE))),
+    destroy: () => destroyUnsent(databases),
   };
 }
 
 /** This browser's own storage, or null where it has none (or on the server, which never has). */
 export function unsentBrowser(): UnsentBrowser | null {
-  if (typeof window === "undefined" || !("indexedDB" in window) || !navigator.locks) return null;
-  return { records: databaseRecords(window.indexedDB), locks: navigator.locks };
+  const storage = unsentStorage();
+  return storage && { records: databaseRecords(storage.databases), locks: storage.locks };
 }

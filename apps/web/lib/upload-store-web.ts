@@ -1,6 +1,7 @@
 import { UNSENT_PHOTO_DAYS, type PhotoCopies } from "@ajinkyans/core";
 import { withinSignOutWait } from "./sign-out-wait";
-import { UNSENT_LOCK, clearUnsent, inTurn, unsentBrowser, type Change, type UnsentBrowser } from "./unsent-records";
+import { UNSENT_LOCK, inTurn } from "./unsent-database";
+import { clearUnsent, unsentBrowser, type Change, type UnsentBrowser } from "./unsent-records";
 import type { UnsentPhoto, UploadStore } from "./upload-store";
 
 // The website's version of UploadStore (lib/upload-store.ts). A page holds a lock for each photograph it is sending. The browser lets

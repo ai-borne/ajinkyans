@@ -76,13 +76,16 @@ describe("privacy page", () => {
     );
   });
 
-  it("says what is kept of a vouch and of what admins do, for how long, and what a deleted account leaves, in the words Sunil approved", () => {
+  it("says what is kept of a vouch, of what admins do and of how much a member reads, for how long, and what a deleted account leaves, in the words Sunil approved", () => {
     const kept = words.sections.find((section) => section.title === "What we keep")?.body ?? "";
     expect(kept).toContain("If another member vouches for you, we keep who it was, with a scrambled form of the internet address they used.");
     expect(kept).toContain(
       "When an admin lets through or takes down a photograph, decides on a report, or becomes an admin, we note who, what and when. We keep that note for one year. If your account is deleted, you are taken out of it.",
     );
     expect(ADMIN_RECORD_DAYS).toBe(365);
+    expect(kept).toContain(
+      "So that nobody can copy the list of members, we count how many pages of photographs and names your account opens in an hour. We keep only the latest hour's count and when it was last unusually high, and both go with your account.",
+    );
   });
 
   it("says, among the services, where an error report goes and what is not in it", () => {
