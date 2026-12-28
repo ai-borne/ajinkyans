@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EDGE_PHOTO_SECONDS } from "@/lib/edge-photos";
-import { DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, FAMILY_IMAGE_SECONDS } from "@ajinkyans/core";
+import { ADMIN_RECORD_DAYS, DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, FAMILY_IMAGE_SECONDS } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { CONTACT_EMAIL, contactHref } from "@/content/contact";
 import { axe } from "@/screen-test/axe";
@@ -67,6 +67,15 @@ describe("privacy page", () => {
     expect(photographs).toContain(
       "When you add a photograph we note the time, so that a stolen account cannot flood the archive. We count one day. Older notes are cleared the next time you add a photograph, and all of them when you delete your account.",
     );
+  });
+
+  it("says what is kept of a vouch and of what admins do, for how long, and what a deleted account leaves, in the words Sunil approved", () => {
+    const kept = words.sections.find((section) => section.title === "What we keep")?.body ?? "";
+    expect(kept).toContain("If another member vouches for you, we keep who it was, with a scrambled form of the internet address they used.");
+    expect(kept).toContain(
+      "When an admin lets through or takes down a photograph, decides on a report, or becomes an admin, we note who, what and when. We keep that note for one year. If your account is deleted, you are taken out of it.",
+    );
+    expect(ADMIN_RECORD_DAYS).toBe(365);
   });
 
   it("says, among the services, where an error report goes and what is not in it", () => {

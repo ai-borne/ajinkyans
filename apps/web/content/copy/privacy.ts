@@ -12,7 +12,7 @@ export const privacy = {
   sections: [
     {
       title: "What we keep",
-      body: "Your email address and name from Google or Apple when you sign in. If you choose Hide My Email, Apple gives us a private address in place of your own, and may give no name. The profile you fill in: your school number, the years you joined and passed out, your houses, and, if you choose, your city and profession. The photographs you add, with their date, occasion and house, and the school numbers tagged in them. Your likes, the notices sent to you, and any reports you send or members you block.",
+      body: "Your email address and name from Google or Apple when you sign in. If you choose Hide My Email, Apple gives us a private address in place of your own, and may give no name. The profile you fill in: your school number, the years you joined and passed out, your houses, and, if you choose, your city and profession. The photographs you add, with their date, occasion and house, and the school numbers tagged in them. Your likes, the notices sent to you, and any reports you send or members you block. If another member vouches for you, we keep who it was, with a scrambled form of the internet address they used. When an admin lets through or takes down a photograph, decides on a report, or becomes an admin, we note who, what and when. We keep that note for one year. If your account is deleted, you are taken out of it.",
     },
     {
       title: "Who can see it",
