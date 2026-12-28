@@ -100,6 +100,12 @@ export const PHOTO_COPY_DAYS = 30;
 // The privacy page's promise: a photograph its member removed, or a deleted account's, has left the copies too by then. It holds the days
 // above, one for the daily job and one for Cloudflare to clear away, with a day to spare (apps/web/lib/photo-vault.test.ts).
 export const REMOVED_FOR_GOOD_DAYS = 40;
+// The record of what admins do (Phase 19b): what gets a line, and for how many days a line is kept. The migration repeats both;
+// admin-actions.integration.test.ts keeps them in step.
+export const ADMIN_ACTIONS = [
+  "photo_released", "photo_removed", "post_removed", "report_kept", "report_removed", "admin_added", "vouching_on", "vouching_off",
+] as const;
+export const ADMIN_RECORD_DAYS = 365;
 // Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.
 // A photograph goes back to held once this many different members have an open report on it, until an admin looks.
 export const REPORT_HOLD_THRESHOLD = 3;

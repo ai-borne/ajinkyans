@@ -1,9 +1,9 @@
-import { hashIp, readVouchingEnabled } from "@ajinkyans/core";
+import { hashIp, readVouchingEnabled, vouchInputSchema } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
 import { reportServerError } from "@/lib/diagnostics-server";
 import { workerEnv } from "@/lib/env";
-import { authedClient, clientIp, json } from "@/lib/http";
+import { authedClient, clientIp, createServiceClient, json } from "@/lib/http";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { vouchRefusal } from "@/lib/vouch-refusal";
 
@@ -13,19 +13,25 @@ export async function POST(request: Request) {
   const flag = await auth.client.rpc("vouching_enabled");
   if (!readVouchingEnabled(flag.error ? null : flag.data)) return json({ error: apiErrors.vouchClosed }, 403);
   const env = workerEnv();
-  const body = (await request.json().catch(() => null)) as { subjectId?: unknown; turnstileToken?: unknown } | null;
+  const body = vouchInputSchema.safeParse(await request.json().catch(() => null));
   const allowed = await verifyTurnstile({
-    token: body?.turnstileToken,
+    token: body.data?.turnstileToken,
     action: "vouch",
     secret: env.TURNSTILE_SECRET ?? "",
     hostnames: env.TURNSTILE_HOSTNAMES ?? "",
     remoteIp: clientIp(request),
   });
   if (!allowed) return json({ error: apiErrors.vouchCheckFailed }, 403);
-  if (typeof body?.subjectId !== "string") return json({ error: apiErrors.choosePerson }, 400);
+  if (!body.success) return json({ error: apiErrors.choosePerson }, 400);
   if (!env.IP_HASH_SALT) return json({ error: apiErrors.saltMissing }, 503);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: apiErrors.serviceRole }, 503);
   const ipHash = await hashIp(clientIp(request), env.IP_HASH_SALT);
-  const { error } = await auth.client.rpc("vouch_for", { subject: body.subjectId, ip_hash: ipHash });
+  // The database takes a vouch from the server alone. Who vouches is who the sign-in service says is here, never what the request says.
+  const { error } = await createServiceClient(env).rpc("vouch_by_server", {
+    p_voucher: auth.userId,
+    p_subject: body.data.subjectId,
+    p_ip_hash: ipHash,
+  });
   if (error) {
     const reason = vouchRefusal(error);
     if (!reason) reportServerError({ area: "server", step: "save", code: error.code });

@@ -81,8 +81,9 @@ export type DatabaseFunctions = {
     Args: { p_photo_id: string };
     Returns: string | null;
   };
-  vouch_for: {
-    Args: { subject: string; ip_hash: string };
+  // Service role only (Phase 19b): one member's vouch for another, after the route's own checks.
+  vouch_by_server: {
+    Args: { p_voucher: string; p_subject: string; p_ip_hash: string };
     Returns: undefined;
   };
   promote_founder: {
@@ -125,6 +126,11 @@ export type DatabaseFunctions = {
   note_photos_erased: {
     Args: { p_ids: string[] };
     Returns: undefined;
+  };
+  // Service role only (Phase 19b): deletes lines of the admin record that are old enough, and says how many.
+  forget_old_admin_actions: {
+    Args: Record<string, never>;
+    Returns: number;
   };
   upload_burst_count: {
     Args: Record<string, never>;

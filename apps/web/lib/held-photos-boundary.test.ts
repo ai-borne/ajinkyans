@@ -64,6 +64,14 @@ function assertExpiryOnlyClear(sql: string, name: string) {
   assert.deepEqual(sql.match(/[\w.]*moderation_status[^\n]*/gi), ["p.moderation_status = 'clear';", "p.moderation_status = 'clear'"], name);
 }
 
+// Phase 19b's record of admin actions notes a release after it has happened: it reads the status, and changes no photograph and no rule but
+// its own table's.
+function assertRecordOnlyWatches(sql: string, name: string) {
+  assert.doesNotMatch(sql, /can_read_photo|photos_select|alter policy|update public\.(photos|posts)|(alter|on) table public\.(photos|posts)\b/i, name);
+  assert.deepEqual([...sql.matchAll(/create policy (\w+) on ([\w.]+)/gi)].map(([, policy, table]) => `${table} ${policy}`), ["public.admin_actions admin_actions_select"], name);
+  assert.match(sql, /create trigger photos_admin_record\s+after update/, name);
+}
+
 // Speed fix 5 removes the old links. It rewrites the batch link's list, which still shows clear photographs only, and
 // touches no read rule.
 function assertRemovalOnlyClear(sql: string, name: string) {
@@ -150,6 +158,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261222120000_")) assertOneCallOnlyAsksReadRule(sql, name);
       else if (name.startsWith("20261224090000_")) assertRemovalOnlyClear(sql, name);
       else if (name.startsWith("20261224120000_")) assertPostsOnlyAskReadRule(sql, name);
+      else if (name.startsWith("20261230140000_")) assertRecordOnlyWatches(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

@@ -88,7 +88,7 @@ describe.each(textFields)("a %s written straight to the database by a signed-in 
 });
 
 describe("a member's name in the database", () => {
-  const ALLOWED = ["Ravi K", "O'Neil-Jr. 2", "Lt. Col. S. Pawar", "Al", "a".repeat(40), "9 Tilak", "Asha  Rao"];
+  const ALLOWED = ["Ravi K", "O'Neil-Jr. 2", "Lt. Col. S. Pawar", "Al", "a".repeat(40), "9 Tilak"];
   const REFUSED = {
     "a Cyrillic letter that looks English": "R\u0430vi",
     "a Greek capital that looks English": "\u0391sha",

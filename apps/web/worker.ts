@@ -1,6 +1,8 @@
 import vinextHandler from "vinext/server/fetch-handler";
+import { runForgetting, forgetOldActions } from "./lib/admin-record";
 import { APP_RELEASE } from "./lib/app-release";
 import { DEV_SERVER } from "./lib/dev-server";
+import type { DiagnosticReport } from "./lib/diagnostics";
 import type { Limiter } from "./lib/diagnostics-limit";
 import { liveRelay } from "./lib/diagnostics-relay";
 import { reportFromJob, withDiagnostics } from "./lib/diagnostics-server";
@@ -43,8 +45,10 @@ export default {
     });
     return watched(request);
   },
-  // Once a day (cloudflare.config.ts), with no request: the files of photographs removed a while ago are erased.
-  scheduled(_when: unknown, env: CloudflareEnv): Promise<void> {
-    return runErasure(erasureWorld(env), (report) => reportFromJob(report, { relay: liveRelay(env.SENTRY_DSN), release: APP_RELEASE }));
+  // Once a day (cloudflare.config.ts), with no request: the files of photographs removed a while ago are erased, and old lines of the
+  // admin record are forgotten. Each reports for itself, so one that fails never stops the other.
+  async scheduled(_when: unknown, env: CloudflareEnv): Promise<void> {
+    const report = (what: DiagnosticReport) => reportFromJob(what, { relay: liveRelay(env.SENTRY_DSN), release: APP_RELEASE });
+    await Promise.all([runErasure(erasureWorld(env), report), runForgetting(forgetOldActions(env), report)]);
   },
 };

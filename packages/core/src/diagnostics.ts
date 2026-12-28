@@ -19,6 +19,7 @@ export const DIAGNOSTIC_FAILURES = {
   vault: "PhotoCopiesError",
   erasure: "PhotoErasureError",
   backup: "DatabaseBackupError",
+  record: "AdminRecordError",
 } as const;
 export type DiagnosticArea = keyof typeof DIAGNOSTIC_FAILURES;
 export const DIAGNOSTIC_AREAS = Object.keys(DIAGNOSTIC_FAILURES) as [DiagnosticArea, ...DiagnosticArea[]];

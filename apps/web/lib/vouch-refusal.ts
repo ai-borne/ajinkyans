@@ -1,7 +1,7 @@
 import { DB_ERROR_CODES } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 
-/** The reasons vouch_for gives in the database that a member can do something about, and how the app says each. */
+/** The reasons vouch_by_server gives in the database that a member can do something about, and how the app says each. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   "you cannot vouch for yourself": apiErrors.vouchSelf,
   "only a vouched alumnus can vouch": apiErrors.vouchNotYet,
