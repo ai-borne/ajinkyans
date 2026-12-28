@@ -10,6 +10,7 @@ import { useSupabase } from "@/components/providers";
 import { devicePhotos } from "@/lib/device-photos";
 import { deviceDiagnostics } from "@/lib/diagnostics";
 import { memberFetch } from "@/lib/member-fetch";
+import { taggedList } from "./photo-details";
 import { sessionHeaders as bearer } from "./session-headers";
 import { useListsChanged } from "./use-lists-changed";
 
@@ -77,11 +78,19 @@ async function requestTags(client: ReturnType<typeof useSupabase>, photoId: stri
   return response.ok ? payload : { error: payload.error };
 }
 
-export function useTagPhoto(photoId: string) {
+/**
+ * Tagging, and who is tagged. A number that was just saved is in the list at once, as it was typed, until the photograph has been
+ * read again: then the list is the photograph's own, with the member's name where somebody has the number. `onTagged` lets a list of
+ * photographs ask for this one.
+ */
+export function useTagPhoto(photoId: string, tagged: readonly string[], onTagged?: () => void) {
   const client = useSupabase();
   const router = useRouter();
   const queries = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const read = JSON.stringify([photoId, ...tagged]);
+  const [added, setAdded] = useState<{ since: string; numbers: readonly string[] }>({ since: read, numbers: [] });
+  const waiting = added.since === read ? added.numbers : [];
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,7 +110,9 @@ export function useTagPhoto(photoId: string) {
         return;
       }
       toast.success(copy.photo.tagResult(answer.saved, answer.skipped ?? []));
+      setAdded({ since: read, numbers: [...waiting, ...answer.saved] });
       form.reset();
+      onTagged?.();
       // The page and any photograph list read their tags again, so the new names show where the member is.
       router.refresh();
       await queries.invalidateQueries();
@@ -110,5 +121,5 @@ export function useTagPhoto(photoId: string) {
     }
   }
 
-  return { busy, onSubmit };
+  return { busy, onSubmit, tagged: taggedList([...tagged, ...waiting]) };
 }

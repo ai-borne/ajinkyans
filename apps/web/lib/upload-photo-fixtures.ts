@@ -76,7 +76,7 @@ export function setup(scenario: Scenario = {}) {
 
   async function database(method: string, path: string, body: string): Promise<Response> {
     if (path === "/auth/v1/user") return scenario.signedIn === false ? rows({ message: "no session" }, 401) : rows({ id: memberId, email: null });
-    if (path === "/rest/v1/profiles") return rows([{ status: scenario.status ?? "vouched" }]);
+    if (path === "/rest/v1/profiles") return rows([{ username: "Meera", status: scenario.status ?? "vouched" }]);
     if (path === "/rest/v1/rpc/vouching_enabled") return rows(true);
     if (path === "/rest/v1/rpc/upload_burst_count") return rows(scenario.burst ?? 0);
     if (path === "/rest/v1/rpc/claim_upload") {
@@ -154,7 +154,7 @@ export function setup(scenario: Scenario = {}) {
       return identity ? { client, userId: identity.userId } : { error: Response.json({ error: "sign in" }, { status: 401 }) };
     },
     store: { put: (key, bytes) => putPhotoObject(env, key, bytes), remove: (keys) => deletePhotoObjects(env, keys) },
-    sendTagEmails: (photoId, taggerId) => deliverTagEmails(client, env, { photoId, taggerId, site: "https://example.test" }),
+    sendTagEmails: (photoId, tagger) => deliverTagEmails(client, env, { photoId, tagger, site: "https://example.test" }),
     scorer: clefScorer(ai, () => undefined),
     mark: async (id, status) => {
       await client.from("photos").update({ moderation_status: status }).eq("id", id);

@@ -21,7 +21,7 @@ vi.mock("@/lib/viewer", () => ({
 vi.mock("@/lib/photo-page", () => ({ loadPhoto: async () => detail }));
 vi.mock("@/components/photo-frame", () => ({ PhotoFrame: ({ alt }: { alt: string }) => <p>{`frame: ${alt}`}</p> }));
 vi.mock("@/components/photo-manage", () => ({
-  PhotoManage: ({ canRemove }: { canRemove: boolean }) => <p>{canRemove ? "tag and remove" : "tag only"}</p>,
+  PhotoManage: ({ canRemove, tagged }: { canRemove: boolean; tagged: string[] }) => <p title={tagged.join(", ")}>{canRemove ? "tag and remove" : "tag only"}</p>,
 }));
 vi.mock("@/components/photo-page-actions", () => ({
   PhotoPageActions: ({
@@ -80,18 +80,16 @@ describe("Photograph page", () => {
       copy.photo.detailLabels.batch,
       copy.photo.detailLabels.house,
       copy.photo.detailLabels.occasion,
-      copy.photo.detailLabels.tagged,
       copy.photo.detailLabels.uploadedBy,
     ]);
     expect(list).toHaveTextContent("21 Jun 1998");
-    expect(list).toHaveTextContent("Asha, Vikram");
     expect(list).not.toHaveTextContent(/School No|\d{4}-\d{2}-\d{2}/);
     expect(screen.getByText(`frame: ${copy.archive.alt("21 Jun 1998")}`)).toBeInTheDocument();
   });
 
-  it("shows the tag form, and the remove button only to an admin", async () => {
+  it("shows the tag form with who is tagged, and the remove button only to an admin", async () => {
     const first = await open();
-    expect(screen.getByText("tag only")).toBeInTheDocument();
+    expect(screen.getByText("tag only")).toHaveAttribute("title", "Vikram, Asha");
     first.unmount();
     role = "admin";
     await open();

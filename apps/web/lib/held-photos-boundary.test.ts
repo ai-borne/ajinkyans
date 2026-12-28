@@ -132,6 +132,22 @@ function assertPaceOnlyNarrows(sql: string, name: string) {
   assert.match(sql, /and p\.moderation_status <> 'clear'\s+and \(select public\.is_vouched\(\)\)\s+and \(select public\.is_admin\(\)\)\s+order by p\.created_at asc, p\.id asc\s+limit 100;/, name);
 }
 
+// Phase 19c shows a tag as its number while no member has it. The two lists are the ones posts and the reading pace left, word for
+// word, but for whose tags are kept and what a tag is called.
+function assertTagNumbersOnlyNameTags(sql: string, name: string) {
+  const posts = readFileSync(join(root, "../../supabase/migrations/20261224120000_posts.sql"), "utf8").replace(/--.*$/gm, "");
+  const list = (text: string, fn: string) => {
+    const start = text.indexOf(`create or replace function public.${fn}(`);
+    return text.slice(start, text.indexOf("$$;", start) + 3);
+  };
+  const was = (fn: string) =>
+    list(posts, fn)
+      .replace("\nstable\n", "\nvolatile\n")
+      .replaceAll("tagged.username", "coalesce(tagged.username, t.school_number)")
+      .replace("join public.profiles tagged", "left join public.profiles tagged");
+  assert.equal(sql.trim(), `${was("feed_posts")}\n\n${was("feed_photos")}`, name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -169,6 +185,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261224120000_")) assertPostsOnlyAskReadRule(sql, name);
       else if (name.startsWith("20261230140000_")) assertRecordOnlyWatches(sql, name);
       else if (name.startsWith("20270102140000_")) assertPaceOnlyNarrows(sql, name);
+      else if (name.startsWith("20270103120000_")) assertTagNumbersOnlyNameTags(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

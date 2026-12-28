@@ -16,11 +16,11 @@ export const NOTICES: Functions["notices_page"]["Returns"] = [
     kind: NOTICE_KINDS.tag,
     photo_id: FEED_PHOTOS[1]!.id,
     school_number: MEMBER.school_number,
-    actor_id: null,
+    actor_id: FEED_PHOTOS[1]!.uploader_id,
     read_at: null,
     email_status: null,
     created_at: MEMBER.created_at,
-    actor_username: null,
+    actor_username: FEED_PHOTOS[1]!.uploader_username,
     photo_openable: true,
   },
 ];

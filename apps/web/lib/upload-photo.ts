@@ -28,7 +28,7 @@ type Session = { client: SupabaseClient<Database>; userId: string };
 export type UploadWorld = {
   session: () => Promise<Session | { error: Response }>;
   store: PhotoStore;
-  sendTagEmails: (photoId: string, taggerId: string) => Promise<void>;
+  sendTagEmails: (photoId: string, tagger: Session) => Promise<void>;
   scorer: PhotoScorer;
   mark: (photoId: string, status: ModerationDecision) => Promise<void>;
 };
@@ -128,7 +128,7 @@ export async function uploadPhoto(request: Request, world: UploadWorld): Promise
   let tagsNotSaved = false;
   if (fields.schoolNumbers.length > 0) {
     tagsNotSaved = !(await saveUploadTags(auth.client, { photoId: id, userId: auth.userId, schoolNumbers: fields.schoolNumbers }));
-    if (!tagsNotSaved) await world.sendTagEmails(id, auth.userId);
+    if (!tagsNotSaved) await world.sendTagEmails(id, auth);
   }
   const moderation = await moderateStoredPhoto({
     pictures: Object.values(copies),

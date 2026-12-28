@@ -4,7 +4,7 @@ export const photo = {
   anonymous: "an alumnus",
   // Who posted a photograph, its batch and its occasion, in one line under it.
   byline: (parts: readonly string[]) => parts.join(" · "),
-  // The details sheet in the viewer and the details on the photograph's own page. Names only, never school numbers.
+  // The details sheet in the viewer and the details on the photograph's own page.
   details: "Details",
   // The viewer's ⋯ menu.
   more: "More options",
@@ -14,7 +14,6 @@ export const photo = {
     batch: "Batch",
     house: "House",
     occasion: "Occasion",
-    tagged: "Tagged",
     uploadedBy: "Uploaded by",
   },
   occasionWithNote: (occasion: string, note: string) => `${occasion} — ${note}`,
@@ -22,6 +21,9 @@ export const photo = {
   remove: "Remove photograph",
   removed: "Photograph removed",
   removeFailed: "Could not remove the photograph",
+  // Above the tag box: names, and the number itself where no member has it yet.
+  tagged: (who: readonly string[]) => `Tagged: ${who.join(", ")}`,
+  taggedNone: "Nobody is tagged yet.",
   tagLabel: "Tag school numbers",
   tagPlaceholder: "1204, 1188",
   tag: "Tag",

@@ -82,12 +82,14 @@ describe("tagging a photograph", () => {
     vi.mocked(toast.error).mockClear();
   });
 
+  const onTagged = vi.fn();
   async function submit(answer: () => Promise<Response>) {
+    onTagged.mockClear();
     fetchMock.mockReset().mockImplementation(answer);
     const form = document.createElement("form");
     form.innerHTML = '<input name="schoolNumbers" value="">';
     (form.elements[0] as HTMLInputElement).value = "1204, 1188";
-    const { result } = renderHook(() => useTagPhoto(photoId), { wrapper: withProviders(fakeSupabase().client).Providers });
+    const { result } = renderHook(() => useTagPhoto(photoId, [], onTagged), { wrapper: withProviders(fakeSupabase().client).Providers });
     await act(() => result.current.onSubmit({ preventDefault: vi.fn(), currentTarget: form } as unknown as React.FormEvent<HTMLFormElement>));
     return { typed: (form.elements[0] as HTMLInputElement).value, busy: result.current.busy };
   }
@@ -101,6 +103,8 @@ describe("tagging a photograph", () => {
     expect(toast.success).toHaveBeenCalledWith(copy.photo.tagResult(saved, skipped));
     expect(toast.error).not.toHaveBeenCalled();
     expect(typed).toBe("");
+    // The list reads this photograph again, also when somebody else had tagged a number first.
+    expect(onTagged).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -114,6 +118,7 @@ describe("tagging a photograph", () => {
     expect(toast.success).not.toHaveBeenCalled();
     // What was typed stays, to send again.
     expect(typed).toBe("1204, 1188");
+    expect(onTagged).not.toHaveBeenCalled();
     expect(busy).toBe(false);
   });
 

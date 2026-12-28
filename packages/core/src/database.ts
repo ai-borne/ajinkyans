@@ -52,6 +52,7 @@ export type PhotoCard = {
   occasion: Occasion | null;
   occasion_note: string | null;
   created_at: string;
+  // Who is tagged: a member's name, or the school number itself while no member has it.
   tagged_usernames: string[];
   // When the photograph's row last changed, which is when its files last changed. It is null when it could not be read
   // (photo-versions.ts). The image address is versioned by it.

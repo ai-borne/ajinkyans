@@ -10,6 +10,6 @@ export const likes = {
   likeWithCount: (count: number) => `Like, ${likeCount(count)}`,
   failed: "Your like was not saved. Please try again.",
   notice: (name: string) => `${name} liked your photograph`,
-  // When the liker's name cannot be read.
+  // When the name of who liked or tagged cannot be read.
   someone: "A member",
 } as const;

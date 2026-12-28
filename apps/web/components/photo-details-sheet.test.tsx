@@ -23,13 +23,12 @@ const viewer = () => screen.queryByRole("dialog", { name: /Photograph/ });
 const shown = () => screen.getByRole("img", { name: /Photograph/ });
 
 describe("PhotoDetailsSheet from the viewer", () => {
-  it("shows the date in words, the tagged names in order and who added it, each with its label", async () => {
+  it("shows the date in words, and who added it, each with its label", async () => {
     const { sheet } = await openDetails();
     const labels = copy.photo.detailLabels;
     const terms = within(sheet()).getAllByRole("term").map((term) => term.textContent);
-    expect(terms).toEqual([labels.taken, labels.batch, labels.house, labels.occasion, labels.tagged, labels.uploadedBy]);
+    expect(terms).toEqual([labels.taken, labels.batch, labels.house, labels.occasion, labels.uploadedBy]);
     expect(sheet()).toHaveTextContent("21 Jun 1997");
-    expect(sheet()).toHaveTextContent("Asha, Vikram");
     expect(sheet()).toHaveTextContent("Meera");
     expect(sheet()).not.toHaveTextContent("1001");
   });

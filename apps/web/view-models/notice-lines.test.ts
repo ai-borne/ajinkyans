@@ -24,15 +24,16 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
 describe("noticeLines", () => {
   it("gives a like notice the liker's name and a link to the photograph", () => {
     assert.deepEqual(noticeLines([row("n1")]), [
-      { id: "n1", kind: NOTICE_KINDS.like, actorName: "Meera", schoolNumber: null, href: `/photo/${kept}`, unread: true },
+      { id: "n1", kind: NOTICE_KINDS.like, actorName: "Meera", href: `/photo/${kept}`, unread: true },
     ]);
   });
 
-  it("keeps a tag notice's school number, and marks a read notice as read", () => {
-    const [line] = noticeLines([row("n2", { kind: NOTICE_KINDS.tag, actor_id: null, actor_username: null, school_number: "1204", read_at: "2026-12-01T00:00:00Z" })]);
+  it("gives a tag notice the tagger's name, or none when it cannot be read, and marks a read notice as read", () => {
+    const tag = { kind: NOTICE_KINDS.tag, school_number: "1204", read_at: "2026-12-01T00:00:00Z" };
+    const [line, nameless] = noticeLines([row("n2", { ...tag, actor_username: "Anil" }), row("n5", { ...tag, actor_id: null, actor_username: null })]);
     assert.equal(line?.kind, NOTICE_KINDS.tag);
-    assert.equal(line?.schoolNumber, "1204");
-    assert.equal(line?.actorName, null);
+    assert.equal(line?.actorName, "Anil");
+    assert.equal(nameless?.actorName, null);
     assert.equal(line?.unread, false);
   });
 

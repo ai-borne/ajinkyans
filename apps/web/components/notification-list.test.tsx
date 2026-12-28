@@ -17,13 +17,12 @@ const line = (over: Partial<NoticeLine>): NoticeLine => ({
   id: "n0",
   kind: NOTICE_KINDS.tag,
   actorName: null,
-  schoolNumber: null,
   href: null,
   unread: false,
   ...over,
 });
-const unread = line({ id: "n1", schoolNumber: "1985-042", href: "/photo/p1", unread: true });
-const read = line({ id: "n2", schoolNumber: "1990-007" });
+const unread = line({ id: "n1", actorName: "Anil", href: "/photo/p1", unread: true });
+const read = line({ id: "n2" });
 const liked = line({ id: "n3", kind: NOTICE_KINDS.like, actorName: "Meera", href: "/photo/p2", unread: true });
 const likedRemoved = line({ id: "n4", kind: NOTICE_KINDS.like, actorName: "Vikram" });
 const likedUnnamed = line({ id: "n5", kind: NOTICE_KINDS.like });
@@ -52,8 +51,9 @@ describe("NotificationList screen", () => {
   it("writes every notice from the content file", () => {
     showing([unread, read]);
     render(<NotificationList userId="u1" />);
-    expect(screen.getByText(copy.notices.tagged("1985-042"))).toBeInTheDocument();
-    expect(screen.getByText(copy.notices.tagged("1990-007"))).toBeInTheDocument();
+    expect(screen.getByText("Anil tagged you in a photograph")).toBeInTheDocument();
+    // The tagger's name could not be read. The notice still speaks to the member.
+    expect(screen.getByText("A member tagged you in a photograph")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: copy.notices.open })).toHaveAttribute("href", "/photo/p1");
     expect(screen.getAllByRole("button", { name: copy.notices.markRead })).toHaveLength(1);
   });

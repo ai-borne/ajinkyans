@@ -43,11 +43,18 @@ export function usePhotoGrid<Key extends QueryKey>(
   );
   const postOf = useCallback((photoId: string) => shown.find((post) => post.photos.some((photo) => photo.id === photoId)) ?? null, [shown]);
 
+  // Only the list's newest page is ever read again, so a post on an earlier one is asked for by itself.
+  const readTagsAgain = (photoId: string) => {
+    const post = postOf(photoId);
+    if (post) reach([post.id]);
+  };
+
   return {
     // Every photograph in hand, with whatever each carries (its likes, for the Like button).
     photos,
     tiles,
     postOf,
+    readTagsAgain,
     // The member has gone on into a post, so the rest of its photographs are wanted.
     reachPost: useCallback((postId: string) => reach([postId]), [reach]),
     openPhoto: lightbox.openPhoto,

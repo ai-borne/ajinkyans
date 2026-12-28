@@ -59,6 +59,8 @@ export function MemberGallery({
     return (
       <PhotoManage
         photoId={photo.id}
+        tagged={photo.tagged_usernames}
+        onTagged={() => photos.readTagsAgain(photo.id)}
         canRemove={canRemove}
         onRemoved={() => photos.removePhotograph(photo.id)}
         post={offered ? { id: post.id, count: post.photo_count, photoIds: post.photos.map(({ id }) => id), onRemoved: () => photos.removePost(post.id) } : undefined}
