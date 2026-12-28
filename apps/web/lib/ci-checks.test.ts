@@ -24,6 +24,7 @@ const jobRunning = (command: string) => {
   assert.equal(found.length, 1, `exactly one job should run ${command}`);
   return found[0] ?? "";
 };
+const machinesIn = (block: string) => (/shard: \[([\d, ]+)\]/.exec(block)?.[1] ?? "").split(",").map(Number);
 const inOrder = (block: string, ...commands: string[]) => {
   const places = commands.map((command) => block.indexOf(command));
   assert.ok(places.every((place, index) => place >= 0 && place > (places[index - 1] ?? -1)), commands.join(", then "));
@@ -110,11 +111,19 @@ describe("automatic checks", () => {
 
   it("splits the browser tests by the number of machines there are, and lets each one finish", () => {
     const browser = jobs.browser ?? "";
-    const machines = (/shard: \[([\d, ]+)\]/.exec(browser)?.[1] ?? "").split(",").map(Number);
+    const machines = machinesIn(browser);
     assert.ok(machines.length > 1);
     assert.deepEqual(machines, machines.map((_, index) => index + 1), "counted from 1 with none left out");
     assert.match(browser, /run: pnpm --filter web test:e2e:share \$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}$/m, "the total is counted, never typed");
     assert.match(browser, /fail-fast: false/);
+  });
+
+  // GitHub's limit for the Free plan, over all of the account's repositories: https://docs.github.com/en/actions/reference/limits
+  // One job more would wait until another ends, and the whole run would take twice as long.
+  it("starts no more jobs at once than GitHub runs for this account", () => {
+    const JOBS_AT_ONCE = 20;
+    const sideBySide = Object.keys(jobs).filter((name) => name !== "browser" && name !== "gate").length + machinesIn(jobs.browser ?? "").length;
+    assert.ok(sideBySide <= JOBS_AT_ONCE, `${sideBySide} jobs`);
   });
 
   it("never retries a browser test or runs two at once, because the tests share one fake backend", () => {
