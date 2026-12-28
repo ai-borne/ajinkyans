@@ -4,6 +4,7 @@ import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { accessibilityProblems } from "./axe.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
+import { settled } from "./look.ts";
 import { expect, live, readOn, test } from "./member.ts";
 import { onPhoto, openDetails } from "./viewer.ts";
 
@@ -12,10 +13,11 @@ import { onPhoto, openDetails } from "./viewer.ts";
 // A batchmate's, with nobody tagged. The fake backend says 1188 is on every photograph already, and nobody has 1204.
 const PHOTO = FEED_PHOTOS[1]!;
 const box = (at: Page | Locator) => at.getByRole("textbox", { name: copy.photo.tagLabel });
+const button = (at: Page | Locator) => at.getByRole("button", { name: copy.photo.tag, exact: true });
 
 async function tag(at: Page | Locator, numbers: string) {
   await box(at).fill(numbers);
-  await at.getByRole("button", { name: copy.photo.tag, exact: true }).click();
+  await button(at).click();
 }
 
 /** From now on the lists say this of the photograph, as the real database does once the tags are saved. */
@@ -40,6 +42,9 @@ test("a number that was tagged leaves the box and stays above it, and gets its n
   await expect(page.getByText(copy.photo.tagResult(["1204"], ["1188"]))).toBeVisible();
   await expect(box(details)).toHaveValue("");
   await expect(details.getByText(copy.photo.tagged(["1204"]), { exact: true })).toBeVisible();
+  // The button is pale while it waits and its colours fade back, so they are looked at once nothing moves.
+  await expect(button(details)).toBeEnabled();
+  await settled(page);
   expect(await accessibilityProblems(page)).toEqual([]);
 
   await readAgainAs(page, ["1204", "Made Up Newcomer"]);
@@ -63,7 +68,7 @@ test("a tag that was refused stays in the box, and is not said to be there", asy
   await page.goto(`/photo/${PHOTO.id}`);
   await live(page);
   await tag(page, "not a number");
-  await expect(page.getByRole("button", { name: copy.photo.tag, exact: true })).toBeEnabled();
+  await expect(button(page)).toBeEnabled();
   await expect(box(page)).toHaveValue("not a number");
   await expect(page.getByText(copy.photo.taggedNone)).toBeVisible();
 });
