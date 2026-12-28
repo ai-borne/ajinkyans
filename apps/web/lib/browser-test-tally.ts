@@ -4,7 +4,11 @@
 /** The name is the browser, place and full title. Playwright refuses two tests with one title in a file, so it is unique. */
 export type BrowserTest = { name: string; status: string };
 
-type Spec = { title: string; file: string; line: number; tests: Array<{ projectName: string; status: string }> };
+/** The same test with its file, the set-up it ran in (Playwright's "project"), and how long it took: nothing if it was only listed. */
+export type TimedTest = BrowserTest & { file: string; project: string; seconds: number };
+
+type Result = { projectName: string; status: string; results?: Array<{ duration: number }> };
+type Spec = { title: string; file: string; line: number; tests: Result[] };
 type Suite = { title: string; specs?: Spec[]; suites?: Suite[] };
 type Report = { suites: Suite[]; errors?: Array<{ message?: string }> };
 
@@ -20,18 +24,26 @@ function asReport(data: unknown): Report {
 }
 
 // "groups" holds the describe titles around the suite's tests. The outermost suite is the file, which has its own place.
-function testsInSuite(suite: Suite, groups: string[] = []): BrowserTest[] {
+function testsInSuite(suite: Suite, groups: string[] = []): TimedTest[] {
   const own = (suite.specs ?? []).flatMap((spec) => {
     if (!Array.isArray(spec.tests)) throw new Error("This is not a Playwright report: a test has no result.");
     const title = [`${spec.file}:${spec.line}`, ...groups, spec.title].join(" › ");
-    return spec.tests.map(({ projectName, status }) => ({ name: `[${projectName}] ${title}`, status }));
+    return spec.tests.map(({ projectName, status, results = [] }) => ({
+      name: `[${projectName}] ${title}`,
+      status,
+      file: spec.file,
+      project: projectName,
+      seconds: results.reduce((sum, { duration }) => sum + duration, 0) / 1000,
+    }));
   });
   return [...own, ...(suite.suites ?? []).flatMap((inner) => testsInSuite(inner, [...groups, inner.title]))];
 }
 
-export function testsIn(report: unknown): BrowserTest[] {
+export function timedTestsIn(report: unknown): TimedTest[] {
   return asReport(report).suites.flatMap((file) => testsInSuite(file));
 }
+
+export const testsIn = (report: unknown): BrowserTest[] => timedTestsIn(report).map(({ name, status }) => ({ name, status }));
 
 /** What is wrong with a split run, one line each, or nothing if every test in the unsplit list passed exactly once. */
 export function tallyProblems(unsplit: unknown, machines: unknown[]): string[] {

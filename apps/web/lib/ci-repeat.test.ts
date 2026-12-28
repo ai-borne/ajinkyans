@@ -22,7 +22,7 @@ describe("the job that repeats the browser tests", () => {
       assert.ok(line(ci, start), start);
       assert.equal(line(repeat, start), line(ci, start), start);
     }
-    assert.match(repeat, /pnpm --filter web test:e2e --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/);
+    assert.match(repeat, /pnpm --filter web test:e2e:share \$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/);
     assert.ok(repeat.indexOf("run: pnpm --filter web build") < repeat.indexOf("test:e2e"));
   });
 

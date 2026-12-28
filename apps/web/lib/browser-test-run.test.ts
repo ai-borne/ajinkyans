@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, beforeEach, describe, it } from "node:test";
-import { DEFAULT_PARTS, partsAsked, runBrowserTests } from "./browser-test-run.ts";
+import { DEFAULT_PARTS, partsAsked, runBrowserTests, runShare } from "./browser-test-run.ts";
+import { TIMES_FILE } from "./browser-test-share.ts";
 import { E2E_PART, MAX_PARTS } from "./e2e-env.ts";
 
 describe("how many parts are asked for", () => {
@@ -21,8 +22,9 @@ describe("how many parts are asked for", () => {
   });
 });
 
-// Stands in for Playwright: "--list" writes four tests as listed, and a part writes the ones that are its share. PLAN, a file
-// beside it, says what goes wrong. A part ends only once every part has started, so parts run in turn would never finish.
+// Stands in for Playwright: "--list" writes four tests as listed, each in its own file, and a part writes the ones on the list it is
+// handed. PLAN, a file beside it, says what goes wrong. A part ends only once every part has started, so parts run in turn would
+// never finish.
 const STAND_IN = `#!${process.execPath}
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,7 +33,7 @@ const args = process.argv.slice(2);
 const plan = JSON.parse(readFileSync(join(here, "plan.json"), "utf8"));
 const report = (status, titles) => writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({
   errors: [],
-  suites: [{ title: "a.spec.ts", specs: titles.map((title) => ({ title, file: "a.spec.ts", line: 1, tests: [{ projectName: "phone", status }] })) }],
+  suites: titles.map((title) => ({ title: title + ".spec.ts", specs: [{ title, file: title + ".spec.ts", line: 1, tests: [{ projectName: "phone", status }] }] })),
 }));
 const ALL = ["a", "b", "c", "d"];
 if (args.includes("--list")) {
@@ -40,8 +42,10 @@ if (args.includes("--list")) {
   report("skipped", ALL);
   console.log("a line for every test");
 } else {
-  const [part, parts] = /^--shard=(\\d+)\\/(\\d+)$/.exec(args.find((arg) => arg.startsWith("--shard="))).slice(1).map(Number);
-  writeFileSync(join(here, "call-part-" + part + ".json"), JSON.stringify({ args, part: process.env.${E2E_PART} }));
+  const given = (name) => args.find((arg) => arg.startsWith(name)).slice(name.length);
+  const part = Number(/part-(\\d+)$/.exec(given("--output="))[1]);
+  const share = readFileSync(given("--test-list="), "utf8").split("\\n").filter(Boolean).map((line) => /^\\[phone\\] › (.)\\.spec\\.ts$/.exec(line)[1]);
+  writeFileSync(join(here, "call-part-" + part + ".json"), JSON.stringify({ args, share, part: process.env.${E2E_PART} }));
   const started = () => readdirSync(here).filter((name) => name.startsWith("call-part-")).length;
   const until = async (ready) => { for (let tries = 0; !ready() && tries < 400; tries += 1) await new Promise((resolve) => setTimeout(resolve, 25)); if (!ready()) process.exit(3); };
   if (plan.untilStopped) {
@@ -49,10 +53,10 @@ if (args.includes("--list")) {
     writeFileSync(join(here, "waiting-" + part), "");
     await new Promise((resolve) => setTimeout(resolve, 10_000));
   }
-  await until(() => started() === parts);
+  await until(() => started() === plan.parts);
   console.log("part " + part + " says hello");
   console.error("part " + part + " complains");
-  report("expected", ALL.filter((title, index) => index % parts === part - 1 && title !== plan.lost).concat(part === 1 && plan.twice ? [plan.twice] : []));
+  report("expected", share.filter((title) => title !== plan.lost).concat(part === 1 && plan.twice ? [plan.twice] : []));
   if (plan.fails === part) process.exit(1);
 }
 `;
@@ -63,7 +67,7 @@ describe("a full run", () => {
   after(() => rmSync(web, { recursive: true, force: true }));
   const playwright = join(web, "stand-in", "playwright.mjs");
   const beside = (name: string) => join(web, "stand-in", name);
-  const call = (name: string) => JSON.parse(readFileSync(beside(`call-${name}.json`), "utf8")) as { args: string[]; part?: string };
+  const call = (name: string) => JSON.parse(readFileSync(beside(`call-${name}.json`), "utf8")) as { args: string[]; share: string[]; part?: string };
 
   beforeEach(() => {
     rmSync(web, { recursive: true, force: true });
@@ -72,7 +76,7 @@ describe("a full run", () => {
   });
 
   async function run(plan: object, parts = 2, stop?: AbortSignal) {
-    writeFileSync(beside("plan.json"), JSON.stringify(plan));
+    writeFileSync(beside("plan.json"), JSON.stringify({ parts, ...plan }));
     const said: string[] = [];
     const passed = await runBrowserTests({ playwright, web, parts, stop, say: (line) => said.push(line) });
     return { passed, said: said.join("\n") };
@@ -84,12 +88,24 @@ describe("a full run", () => {
     assert.match(said, /All 4 browser tests ran once and passed/);
   });
 
-  it("gives each part its share, its own place and its own folder, so no part wipes or answers for another", async () => {
+  const keepTimes = (times: Record<string, number>) => {
+    mkdirSync(join(web, "e2e"));
+    writeFileSync(join(web, TIMES_FILE), JSON.stringify(Object.fromEntries(Object.entries(times).map(([title, phone]) => [`${title}.spec.ts`, { phone }]))));
+  };
+
+  it("shares the tests by the times kept from an earlier run, so one long file is not given company", async () => {
+    keepTimes({ a: 10, b: 10, c: 100, d: 10 });
+    const { passed, said } = await run({});
+    assert.ok(passed, said);
+    assert.deepEqual([call("part-1").share, call("part-2").share], [["c"], ["a", "b", "d"]]);
+  });
+
+  it("gives each part its own place and folder, so no part wipes or answers for another, and nothing that could leave a test out", async () => {
     await run({});
     for (const part of [1, 2]) {
       const { args, part: place } = call(`part-${part}`);
-      assert.ok(args.includes(`--shard=${part}/2`));
-      assert.ok(args.includes(`--output=${join(web, "test-results", `part-${part}`)}`));
+      const list = `--test-list=${join(web, "test-results/shares", `${part}.txt`)}`;
+      assert.deepEqual(args, ["test", "--forbid-only", list, `--output=${join(web, "test-results", `part-${part}`)}`, "--reporter=list,json"]);
       assert.equal(place, String(part));
     }
   });
@@ -126,7 +142,7 @@ describe("a full run", () => {
   it("never counts results left by an earlier run", async () => {
     const old = join(web, "test-results", "reports");
     mkdirSync(old, { recursive: true });
-    writeFileSync(join(old, "machine-9.json"), JSON.stringify({ suites: [{ title: "a.spec.ts", specs: [{ title: "c", file: "a.spec.ts", line: 1, tests: [{ projectName: "phone", status: "expected" }] }] }] }));
+    writeFileSync(join(old, "machine-9.json"), JSON.stringify({ suites: [{ title: "a.spec.ts", specs: [{ title: "c", file: "c.spec.ts", line: 1, tests: [{ projectName: "phone", status: "expected" }] }] }] }));
     const { passed, said } = await run({ lost: "c" });
     assert.equal(passed, false, said);
   });
@@ -142,6 +158,30 @@ describe("a full run", () => {
     assert.match((await run({ listFails: true })).said, /^\[list\] cannot list$/m);
   });
 
+  // CI's way: each machine runs one share, and the last job compares them all (scripts/check-browser-tests.ts).
+  it("runs one machine's share by itself, and between them the machines run every test once", async () => {
+    keepTimes({ a: 10, b: 10, c: 100, d: 10 });
+    writeFileSync(beside("plan.json"), JSON.stringify({ parts: 1 }));
+    const ran: string[] = [];
+    for (const machine of [1, 2, 3]) {
+      rmSync(beside(`call-part-${machine - 1}.json`), { force: true });
+      assert.ok(await runShare({ playwright, web, machine, machines: 3, say: () => {} }));
+      const { args, share, part } = call(`part-${machine}`);
+      assert.ok(args.includes("--forbid-only"));
+      assert.equal(part, undefined, "a machine has all the ports to itself, so it is never given a part's");
+      assert.ok(existsSync(join(web, `test-results/reports/machine-${machine}.json`)));
+      ran.push(...share);
+    }
+    assert.deepEqual(ran.sort(), ["a", "b", "c", "d"]);
+  });
+
+  it("fails that machine when its share fails, or when the tests cannot be listed", async () => {
+    for (const plan of [{ parts: 1, fails: 1 }, { parts: 1, listFails: true }]) {
+      writeFileSync(beside("plan.json"), JSON.stringify(plan));
+      assert.equal(await runShare({ playwright, web, machine: 1, machines: 2, say: () => {} }), false);
+    }
+  });
+
   it("asks every part to stop when it is stopped, and waits, so no server is left on a port", async () => {
     const stop = new AbortController();
     const running = run({ untilStopped: true }, 2, stop.signal);
@@ -152,10 +192,12 @@ describe("a full run", () => {
   });
 });
 
-describe("scripts/run-browser-tests.ts", () => {
-  it("fails before it runs or clears anything when it is asked for something other than a number of parts", () => {
-    const { status, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, "../scripts/run-browser-tests.ts"), "--grep=landing"], { encoding: "utf8" });
-    assert.notEqual(status, 0);
-    assert.match(stderr, /parts/);
+describe("the scripts that run the browser tests", () => {
+  it("fail before they run or clear anything when they are asked for something else", () => {
+    for (const [script, words] of [["run-browser-tests", /parts/], ["run-browser-test-share", /machine/]] as const) {
+      const { status, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, `../scripts/${script}.ts`), "--grep=landing"], { encoding: "utf8" });
+      assert.notEqual(status, 0, script);
+      assert.match(stderr, words);
+    }
   });
 });

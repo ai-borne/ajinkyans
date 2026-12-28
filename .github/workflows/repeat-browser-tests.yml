@@ -51,7 +51,7 @@ jobs:
           failed=0
           for round in $(seq "$ROUNDS"); do
             echo "Round $round of $ROUNDS"
-            pnpm --filter web test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} || failed=$((failed + 1))
+            pnpm --filter web test:e2e:share ${{ matrix.shard }}/${{ strategy.job-total }} || failed=$((failed + 1))
           done
           echo "$failed of $ROUNDS rounds failed"
           test "$failed" -eq 0

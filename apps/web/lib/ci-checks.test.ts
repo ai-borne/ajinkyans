@@ -113,7 +113,7 @@ describe("automatic checks", () => {
     const machines = (/shard: \[([\d, ]+)\]/.exec(browser)?.[1] ?? "").split(",").map(Number);
     assert.ok(machines.length > 1);
     assert.deepEqual(machines, machines.map((_, index) => index + 1), "counted from 1 with none left out");
-    assert.match(browser, /--shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/, "the total is counted, never typed");
+    assert.match(browser, /run: pnpm --filter web test:e2e:share \$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}$/m, "the total is counted, never typed");
     assert.match(browser, /fail-fast: false/);
   });
 

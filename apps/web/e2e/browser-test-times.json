@@ -1,0 +1,293 @@
+{
+  "dev-server.spec.ts": {
+    "dev-server": 1.1
+  },
+  "diagnostics.spec.ts": {
+    "chromium": 1.5
+  },
+  "early-hints.spec.ts": {
+    "chromium": 2.1
+  },
+  "landing.spec.ts": {
+    "chromium": 21.4
+  },
+  "member-add.spec.ts": {
+    "member-chromium-1180": 9.8,
+    "member-chromium-1366": 9.6,
+    "member-chromium-360": 12.2,
+    "member-chromium-390": 10.5,
+    "member-chromium-820": 8.5,
+    "member-webkit-1180": 17.9,
+    "member-webkit-1366": 17.1,
+    "member-webkit-360": 17.9,
+    "member-webkit-390": 17.2,
+    "member-webkit-820": 18.9
+  },
+  "member-check.spec.ts": {
+    "member-chromium-1180": 1.1,
+    "member-chromium-1366": 1.1,
+    "member-chromium-360": 1.4,
+    "member-chromium-390": 1.2,
+    "member-chromium-820": 1,
+    "member-webkit-1180": 2,
+    "member-webkit-1366": 2,
+    "member-webkit-360": 1.8,
+    "member-webkit-390": 1.9,
+    "member-webkit-820": 2.4
+  },
+  "member-device-photos.spec.ts": {
+    "member-chromium-1366": 41.3,
+    "member-chromium-390": 38.1,
+    "member-webkit-1366": 48.6,
+    "member-webkit-390": 44.9
+  },
+  "member-first-response.spec.ts": {
+    "member-chromium-1180": 10,
+    "member-chromium-1366": 10,
+    "member-chromium-360": 10.5,
+    "member-chromium-390": 9.4,
+    "member-chromium-820": 9.2,
+    "member-webkit-1180": 16,
+    "member-webkit-1366": 15.4,
+    "member-webkit-360": 14.6,
+    "member-webkit-390": 14.9,
+    "member-webkit-820": 17
+  },
+  "member-first-tap.spec.ts": {
+    "member-chromium-1366": 17.1,
+    "member-chromium-390": 16.4,
+    "member-webkit-1366": 21.3,
+    "member-webkit-390": 23.4
+  },
+  "member-heic.spec.ts": {
+    "member-chromium-1180": 13.1,
+    "member-chromium-1366": 13.3,
+    "member-chromium-360": 13.8,
+    "member-chromium-390": 12.8,
+    "member-chromium-820": 12.5,
+    "member-webkit-1180": 19.4,
+    "member-webkit-1366": 19.1,
+    "member-webkit-360": 18,
+    "member-webkit-390": 20.4,
+    "member-webkit-820": 19.3
+  },
+  "member-home.spec.ts": {
+    "member-chromium-1180": 2,
+    "member-chromium-1366": 2,
+    "member-chromium-360": 2.1,
+    "member-chromium-390": 1.8,
+    "member-chromium-820": 1.8,
+    "member-webkit-1180": 3.6,
+    "member-webkit-1366": 3.4,
+    "member-webkit-360": 3.3,
+    "member-webkit-390": 3.6,
+    "member-webkit-820": 3.6
+  },
+  "member-keyboard.spec.ts": {
+    "member-chromium-1180": 5,
+    "member-chromium-1366": 4.9,
+    "member-chromium-360": 4.8,
+    "member-chromium-390": 4.5,
+    "member-chromium-820": 5.4,
+    "member-webkit-1180": 9,
+    "member-webkit-1366": 9,
+    "member-webkit-360": 7.7,
+    "member-webkit-390": 8.4,
+    "member-webkit-820": 9.7
+  },
+  "member-layout.spec.ts": {
+    "member-chromium-1180": 9.4,
+    "member-chromium-1366": 9.4,
+    "member-chromium-360": 10.2,
+    "member-chromium-390": 9.2,
+    "member-chromium-820": 9.7,
+    "member-webkit-1180": 18,
+    "member-webkit-1366": 17.6,
+    "member-webkit-360": 16.7,
+    "member-webkit-390": 18.5,
+    "member-webkit-820": 19.1
+  },
+  "member-messages.spec.ts": {
+    "member-chromium-1180": 15.9,
+    "member-chromium-1366": 15.7,
+    "member-chromium-360": 18.6,
+    "member-chromium-390": 17.5,
+    "member-chromium-820": 16,
+    "member-webkit-1180": 26,
+    "member-webkit-1366": 24.7,
+    "member-webkit-360": 24.8,
+    "member-webkit-390": 26.9,
+    "member-webkit-820": 27.5
+  },
+  "member-policy.spec.ts": {
+    "member-chromium-1180": 2.7,
+    "member-chromium-1366": 2.8,
+    "member-chromium-360": 2.7,
+    "member-chromium-390": 2.4,
+    "member-chromium-820": 2.7,
+    "member-webkit-1180": 6,
+    "member-webkit-1366": 5.7,
+    "member-webkit-360": 5.3,
+    "member-webkit-390": 5.8,
+    "member-webkit-820": 6.4
+  },
+  "member-posts.spec.ts": {
+    "member-chromium-1180": 6.2,
+    "member-chromium-1366": 6.2,
+    "member-chromium-360": 6.8,
+    "member-chromium-390": 6.2,
+    "member-chromium-820": 6.1,
+    "member-webkit-1180": 11.1,
+    "member-webkit-1366": 11.1,
+    "member-webkit-360": 9.8,
+    "member-webkit-390": 10.9,
+    "member-webkit-820": 11.7
+  },
+  "member-resume.spec.ts": {
+    "member-chromium-1366": 13,
+    "member-chromium-390": 13.8,
+    "member-webkit-1366": 17.4,
+    "member-webkit-390": 18.9
+  },
+  "member-screens.spec.ts": {
+    "member-chromium-1180": 67.7,
+    "member-chromium-1366": 71.6,
+    "member-chromium-360": 82.6,
+    "member-chromium-390": 70.4,
+    "member-chromium-820": 69.9,
+    "member-webkit-1180": 127.9,
+    "member-webkit-1366": 127.8,
+    "member-webkit-360": 123.7,
+    "member-webkit-390": 135.6,
+    "member-webkit-820": 135.3
+  },
+  "member-settings.spec.ts": {
+    "member-chromium-1180": 8.4,
+    "member-chromium-1366": 7.3,
+    "member-chromium-360": 9.3,
+    "member-chromium-390": 8,
+    "member-chromium-820": 7.5,
+    "member-webkit-1180": 13.7,
+    "member-webkit-1366": 13.9,
+    "member-webkit-360": 13.5,
+    "member-webkit-390": 14.9,
+    "member-webkit-820": 15.5
+  },
+  "member-shared-phone.spec.ts": {
+    "member-chromium-1366": 14.6,
+    "member-chromium-390": 14.4,
+    "member-webkit-1366": 19.8,
+    "member-webkit-390": 20
+  },
+  "member-sheets.spec.ts": {
+    "member-chromium-1180": 3.9,
+    "member-chromium-1366": 4.5,
+    "member-chromium-360": 4.8,
+    "member-chromium-390": 4.3,
+    "member-chromium-820": 3.7,
+    "member-webkit-1180": 8.8,
+    "member-webkit-1366": 6.8,
+    "member-webkit-360": 6.9,
+    "member-webkit-390": 7.5,
+    "member-webkit-820": 7.6
+  },
+  "member-sign-ins.spec.ts": {
+    "member-chromium-1180": 3.1,
+    "member-chromium-1366": 3.2,
+    "member-chromium-360": 3.3,
+    "member-chromium-390": 2.8,
+    "member-chromium-820": 3,
+    "member-webkit-1180": 5.6,
+    "member-webkit-1366": 5.5,
+    "member-webkit-360": 5,
+    "member-webkit-390": 5.7,
+    "member-webkit-820": 5.8
+  },
+  "member-signed-links.spec.ts": {
+    "member-chromium-1366": 6.4,
+    "member-chromium-390": 5.3,
+    "member-webkit-1366": 7.8,
+    "member-webkit-390": 8.3
+  },
+  "member-still.spec.ts": {
+    "member-chromium-1180": 9.3,
+    "member-chromium-1366": 9.2,
+    "member-chromium-360": 9.2,
+    "member-chromium-390": 9,
+    "member-chromium-820": 9.1,
+    "member-webkit-1180": 11.6,
+    "member-webkit-1366": 11.4,
+    "member-webkit-360": 11.4,
+    "member-webkit-390": 11.7,
+    "member-webkit-820": 11.8
+  },
+  "member-tabs.spec.ts": {
+    "member-chromium-1180": 17,
+    "member-chromium-1366": 17.1,
+    "member-chromium-360": 17.6,
+    "member-chromium-390": 16,
+    "member-chromium-820": 17.2,
+    "member-webkit-1180": 23.3,
+    "member-webkit-1366": 23.7,
+    "member-webkit-360": 21.9,
+    "member-webkit-390": 23.3,
+    "member-webkit-820": 23.6
+  },
+  "member-tags.spec.ts": {
+    "member-chromium-1366": 3.4,
+    "member-chromium-390": 8,
+    "member-webkit-1366": 5.2,
+    "member-webkit-390": 9.4
+  },
+  "member-top-bar.spec.ts": {
+    "member-chromium-1180": 5.4,
+    "member-chromium-1366": 5.4,
+    "member-chromium-360": 5.7,
+    "member-chromium-390": 5,
+    "member-chromium-820": 5.1,
+    "member-webkit-1180": 8.8,
+    "member-webkit-1366": 8.6,
+    "member-webkit-360": 8.2,
+    "member-webkit-390": 9.2,
+    "member-webkit-820": 9.3
+  },
+  "member-upload.spec.ts": {
+    "member-chromium-1180": 2.2,
+    "member-chromium-1366": 2.3,
+    "member-chromium-360": 2.5,
+    "member-chromium-390": 2.3,
+    "member-chromium-820": 2.1,
+    "member-webkit-1180": 4.6,
+    "member-webkit-1366": 4,
+    "member-webkit-360": 3.8,
+    "member-webkit-390": 4.2,
+    "member-webkit-820": 4.5
+  },
+  "member-viewer.spec.ts": {
+    "member-chromium-1180": 15.1,
+    "member-chromium-1366": 14.9,
+    "member-chromium-360": 14.5,
+    "member-chromium-390": 14.3,
+    "member-chromium-820": 15,
+    "member-webkit-1180": 20.8,
+    "member-webkit-1366": 20.1,
+    "member-webkit-360": 19.4,
+    "member-webkit-390": 20.5,
+    "member-webkit-820": 21.2
+  },
+  "photo-resize.spec.ts": {
+    "chromium": 7
+  },
+  "policy.spec.ts": {
+    "chromium": 5.3
+  },
+  "retired-links.spec.ts": {
+    "chromium": 0.4
+  },
+  "site-address.spec.ts": {
+    "chromium": 0.5
+  },
+  "theme.spec.ts": {
+    "chromium": 2.9
+  }
+}

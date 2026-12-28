@@ -2,7 +2,7 @@
 //
 //   pnpm --filter web build && pnpm --filter web test:e2e:all [parts]
 //
-// CI does the same over several machines (.github/workflows/ci.yml). For one file or one browser, use test:e2e.
+// CI does the same over several machines (scripts/run-browser-test-share.ts). For one file or one browser, use test:e2e.
 import { join } from "node:path";
 import { partsAsked, runBrowserTests } from "../lib/browser-test-run.ts";
 
