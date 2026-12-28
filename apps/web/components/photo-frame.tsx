@@ -1,4 +1,3 @@
-import { copy } from "@/content/copy";
 import { photoFrameModel } from "@/view-models/photo-images";
 
 export function PhotoFrame({
@@ -17,7 +16,7 @@ export function PhotoFrame({
 }) {
   const frame = photoFrameModel({ id, width, height, updated_at: updatedAt });
   return (
-    <figure className="grid gap-2">
+    <figure className="grid">
       {frame.size ? (
         <img
           src={frame.src}
@@ -30,17 +29,6 @@ export function PhotoFrame({
       ) : (
         <img src={frame.src} alt={alt} decoding="async" className="aspect-[4/3] w-full rounded-md bg-surface-sunken object-contain" />
       )}
-      <figcaption className="text-base">
-        <a
-          href={frame.original}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={copy.photo.originalLabel}
-          className="touch-target text-accent underline"
-        >
-          {copy.photo.original}
-        </a>
-      </figcaption>
     </figure>
   );
 }

@@ -20,27 +20,21 @@ describe("PhotoFrame screen", () => {
     expect(image).toHaveAttribute("height", "1200");
   });
 
-  it("offers the original as a small link, with its words from the content file", () => {
-    render(<PhotoFrame id={id} alt={alt} width={4096} height={3072} updatedAt={updatedAt} />);
-    const link = screen.getByRole("link", { name: copy.photo.originalLabel });
-    expect(link).toHaveTextContent(copy.photo.original);
-    expect(link).toHaveAttribute("href", `/api/v1/photos/${id}/image/master?v=${version}`);
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
-    expect(copy.photo.originalLabel.startsWith(copy.photo.original)).toBe(true);
+  // A link to a bare picture file leaves an installed app: it opens a window with no app around it and no way back.
+  it("is the picture alone: no link out of the app, and no address of the largest copy", () => {
+    const { container } = render(<PhotoFrame id={id} alt={alt} width={4096} height={3072} updatedAt={updatedAt} />);
+    expect(screen.getByRole("img", { name: alt })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.innerHTML).not.toContain(photoImagePath(id, "master"));
   });
 
-  it("loads a new address for the picture and the original once the photograph's files have changed", () => {
+  it("loads a new address for the picture once the photograph's files have changed", () => {
     const { rerender } = render(<PhotoFrame id={id} alt={alt} width={4096} height={3072} updatedAt={updatedAt} />);
     const before = screen.getByRole("img", { name: alt }).getAttribute("src");
     rerender(<PhotoFrame id={id} alt={alt} width={3072} height={4096} updatedAt={changedAt} />);
     const image = screen.getByRole("img", { name: alt });
     expect(image.getAttribute("src")).not.toBe(before);
     expect(image).toHaveAttribute("src", photoImagePath(id, "display", photoVersion(changedAt)));
-    expect(screen.getByRole("link", { name: copy.photo.originalLabel })).toHaveAttribute(
-      "href",
-      photoImagePath(id, "master", photoVersion(changedAt)),
-    );
   });
 
   it("keeps a four to three box for a photograph saved before sizes were kept", () => {
