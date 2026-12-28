@@ -1,4 +1,4 @@
-import { readFeedRequest, saysSessionEnded } from "@ajinkyans/core";
+import { readFeedRequest, saysSessionEnded, saysSlowDown } from "@ajinkyans/core";
 import { fetchPosts } from "@ajinkyans/core/client";
 import { apiErrors } from "@/content/api";
 import { workerEnv } from "@/lib/env";
@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     return json({ posts: await withPhotoLinks(workerEnv().PHOTO_LINK_SECRET, auth.userId, posts, Date.now()) });
   } catch (error) {
     if (saysSessionEnded(error)) return signInRequired();
+    if (saysSlowDown(error)) return json({ error: apiErrors.slowDown }, 429);
     return json({ error: apiErrors.feedFailed }, 503);
   }
 }

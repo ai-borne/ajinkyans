@@ -39,11 +39,39 @@ This file holds settings only. Never put a key or token in it: the repository is
 | `DatabaseBackupError` | `late`: there is no new weekly copy of the database for 8 days. `list`: the bucket with the copies could not be read | GitHub, Actions, "Weekly database backup": run it by hand, then find out why it stopped. **Do it within the week**: old copies are deleted after 35 days |
 | `PhotoErasureError` | The daily erasing of removed photographs' files failed. They are tried again the next day | `code`. `42883` or `PGRST202`: the migration `20261229120000_photo_erasure` is not applied |
 | `AdminRecordError` | The daily forgetting of old lines in the record of admin actions failed. It is tried again the next day | `code`. `42883` or `PGRST202`: the migration `20261230140000_admin_actions` is not applied. [The record](admin-actions.md) |
+| `WatchError` | The hourly look for what is unusual failed. It is tried again the next hour | `code`. `42883` or `PGRST202`: the migration `20270102140000_reading_pace` is not applied |
 | `ServerError` | An answer of 500 or more, or an error thrown while making a page | `route` and `status`, then Workers logs of that minute |
 
 One member with one bad report is often a bad line or an old browser. The same fault from many, or straight after a deploy, is ours: undo the deploy ([first deploy](first-deploy.md#if-something-is-wrong-after-a-deploy)) and then look.
 
 **Words withheld** means the error had words of its own and they were not sent, because they could have held something about a member. Only sentences that browsers write themselves are let through.
+
+## Alerts about what is unusual
+
+These are not faults. Something happened that is rare and worth a look. Each holds a number (`count`) and nothing of who it was. Sentry writes once a day for each kind, however often it happens that day.
+
+| Alert | What happened | Then |
+|---|---|---|
+| `NewAdminAlert` | Somebody became an admin in the last hour. `count`: how many | [The record](admin-actions.md) says who, and how it was done. **If it was none of you, act the same day**: [a bad day](bad-day.md) |
+| `ManyRemovalsAlert` | One person removed 30 photographs or more within an hour. `count`: how many | The record, if it was an admin. A member who clears out their own is no harm. Files stay for a while: [photograph copies](photo-copies.md) |
+| `FastReadingAlert` | Members opened 300 pages or more of the Feed, held photographs or notices within an hour. `count`: how many members | The query below. At 600 pages the database answers that member no more until the hour is over |
+| `ManyPhotographsAlert` | One member opened more than 120 large photographs within a minute. Nothing is refused | Look at who is reading fast, below, and whether it goes on |
+| `ManyRefusalsAlert` | More than 100 requests were refused within a minute, everybody's together: not signed in, no right to it, or too fast | Cloudflare, `ajinkyans.com`, Security, Events. A single day of it is often a robot |
+
+Who read fast, in the Supabase SQL Editor. This only reads. The result names members: never paste it in the repository, an issue or a pull request.
+
+```sql
+select member.username, pace.pages, pace.hour at time zone 'Asia/Kolkata' as hour_in_india, pace.fast_at at time zone 'Asia/Kolkata' as last_fast
+from public.reading_pace pace
+join public.profiles member on member.id = pace.member_id
+where pace.fast_at is not null
+order by pace.fast_at desc
+limit 20;
+```
+
+The numbers: `READING_PACE` and `REMOVALS_ALERT` in `packages/core/src/constants.ts` (the migration has them too), and `apps/web/lib/alert-limits.ts`. The two that are counted in a minute are counted by Cloudflare, at each of its locations and nearly, not exactly.
+
+To see that all five arrive: `pnpm --filter web try:alerts` sends one of each, with `alert-test` as its release. Then choose Resolve for each.
 
 ## Too many alerts
 

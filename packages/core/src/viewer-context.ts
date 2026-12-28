@@ -1,7 +1,7 @@
 import { readVouchingEnabled } from "./access";
 import { profileRoles, type Profile } from "./database";
 import type { CoreClient } from "./queries";
-import { saysSessionEnded } from "./session-ended";
+import { saysSessionEnded } from "./database-refusals";
 
 // What a signed-in member's every page needs, read in one call: their own profile (none until they make one), whether
 // vouching is on, and how many unread notices of the kinds the bell shows they have.

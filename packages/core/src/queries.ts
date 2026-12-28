@@ -116,14 +116,7 @@ export function pendingProfilesQueryOptions(client: CoreClient, schoolNumber?: s
   return queryOptions({
     queryKey: ["pending-profiles", schoolNumber ?? null] as const,
     queryFn: async () => {
-      let query = client
-        .from("profiles")
-        .select("*")
-        .eq("status", "pending")
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (schoolNumber) query = query.eq("school_number", schoolNumber);
-      const { data, error } = await query;
+      const { data, error } = await client.rpc("pending_members", { p_school_number: schoolNumber ?? null });
       if (error) throw error;
       return data ?? [];
     },

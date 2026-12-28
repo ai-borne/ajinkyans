@@ -1,4 +1,5 @@
 import {
+  DIAGNOSTIC_ALERTS,
   DIAGNOSTIC_LIMITS,
   WITHHELD,
   cleanDiagnosticEvent,
@@ -151,6 +152,16 @@ describe("a whole report", () => {
     expect(failed("42501")).not.toEqual(failed("23503"));
     // Sentry sorts a screen's own errors by where in the code they happened.
     expect(cleanDiagnosticEvent(event()).fingerprint).toBeUndefined();
+  });
+
+  it("is written about again the next day when it is an alert, which carries a number and is the server's alone to send", () => {
+    const alert = (timestamp: number, count: number) => cleanDiagnosticEvent(event({ timestamp, tags: { area: "newAdmin", side: "server", count } }));
+    expect(alert(1_790_000_000, 1).tags).toEqual({ area: "newAdmin", side: "server", count: 1 });
+    expect(alert(1_790_000_000, 1).fingerprint).toEqual(alert(1_790_000_060, 2).fingerprint);
+    expect(alert(1_790_000_000, 1).fingerprint).not.toEqual(alert(1_790_086_400, 1).fingerprint);
+    for (const area of Object.keys(DIAGNOSTIC_ALERTS)) {
+      expect(diagnosticEventSchema.safeParse({ ...event(), tags: { area, side: "browser" } }).success, area).toBe(false);
+    }
   });
 
   it("is refused when it is not one: wrong kind, unknown area, or far too much of anything", () => {

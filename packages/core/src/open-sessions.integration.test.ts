@@ -4,7 +4,7 @@ import { readSupabase } from "./definer-chain-fixture";
 import { failingAfter, openWorld } from "./phase-19b-fixture";
 import { codeOf, people, story } from "./posts-fixture";
 import { failing, keep, oks, onlyReads, runChecks } from "./read-only-checks";
-import { SESSION_ENDED_CODE } from "./session-ended";
+import { SESSION_ENDED_CODE } from "./database-refusals";
 
 // Signing out ends the session in the sign-in service. The database asks, before every request a member's pass makes, whether that
 // session is still open, so the pass is worth nothing from that moment on, whatever time is left on it.

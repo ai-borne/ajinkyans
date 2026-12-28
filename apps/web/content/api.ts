@@ -32,6 +32,7 @@ export const apiErrors = {
   badPhotoRequest: "Choose photographs from the archive",
   badFeedRequest: "Those filters are not ones the archive has",
   feedFailed: "Could not load the photographs",
+  slowDown: "That is a lot of pages in one hour. Wait a while and try again",
   imageFailed: "Could not load that photograph",
   notFounder: "Not a founder",
   serviceRole: "Service role is not configured",

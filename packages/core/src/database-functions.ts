@@ -127,6 +127,16 @@ export type DatabaseFunctions = {
     Args: { p_ids: string[] };
     Returns: undefined;
   };
+  // Phase 19b: who waits to be confirmed, a page at a time.
+  pending_members: {
+    Args: { p_school_number?: string | null; p_cursor_created_at?: string | null; p_cursor_id?: string | null; p_limit?: number };
+    Returns: { id: string; username: string; school_number: string; joining_year: number; passout_year: number; created_at: string }[];
+  };
+  // Service role only (Phase 19b): what was unusual in the last hour, in numbers alone.
+  unusual_activity: {
+    Args: Record<string, never>;
+    Returns: { new_admins: number; most_removals: number; fast_readers: number }[];
+  };
   // Service role only (Phase 19b): deletes lines of the admin record that are old enough, and says how many.
   forget_old_admin_actions: {
     Args: Record<string, never>;

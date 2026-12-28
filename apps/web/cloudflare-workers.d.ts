@@ -20,6 +20,9 @@ type CloudflareEnv = {
   SENTRY_DSN?: string;
   DIAGNOSTICS_PER_ADDRESS?: import("./lib/diagnostics-limit").Limiter;
   DIAGNOSTICS_IN_ALL?: import("./lib/diagnostics-limit").Limiter;
+  PHOTOGRAPHS_OPENED?: import("./lib/diagnostics-limit").Limiter;
+  REQUESTS_REFUSED?: import("./lib/diagnostics-limit").Limiter;
+  ALERTS?: import("./lib/diagnostics-limit").Limiter;
   AI?: {
     run: (model: "@cf/cloudflare/clef-flash", input: Record<string, unknown>) => Promise<unknown>;
   };

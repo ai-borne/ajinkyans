@@ -2,7 +2,7 @@ import type { DiagnosticArea, DiagnosticStep } from "@ajinkyans/core/diagnostics
 import { browserDiagnostics } from "./diagnostics-web";
 
 /** Something that broke. `error` is what was thrown, if anything was: only the browser's own words in it are ever sent. */
-export type DiagnosticReport = { area: DiagnosticArea; error?: unknown; step?: DiagnosticStep; status?: number; code?: string; route?: string };
+export type DiagnosticReport = { area: DiagnosticArea; error?: unknown; step?: DiagnosticStep; status?: number; code?: string; route?: string; count?: number };
 
 /**
  * Telling the makers of the app that something broke. The website's version is in lib/diagnostics-web.ts, and an Android or iPhone app

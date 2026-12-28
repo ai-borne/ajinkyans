@@ -6,3 +6,13 @@ export async function hasRoom(limiter: Limiter | undefined, key: string | null):
   if (!limiter || !key) return false;
   return limiter.limit({ key }).then(({ success }) => success, () => false);
 }
+
+/** Cloudflare's counters behind an alert: the one that says there were too many, and the one that lets each alert out once a minute. */
+export type AlertCounters = { counter: Limiter | undefined; alerts: Limiter | undefined };
+
+/** Whether this one is past what the counter allows and nobody has been told in this minute. What cannot be counted is no alert. */
+export async function isUnusual({ counter, alerts }: AlertCounters, key: string, alert: string): Promise<boolean> {
+  if (!counter) return false;
+  const past = await counter.limit({ key }).then(({ success }) => !success, () => false);
+  return past && hasRoom(alerts, alert);
+}

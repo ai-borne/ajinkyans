@@ -3,7 +3,7 @@
 //  - readSessionIdentity checks the session's signature here, against the project's published signing key (ES256, cached
 //    by the auth library for ten minutes). It makes no call to the sign-in service. A session that has ended still
 //    passes here until its access token expires, so it is only for reads, and those are refused by the database, which looks for
-//    the open session itself (packages/core/src/session-ended.ts).
+//    the open session itself (packages/core/src/database-refusals.ts).
 //  - verifySessionIdentity asks the sign-in service, so a signed-out or revoked session stops at once.
 //
 // Both say null for a session that is missing, ended or refused, and throw SessionNotChecked when they could not find out.

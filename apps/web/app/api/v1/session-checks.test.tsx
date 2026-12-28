@@ -8,12 +8,11 @@ import { POST as signOut } from "../../auth/sign-out/route";
 import { POST as tag } from "./photos/[id]/tags/route";
 
 // The real routes and the real session check. Only the sign-in service, the database and the browser's cookies are made up.
-const { auth, cookies, inserted, refusal, tagged } = vi.hoisted(() => ({
+const { auth, cookies, inserted, refusal } = vi.hoisted(() => ({
   auth: { getUser: vi.fn(), signOut: vi.fn() },
   cookies: new Map<string, string>(),
   inserted: vi.fn(),
   refusal: { now: null as { code: string; message: string } | null },
-  tagged: { now: [] as { school_number: string }[] },
 }));
 
 vi.mock("@supabase/ssr", () => ({
@@ -21,7 +20,6 @@ vi.mock("@supabase/ssr", () => ({
     auth,
     from: () => ({
       upsert: (rows: unknown[]) => (inserted(rows), { select: async () => ({ data: refusal.now ? null : [], error: refusal.now }) }),
-      select: () => ({ eq: () => ({ limit: async () => ({ data: tagged.now, error: null }) }) }),
     }),
   }),
 }));
@@ -44,7 +42,6 @@ beforeEach(() => {
   auth.signOut.mockReset().mockResolvedValue({ error: null });
   inserted.mockReset();
   refusal.now = null;
-  tagged.now = [];
   cookies.clear();
   for (const name of ["sb-db-auth-token.0", "sb-db-auth-token.1", "theme"]) cookies.set(name, "x");
 });
@@ -82,14 +79,7 @@ describe("tagging a photograph", () => {
     expect(inserted).toHaveBeenCalledOnce();
   });
 
-  it("counts the ones the photograph already has, but not one that is given again", async () => {
-    tagged.now = numbers(MAX_TAGS_PER_PHOTO - 1).map((school_number) => ({ school_number }));
-    expect((await askToTag(numbers(1, 5000))).status).toBe(200);
-    expect((await askToTag(numbers(2, 5000))).status).toBe(400);
-    expect((await askToTag(["1000", "5000"])).status).toBe(200);
-  });
-
-  it("says the same when the last place went to another request between the count and the save", async () => {
+  it("says the same when the database counts too many, with those the photograph already has", async () => {
     refusal.now = { code: DB_ERROR_CODES.tagsFull, message: "the database's own words" };
     const answer = await askToTag(numbers(1));
     expect(answer.status).toBe(400);

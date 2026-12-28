@@ -123,6 +123,15 @@ function assertPostsOnlyAskReadRule(sql: string, name: string) {
   assert.equal(family.match(/p\.deleted_at is null and p\.moderation_status = 'clear'/g)?.length, 2, name);
 }
 
+// Phase 19b's reading pace narrows who reads the members' rows and the tags, and touches no rule about photographs. The review list is
+// written again with a limit, and still shows only photographs that are not clear, to admins only.
+function assertPaceOnlyNarrows(sql: string, name: string) {
+  assert.doesNotMatch(sql, /can_read_photo|photos_select|create policy|drop policy|set moderation_status/i, name);
+  assert.deepEqual([...sql.matchAll(/alter policy (\w+) on public\.\w+\s+using \((\w+) = \(select auth\.uid\(\)\) or \(select public\.may_read_members\(\)\)\);/g)].map(([, policy]) => policy), ["profiles_select", "photo_tags_select"], name);
+  assert.equal(sql.match(/alter policy/gi)?.length, 2, name);
+  assert.match(sql, /and p\.moderation_status <> 'clear'\s+and \(select public\.is_vouched\(\)\)\s+and \(select public\.is_admin\(\)\)\s+order by p\.created_at asc, p\.id asc\s+limit 100;/, name);
+}
+
 describe("held photographs boundary", () => {
   it("relies on the database rule that already lets an uploader read their own held photograph", () => {
     const sql = readFileSync(join(root, "../../supabase/migrations/20261209120000_moderation.sql"), "utf8");
@@ -159,6 +168,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261224090000_")) assertRemovalOnlyClear(sql, name);
       else if (name.startsWith("20261224120000_")) assertPostsOnlyAskReadRule(sql, name);
       else if (name.startsWith("20261230140000_")) assertRecordOnlyWatches(sql, name);
+      else if (name.startsWith("20270102140000_")) assertPaceOnlyNarrows(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

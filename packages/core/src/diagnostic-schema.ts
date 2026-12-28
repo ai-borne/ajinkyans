@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DIAGNOSTIC_AREAS, DIAGNOSTIC_LIMITS, DIAGNOSTIC_STEPS } from "./diagnostics";
+import { DIAGNOSTIC_AREAS, DIAGNOSTIC_LIMITS, DIAGNOSTIC_STEPS, isAlert } from "./diagnostics";
 
 // What the server takes for an error report. Anybody can send one, signed in or not, so everything has a size. A field that is not here
 // is dropped, and cleanDiagnosticEvent then goes over the words in those that are.
@@ -17,7 +17,8 @@ export const diagnosticEventSchema = z.object({
   level: z.literal("error"),
   release: z.string().regex(/^[\w.@+-]{1,64}$/),
   tags: z.object({
-    area: z.enum(DIAGNOSTIC_AREAS),
+    // An alert is the server's own to send, so one that arrives here is no report.
+    area: z.enum(DIAGNOSTIC_AREAS).refine((area) => !isAlert(area)),
     side: z.enum(["browser", "server"]),
     step: step.optional(),
     status: z.number().int().min(100).max(599).optional(),

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SESSION_ENDED_CODE, photoImagePath, photoVersion, type PhotoLink } from "@ajinkyans/core";
+import { SESSION_ENDED_CODE, SLOW_DOWN_CODE, photoImagePath, photoVersion, type PhotoLink } from "@ajinkyans/core";
 import { PHOTO_PAGE_SIZE, feedPagePath, type FeedPageRequest } from "@ajinkyans/core/client";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
@@ -121,6 +121,13 @@ describe("a page of posts that is refused", () => {
     const response = await page();
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: copy.errors.signInRequired });
+  });
+
+  it("asks a member who read far too many pages in the hour to wait, and does not call it a fault", async () => {
+    database({ error: { code: SLOW_DOWN_CODE, message: "too many" } });
+    const response = await page();
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: apiErrors.slowDown });
   });
 
   it("says only that it failed when the database fails, so a failure is never an empty archive", async () => {

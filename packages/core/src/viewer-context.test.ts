@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NOTICE_KINDS } from "./constants";
 import type { CoreClient } from "./queries";
-import { SESSION_ENDED_CODE } from "./session-ended";
+import { SESSION_ENDED_CODE } from "./database-refusals";
 import { fetchViewerContext, readProfile } from "./viewer-context";
 
 const profile = {
