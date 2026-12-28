@@ -196,6 +196,7 @@ describe("the member screens' browsers", () => {
       const leftOut = files.filter((file) => [testIgnore].flat().some((pattern) => pattern.test(file))).sort();
       assert.deepEqual(leftOut, [390, 1366].includes(use.viewport.width) ? [] : at4.map((file) => `member-${file}.spec.ts`), name);
     }
+    for (const file of at4) assert.doesNotMatch(readFileSync(join(root, `e2e/member-${file}.spec.ts`), "utf8"), /axe\.ts/, `${file} checks accessibility, which belongs at all ten`);
   });
 });
 
