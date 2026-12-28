@@ -4,6 +4,7 @@ import { retiredFunctions } from "./archive-link-removal-fixture";
 import { openChainDb } from "./definer-chain-fixture";
 import { hardenedFunctions, unsafeDefinersSql } from "./definer-guard";
 import { droppedFunctions } from "./former-captain-fixture";
+import { retiredWithVouching } from "./phase-19b-fixture";
 import { retiredWithCaptions } from "./photo-caption-removal-fixture";
 
 // The guard: after every migration has run, no security definer function may leave its search_path open. A new
@@ -27,7 +28,7 @@ describe("every security definer function in the migrations", () => {
     const { rows } = await db.query<{ proname: string }>(
       `select proname from pg_proc p where prosecdef and pronamespace = 'public'::regnamespace`,
     );
-    const gone: readonly string[] = [...droppedFunctions, ...retiredFunctions, ...retiredWithCaptions];
+    const gone: readonly string[] = [...droppedFunctions, ...retiredFunctions, ...retiredWithCaptions, ...retiredWithVouching];
     const stillThere = hardenedFunctions.filter((name) => !gone.includes(name));
     expect(rows.map((row) => row.proname)).toEqual(expect.arrayContaining([...stillThere, "remove_photo"]));
   });
@@ -193,6 +194,20 @@ describe("every security definer function in the migrations", () => {
       { proname: "clean_member_text", prosecdef: true, ...closed },
       { proname: "clean_text", prosecdef: false, ...closed },
     ]);
+  });
+
+  it("covers Phase 19b: all have an empty search_path, and only the server may call the two that do something when asked", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; safe: boolean; member: boolean; anon: boolean; server: boolean }>(
+      `select proname, prosecdef, proconfig = array['search_path=""'] as safe, has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+       from pg_proc where pronamespace = 'public'::regnamespace and proname = any($1) order by proname collate "C"`,
+      [["forget_old_admin_actions", "guard_admin_actions", "note_new_admin", "note_photo_action", "note_post_action", "note_report_action",
+        "note_vouching_switch", "one_space_in_name", "vouch_by_server", "who_acts"]],
+    );
+    expect(rows).toHaveLength(10);
+    expect(rows.filter(({ safe, member, anon }) => !safe || member || anon)).toEqual([]);
+    expect(rows.filter(({ server }) => server).map(({ proname }) => proname)).toEqual(["forget_old_admin_actions", "vouch_by_server"]);
+    expect(rows.filter(({ prosecdef }) => !prosecdef).map(({ proname }) => proname)).toEqual(["one_space_in_name", "who_acts"]);
   });
 });
 

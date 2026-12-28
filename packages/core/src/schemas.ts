@@ -58,9 +58,13 @@ export const schoolNumberSchema = z
   .trim()
   .regex(SCHOOL_NUMBER_PATTERN, schemaMessages.schoolNumber);
 
+/** Several spaces look like one on a screen, so a name is saved with one. The database does the same (20261230130000_one_space_in_names.sql). */
+const oneSpace = (name: string) => name.replace(/ {2,}/g, " ");
+
 export const usernameSchema = z
   .string()
   .trim()
+  .overwrite(oneSpace)
   .min(2, schemaMessages.usernameShort)
   .max(40, schemaMessages.usernameLong)
   .regex(/^[A-Za-z0-9][A-Za-z0-9 .'-]*$/, schemaMessages.usernameChars);
@@ -68,7 +72,7 @@ export const usernameSchema = z
 /** The name Google or Apple gave, if it is one a member may have. Apple gives it at the first sign-in alone, or not at all. An email never passes. */
 export function displayNameFromSignIn(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const parsed = usernameSchema.safeParse(value.replace(/\s+/g, " "));
+  const parsed = usernameSchema.safeParse(value.replace(/\s/g, " "));
   return parsed.success ? parsed.data : null;
 }
 
@@ -157,6 +161,9 @@ export type UploadPost = z.infer<typeof uploadPostSchema>;
 
 // A photograph's id, as it appears in its members-only page address (/photo/<id>).
 export const photoIdSchema = z.uuid();
+
+/** What the vouch route is asked: whom for, and the proof that a person is there. */
+export const vouchInputSchema = z.object({ subjectId: z.uuid(), turnstileToken: z.unknown() });
 
 // What a member may ask the server to share with family (Phase 11): a batch, by its pass-out year, and nothing else.
 export const shareRequestSchema = z.strictObject({
