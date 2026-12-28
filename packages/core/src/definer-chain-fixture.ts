@@ -24,6 +24,8 @@ const platform = `
     unique (provider_id, provider)
   );
   alter table auth.identities enable row level security;
+  create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, not_after timestamptz);
+  alter table auth.sessions enable row level security;
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
   $$;

@@ -1,11 +1,11 @@
-import { copy } from "@/content/copy";
 import { memberEdgePhotos } from "@/lib/edge-photos";
 import { afterResponse, workerEnv } from "@/lib/env";
-import { authedClient, json } from "@/lib/http";
+import { authedClient } from "@/lib/http";
 import { servePhotoImage, type ImageViewer } from "@/lib/photo-image";
 import { memberKeeping } from "@/lib/photo-keeping";
 import { readPhotoLink, type LinkedPhoto } from "@/lib/photo-link";
 import { getPhotoObject } from "@/lib/r2";
+import { signInRequired } from "@/lib/responses";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string; variant: string }> }) {
   const { id, variant } = await context.params;
@@ -16,7 +16,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if ("error" in auth) {
     viewer = auth.error;
   } else if (!auth.userId) {
-    viewer = json({ error: copy.errors.signInRequired }, 401);
+    viewer = signInRequired();
   } else {
     // The member's own client, so the database's rules decide who may see this photograph.
     viewer = {

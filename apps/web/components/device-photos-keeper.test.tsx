@@ -7,6 +7,7 @@ import { withProviders } from "@/screen-test/fake-supabase";
 import { DevicePhotosKeeper } from "./device-photos-keeper";
 import { copy } from "@/content/copy";
 import { LoginForm } from "./login-form";
+import { WipeDevicePhotos } from "./wipe-device-photos";
 
 let photos = fakeDevicePhotos();
 const clearOldCopies = vi.fn(async () => undefined);
@@ -17,6 +18,12 @@ const clearUnsentPhotos = vi.fn(async () => undefined);
 vi.mock("@/lib/clear-unsent-photos", () => ({ clearUnsentPhotos: () => clearUnsentPhotos() }));
 const clearDevicePhotos = vi.fn(async () => undefined);
 vi.mock("@/lib/clear-device-photos", () => ({ clearDevicePhotos: () => clearDevicePhotos() }));
+const open = vi.fn();
+vi.mock("@/lib/leave-session", async (original) => {
+  const { leaveSession } = await original<typeof import("@/lib/leave-session")>();
+  const { clearDeviceOnSignOut } = await import("@/lib/clear-device");
+  return { leaveSession: () => leaveSession({ clear: clearDeviceOnSignOut, letGo: () => undefined, open }) };
+});
 vi.mock("@/lib/old-copies", () => ({ clearOldCopies: () => clearOldCopies() }));
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -37,6 +44,7 @@ beforeEach(() => {
   photos = fakeDevicePhotos();
   store = fakeUploadStore(2);
   clearOldCopies.mockClear();
+  open.mockClear();
 });
 
 describe("the photographs kept on the device, on every member page", () => {
@@ -58,18 +66,29 @@ describe("the photographs kept on the device, on every member page", () => {
     expect(store.clear).not.toHaveBeenCalled();
   });
 
-  it("are wiped when the sign-in service says the session has ended, with those still to be sent, and for no other news", () => {
+  it("are wiped when the sign-in service says the session has ended, with those still to be sent, and the page is left; for no other news", async () => {
     const news = signInNews();
     const { Providers } = withProviders(news.client);
     const page = render(<DevicePhotosKeeper memberId={A} />, { wrapper: Providers });
     for (const event of ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"]) act(() => news.tell(event));
     expect(photos.clear).not.toHaveBeenCalled();
     expect(store.clear).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
     act(() => news.tell("SIGNED_OUT"));
-    expect(photos.clear).toHaveBeenCalledTimes(1);
-    expect(store.clear).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(open).toHaveBeenCalledWith("/"));
+    expect(photos.clearOnSignOut).toHaveBeenCalledTimes(1);
+    expect(store.clearOnSignOut).toHaveBeenCalledTimes(1);
     page.unmount();
     expect(news.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("go in every other tab too once one tab shows the sign-in form, and those tabs leave their page", async () => {
+    render(<DevicePhotosKeeper memberId={A} />, { wrapper: withProviders(null).Providers });
+    // The browser tells every tab but the one that wrote the note, so the test passes it on.
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation((key) => void window.dispatchEvent(new StorageEvent("storage", { key })));
+    render(<WipeDevicePhotos />);
+    await vi.waitFor(() => expect(open).toHaveBeenCalledWith("/"));
+    expect(store.clearOnSignOut).toHaveBeenCalledTimes(1);
   });
 
   it("have the copies an older version of the app left in the browser's own cache cleared", () => {

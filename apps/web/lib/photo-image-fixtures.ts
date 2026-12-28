@@ -24,13 +24,13 @@ export function setup(options: {
   rows?: Record<string, PhotoKeyRow | null>;
   objects?: Record<string, StoredPhoto | null>;
   readError?: boolean;
-  lookupError?: boolean;
+  lookupError?: boolean | object;
 }) {
   const calls: Calls = { lookups: [], reads: [] };
   const viewer: ImageViewer = {
     findPhoto: async (photoId) => {
       calls.lookups.push(photoId);
-      if (options.lookupError) throw new Error("database");
+      if (options.lookupError) throw options.lookupError === true ? new Error("database") : options.lookupError;
       return options.rows?.[photoId] ?? null;
     },
     keeping: memberKeeping(memberId),

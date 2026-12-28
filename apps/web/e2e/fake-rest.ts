@@ -138,7 +138,7 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
     case "POST /rest/v1/photo_reports":
       return answer(201, null);
     case "POST /rest/v1/rpc/notices_page":
-      return answer(200, NOTICES);
+      return answer(200, NOTICES.filter(({ user_id }) => user_id === memberId));
     case "GET /rest/v1/photos":
       return photosById(request);
     default:

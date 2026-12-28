@@ -18,6 +18,8 @@ export type FakeAuth = {
   handle: (request: FakeRequest) => FakeAnswer | null;
   /** The member a token belongs to, if this run signed it and it is still in date. */
   memberOf: (token: string | null) => string | null;
+  /** Whether that token's session has been ended, with time left on the token itself. */
+  ended: (token: string | null) => boolean;
 };
 
 export function fakeAuth(): FakeAuth {
@@ -59,6 +61,10 @@ export function fakeAuth(): FakeAuth {
 
   return {
     memberOf: (token) => read(token)?.sub ?? null,
+    ended(token) {
+      const claims = read(token);
+      return claims !== null && !live.has(claims.session_id);
+    },
     handle({ method, path, query, body, token }) {
       switch (`${method} ${path}`) {
         case "GET /auth/v1/.well-known/jwks.json":

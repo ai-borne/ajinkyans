@@ -26,12 +26,13 @@ export const signedOut: Viewer = {
 };
 
 // One session check and then one call for everything a page needs about the member: their profile, the vouching flag and
-// the unread count. Null, with nothing asked of the database, when nobody is signed in. A caller that has already checked the
+// the unread count. Null when nobody is signed in, or no longer: the pass can outlast the session, and the database knows. A caller that has already checked the
 // session hands over who it found.
 export async function loadSignedIn(supabase: SupabaseClient<Database>, checked?: SessionIdentity | null): Promise<Viewer | null> {
   const identity = checked === undefined ? await readSessionIdentity(supabase.auth) : checked;
   if (!identity) return null;
   const context = await fetchViewerContext(supabase, SHOWN_NOTICE_KINDS);
+  if (!context) return null;
   return {
     userId: identity.userId,
     email: identity.email,

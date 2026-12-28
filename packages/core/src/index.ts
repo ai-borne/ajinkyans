@@ -26,6 +26,7 @@ export * from "./blocks";
 export * from "./write-result";
 export * from "./notices";
 export * from "./viewer-context";
+export * from "./session-ended";
 export * from "./moderation";
 export * from "./share-token";
 export * from "./share-links";
