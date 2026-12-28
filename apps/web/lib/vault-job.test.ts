@@ -89,7 +89,7 @@ describe("who can reach the copies", () => {
 describe("the timers", () => {
   it("run the copies every hour and the erasing once a day, each in its own program", () => {
     assert.deepEqual(vaultWorker(), [{ type: "scheduled", schedule: VAULT_JOB.schedule }]);
-    assert.deepEqual((site.worker as unknown as { triggers: unknown[] }).triggers, [{ type: "scheduled", schedule: ERASURE_SCHEDULE }]);
+    assert.deepEqual((site.worker as unknown as { triggers: unknown[] }).triggers[0], { type: "scheduled", schedule: ERASURE_SCHEDULE });
     assert.match(VAULT_JOB.schedule, /^\d+ \* \* \* \*$/);
     assert.match(ERASURE_SCHEDULE, /^\d+ \d+ \* \* \*$/);
   });

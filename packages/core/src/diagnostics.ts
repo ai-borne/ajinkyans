@@ -4,6 +4,17 @@
  * again to whatever arrives. A report says what broke and where in the code, and nothing of who it happened to.
  */
 
+/** Not a fault but something unusual that the server noticed, told in a number. Only the server can send one. */
+export const DIAGNOSTIC_ALERTS = {
+  newAdmin: "NewAdminAlert",
+  removals: "ManyRemovalsAlert",
+  reading: "FastReadingAlert",
+  opening: "ManyPhotographsAlert",
+  refusals: "ManyRefusalsAlert",
+} as const;
+export type DiagnosticAlert = keyof typeof DIAGNOSTIC_ALERTS;
+export const isAlert = (area: DiagnosticArea): area is DiagnosticAlert => area in DIAGNOSTIC_ALERTS;
+
 /** What went wrong, and the name the report is filed under. */
 export const DIAGNOSTIC_FAILURES = {
   screen: "ScreenError",
@@ -20,6 +31,8 @@ export const DIAGNOSTIC_FAILURES = {
   erasure: "PhotoErasureError",
   backup: "DatabaseBackupError",
   record: "AdminRecordError",
+  watch: "WatchError",
+  ...DIAGNOSTIC_ALERTS,
 } as const;
 export type DiagnosticArea = keyof typeof DIAGNOSTIC_FAILURES;
 export const DIAGNOSTIC_AREAS = Object.keys(DIAGNOSTIC_FAILURES) as [DiagnosticArea, ...DiagnosticArea[]];
@@ -56,7 +69,7 @@ export const LOCAL_RELEASE = "local";
 
 export type DiagnosticFrame = { filename?: string; function?: string; lineno?: number; colno?: number; in_app?: boolean };
 export type DiagnosticError = { type?: string; value?: string; stacktrace?: { frames?: DiagnosticFrame[] } };
-export type DiagnosticTags = { area: DiagnosticArea; side: "browser" | "server"; step?: DiagnosticStep; status?: number; code?: string; route?: string };
+export type DiagnosticTags = { area: DiagnosticArea; side: "browser" | "server"; step?: DiagnosticStep; status?: number; code?: string; route?: string; count?: number };
 /** The part of Sentry's own event format that is used. */
 export type DiagnosticEvent = {
   event_id: string;
@@ -165,13 +178,17 @@ function cleanError({ type, value, stacktrace }: DiagnosticError, filedUnder: st
   return { type: name, value: safeMessage(name, value), ...(frames?.length ? { stacktrace: { frames } } : {}) };
 }
 
-function cleanTags({ area, side, step, status, code, route }: DiagnosticTags): DiagnosticTags {
+function cleanTags({ area, side, step, status, code, route, count }: DiagnosticTags): DiagnosticTags {
   const known = safeCode(code);
-  return { area, side, ...(step && { step }), ...(status && { status }), ...(known && { code: known }), ...(route && { route: safeRoute(route) }) };
+  return { area, side, ...(step && { step }), ...(status && { status }), ...(known && { code: known }), ...(route && { route: safeRoute(route) }), ...(count && { count: Math.trunc(count) }) };
 }
 
 // A screen's own errors are told apart by where in the code they happened, which Sentry does better itself.
 const SORTED_BY_PLACE: readonly DiagnosticArea[] = ["screen", "promise"];
+
+// Sentry writes once for each name it files under. An alert is filed by the day, so the same thing tomorrow is written about again.
+const DAY_S = 86_400;
+const dayOf = (area: DiagnosticArea, timestamp: number) => (isAlert(area) ? [Math.floor(timestamp / DAY_S)] : []);
 
 /** The same report, made again from the list alone. */
 export function cleanDiagnosticEvent(event: DiagnosticEvent): DiagnosticEvent {
@@ -187,7 +204,7 @@ export function cleanDiagnosticEvent(event: DiagnosticEvent): DiagnosticEvent {
     release: event.release,
     environment: event.release === LOCAL_RELEASE ? LOCAL_RELEASE : "production",
     tags,
-    ...(SORTED_BY_PLACE.includes(area) ? {} : { fingerprint: [area, step, status, code, route, kind].map((part) => String(part ?? "")) }),
+    ...(SORTED_BY_PLACE.includes(area) ? {} : { fingerprint: [area, step, status, code, route, kind, ...dayOf(area, event.timestamp)].map((part) => String(part ?? "")) }),
     exception: { values },
     ...(event.breadcrumbs?.length
       ? { breadcrumbs: event.breadcrumbs.slice(-DIAGNOSTIC_LIMITS.crumbs).map(({ category, timestamp }) => ({ category, timestamp })) }

@@ -1,12 +1,12 @@
-import { clearDevice } from "./clear-device";
+import { leaveSession } from "./leave-session";
 
 type Ask = (path: string, init?: RequestInit) => Promise<Response>;
 
-// How every member route says that nobody is signed in any more (lib/http.ts, requireAuth).
-const SESSION_ENDED = 401;
+// How every member route says that nobody is signed in any more (lib/responses.ts, signInRequired).
+export const SESSION_ENDED = 401;
 
-/** Looks at one answer from a member route: if the session has ended, what is kept on the device goes with it. */
-export function noteSessionEnd(status: number, sessionEnded: () => void = () => void clearDevice()): void {
+/** Looks at one answer from a member route: if the session has ended, the visit ends with it. */
+export function noteSessionEnd(status: number, sessionEnded: () => void = () => void leaveSession()): void {
   if (status === SESSION_ENDED) sessionEnded();
 }
 

@@ -19,10 +19,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (numbers.length === 0 || numbers.some((number) => !schoolNumberSchema.safeParse(number).success)) {
     return json({ error: apiErrors.badSchoolNumbers }, 400);
   }
-  // The limit is the photograph's, so the numbers it already has count too.
-  const { data: tagged } = await auth.client.from("photo_tags").select("school_number").eq("photo_id", id).limit(MAX_TAGS_PER_PHOTO);
-  const all = new Set([...(tagged ?? []).map(({ school_number }) => school_number), ...numbers]);
-  if (!photoTagsSchema.safeParse([...all]).success) return tooMany();
+  if (!photoTagsSchema.safeParse(numbers).success) return tooMany();
   // A number already on the photograph is passed over by the database as it saves, so one that another request has just added
   // does not take the others down with it. They are saved in one order, so two requests never wait for each other in a ring.
   // What comes back is only what was added, so the member is told exactly which numbers were saved and which passed over.
@@ -37,7 +34,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       { onConflict: "photo_id,school_number", ignoreDuplicates: true },
     )
     .select("school_number");
-  // Another request took the last place since the count above: the database counts again as it saves.
+  // The limit is the photograph's, so the numbers it already has count too. Only the database sees them all.
   if (error?.code === DB_ERROR_CODES.tagsFull) return tooMany();
   if (error) {
     reportServerError({ area: "tags", step: "save", code: error.code });

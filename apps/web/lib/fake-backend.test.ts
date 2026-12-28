@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_SIZE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPosts, fetchViewerContext, likePhoto, photoObjectKeys, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, SESSION_ENDED_CODE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPosts, fetchViewerContext, likePhoto, photoObjectKeys, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhoto, fetchPosts, isWholePost } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
 import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
@@ -182,7 +182,7 @@ describe("the fake database, asked by the app's own queries", () => {
     // One member is only told who they are together with something else, which has its own test below.
     for (const { email, profile } of ACCOUNTS.filter((account) => account.email !== TOGETHER_EMAIL)) {
       const { client } = await signedIn(backend, email);
-      assert.deepEqual((await fetchViewerContext(client, SHOWN_NOTICE_KINDS)).profile, profile, email);
+      assert.deepEqual((await fetchViewerContext(client, SHOWN_NOTICE_KINDS))?.profile, profile, email);
     }
     assert.equal(ACCOUNTS.find(({ email }) => email === NEWCOMER_EMAIL)?.profile, null);
   });
@@ -227,6 +227,18 @@ describe("the fake database, asked by the app's own queries", () => {
     assert.equal((await likePhoto(clientOf(backend), id)).ok, false);
   });
 
+  it("refuses a session that has ended, with time left on its pass, in the real database's own words", async () => {
+    const { client, token } = await signedIn(backend);
+    const { client: other, token: still } = await signedIn(backend);
+    assert.notEqual(token, still);
+    const held = createClient<Database>(backend.address, FAKE_KEYS.anon, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+    assert.equal((await held.rpc("notices_page")).error, null);
+    await client.auth.signOut({ scope: "local" });
+    assert.equal((await held.rpc("notices_page")).error?.code, SESSION_ENDED_CODE);
+    assert.equal(await fetchViewerContext(held, SHOWN_NOTICE_KINDS), null);
+    assert.notEqual(await fetchViewerContext(other, SHOWN_NOTICE_KINDS), null);
+  });
+
   it("tells nothing to a visitor who is not signed in, or who brings any other key", async () => {
     await assert.rejects(fetchPosts(clientOf(backend), {}));
     await assert.rejects(fetchPosts(clientOf(backend, "another-key"), {}));
@@ -235,7 +247,7 @@ describe("the fake database, asked by the app's own queries", () => {
   it("answers one member's two questions only when they are asked at the same time", async () => {
     const { client } = await signedIn(backend, TOGETHER_EMAIL);
     const [viewer, photos] = await Promise.all([fetchViewerContext(client, SHOWN_NOTICE_KINDS), fetchPosts(client, {})]);
-    assert.equal(viewer.profile?.username, "Made Up Together");
+    assert.equal(viewer?.profile?.username, "Made Up Together");
     assert.equal(photos.length, PHOTO_PAGE_SIZE);
     await assert.rejects(fetchPosts(client, {}));
     assert.ok((await fetchPosts(client, { cursor: feedCursorFrom(photos.at(-1)!) })).length > 0, "a later page is asked for on its own");

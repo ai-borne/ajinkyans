@@ -30,7 +30,11 @@ function leadsTo(event: MouseEvent, { origin, pathname }: Location): string | nu
 export function webLeaveGuard(page: () => GuardedPage = () => window, back: () => void = stepBack): LeaveGuard {
   // Whether the member stands on the added step, so the next one back only takes it off.
   let onMarker = false;
+  let held = true;
   return {
+    letGo() {
+      held = false;
+    },
     arm() {
       const { history } = page();
       if (!isMarked(history.state)) {
@@ -51,18 +55,18 @@ export function webLeaveGuard(page: () => GuardedPage = () => window, back: () =
         const cameOff = onMarker && !here;
         onMarker = here;
         if (!cameOff) return;
-        if (unsaved()) stopped(null);
+        if (held && unsaved()) stopped(null);
         else back();
       };
       const onClick = (event: MouseEvent) => {
-        const to = unsaved() ? leadsTo(event, page().location) : null;
+        const to = held && unsaved() ? leadsTo(event, page().location) : null;
         if (to === null) return;
         event.preventDefault();
         event.stopPropagation();
         stopped(to);
       };
       const onUnload = (event: BeforeUnloadEvent) => {
-        if (unsaved()) event.preventDefault();
+        if (held && unsaved()) event.preventDefault();
       };
       onMarker = isMarked(page().history.state);
       page().addEventListener("popstate", onPopState, { signal });

@@ -186,4 +186,13 @@ describe("closing or reloading the page", () => {
     assert.deepEqual(stopped, []);
     assert.equal(made.at(), 1);
   });
+
+  it("holds nobody once it is told to let go, though something is unsaved: the session has ended", () => {
+    change();
+    guard.letGo();
+    assert.equal(close(), false);
+    assert.equal(click(made.target, { href: "https://site.test/me" }), false);
+    made.back();
+    assert.deepEqual(stopped, []);
+  });
 });

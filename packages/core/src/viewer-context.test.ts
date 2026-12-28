@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NOTICE_KINDS } from "./constants";
 import type { CoreClient } from "./queries";
+import { SESSION_ENDED_CODE } from "./database-refusals";
 import { fetchViewerContext, readProfile } from "./viewer-context";
 
 const profile = {
@@ -50,13 +51,17 @@ describe("fetchViewerContext", () => {
   });
 
   it("reads the flag the way the app always has: on unless the database says it is off", async () => {
-    expect((await fetchViewerContext(fake({ data: [{ profile: null, vouching: null, unread: 0 }] }).client, kinds)).vouchingEnabled).toBe(true);
+    expect((await fetchViewerContext(fake({ data: [{ profile: null, vouching: null, unread: 0 }] }).client, kinds))?.vouchingEnabled).toBe(true);
   });
 
   it("counts nothing that is not a whole number of notices", async () => {
     for (const unread of [-1, 1.5, "3", null, Number.NaN]) {
-      expect((await fetchViewerContext(fake({ data: [{ profile, vouching: true, unread }] }).client, kinds)).unread).toBe(0);
+      expect((await fetchViewerContext(fake({ data: [{ profile, vouching: true, unread }] }).client, kinds))?.unread).toBe(0);
     }
+  });
+
+  it("is nobody when the database says that the session has ended, so a signed-out member is never taken for a new one", async () => {
+    expect(await fetchViewerContext(fake({ error: { code: SESSION_ENDED_CODE } }).client, kinds)).toBeNull();
   });
 
   it("falls back to no profile, no notices and vouching on when the call fails, as it did when its reads failed", async () => {

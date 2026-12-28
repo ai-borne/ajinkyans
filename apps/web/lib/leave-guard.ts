@@ -13,6 +13,8 @@ export type LeaveGuard = {
   arm: () => void;
   /** Watches the screen for as long as it is open. Gives back the way to stop. */
   watch: (screen: { unsaved: () => boolean; stopped: (to: WayOut) => void }) => () => void;
+  /** Nobody is stopped on this page any more: the member's session has ended, and nothing of theirs may stay on the screen. */
+  letGo: () => void;
 };
 
 export const leaveGuard: LeaveGuard = webLeaveGuard();

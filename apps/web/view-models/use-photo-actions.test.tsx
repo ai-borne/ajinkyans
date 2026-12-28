@@ -38,12 +38,12 @@ describe("removing a photograph", () => {
   it("leaves it on the device when the server refused", async () => {
     await remove(403);
     expect(photos.forget).not.toHaveBeenCalled();
-    expect(photos.clear).not.toHaveBeenCalled();
+    expect(photos.clearOnSignOut).not.toHaveBeenCalled();
   });
 
   it("wipes the device when the server says the session has ended", async () => {
     await remove(401);
-    expect(photos.clear).toHaveBeenCalledTimes(1);
+    expect(photos.clearOnSignOut).toHaveBeenCalledTimes(1);
   });
 });
 

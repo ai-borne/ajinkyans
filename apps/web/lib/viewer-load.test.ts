@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@ajinkyans/core";
+import { SESSION_ENDED_CODE, type Database } from "@ajinkyans/core";
 import { SHOWN_NOTICE_KINDS } from "./notice-kinds.ts";
 import { loadViewer } from "./viewer-load.ts";
 
@@ -25,12 +25,13 @@ const profile = {
 };
 
 // Signed in or not, and what the database answers. Any table read fails the test: the viewer is one call.
-function fake(options: { claims?: unknown; context?: unknown; flag?: unknown }) {
+function fake(options: { claims?: unknown; context?: unknown; flag?: unknown; ended?: boolean }) {
   const calls: { fn: string; args: unknown }[] = [];
   const client = {
     auth: { getClaims: async () => ({ data: options.claims ? { claims: options.claims } : null, error: null }) },
     rpc: async (fn: string, args: unknown) => {
       calls.push({ fn, args });
+      if (options.ended) return { data: null, error: { code: SESSION_ENDED_CODE } };
       if (fn === "viewer_context") return { data: options.context ?? null, error: null };
       if (fn === "vouching_enabled") return { data: options.flag ?? true, error: null };
       throw new Error(`unexpected call ${fn}`);
@@ -68,5 +69,10 @@ describe("loadViewer", () => {
     const viewer = await loadViewer(client);
     assert.deepEqual(calls, [{ fn: "vouching_enabled", args: undefined }]);
     assert.deepEqual(viewer, { userId: null, email: null, profile: null, vouchingEnabled: false, unread: 0, suggestedName: null, signIns: [] });
+  });
+
+  it("is signed out once the session has ended on the server, whatever time is left on the pass", async () => {
+    const viewer = await loadViewer(fake({ claims, context: [{ profile, vouching: false, unread: 4 }], ended: true }).client);
+    assert.deepEqual([viewer.userId, viewer.email, viewer.profile], [null, null, null]);
   });
 });

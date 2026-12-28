@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import type { Database } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { configured, workerEnv } from "./env";
-import { json } from "./responses";
+import { json, signInRequired } from "./responses";
 import { SessionNotChecked, readSessionIdentity, verifySessionIdentity, type SessionCheck, type SessionIdentity, type VerifiedIdentity } from "./session-claims";
 import { timedSupabaseFetch } from "./server-timing";
 import { createServiceClient } from "./service-client";
@@ -54,7 +54,7 @@ export type SignedInClient = { client: SupabaseClient<Database>; userId: string;
 async function identityFor(auth: Auth, check: SessionCheck = "network", token?: string): Promise<Member | { error: Response }> {
   try {
     const identity = await (check === "local" ? readSessionIdentity(auth, token) : verifySessionIdentity(auth, token));
-    return identity ?? { error: json({ error: copy.errors.signInRequired }, 401) };
+    return identity ?? { error: signInRequired() };
   } catch (error) {
     if (error instanceof SessionNotChecked) return { error: json({ error: copy.errors.sessionNotChecked }, 503) };
     throw error;

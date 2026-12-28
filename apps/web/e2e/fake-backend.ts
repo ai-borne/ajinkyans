@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { SESSION_ENDED_CODE } from "@ajinkyans/core";
 import { FAKE_KEYS, assertNoSecrets, localAddress } from "../lib/e2e-env.ts";
 import { fakeAuth, type FakeAuth } from "./fake-auth.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
@@ -30,7 +31,10 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
 
 function respond(auth: FakeAuth, noted: Lookups, request: FakeRequest, key: unknown): FakeAnswer {
   if (!KEYS.includes(key)) return answer(401, { message: "Not one of the made-up keys" });
-  const known = noted(request) ?? (request.path.startsWith("/auth/") ? auth.handle(request) : fakeRest(request, auth.memberOf(request.token)));
+  const toDatabase = !request.path.startsWith("/auth/");
+  // As the real one does before every request (supabase/migrations/20270102120000_open_sessions_only.sql).
+  if (toDatabase && auth.ended(request.token)) return answer(401, { code: SESSION_ENDED_CODE, message: "Signed out" });
+  const known = noted(request) ?? (toDatabase ? fakeRest(request, auth.memberOf(request.token)) : auth.handle(request));
   if (known) return known;
   const call = `${request.method} ${request.path}`;
   console.error(`The fake backend does not know ${call}`);

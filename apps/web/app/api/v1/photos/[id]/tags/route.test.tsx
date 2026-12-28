@@ -15,7 +15,6 @@ const answer = (body: unknown, status = 200) => new Response(body === null ? nul
 
 async function database(input: string | URL | Request, init?: RequestInit) {
   const request = new Request(input, init);
-  if (request.method === "GET") return answer([...world.tags].slice(0, MAX_TAGS_PER_PHOTO).map((school_number) => ({ school_number })));
   if (world.refusal) return answer(world.refusal, 400);
   const rows = [(await request.json()) as unknown].flat() as { school_number: string }[];
   const passesOver =
@@ -23,6 +22,7 @@ async function database(input: string | URL | Request, init?: RequestInit) {
   world.saving = rows.map((row) => row.school_number);
   if (!passesOver && rows.some((row) => world.tags.has(row.school_number))) return answer({ code: DB_ERROR_CODES.duplicate, message: "duplicate key" }, 409);
   const added = rows.filter((row) => !world.tags.has(row.school_number));
+  if (world.tags.size + added.length > MAX_TAGS_PER_PHOTO) return answer({ code: DB_ERROR_CODES.tagsFull, message: "this photograph cannot take more tags" }, 400);
   for (const row of added) world.tags.add(row.school_number);
   // As Postgres does: what comes back is only what was added, and only when it is asked for.
   const wanted = request.headers.get("prefer")?.includes("return=representation");
@@ -72,10 +72,11 @@ describe("adding school numbers to a photograph", () => {
     expect(world.saving).toEqual(["1188", "1190", "1192"]);
   });
 
-  it("still refuses to pass the limit, in the same words, before and while saving", async () => {
+  it("still refuses to pass the limit, in the same words, whether the numbers alone are too many or only with those already there", async () => {
     const limit = { status: 400, body: { error: schemaMessages.tooManyTags(MAX_TAGS_PER_PHOTO) } };
     expect(await tag(Array.from({ length: MAX_TAGS_PER_PHOTO }, (_, n) => String(4000 + n)).join(","))).toEqual(limit);
-    world.refusal = { code: DB_ERROR_CODES.tagsFull, message: "this photograph cannot take more tags" };
+    expect(await tag(Array.from({ length: MAX_TAGS_PER_PHOTO + 1 }, (_, n) => String(4000 + n)).join(","))).toEqual(limit);
+    expect((await tag(["1204", ...Array.from({ length: MAX_TAGS_PER_PHOTO - 1 }, (_, n) => String(4000 + n))].join(","))).status).toBe(200);
     expect(await tag("1188")).toEqual(limit);
   });
 

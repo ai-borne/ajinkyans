@@ -1,7 +1,8 @@
 import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
+import { OPENED_ALERT, REFUSALS_ALERT } from "./lib/alert-limits.ts";
 import { WORKERS_FOLDER } from "./lib/built-files.ts";
 import { ALIAS_HOSTS, SITE_HOST } from "./lib/site-origin.ts";
-import { ERASURE_SCHEDULE } from "./lib/timed-jobs.ts";
+import { ERASURE_SCHEDULE, WATCH_SCHEDULE } from "./lib/timed-jobs.ts";
 
 export default defineConfig({
   worker: defineWorker({
@@ -13,8 +14,8 @@ export default defineConfig({
     domains: [SITE_HOST, ...ALIAS_HOSTS],
     // No second public address: it would skip the protection Cloudflare puts in front of the domain.
     workersDev: false,
-    // Erases the files of photographs that were removed a while ago (lib/photo-erasure.ts).
-    triggers: [triggers.scheduled({ schedule: ERASURE_SCHEDULE })],
+    // Erases the files of photographs that were removed a while ago (lib/photo-erasure.ts), and looks for what is unusual (lib/watch.ts).
+    triggers: [triggers.scheduled({ schedule: ERASURE_SCHEDULE }), triggers.scheduled({ schedule: WATCH_SCHEDULE })],
     previewUrls: false,
     // The app's own log lines and errors are kept. Requests are not: a family link's token is in the path of its address and
     // a sign-in code is in the query. CPU time per request still shows in the Worker's metrics.
@@ -76,6 +77,10 @@ export default defineConfig({
       // How many error reports are passed on in a minute, from one address and in all. Sentry's free plan takes 5,000 a month.
       DIAGNOSTICS_PER_ADDRESS: bindings.rateLimit({ namespace: "1601", simple: { limit: 5, period: 60 } }),
       DIAGNOSTICS_IN_ALL: bindings.rateLimit({ namespace: "1602", simple: { limit: 10, period: 60 } }),
+      // What is unusual within a minute (lib/photo-pace.ts, lib/diagnostics-server.ts), and each kind of alert once in that minute.
+      PHOTOGRAPHS_OPENED: bindings.rateLimit({ namespace: "1603", simple: { limit: OPENED_ALERT, period: 60 } }),
+      REQUESTS_REFUSED: bindings.rateLimit({ namespace: "1604", simple: { limit: REFUSALS_ALERT, period: 60 } }),
+      ALERTS: bindings.rateLimit({ namespace: "1605", simple: { limit: 1, period: 60 } }),
     },
   }),
 });

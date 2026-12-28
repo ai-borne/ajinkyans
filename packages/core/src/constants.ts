@@ -106,6 +106,11 @@ export const ADMIN_ACTIONS = [
   "photo_released", "photo_removed", "post_removed", "report_kept", "report_removed", "admin_added", "vouching_on", "vouching_off",
 ] as const;
 export const ADMIN_RECORD_DAYS = 365;
+// Pages of the lists that name other members, for one member in one hour: reported at the first number, refused past the second. The
+// migration repeats both; reading-pace.integration.test.ts keeps them in step.
+export const READING_PACE = { alert: 300, limit: 600 } as const;
+/** Photographs one person removed within an hour, from which it is reported. */
+export const REMOVALS_ALERT = 30;
 // Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.
 // A photograph goes back to held once this many different members have an open report on it, until an admin looks.
 export const REPORT_HOLD_THRESHOLD = 3;

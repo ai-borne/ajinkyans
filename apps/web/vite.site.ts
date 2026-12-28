@@ -13,8 +13,8 @@ const sharedPackages = { optimizeDeps: { include: ["@ajinkyans/core > exifr", "@
 
 // Development only. The Cloudflare plugin refuses to serve cloudflare.config.ts and every file it imports, in case one holds
 // a secret. worker.ts needs some of them too, so the server would not start. Those hold only the site's public addresses, where
-// its files are and when its daily job runs, so they alone are handed over here; the refusal stays for everything else.
-const PUBLIC_FACTS = ["lib/site-origin.ts", "lib/built-files.ts", "lib/timed-jobs.ts"].map((file) => join(import.meta.dirname, file));
+// its files are, when its timed jobs run and past which numbers Sunil is told, so they alone are handed over here; the refusal stays for everything else.
+const PUBLIC_FACTS = ["lib/site-origin.ts", "lib/built-files.ts", "lib/timed-jobs.ts", "lib/alert-limits.ts"].map((file) => join(import.meta.dirname, file));
 const publicFacts: Plugin = {
   name: "public-facts",
   apply: "serve",

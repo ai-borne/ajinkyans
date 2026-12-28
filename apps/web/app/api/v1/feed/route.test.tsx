@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { photoImagePath, photoVersion, type PhotoLink } from "@ajinkyans/core";
+import { SESSION_ENDED_CODE, SLOW_DOWN_CODE, photoImagePath, photoVersion, type PhotoLink } from "@ajinkyans/core";
 import { PHOTO_PAGE_SIZE, feedPagePath, type FeedPageRequest } from "@ajinkyans/core/client";
 import { apiErrors } from "@/content/api";
+import { copy } from "@/content/copy";
 import { readPhotoLink } from "@/lib/photo-link";
 import { fakeService, type FakeQuery, type FakeReply } from "@/screen-test/fake-service";
 import { cardId, photoCard } from "@/screen-test/photo-card";
@@ -113,6 +114,20 @@ describe("a page of posts that is refused", () => {
     world.auth = { error: Response.json({}, { status: 401 }) };
     expect((await page()).status).toBe(401);
     expect(queries).toEqual([]);
+  });
+
+  it("says signed out, which has the phone wipe what it keeps, when the database says that the session has ended", async () => {
+    database({ error: { code: SESSION_ENDED_CODE, message: "ended" } });
+    const response = await page();
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: copy.errors.signInRequired });
+  });
+
+  it("asks a member who read far too many pages in the hour to wait, and does not call it a fault", async () => {
+    database({ error: { code: SLOW_DOWN_CODE, message: "too many" } });
+    const response = await page();
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: apiErrors.slowDown });
   });
 
   it("says only that it failed when the database fails, so a failure is never an empty archive", async () => {

@@ -87,7 +87,6 @@ function adminAnswer(call: string): FakeAnswer {
 }
 
 function profilesAnswer(query: URLSearchParams, memberId: string): FakeAnswer | null {
-  if (query.get("status") === "eq.pending" && !query.has("school_number")) return answer(200, PENDING);
   const own = profileOf(memberId);
   return query.get("id") === `eq.${memberId}` ? answer(200, own ? [own] : []) : null;
 }
@@ -121,6 +120,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return feedPage(body);
     case "POST /rest/v1/rpc/feed_photos":
       return onePhotoCard(body);
+    case "POST /rest/v1/rpc/pending_members":
+      return answer(200, PENDING);
     case "POST /rest/v1/rpc/blocked_members":
       return answer(200, BLOCKED);
     case "POST /rest/v1/rpc/ask_sign_in_link":
@@ -138,7 +139,7 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
     case "POST /rest/v1/photo_reports":
       return answer(201, null);
     case "POST /rest/v1/rpc/notices_page":
-      return answer(200, NOTICES);
+      return answer(200, NOTICES.filter(({ user_id }) => user_id === memberId));
     case "GET /rest/v1/photos":
       return photosById(request);
     default:

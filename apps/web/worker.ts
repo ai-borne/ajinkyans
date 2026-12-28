@@ -11,12 +11,14 @@ import { erasureWorld, runErasure } from "./lib/photo-erasure";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { withServerTiming } from "./lib/server-timing";
 import { canonicalRedirect } from "./lib/site-origin";
+import { WATCH_SCHEDULE } from "./lib/timed-jobs";
+import { countUnusual, runWatch } from "./lib/watch";
 import { workerFile, type Assets } from "./lib/worker-files";
 
 // Everything the framework's own entry exports stays exported, so the deployed worker is the same one plus one wrapper.
 export * from "vinext/server/fetch-handler";
 
-type WorkerEnv = { ASSETS: Assets; SERVER_TIMING?: string; SUPABASE_URL?: string; SENTRY_DSN?: string; DIAGNOSTICS_IN_ALL?: Limiter };
+type WorkerEnv = { ASSETS: Assets; SERVER_TIMING?: string; SUPABASE_URL?: string; SENTRY_DSN?: string; DIAGNOSTICS_IN_ALL?: Limiter; REQUESTS_REFUSED?: Limiter; ALERTS?: Limiter };
 // Passed through untouched, so it is typed by the one method the framework uses, with no need for the generated Cloudflare types.
 type WorkerContext = { waitUntil: (promise: Promise<unknown>) => void };
 type FetchHandler = { fetch: (request: Request, env: WorkerEnv, context: WorkerContext) => Promise<Response> };
@@ -42,13 +44,15 @@ export default {
       limiter: env.DIAGNOSTICS_IN_ALL,
       keepGoing: (work) => context.waitUntil(work),
       release: APP_RELEASE,
+      refusals: { counter: env.REQUESTS_REFUSED, alerts: env.ALERTS },
     });
     return watched(request);
   },
-  // Once a day (cloudflare.config.ts), with no request: the files of photographs removed a while ago are erased, and old lines of the
+  // With no request, by the timers in cloudflare.config.ts. Once an hour: what was unusual is told. Once a day: the files of photographs removed a while ago are erased, and old lines of the
   // admin record are forgotten. Each reports for itself, so one that fails never stops the other.
-  async scheduled(_when: unknown, env: CloudflareEnv): Promise<void> {
+  async scheduled(when: { cron: string }, env: CloudflareEnv): Promise<void> {
     const report = (what: DiagnosticReport) => reportFromJob(what, { relay: liveRelay(env.SENTRY_DSN), release: APP_RELEASE });
+    if (when.cron === WATCH_SCHEDULE) return runWatch(countUnusual(env), report);
     await Promise.all([runErasure(erasureWorld(env), report), runForgetting(forgetOldActions(env), report)]);
   },
 };

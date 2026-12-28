@@ -2,9 +2,10 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createStackParser } from "@sentry/core";
 import { nodeStackLineParser } from "@sentry/core/server";
 import type { DiagnosticStep } from "@ajinkyans/core/diagnostics";
+import { REFUSALS_ALERT } from "./alert-limits";
 import type { DiagnosticReport } from "./diagnostics";
 import { diagnosticEvent, isNoFault } from "./diagnostics-event";
-import { hasRoom, type Limiter } from "./diagnostics-limit";
+import { hasRoom, isUnusual, type AlertCounters, type Limiter } from "./diagnostics-limit";
 import type { Relay } from "./diagnostics-relay";
 
 // The server's side of the diagnostics. worker.ts wraps every request in it. A request is reported at most once: the first to say what
@@ -12,9 +13,11 @@ import type { Relay } from "./diagnostics-relay";
 
 type Tell = (report: DiagnosticReport) => void;
 type Handler = (request: Request) => Promise<Response>;
-type World = { relay: Relay | null; limiter: Limiter | undefined; keepGoing: (work: Promise<unknown>) => void; release: string };
+type World = { relay: Relay | null; limiter: Limiter | undefined; keepGoing: (work: Promise<unknown>) => void; release: string; refusals?: AlertCounters };
 
 const FIRST_SERVER_ERROR = 500;
+// No sign-in, no right to it, too fast: the answers somebody gets who is trying what they may not.
+const REFUSED: readonly number[] = [401, 403, 429];
 const EVERYBODY = "server";
 const parser = createStackParser(nodeStackLineParser());
 const requests = new AsyncLocalStorage<Tell>();
@@ -34,7 +37,7 @@ export async function reportFromJob(report: DiagnosticReport, { relay, release }
   await relay?.send(diagnosticEvent(report, { release, crumbs: [], side: "server", parser }));
 }
 
-export function withDiagnostics(handler: Handler, { relay, limiter, keepGoing, release }: World): Handler {
+export function withDiagnostics(handler: Handler, { relay, limiter, keepGoing, release, refusals }: World): Handler {
   if (!relay) return handler;
   return (request) => {
     let told = false;
@@ -49,6 +52,9 @@ export function withDiagnostics(handler: Handler, { relay, limiter, keepGoing, r
       try {
         const response = await handler(request);
         if (response.status >= FIRST_SERVER_ERROR) tell({ area: "server", status: response.status, route });
+        if (refusals && REFUSED.includes(response.status)) {
+          keepGoing(isUnusual(refusals, EVERYBODY, "refusals").then((many) => (many ? tell({ area: "refusals", count: REFUSALS_ALERT }) : undefined)));
+        }
         return response;
       } catch (error) {
         tell({ area: "server", error, route });

@@ -5,6 +5,7 @@ import {
   photoIdPattern,
   photoVersion,
   photoVersionPattern,
+  saysSessionEnded,
   type DevicePhoto,
   type PhotoImageVariant,
 } from "@ajinkyans/core";
@@ -13,7 +14,7 @@ import type { EdgePhotos, PhotoCopy } from "./edge-photos";
 import type { PhotoKeeping } from "./photo-keeping";
 import type { LinkedPhoto } from "./photo-link";
 import { imageContentType, photoObjectKeys, storedDisplayKey, storedMasterKey, type StoredPhoto } from "./r2";
-import { json } from "./responses";
+import { json, signInRequired } from "./responses";
 
 export type PhotoKeys = { display_key: string; thumb_key: string | null; master_key: string };
 
@@ -153,7 +154,8 @@ export async function servePhotoImage(input: {
     headers.set("Content-Type", copy.type);
     if (copy.size != null) headers.set("Content-Length", String(copy.size));
     return new Response((keep ? keep(copy) : copy).body, { status: 200, headers });
-  } catch {
+  } catch (error) {
+    if (saysSessionEnded(error)) return signInRequired();
     return json({ error: apiErrors.imageFailed }, 503);
   }
 }

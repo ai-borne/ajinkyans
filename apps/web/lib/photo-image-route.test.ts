@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { DEVICE_PHOTO_FOR, PHOTO_IMAGE_VARIANTS, photoImagePath } from "@ajinkyans/core";
+import { DEVICE_PHOTO_FOR, PHOTO_IMAGE_VARIANTS, SESSION_ENDED_CODE, photoImagePath } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
 import { NEVER_BY_THE_BROWSER, get, id, keys, row, serve, setup, stored, updatedAt, version } from "./photo-image-fixtures.ts";
@@ -43,6 +43,13 @@ describe("the photograph image address: who may ask", () => {
     const response = await serve(get(photoImagePath(id, "display")), id, "display", world);
     assert.equal(response.status, 404);
     assert.deepEqual(world.calls.reads, [keys.display]);
+  });
+
+  it("answers 401 when the database says that the session has ended, and never reads storage", async () => {
+    const world = setup({ rows: { [id]: row }, objects: { [keys.thumb]: stored("t") }, lookupError: { code: SESSION_ENDED_CODE } });
+    const response = await serve(get(photoImagePath(id, "thumb")), id, "thumb", world);
+    assert.equal(response.status, 401);
+    assert.deepEqual(world.calls.reads, []);
   });
 
   it("answers 503 with no detail when the database or storage fails, and does not let a browser keep it", async () => {
