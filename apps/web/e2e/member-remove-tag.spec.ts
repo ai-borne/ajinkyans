@@ -27,9 +27,9 @@ test("a tag taken off in the viewer goes from the details, and from the Feed und
   const details = await openDetails(page);
 
   await expect(cross(details, NAME)).toBeVisible();
-  const { width, height } = (await cross(details, NAME).boundingBox())!;
-  expect(Math.min(width, height)).toBeGreaterThanOrEqual(lookAt(page.viewportSize()!.width, "light").touch);
-  await settled(page);
+  // Measured where the sheet comes to rest, as every screen's controls are (look.ts).
+  const button = (await measure(page)).controls.find(({ name }) => name.includes(copy.photo.removeTag(NAME)))!;
+  expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(lookAt(page.viewportSize()!.width, "light").touch);
   expect(await accessibilityProblems(page)).toEqual([]);
 
   await cross(details, NAME).click();
