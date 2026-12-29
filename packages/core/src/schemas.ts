@@ -178,7 +178,10 @@ export function emptyToNull(value: FormDataEntryValue | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/** What adding school numbers to a photograph did: the ones saved now, and the ones passed over because it had them already. */
+/** Which tag to take off which photograph. */
+export const removeTagSchema = z.object({ photoId: photoIdSchema, tagId: z.uuid() });
+
+/** What adding school numbers to a photograph did: the ones saved now, and the ones that were not added. */
 export type TagResult = { saved: string[]; skipped: string[] };
 
 export function parseSchoolNumberList(value: string | null): string[] {

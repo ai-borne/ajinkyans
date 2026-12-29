@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import type { TagResult } from "@ajinkyans/core";
 import { toast } from "sonner";
 import { copy } from "@/content/copy";
@@ -13,6 +12,8 @@ import { memberFetch } from "@/lib/member-fetch";
 import { taggedList } from "./photo-details";
 import { sessionHeaders as bearer } from "./session-headers";
 import { useListsChanged } from "./use-lists-changed";
+import { useTagsChanged } from "./use-tags-changed";
+import { useUntilReadAgain } from "./use-until-read-again";
 
 type Removal = {
   path: string;
@@ -85,12 +86,9 @@ async function requestTags(client: ReturnType<typeof useSupabase>, photoId: stri
  */
 export function useTagPhoto(photoId: string, tagged: readonly string[], onTagged?: () => void) {
   const client = useSupabase();
-  const router = useRouter();
-  const queries = useQueryClient();
+  const changed = useTagsChanged(onTagged);
   const [busy, setBusy] = useState(false);
-  const read = JSON.stringify([photoId, ...tagged]);
-  const [added, setAdded] = useState<{ since: string; numbers: readonly string[] }>({ since: read, numbers: [] });
-  const waiting = added.since === read ? added.numbers : [];
+  const [waiting, addWaiting] = useUntilReadAgain<string>(JSON.stringify([photoId, ...tagged]));
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,12 +108,9 @@ export function useTagPhoto(photoId: string, tagged: readonly string[], onTagged
         return;
       }
       toast.success(copy.photo.tagResult(answer.saved, answer.skipped ?? []));
-      setAdded({ since: read, numbers: [...waiting, ...answer.saved] });
+      addWaiting(answer.saved);
       form.reset();
-      onTagged?.();
-      // The page and any photograph list read their tags again, so the new names show where the member is.
-      router.refresh();
-      await queries.invalidateQueries();
+      await changed();
     } finally {
       setBusy(false);
     }

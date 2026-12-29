@@ -19,7 +19,7 @@ export const rules = {
     },
     {
       title: "Tag carefully",
-      body: "Tag only school numbers you are sure of. A tag tells that member they are in the photograph.",
+      body: "Tag only school numbers you are sure of. A tag tells that member they are in the photograph. To take a tag off, open the photograph's details and press the cross beside the name. You can remove a tag of yourself, a tag you added, and any tag on a photograph you posted. Admins can remove any tag. If you take your own tag off, nobody else can put it back on that photograph.",
     },
     {
       title: "Report what breaks these rules",

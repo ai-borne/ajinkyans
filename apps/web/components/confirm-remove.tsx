@@ -33,6 +33,11 @@ export function ConfirmRemove({
       </Button>
     );
   }
+  return <RemoveQuestion question={question} busy={busy} onConfirm={onConfirm} onCancel={onCancel} />;
+}
+
+/** The question itself, with its two answers. It takes the focus. */
+export function RemoveQuestion({ question, busy, onConfirm, onCancel }: { question: string; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-grid-2">
       <TakenOver>{question}</TakenOver>

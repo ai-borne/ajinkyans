@@ -81,6 +81,16 @@ export type DatabaseFunctions = {
     Args: { p_photo_id: string };
     Returns: string | null;
   };
+  // Phase 20b: the tags of one photograph that the signed-in member may remove, by the names the lists show.
+  removable_tags: {
+    Args: { p_photo_id: string };
+    Returns: { id: string; name: string; own: boolean }[];
+  };
+  // Removes one tag. Null when it removed nothing: not theirs to remove, gone already, or no such tag.
+  remove_tag: {
+    Args: { p_photo_id: string; p_tag_id: string };
+    Returns: string | null;
+  };
   // Service role only (Phase 19b): one member's vouch for another, after the route's own checks.
   vouch_by_server: {
     Args: { p_voucher: string; p_subject: string; p_ip_hash: string };
