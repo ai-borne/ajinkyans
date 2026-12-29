@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { FEED_PATH } from "@ajinkyans/core/client";
 import { copy } from "../content/copy/index.ts";
 import { FEED_PHOTOS } from "./fake-data.ts";
 
@@ -13,3 +14,24 @@ export async function tag(at: Page | Locator, numbers: string): Promise<void> {
   await box(at).fill(numbers);
   await button(at).click();
 }
+
+export const cross = (at: Page | Locator, name: string) => at.getByRole("button", { name: copy.photo.removeTag(name), exact: true });
+
+type Listed = { id?: string; tagged_usernames?: readonly string[]; photos?: NonNullable<Listed>[] } | null;
+
+/** From now on the lists say this of the photograph, and its post names whoever is on any of its photographs, as the real database does. */
+export function readAgainAs(page: Page, photoId: string, tagged: readonly string[]) {
+  const asSaved = (_key: string, value: Listed) => {
+    if (value?.id === photoId) return { ...value, tagged_usernames: tagged };
+    if (!value?.photos?.some(({ id }) => id === photoId)) return value;
+    return { ...value, tagged_usernames: [...new Set(value.photos.flatMap((photo) => photo.tagged_usernames ?? []))].sort() };
+  };
+  return page.route(`**${FEED_PATH}*`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: JSON.parse(await response.text(), asSaved) as unknown });
+  });
+}
+
+/** From now on the member may remove these, whatever the fake backend would say. */
+export const mayRemove = (page: Page, tags: readonly { id: string; name: string; own: boolean }[]) =>
+  page.route("**/rest/v1/rpc/removable_tags", async (route) => route.fulfill({ response: await route.fetch(), json: tags }));

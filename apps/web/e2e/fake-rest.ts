@@ -68,6 +68,19 @@ function tagsAnswer(body: Record<string, unknown>, memberId: string): FakeAnswer
   return answer(201, rows.filter((row) => row.school_number !== ALREADY_TAGGED).map(({ school_number }) => ({ school_number })));
 }
 
+// Taking a tag off: whoever posted the photograph may, and here nobody else. Its tags have the photograph's number, one after another.
+const tagIdOf = (photoId: string, index: number) => `${String(index + 1).padStart(8, "0")}${photoId.slice(8)}`;
+
+function removableTags(photoId: unknown, memberId: string) {
+  const photo = ALL_PHOTOS.find(({ id, uploader_id }) => id === photoId && uploader_id === memberId);
+  return (photo?.tagged_usernames ?? []).map((name, index) => ({ id: tagIdOf(photo!.id, index), name, own: false }));
+}
+
+// Nothing is kept, so the photograph is read again with the tag. A test that needs it gone says so (tagging.ts, readAgainAs).
+function removeTagAnswer({ p_photo_id: photoId, p_tag_id: tagId }: Record<string, unknown>, memberId: string): FakeAnswer {
+  return answer(200, removableTags(photoId, memberId).find(({ id }) => id === tagId)?.id ?? null);
+}
+
 // What the server's own client asks after a tag: who to email. Nobody here has an address.
 function tagEmailAnswer(call: string): FakeAnswer | null {
   if (call === "POST /rest/v1/rpc/tag_email_candidates") return answer(200, []);
@@ -155,6 +168,10 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return answer(200, null);
     case "POST /rest/v1/photo_tags":
       return tagsAnswer(body, memberId);
+    case "POST /rest/v1/rpc/removable_tags":
+      return answer(200, removableTags(body.p_photo_id, memberId));
+    case "POST /rest/v1/rpc/remove_tag":
+      return removeTagAnswer(body, memberId);
     case "POST /rest/v1/photo_reports":
       return answer(201, null);
     case "POST /rest/v1/rpc/notices_page":
