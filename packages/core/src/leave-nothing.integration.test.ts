@@ -4,6 +4,7 @@ import { readSupabase } from "./definer-chain-fixture";
 import { failingAfter, openWorld } from "./phase-19b-fixture";
 import { people, photoNo, story, uploadSql } from "./posts-fixture";
 import { failing, keep, oks, onlyReads, runChecks } from "./read-only-checks";
+import { openTagWorld } from "./remove-tags-fixture";
 
 // A member who deletes their account is gone from every table: not only from their own rows, but from other members' photographs, from
 // the vouches they gave and from the record of what admins did. The search below looks at every column there is, so a table added
@@ -17,13 +18,15 @@ const [HERS, RAVIS] = [photoNo(90), photoNo(91)];
 const SESSION = "00000000-0000-4000-8000-0000000005e5";
 let before: PGlite;
 let after: PGlite;
+// With every migration since, too: this is the one an account is deleted in.
+let now: PGlite;
 
 beforeAll(async () => {
-  [before, after] = await Promise.all([openWorld("close", { migrated: true }), openWorld("close", { migrated: true })]);
+  [before, after, now] = await Promise.all([openWorld("close", { migrated: true }), openWorld("close", { migrated: true }), openTagWorld({ migrated: true })]);
   await after.exec(up);
 }, 180_000);
 afterAll(async () => {
-  await Promise.all([before, after].map((db) => db?.close()));
+  await Promise.all([before, after, now].map((db) => db?.close()));
 });
 
 /** Mira does everything a member and an admin can, and others do everything they can to her. */
@@ -52,6 +55,9 @@ const everything = `
   insert into public.vouches (subject_id, vouched_by, school_number, ip_hash) values ('${people.ravi}', '${people.mira}', '5002', '${HASH}');
   insert into public.vouches (subject_id, vouched_by, school_number, ip_hash) values ('${people.mira}', '${people.admin}', '${NUMBER}', repeat('d', 64));
   insert into public.admin_actions (action, done_by, admin_id, item_id, member_id) values ('photo_removed', 'admin', '${people.mira}', '${RAVIS}', '${people.ravi}');
+  insert into public.reading_pace (member_id, hour, pages) values ('${people.mira}', now(), 1);
+  insert into public.tags_taken_off (photo_id, member_id) values ('${photoNo(1)}', '${people.mira}');
+  insert into public.tag_pace (member_id, hour, removed) values ('${people.mira}', now(), 1) on conflict (member_id) do update set removed = 1;
   update public.photos set deleted_at = now(), deleted_by = '${people.mira}' where id = '${RAVIS}';
   update public.posts set deleted_at = now(), deleted_by = '${people.mira}' where uploader_id = '${people.ravi}';
 `;
@@ -74,29 +80,29 @@ const HER_WORDS = [people.mira, EMAIL, `^${NUMBER}$`, HASH, HERS, SESSION, "appl
 
 describe("deleting an account", () => {
   it("leaves the member in no column of any table: photographs, posts, tags, likes, notices, email address, family links, sign-ins and records", async () => {
-    await story(after, async () => {
-      await after.exec(everything);
-      const places = await writtenIn(after, HER_WORDS);
+    await story(now, async () => {
+      await now.exec(everything);
+      const places = await writtenIn(now, HER_WORDS);
       // Everything that can name a member does so now, so finding nothing afterwards means something.
-      const { rows } = await after.query<{ place: string }>(
+      const { rows } = await now.query<{ place: string }>(
         `select distinct conrelid::regclass::text || '.' || a.attname as place from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
          where contype = 'f' and confrelid in ('public.profiles'::regclass, 'auth.users'::regclass)`,
       );
       expect(places).toEqual(expect.arrayContaining(rows.map(({ place }) => place.replace("auth.", ""))));
       expect(places).toEqual(expect.arrayContaining(["photo_tags.school_number", "vouches.ip_hash", "users.email", "identities.identity_data"]));
 
-      await after.query("delete from auth.users where id = $1", [people.mira]);
-      expect(await writtenIn(after, HER_WORDS.filter((word) => word !== HERS))).toEqual([]);
+      await now.query("delete from auth.users where id = $1", [people.mira]);
+      expect(await writtenIn(now, HER_WORDS.filter((word) => word !== HERS))).toEqual([]);
       // The record of what admins did keeps the bare number of a photograph, which leads to nothing once the photograph is gone.
-      expect(await writtenIn(after, [HERS])).toEqual(["admin_actions.item_id"]);
+      expect(await writtenIn(now, [HERS])).toEqual(["admin_actions.item_id"]);
     });
   });
 
   it("keeps what is other members' own: the photograph she was tagged in, its other tag, and the place of the member she vouched for", async () => {
-    await story(after, async () => {
-      await after.exec(everything);
-      await after.query("delete from auth.users where id = $1", [people.mira]);
-      const one = async (sql: string) => (await after.query(sql)).rows;
+    await story(now, async () => {
+      await now.exec(everything);
+      await now.query("delete from auth.users where id = $1", [people.mira]);
+      const one = async (sql: string) => (await now.query(sql)).rows;
       expect(await one(`select school_number, created_by from public.photo_tags where photo_id = '${RAVIS}'`)).toEqual([{ school_number: "5002", created_by: null }]);
       expect(await one(`select v.vouched_by, v.ip_hash, p.status from public.vouches v join public.profiles p on p.id = v.subject_id where p.id = '${people.ravi}'`)).toEqual([
         { vouched_by: null, ip_hash: null, status: "vouched" },

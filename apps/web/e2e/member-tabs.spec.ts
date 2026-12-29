@@ -1,4 +1,4 @@
-import type { Page, Request } from "@playwright/test";
+import type { Page, Request, Response } from "@playwright/test";
 import { copy, DISCLAIMER } from "../content/copy/index.ts";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
@@ -53,10 +53,10 @@ for (const { path, title, link } of LIT_PLACES) {
 
 test("coming back to Feed inside a minute shows its photographs without asking the database again", async ({ memberPage: page }) => {
   const reads = feedReads(page);
-  const answers: Promise<string | null>[] = [];
+  const answers: Response[] = [];
   await openFeed(page);
   page.on("response", (response) => {
-    if (new URL(response.url()).pathname === MEMBER_PATHS.feed) answers.push(response.headerValue("server-timing"));
+    if (new URL(response.url()).pathname === MEMBER_PATHS.feed) answers.push(response);
   });
   await avatar(page).click();
   await expect(page.getByRole("navigation", { name: copy.settings.list })).toBeVisible();
@@ -65,7 +65,8 @@ test("coming back to Feed inside a minute shows its photographs without asking t
   await page.waitForLoadState("networkidle");
   // Neither the browser, which was given the first page with the Feed itself, nor the server on its behalf.
   expect(reads).toEqual([]);
-  for (const answer of await Promise.all(answers)) expect(answer).not.toContain("rpc-feed_posts");
+  // Read here and not as each one comes: an answer still being read when the test ends would fail the next test.
+  for (const answer of answers) expect(await answer.headerValue("server-timing")).not.toContain("rpc-feed_posts");
 });
 
 /** Opens every tab once, so that each has been seen, and ends on the Feed. Then no page comes from the server until the test ends. */

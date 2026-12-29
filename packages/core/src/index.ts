@@ -19,6 +19,7 @@ export * from "./photo-versions";
 export * from "./caption";
 export * from "./feed-post";
 export * from "./remove-photo";
+export * from "./tags";
 export * from "./likes";
 export * from "./reports";
 export * from "./report-review";

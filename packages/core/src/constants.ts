@@ -103,12 +103,14 @@ export const REMOVED_FOR_GOOD_DAYS = 40;
 // The record of what admins do (Phase 19b): what gets a line, and for how many days a line is kept. The migration repeats both;
 // admin-actions.integration.test.ts keeps them in step.
 export const ADMIN_ACTIONS = [
-  "photo_released", "photo_removed", "post_removed", "report_kept", "report_removed", "admin_added", "vouching_on", "vouching_off",
+  "photo_released", "photo_removed", "post_removed", "report_kept", "report_removed", "admin_added", "vouching_on", "vouching_off", "tag_removed",
 ] as const;
 export const ADMIN_RECORD_DAYS = 365;
 // Pages of the lists that name other members, for one member in one hour: reported at the first number, refused past the second. The
 // migration repeats both; reading-pace.integration.test.ts keeps them in step.
 export const READING_PACE = { alert: 300, limit: 600 } as const;
+/** Tags one member may take off photographs in one hour. The migration repeats it; remove-tags.integration.test.ts keeps them in step. */
+export const TAG_REMOVALS_PER_HOUR = 100;
 /** Photographs one person removed within an hour, from which it is reported. */
 export const REMOVALS_ALERT = 30;
 // Reports (Phase 8). The migration repeats each number; report-threshold.test.ts keeps the two in step.

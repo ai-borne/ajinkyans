@@ -86,11 +86,21 @@ describe("privacy page", () => {
     const kept = words.sections.find((section) => section.title === "What we keep")?.body ?? "";
     expect(kept).toContain("If another member vouches for you, we keep who it was, with a scrambled form of the internet address they used.");
     expect(kept).toContain(
-      "When an admin lets through or takes down a photograph, decides on a report, or becomes an admin, we note who, what and when. We keep that note for one year. If your account is deleted, you are taken out of it.",
+      "When an admin lets through or takes down a photograph, removes another member's tag, decides on a report, or becomes an admin, we note who, what and when. We keep that note for one year. If your account is deleted, you are taken out of it.",
     );
     expect(ADMIN_RECORD_DAYS).toBe(365);
     expect(kept).toContain(
       "So that nobody can copy the list of members, we count how many pages of photographs and names your account opens in an hour. We keep only the latest hour's count and when it was last unusually high, and both go with your account.",
+    );
+  });
+
+  it("says what is kept when a member takes their own tag off, and what is counted against misuse, in the words Sunil approved", () => {
+    const kept = words.sections.find((section) => section.title === "What we keep")?.body ?? "";
+    expect(kept).toContain(
+      "When you take your own tag off a photograph, we keep a note so that nobody else can put it back; no other member can see it, and it goes when you tag yourself there again, when the photograph is deleted, or with your account.",
+    );
+    expect(kept).toContain(
+      "To prevent misuse, we also count the tags you remove in an hour and the tag emails you cause in a day; we keep only the latest counts, and they go with your account.",
     );
   });
 

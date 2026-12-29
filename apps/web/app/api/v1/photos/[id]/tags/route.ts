@@ -1,6 +1,7 @@
-import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, parseSchoolNumberList, photoTagsSchema, schemaMessages, schoolNumberSchema, type TagResult } from "@ajinkyans/core";
+import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, parseSchoolNumberList, photoTagsSchema, removeTag, removeTagSchema, schemaMessages, schoolNumberSchema, type TagResult } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
+import { archiveRole } from "@/lib/archive-role";
 import { reportServerError } from "@/lib/diagnostics-server";
 import { siteUrl, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
@@ -21,7 +22,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
   if (!photoTagsSchema.safeParse(numbers).success) return tooMany();
   // A number already on the photograph is passed over by the database as it saves, so one that another request has just added
-  // does not take the others down with it. They are saved in one order, so two requests never wait for each other in a ring.
+  // does not take the others down with it. So is one whose member took themselves off this photograph. They are saved in one order, so two requests never wait for each other in a ring.
   // What comes back is only what was added, so the member is told exactly which numbers were saved and which passed over.
   const { data: added, error } = await auth.client
     .from("photo_tags")
@@ -44,4 +45,22 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   await deliverTagEmails(tagEmailService(env), env, { photoId: id, tagger: auth, site: siteUrl(request, env) });
   const saved = new Set(added.map(({ school_number }) => school_number));
   return json({ saved: numbers.filter((number) => saved.has(number)), skipped: numbers.filter((number) => !saved.has(number)) } satisfies TagResult);
+}
+
+// Takes one tag off, at the address that adds them, so the rate limit on that address covers it too. Whose tag it is to remove is the
+// database's call (remove_tag), and it gives one answer for a tag that is somebody else's and one that is not there.
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id: photoId } = await context.params;
+  const auth = await authedClient(request);
+  if ("error" in auth) return auth.error;
+  if ((await archiveRole(auth)) === null) return json({ error: apiErrors.forbidden }, 403);
+  const body = (await request.json().catch(() => null)) as { tagId?: unknown } | null;
+  const asked = removeTagSchema.safeParse({ photoId, tagId: body?.tagId });
+  if (!asked.success) return json({ error: copy.photo.tagRemoveFailed }, 400);
+  const removed = await removeTag(auth.client, asked.data);
+  if (removed.ok) return json({ ok: true });
+  if (removed.reason === "tooMany") return json({ error: apiErrors.tooManyTagRemovals }, 429);
+  if (removed.reason === "refused") return json({ error: copy.photo.tagRemoveFailed }, 403);
+  reportServerError({ area: "tags", step: "remove", code: removed.code });
+  return json({ error: copy.photo.tagRemoveFailed }, 400);
 }

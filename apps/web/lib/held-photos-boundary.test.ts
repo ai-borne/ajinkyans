@@ -79,6 +79,13 @@ function assertRemovalOnlyClear(sql: string, name: string) {
   assert.deepEqual(sql.match(/[\w.]*moderation_status[^\n]*/gi), ["p.moderation_status = 'clear';"], name);
 }
 
+// Phase 20b names tags only on a photograph the member may see, by the one read rule. It changes no photograph and writes no row rule at all.
+function assertRemovingTagsOnlyAsksReadRule(sql: string, name: string) {
+  assert.doesNotMatch(sql, /function public\.can_read_photo|photos_select|(create|alter|drop) policy|(update|delete from|alter table) public\.photos\b/i, name);
+  assert.equal(sql.split(readRuleCall).length - 1, 1, name);
+  assert.doesNotMatch(sql.replace(readRuleCall, ""), /can_read_photo|moderation_status/i, name);
+}
+
 // The least-privilege migration after Phase 11 only revokes and grants rights. It names moderation_status only in the
 // column lists of its grants, so it can change no row rule, function or trigger, and so no one's view of a photograph.
 function assertOnlyRights(sql: string, name: string) {
@@ -186,6 +193,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20261230140000_")) assertRecordOnlyWatches(sql, name);
       else if (name.startsWith("20270102140000_")) assertPaceOnlyNarrows(sql, name);
       else if (name.startsWith("20270103120000_")) assertTagNumbersOnlyNameTags(sql, name);
+      else if (name.startsWith("20270104120000_")) assertRemovingTagsOnlyAsksReadRule(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

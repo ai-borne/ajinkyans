@@ -21,6 +21,12 @@ describe("rules page", () => {
     expect(metadata.description).toBe(words.metaDescription);
   });
 
+  it("says how to take a tag off, who can, and what happens then, in the words Sunil approved", () => {
+    expect(words.sections.find((section) => section.title === "Tag carefully")?.body).toBe(
+      "Tag only school numbers you are sure of. A tag tells that member they are in the photograph. To take a tag off, open the photograph's details and press the cross beside the name. You can remove a tag of yourself, a tag you added, and any tag on a photograph you posted. Admins can remove any tag. If you take your own tag off, nobody else can put it back on that photograph.",
+    );
+  });
+
   it("offers the one contact address from content/contact.ts as a mailto: link", () => {
     render(<Page />);
     expect(screen.getByText(words.contact, { exact: false })).toBeInTheDocument();

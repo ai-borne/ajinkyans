@@ -1,5 +1,5 @@
-import { hasArchiveAccess, readVouchingEnabled } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
+import { archiveRole } from "./archive-role";
 import { familySecret, familyService, type FamilyDb } from "./family-service";
 import { authedClient } from "./http";
 import { FAMILY_LINK_PREFIX } from "./private-paths";
@@ -15,17 +15,12 @@ export type MemberShare = { userId: string; role: string; service: FamilyDb; sec
 export async function prepareMemberShare(request: Request): Promise<{ error: Response } | MemberShare> {
   const auth = await authedClient(request);
   if ("error" in auth) return { error: auth.error };
-  const [{ data: profile }, flag] = await Promise.all([
-    auth.client.from("profiles").select("status, role").eq("id", auth.userId).maybeSingle(),
-    auth.client.rpc("vouching_enabled"),
-  ]);
-  if (!profile || !hasArchiveAccess(profile.status, readVouchingEnabled(flag.data))) {
-    return { error: json({ error: apiErrors.forbidden }, 403) };
-  }
+  const role = await archiveRole(auth);
+  if (role === null) return { error: json({ error: apiErrors.forbidden }, 403) };
   const service = familyService();
   const secret = familySecret();
   if (!service || !secret) return { error: json({ error: apiErrors.shareUnavailable }, 503) };
-  return { userId: auth.userId, role: profile.role, service, secret };
+  return { userId: auth.userId, role, service, secret };
 }
 
 /** The address a family member opens: the site's own /s/ path and the token, nothing else. */

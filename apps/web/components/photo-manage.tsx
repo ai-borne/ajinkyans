@@ -4,11 +4,12 @@ import { copy } from "@/content/copy";
 import { useConfirm } from "@/view-models/use-confirm";
 import { useDeletePhoto, useDeletePost, useTagPhoto, type RemovablePost } from "@/view-models/use-photo-actions";
 import { ConfirmRemove } from "./confirm-remove";
+import { TaggedPeople } from "./tagged-people";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
-// Managing a photograph, on its own page and in the viewer's details sheet: tag school numbers, and remove it when the
-// member may, or the whole post it is in (the server checks again either way). Like and Share are the action row (photo-actions.tsx).
+// Managing a photograph, on its own page and in the viewer's details sheet: tag school numbers and take tags off,
+// and remove it when the member may, or the whole post it is in (the server checks again either way). Like and Share are the action row (photo-actions.tsx).
 export function PhotoManage({
   photoId,
   tagged,
@@ -20,6 +21,7 @@ export function PhotoManage({
   photoId: string;
   // Who is tagged, as the list the photograph came in says it: a name, or the number where no member has it.
   tagged: readonly string[];
+  // Its tags changed: one was added or taken off.
   onTagged?: () => void;
   canRemove: boolean;
   onRemoved?: () => void;
@@ -69,7 +71,7 @@ function TagForm({ photoId, tagged, onTagged }: { photoId: string; tagged: reado
   const action = useTagPhoto(photoId, tagged, onTagged);
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={action.onSubmit}>
-      <p className="w-full text-base text-text">{action.tagged.length > 0 ? copy.photo.tagged(action.tagged) : copy.photo.taggedNone}</p>
+      <TaggedPeople photoId={photoId} listed={tagged} tagged={action.tagged} onChanged={onTagged} />
       <label className="grid gap-1 text-base">
         {copy.photo.tagLabel}
         <Input name="schoolNumbers" placeholder={copy.photo.tagPlaceholder} />
