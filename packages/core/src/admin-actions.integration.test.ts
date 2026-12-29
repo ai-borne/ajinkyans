@@ -4,6 +4,7 @@ import { catalogue } from "./account-deletion-fixture";
 import { ADMIN_ACTIONS, ADMIN_RECORD_DAYS } from "./constants";
 import { down, openWorld, up } from "./phase-19b-fixture";
 import { actAs, burst, codeOf, crowd, people, photoNo, postOf, runAs, shots, story, uploadSql, type Caller } from "./posts-fixture";
+import { openTagWorld } from "./remove-tags-fixture";
 
 // What an admin did can be looked up later: who, what, on which item, and when. The database writes the line itself, so it is there
 // whichever way the thing was done, and nobody can put a line right afterwards.
@@ -91,8 +92,10 @@ describe("one line for each thing an admin does", () => {
     expect((await recorded(() => after.exec(`${turn(false)} delete from public.app_flags where key = 'vouching';`))).at(-1)).toEqual(line("vouching_on"));
   });
 
-  it("uses every action the app knows, and no other", async () => {
-    const { rows } = await after.query<{ rule: string }>("select pg_get_constraintdef(oid) as rule from pg_constraint where conname = 'admin_actions_action'");
+  it("uses every action the app knows, and no other, in the database as it is now", async () => {
+    const now = await openTagWorld({ migrated: true });
+    const { rows } = await now.query<{ rule: string }>("select pg_get_constraintdef(oid) as rule from pg_constraint where conname = 'admin_actions_action'");
+    await now.close();
     expect([...rows[0]!.rule.matchAll(/'([a-z_]+)'/g)].map(([, name]) => name).sort()).toEqual([...ADMIN_ACTIONS].sort());
   });
 });
