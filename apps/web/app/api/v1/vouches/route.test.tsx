@@ -40,8 +40,10 @@ describe("vouching for a member", () => {
     expect(await vouch()).toEqual({ status: 200, body: { ok: true } });
   });
 
-  it("is written by the server, for whoever is signed in and with the address it saw, whatever the request says", async () => {
-    await vouch(null, { subjectId: SOMEONE, turnstileToken: "token", p_voucher: SOMEONE, ip_hash: "made-up" });
+  it("is written by the server, for whoever is signed in and with the address it saw: a request that names another is refused", async () => {
+    for (const named of [{ p_voucher: SOMEONE }, { ip_hash: "made-up" }]) expect((await vouch(null, { subjectId: SOMEONE, turnstileToken: "token", ...named })).status).toBe(400);
+    expect(world.asked).toEqual([]);
+    await vouch();
     expect(world.asked).toEqual([["vouch_by_server", { p_voucher: MEMBER, p_subject: SOMEONE, p_ip_hash: await hashIp("203.0.113.7", "a-salt-for-the-tests") }]]);
   });
 

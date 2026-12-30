@@ -9,6 +9,7 @@ This file holds settings only. Never put a key or token in it: the repository is
 - A program of its own, the Worker `ajinkyans-vault` (`apps/web/vault`, `apps/web/lib/photo-vault.ts`), runs at 23 minutes past every hour and copies what is new. It has no address, so nobody can call it. The site itself is not given the second bucket and cannot reach it. The same program also looks whether the database's weekly backup is there ([restoring the database](restore-database.md)).
 - Each week has a full set of its own, in a folder named by its Monday: `sets/2026-12-28/photos/…`. On Monday the program starts the next one.
 - Cloudflare locks every copy for 30 days: until then no key and no program can change or delete it. After 30 days Cloudflare deletes it. The program has no code that deletes.
+- The site reaches the live bucket through its own binding and holds no key. The key `ajinkyans-photos`, for programs outside Cloudflare, reaches the live bucket only and never the second one (set on 30 December 2026). Nothing below needs a key.
 - So at any moment four or five sets are there, and a photograph that disappears from live storage can be brought back for at least 23 days.
 
 ### Deleted means deleted

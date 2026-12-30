@@ -18,6 +18,8 @@ const turnstile = { render: vi.fn(), execute: vi.fn(), reset: vi.fn(), remove: v
 let challengePassed: (token: string) => void = () => undefined;
 
 vi.mock("@/lib/viewer", () => ({ getSignedIn: async () => viewer }));
+let unfinished = false;
+vi.mock("@/lib/unfinished-sign-out", () => ({ signOutIsUnfinished: async () => unfinished }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => environment }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -30,6 +32,7 @@ vi.mock("@/lib/public-facts-server", () => ({ readPublicCounts: async () => null
 
 beforeEach(() => {
   viewer = null;
+  unfinished = false;
   environment = { SUPABASE_URL: "https://project.supabase.test", SUPABASE_ANON_KEY: "public-anon-key", TURNSTILE_SITE_KEY: "site-key" };
   signInWithOAuth.mockResolvedValue({ error: null });
   fetchMock.mockResolvedValue({ ok: true });
@@ -59,6 +62,15 @@ async function pressAndCheck(user: UserEvent) {
 }
 
 describe("landing page", () => {
+  it("tells a member whose sign-out could not be finished everywhere, and says nothing of it to anyone else", async () => {
+    const { unmount } = await open();
+    expect(screen.queryByRole("status")).toBeNull();
+    unmount();
+    unfinished = true;
+    await open();
+    expect(screen.getByRole("status")).toHaveTextContent(copy.unfinishedSignOut.waiting);
+  });
+
   it("shows the title, then the button, then the one line", async () => {
     await open();
     const inOrder = [

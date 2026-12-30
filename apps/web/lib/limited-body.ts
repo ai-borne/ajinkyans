@@ -1,3 +1,5 @@
+import { JSON_BODY_MAX_BYTES } from "@ajinkyans/core";
+
 /** The body, cut off with an error as soon as it passes the limit, for a request that does not say how long it is. */
 export function limitedBody(body: ReadableStream<Uint8Array>, most: number): ReadableStream<Uint8Array> {
   let read = 0;
@@ -14,11 +16,26 @@ export function limitedBody(body: ReadableStream<Uint8Array>, most: number): Rea
 /** Whether a request says itself that its body is too large, so that none of it need be read. */
 export const saysTooLarge = (request: Request, most: number): boolean => Number(request.headers.get("content-length") ?? 0) > most;
 
-/** Room for any answer a member picks from a few. */
-const SMALL_BODY_BYTES = 1024;
+type Schema<T> = { safeParse: (value: unknown) => { success: true; data: T } | { success: false } };
+export type JsonBody<T> = { ok: true; data: T } | { ok: false; status: 400 | 413 };
 
-/** What a small request says, or null when it is too large or is no JSON. No more than its first bytes are ever read. */
-export async function smallJson(request: Request): Promise<unknown> {
-  if (!request.body || saysTooLarge(request, SMALL_BODY_BYTES)) return null;
-  return new Response(limitedBody(request.body, SMALL_BODY_BYTES)).json().catch(() => null);
+/**
+ * The one way a route reads JSON. No more than JSON_BODY_MAX_BYTES are ever read, and what comes back is only what the schema names: the
+ * schemas in packages/core refuse a field that nobody asked for. A refusal holds the status to answer with; the words are the route's own.
+ */
+export async function readJson<T>(request: Request, schema: Schema<T>): Promise<JsonBody<T>> {
+  if (saysTooLarge(request, JSON_BODY_MAX_BYTES)) return { ok: false, status: 413 };
+  if (!request.body) return { ok: false, status: 400 };
+  const text = await new Response(limitedBody(request.body, JSON_BODY_MAX_BYTES)).text().catch(() => null);
+  if (text === null) return { ok: false, status: 413 };
+  const read = schema.safeParse(parsed(text));
+  return read.success ? { ok: true, data: read.data } : { ok: false, status: 400 };
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

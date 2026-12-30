@@ -15,7 +15,8 @@ const { auth, cookies, inserted, refusal } = vi.hoisted(() => ({
   refusal: { now: null as { code: string; message: string } | null },
 }));
 
-vi.mock("@supabase/ssr", () => ({
+vi.mock("@supabase/ssr", async (original) => ({
+  ...(await original<object>()),
   createServerClient: () => ({
     auth,
     from: () => ({
@@ -24,7 +25,7 @@ vi.mock("@supabase/ssr", () => ({
   }),
 }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ getAll: () => [...cookies].map(([name, value]) => ({ name, value })), set: vi.fn(), delete: (name: string) => cookies.delete(name) }),
+  cookies: async () => ({ get: () => undefined, getAll: () => [...cookies].map(([name, value]) => ({ name, value })), set: vi.fn(), delete: (name: string) => cookies.delete(name) }),
 }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({ SUPABASE_URL: "https://db.test", SUPABASE_ANON_KEY: "anon" }), configured: () => true, siteUrl: () => "https://ajinkyans.test" }));
 vi.mock("@/lib/tag-email-service", () => ({ tagEmailService: () => null }));

@@ -82,10 +82,11 @@ describe("deleting an account in rounds", () => {
     const [first] = await follow(world, confirmed, 1);
     const token = String(first?.body.progress);
     const filesSoFar = log.filter((line) => line.startsWith("files")).length;
-    for (const progress of [`${token}x`, token.replace(/^.{8}/, "ffffffff"), "", 42]) {
+    for (const progress of [`${token}x`, token.replace(/^.{8}/, "ffffffff"), ""]) {
       const refused = await answer(await deleteAccount(ask({ schoolNumber, progress }), world));
       assert.deepEqual(refused, { status: 403, body: { error: apiErrors.accountCheckFailed } }, String(progress));
     }
+    assert.equal((await deleteAccount(ask({ schoolNumber, progress: 42 }), world)).status, 400);
     clock.now += PROGRESS_LIFETIME_MS + 1;
     assert.equal((await deleteAccount(ask({ schoolNumber, progress: token }), world)).status, 403);
     clock.now -= PROGRESS_LIFETIME_MS + 1;

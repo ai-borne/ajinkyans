@@ -8,8 +8,14 @@ const cookie = vi.hoisted(() => ({ gone: [] as string[], cleared: true }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "cleared" }), delete: (name: string) => cookie.gone.push(name) }) }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({ TURNSTILE_SECRET: "secret" }) }));
 vi.mock("@/lib/turnstile", () => ({ loginClearanceValid: async () => cookie.cleared, turnstileCookieName: () => "cleared" }));
-vi.mock("@/lib/http", () => ({ createSupabaseServer: async () => ({ auth: { exchangeCodeForSession: async () => world.exchange } }) }));
+vi.mock("@/lib/http", () => ({ createSupabaseServer: async () => ({ auth: { exchangeCodeForSession: async () => (earlier.order.push("sign in"), world.exchange) } }) }));
 vi.mock("@/lib/viewer", () => ({ loadViewer: () => world.viewer() }));
+const earlier = vi.hoisted(() => ({ unfinished: false, order: [] as string[] }));
+vi.mock("@/lib/unfinished-sign-out", () => ({
+  signOutIsUnfinished: async () => earlier.unfinished,
+  finishSignOut: async () => (earlier.order.push("finish"), Promise.reject(new Error("down"))),
+  forgetUnfinishedSignOut: async () => void earlier.order.push("forget"),
+}));
 vi.mock("@/lib/diagnostics-server", () => ({ reportServerError: vi.fn() }));
 
 const FAILED = "/login?error=oauth";
@@ -22,6 +28,7 @@ const reported = async (query: string, page = "/enter") => {
 beforeEach(() => {
   vi.mocked(reportServerError).mockClear();
   Object.assign(cookie, { gone: [], cleared: true });
+  Object.assign(earlier, { unfinished: false, order: [] });
   Object.assign(world, { exchange: { error: null }, viewer: async () => null });
 });
 
@@ -48,6 +55,16 @@ describe("coming back from Google or Apple", () => {
     const unknown = await back("error=server_error&error_code=unexpected_failure&error_description=Database+error+saving+new+user");
     world.exchange = { error: { status: 403, code: "user_banned", message: "words" } };
     expect(unknown).toBe(await back("code=9f8e7d"));
+  });
+
+  it("finishes an earlier sign-out before anybody is signed in, and forgets it after, so it can never end the new session", async () => {
+    earlier.unfinished = true;
+    await back("code=9f8e7d");
+    expect(earlier.order).toEqual(["finish", "sign in", "forget"]);
+    Object.assign(earlier, { order: [] });
+    world.exchange = { error: { status: 400, code: "x", message: "words" } };
+    await back("code=9f8e7d");
+    expect(earlier.order).toEqual(["finish", "sign in"]);
   });
 
   it("uses the robot check's pass up, however the sign-in ends", async () => {

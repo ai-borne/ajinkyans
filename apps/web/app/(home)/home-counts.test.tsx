@@ -18,6 +18,7 @@ const asked = () => rpc.mock.calls.map(([name]) => name);
 const ONCE = ["public_counts"];
 const createClient = vi.fn((_url: string, _key: string, _options: unknown) => ({ rpc }));
 
+vi.mock("@/lib/unfinished-sign-out", () => ({ signOutIsUnfinished: async () => false }));
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
 vi.mock("@/lib/viewer", () => ({ getSignedIn: () => signedIn }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => env, afterResponse: () => undefined, configured: (value: Record<string, string>) => Boolean(value.SUPABASE_URL && value.SUPABASE_ANON_KEY) }));

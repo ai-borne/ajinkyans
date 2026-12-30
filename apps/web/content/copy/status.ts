@@ -24,3 +24,9 @@ export const leaving = {
   wait: "Wait",
   remove: "Sign out and remove them",
 } as const;
+
+// On the home and sign-in pages, after a sign-out that the sign-in service did not answer.
+export const unfinishedSignOut = {
+  waiting: "You are signed out on this device. We could not sign you out on your other devices yet. We try again each time this app is opened here.",
+  done: "You are now signed out on all your devices.",
+} as const;

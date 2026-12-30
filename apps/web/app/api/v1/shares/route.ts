@@ -2,6 +2,7 @@ import { fetchOwnShareLinks, makeShareLink, shareRequestSchema } from "@ajinkyan
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
 import { siteUrl, workerEnv } from "@/lib/env";
+import { readJson } from "@/lib/limited-body";
 import { json } from "@/lib/responses";
 import { prepareMemberShare, shareLinkUrl } from "@/lib/share-post";
 
@@ -10,8 +11,8 @@ import { prepareMemberShare, shareLinkUrl } from "@/lib/share-post";
 export async function POST(request: Request) {
   const prepared = await prepareMemberShare(request);
   if ("error" in prepared) return prepared.error;
-  const body = shareRequestSchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return json({ error: apiErrors.shareInvalid }, 400);
+  const body = await readJson(request, shareRequestSchema);
+  if (!body.ok) return json({ error: apiErrors.shareInvalid }, body.status);
   const made = await makeShareLink(prepared.service, {
     secret: prepared.secret,
     createdBy: prepared.userId,

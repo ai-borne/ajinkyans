@@ -2,6 +2,7 @@ import { hasArchiveAccess, readVouchingEnabled, uploadCheckSchema } from "@ajink
 import type { CoreClient } from "@ajinkyans/core/client";
 import { apiErrors } from "@/content/api";
 import { reportServerError } from "./diagnostics-server";
+import { readJson } from "./limited-body";
 import { json } from "./responses";
 
 // Everything the check needs from outside. The route gives it the real ones.
@@ -19,8 +20,8 @@ export type UploadCheckWorld = {
 export async function passUploadCheck(request: Request, world: UploadCheckWorld): Promise<Response> {
   const auth = await world.session();
   if ("error" in auth) return auth.error;
-  const asked = uploadCheckSchema.safeParse(await request.json().catch(() => null));
-  if (!asked.success) return json({ error: apiErrors.checkNotPassed }, 400);
+  const asked = await readJson(request, uploadCheckSchema);
+  if (!asked.ok) return json({ error: apiErrors.checkNotPassed }, asked.status);
   const [{ data: profile }, flag] = await Promise.all([
     auth.client.from("profiles").select("status").eq("id", auth.userId).maybeSingle(),
     auth.client.rpc("vouching_enabled"),

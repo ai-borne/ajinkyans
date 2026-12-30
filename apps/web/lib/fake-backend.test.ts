@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { PHOTO_PAGE_SIZE, SESSION_ENDED_CODE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPosts, fetchViewerContext, likePhoto, photoObjectKeys, readNotificationChoices, saveNotificationChoices, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhoto, fetchPosts, isWholePost } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
-import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
+import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNANSWERED_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL, UNREAD } from "../e2e/fake-data.ts";
 import { LOOKUPS_PATH, photoLookups } from "../e2e/fake-lookups.ts";
 import { FAMILY_PHOTO_IDS, FAMILY_POSTS, FEED_POSTS, TOGETHER_COVER, TOGETHER_IDS } from "../e2e/fake-posts.ts";
@@ -185,6 +185,17 @@ describe("the fake database, asked by the app's own queries", () => {
       assert.deepEqual((await fetchViewerContext(client, SHOWN_NOTICE_KINDS))?.profile, profile, email);
     }
     assert.equal(ACCOUNTS.find(({ email }) => email === NEWCOMER_EMAIL)?.profile, null);
+  });
+
+  it("does not answer one member's first sign-out, and ends their session once it has been renewed", async () => {
+    const { client, token } = await signedIn(backend, UNANSWERED_EMAIL);
+    const { refresh_token } = (await client.auth.getSession()).data.session!;
+    assert.equal((await client.auth.signOut({ scope: "global" })).error?.status, 503);
+    const { data } = await client.auth.refreshSession({ refresh_token });
+    assert.equal(data.user?.email, UNANSWERED_EMAIL);
+    assert.equal((await client.auth.signOut({ scope: "global" })).error, null);
+    assert.equal((await client.auth.getUser(token)).error?.name, "AuthSessionMissingError");
+    assert.equal((await client.auth.refreshSession({ refresh_token })).error?.code, "refresh_token_not_found");
   });
 
   it("shows reports and held photographs to the admin only", async () => {

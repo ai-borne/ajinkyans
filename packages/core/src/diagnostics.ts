@@ -21,6 +21,7 @@ export const DIAGNOSTIC_FAILURES = {
   promise: "RejectionError",
   upload: "UploadError",
   signIn: "SignInError",
+  signOut: "SignOutError",
   connect: "ConnectError",
   appleOff: "AppleOffError",
   tags: "TagsError",

@@ -43,7 +43,10 @@ Read back in the dashboards on 27 December 2026, unless a row says otherwise.
 | | Apple | on since 27 December 2026, when the live site began to offer it. Client IDs: `com.ajinkyans.app.web`. The phone app's `com.ajinkyans.app` is added when there is an app |
 | | Email, phone, anonymous sign-ins and every other method | off. The app uses none of them, and each one left on is another way in |
 | | Manual linking | on since 27 December 2026, for "Connect" in Settings. The database still refuses a second sign-in that the member did not ask for there |
+| Supabase, Settings, Data API | "Automatically expose new tables" | on. The migrations take back what a new table should not give, and the tests start from the same default (`packages/core/src/supabase-defaults.ts`) |
+| Supabase, Realtime | the service | on, and the app does not use it (read back 30 December 2026) |
 | Supabase, URL Configuration | Site URL and redirect URLs | exact addresses, no `*`: see [the first deploy runbook](first-deploy.md) |
+| Apple Developer | the account | belongs to another person, not to Sunil. If they leave or let it run out, Apple's sign-in stops: the key, the identifiers and the renewal below all hang on it |
 | Apple, Identifiers | App ID | `com.ajinkyans.app`. It can never change once an app with it is in a store |
 | | Services ID, for the website | `com.ajinkyans.app.web`, with the domains and return addresses of Supabase and of `ajinkyans.com/auth/apple/callback`, and no others |
 | Apple, Keys | "Ajinkyans Sign in with Apple" | made on 27 December 2026. The key file is in Sunil's password manager and nowhere else |

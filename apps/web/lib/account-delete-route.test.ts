@@ -31,12 +31,17 @@ describe("deleting an account: who may", () => {
     assert.deepEqual(reads, []);
   });
 
-  it("answers 400 to a school number that is not the member's own, missing or not text, and deletes nothing", async () => {
-    for (const body of [{ ...confirmed, schoolNumber: "1205" }, { turnstileToken: "human-token" }, { ...confirmed, schoolNumber: 1204 }, "not json"]) {
+  it("answers 400 to a school number that is not the member's own, and deletes nothing", async () => {
+    const { world, log } = setup();
+    assert.deepEqual(await answer(await deleteAccount(ask({ ...confirmed, schoolNumber: "1205" }), world)), { status: 400, body: { error: apiErrors.wrongSchoolNumber } });
+    assert.deepEqual(log, ["human human-token"]);
+  });
+
+  it("answers 400 to a request that is not what the page sends, before it asks anybody anything", async () => {
+    for (const body of [{ turnstileToken: "human-token" }, { ...confirmed, schoolNumber: 1204 }, { ...confirmed, withoutApple: "true" }, { ...confirmed, userId: "someone-else" }, "not json"]) {
       const { world, log } = setup();
-      const response = await deleteAccount(ask(body), world);
-      assert.deepEqual(await answer(response), { status: 400, body: { error: apiErrors.wrongSchoolNumber } }, JSON.stringify(body));
-      assert.ok(!log.some((line) => line.startsWith("files") || line.startsWith("delete user")));
+      assert.deepEqual(await answer(await deleteAccount(ask(body), world)), { status: 400, body: { error: apiErrors.accountCheckFailed } }, JSON.stringify(body));
+      assert.deepEqual(log, []);
     }
   });
 
@@ -111,9 +116,7 @@ describe("deleting an account: Apple's sign-in first", () => {
     }
   });
 
-  it("takes no other value for that, and no way around the other checks with it", async () => {
-    const { world } = setup({ apple: "on" });
-    assert.equal((await deleteAccount(ask({ ...confirmed, withoutApple: "true" }), world)).status, 409);
+  it("offers no way around the other checks with it", async () => {
     const stranger = setup({ apple: "on", human: false });
     assert.equal((await deleteAccount(ask({ ...confirmed, withoutApple: true }), stranger.world)).status, 403);
   });
@@ -147,11 +150,12 @@ describe("deleting an account: files, then the member, then the session", () => 
     assert.ok(!reads.some((read) => read.startsWith("photos")));
   });
 
-  it("builds every key from the database's photograph ids and the session's member, never from the request", async () => {
+  it("builds every key from the database's photograph ids and the session's member: a request that names others is refused", async () => {
     const ids = photoIds(1);
     const { world, log, removed } = setup({ ids });
-    const sneaky = { ...confirmed, keys: ["photos/someone-else/master.webp"], photoIds: photoIds(1, "c"), userId: "someone-else" };
-    assert.equal((await deleteAccount(ask(sneaky), world)).status, 200);
+    for (const named of [{ keys: ["photos/someone-else/master.webp"] }, { photoIds: photoIds(1, "c") }, { userId: "someone-else" }]) assert.equal((await deleteAccount(ask({ ...confirmed, ...named }), world)).status, 400);
+    assert.deepEqual(removed, []);
+    assert.equal((await deleteAccount(ask(confirmed), world)).status, 200);
     assert.deepEqual(removed.sort(), photoFileKeys(ids[0]!).sort());
     assert.ok(log.includes(`delete user ${memberId}`));
   });

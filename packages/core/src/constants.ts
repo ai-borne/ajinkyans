@@ -43,6 +43,8 @@ export const MASTER_JPEG_QUALITY = 92;
 export const MAX_COPY_BYTES = { master: 4 * 1024 * 1024, display: 1024 * 1024, thumb: 128 * 1024 } as const;
 // The most bytes one upload request may have: the three copies, and room for its details and the form around them.
 export const MAX_UPLOAD_REQUEST_BYTES = MAX_COPY_BYTES.master + MAX_COPY_BYTES.display + MAX_COPY_BYTES.thumb + 64 * 1024;
+// The most bytes of JSON any request may carry. The longest one there is, a bot check with a few short fields, has under 3 KB.
+export const JSON_BODY_MAX_BYTES = 16 * 1024;
 // The form field the day a photograph was taken is sent in. The copies are sent under the names of PHOTO_IMAGE_VARIANTS.
 export const CAPTURE_DAY_FIELD = "captureDay";
 // Every copy is sent as this type, and nothing else is accepted.

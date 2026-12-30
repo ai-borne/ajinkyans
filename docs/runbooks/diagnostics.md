@@ -6,7 +6,7 @@ This file holds settings only. Never put a key or token in it: the repository is
 
 ## Where to look
 
-1. An email from Sentry says that something new broke. Open it, or go to Sentry, Issues, project `ajinkyans`.
+1. An email from Sentry says that something new broke and that Sentry counts it as high priority. A fault of lower priority sends no email, so look at Issues now and then as well. Open it, or go to Sentry, Issues, project `ajinkyans`.
 2. The title is the kind of fault and, in brackets below, where it was. The tags on the right say the rest.
 
 | Tag | Means |
@@ -97,7 +97,7 @@ Faster, with no deploy: in Sentry, project `ajinkyans`, Settings, Client Keys (D
 | `SENTRY_DSN` | `apps/web/.dev.vars`, sent to the Worker by a deploy | The project's address, from Client Keys (DSN). Not a secret, but it is not in the code either. The development server never uses it: only what a deploy made sends reports |
 | `SENTRY_ORG`, `SENTRY_AUTH_TOKEN` | `apps/web/.dev.vars`, used by the deploy alone | Let the deploy send Sentry the source maps. The token is an organisation token, which can do nothing else. Without them reports still come, with the names of the built scripts and not our own lines |
 
-In Sentry, set on 26 December 2026: Data Scrubber on, default scrubbers on, IP addresses not stored, spike protection on, only error monitoring in use, and one email for each new fault. The free plan keeps 5,000 reports a month and stores them in the United States.
+In Sentry, set on 26 December 2026: Data Scrubber on, default scrubbers on, IP addresses not stored, spike protection on, only error monitoring in use, and one alert, which sends an email for each high priority issue (read back on 30 December 2026). The free plan keeps 5,000 reports a month and stores them in the United States.
 
 ## What keeps it safe
 

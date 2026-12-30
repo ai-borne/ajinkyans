@@ -47,7 +47,7 @@ export class SessionNotChecked extends Error {}
 const TOO_MANY_REQUESTS = 429;
 const SERVER_FAULT = 500;
 
-function couldNotCheck(error: unknown): boolean {
+export function couldNotCheck(error: unknown): boolean {
   if (isAuthRetryableFetchError(error)) return true;
   const { name, status } = isRecord(error) ? error : {};
   return name === "AuthUnknownError" || (typeof status === "number" && (status === TOO_MANY_REQUESTS || status >= SERVER_FAULT));

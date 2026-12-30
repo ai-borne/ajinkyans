@@ -1,8 +1,9 @@
-import { fetchDeletionPreview, isLastAdminRefusal } from "@ajinkyans/core";
+import { deleteAccountSchema, fetchDeletionPreview, isLastAdminRefusal } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { ownPhotoIds, ownSchoolNumber, type MemberClient } from "./account-member";
 import { APPLE_FIRST } from "./account-delete-request";
 import { doneDigest, readProgress, signProgress, type Progress } from "./account-delete-progress";
+import { readJson } from "./limited-body";
 import { PHOTOS_PER_ROUND, photoFileKeys } from "./r2";
 import { json } from "./responses";
 
@@ -30,16 +31,8 @@ export type AccountDeletionWorld = {
 export const FREE_PLAN_SUBREQUESTS = 50;
 export const OTHER_SUBREQUESTS = 10;
 
-type Body = { schoolNumber?: unknown; turnstileToken?: unknown; progress?: unknown; withoutApple?: unknown } | null;
-
-async function readBody(request: Request): Promise<Body> {
-  const body: unknown = await request.json().catch(() => null);
-  return typeof body === "object" && body !== null ? (body as Body) : null;
-}
-
 // Whether the typed number is the member's own, or "unread" when their profile cannot be read just now.
-async function matchesOwnNumber(client: MemberClient, userId: string, typed: unknown): Promise<boolean | "unread"> {
-  if (typeof typed !== "string") return false;
+async function matchesOwnNumber(client: MemberClient, userId: string, typed: string): Promise<boolean | "unread"> {
   const own = await ownSchoolNumber(client, userId).catch(() => "unread" as const);
   if (own === "unread") return own;
   return own != null && typed.trim() === own;
@@ -77,19 +70,21 @@ export async function deleteAccount(request: Request, world: AccountDeletionWorl
   const session = await world.session();
   if ("error" in session) return session.error;
   if (!world.deleteUser || !world.secret) return json({ error: apiErrors.serviceRole }, 503);
-  const body = await readBody(request);
+  const asked = await readJson(request, deleteAccountSchema);
+  if (!asked.ok) return json({ error: apiErrors.accountCheckFailed }, asked.status);
+  const body = asked.data;
   const { client, userId } = session;
-  const later = body?.progress !== undefined;
-  const progress = later ? await readProgress(world.secret, userId, body?.progress, world.now()) : null;
-  const passed = later ? progress !== null : await world.human(body?.turnstileToken);
+  const later = body.progress !== undefined;
+  const progress = later ? await readProgress(world.secret, userId, body.progress, world.now()) : null;
+  const passed = later ? progress !== null : await world.human(body.turnstileToken);
   if (!passed) return json({ error: apiErrors.accountCheckFailed }, 403);
   const unchanged = () => json({ error: later ? apiErrors.deletionStopped : apiErrors.accountUnchanged }, 503);
 
   // Apple's sign-in first, before anything is deleted. A member who can no longer use that Apple account may say so and still leave.
-  const appleOn = !later && session.appleSubject !== null && body?.withoutApple !== true && !(await world.appleOff(userId));
+  const appleOn = !later && session.appleSubject !== null && body.withoutApple !== true && !(await world.appleOff(userId));
   if (appleOn) return json({ error: apiErrors.appleFirst, needs: APPLE_FIRST }, 409);
 
-  const matches = await matchesOwnNumber(client, userId, body?.schoolNumber);
+  const matches = await matchesOwnNumber(client, userId, body.schoolNumber);
   if (matches === "unread") return unchanged();
   if (!matches) return json({ error: apiErrors.wrongSchoolNumber }, 400);
 

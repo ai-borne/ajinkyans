@@ -49,7 +49,7 @@ Cloudflare dashboard, Turnstile, widget "Ajinkyans", Edit Widget, Hostname Manag
 
 ### 5. A key for the weekly backup that reaches only the backups — [Sunil]
 
-1. **[Chrome]** Cloudflare dashboard, R2 Object Storage, Overview, "Manage API tokens", "Create Account API token". Name `ajinkyans-backup-github`, permission **Object Read & Write**, "Apply to specific buckets only": `ajinkyans-backups`. Stop before "Create".
+1. **[Chrome]** Cloudflare dashboard, R2 Object Storage, Overview, "Manage API tokens", "Create Account API token". Name `github-actions-backups-only` (the one in use since December 2026), permission **Object Read & Write**, "Apply to specific buckets only": `ajinkyans-backups`. Stop before "Create".
 2. **[Sunil]** Press Create. The page shows an Access Key ID and a Secret Access Key once. In a terminal of your own, not through Claude Code, in this repository, run these, and paste each value when asked (it is not shown):
 
    ```sh

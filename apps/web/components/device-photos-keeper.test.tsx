@@ -99,7 +99,7 @@ describe("the photographs kept on the device, on every member page", () => {
 
 describe("the photographs kept on the device, on the home and sign-in pages, which hold the sign-in form", () => {
   it("are wiped as it opens, with those still to be sent and any older copies", () => {
-    render(<LoginForm offers={[{ provider: "google", mark: null, look: "", label: copy.login.continue.google, opening: copy.login.opening.google }]} siteKey="" supabase={null} />);
+    render(<LoginForm offers={[{ provider: "google", mark: null, look: "", label: copy.login.continue.google, opening: copy.login.opening.google }]} siteKey="" supabase={null} unfinished={null} />);
     expect(clearDevicePhotos).toHaveBeenCalledTimes(1);
     expect(clearUnsentPhotos).toHaveBeenCalledTimes(1);
     expect(clearOldCopies).toHaveBeenCalledTimes(1);

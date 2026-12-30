@@ -42,10 +42,10 @@ describe("a member's choice about tag emails", () => {
   });
 
   it("is refused when it is no choice, or says whose it is", async () => {
-    for (const body of ["not json", null, {}, { tagEmail: "false" }, { tagEmail: null }, { tagEmail: false, memberId: "somebody-else" }, "x".repeat(5_000)]) {
+    for (const body of ["not json", null, {}, { tagEmail: "false" }, { tagEmail: null }, { tagEmail: false, memberId: "somebody-else" }]) {
       expect(await save(body)).toEqual({ status: 400, body: { error: apiErrors.choiceNotSaved } });
     }
-    expect(await save({ tagEmail: false }, { "content-length": "9000000" })).toEqual({ status: 400, body: { error: apiErrors.choiceNotSaved } });
+    expect(await save({ tagEmail: false }, { "content-length": "9000000" })).toEqual({ status: 413, body: { error: apiErrors.choiceNotSaved } });
     expect(session.queries).toEqual([]);
   });
 

@@ -2,7 +2,7 @@ import { notificationChoicesSchema, readNotificationChoices, saveNotificationCho
 import { apiErrors } from "@/content/api";
 import { reportServerError } from "@/lib/diagnostics-server";
 import { authedClient, json } from "@/lib/http";
-import { smallJson } from "@/lib/limited-body";
+import { readJson } from "@/lib/limited-body";
 
 function answer(result: ChoicesResult, step: "ask" | "save", failed: string) {
   if (result.ok) return json(result.choices);
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const auth = await authedClient(request);
   if ("error" in auth) return auth.error;
-  const choices = notificationChoicesSchema.safeParse(await smallJson(request));
-  if (!choices.success) return json({ error: apiErrors.choiceNotSaved }, 400);
+  const choices = await readJson(request, notificationChoicesSchema);
+  if (!choices.ok) return json({ error: apiErrors.choiceNotSaved }, choices.status);
   return answer(await saveNotificationChoices(auth.client, choices.data), "save", apiErrors.choiceNotSaved);
 }
