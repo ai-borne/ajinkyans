@@ -126,6 +126,14 @@ export const ADMIN_RECORD_DAYS = 365;
 // Pages of the lists that name other members, for one member in one hour: reported at the first number, refused past the second. The
 // migration repeats both; reading-pace.integration.test.ts keeps them in step.
 export const READING_PACE = { alert: 300, limit: 600 } as const;
+/**
+ * How a device asks which of the photographs it keeps the member may not see any more: this many at a time. Each question is a page of
+ * the count above, and is refused past `pages`, so that asking never takes the lists away from a member. The migration repeats both;
+ * kept-photos.integration.test.ts keeps them in step.
+ */
+export const KEPT_PHOTOS_QUESTION = { ids: 50, pages: 200 } as const;
+/** An app that was only put away asks again when it comes back, once the last clear answer is this old. */
+export const KEPT_PHOTOS_AGAIN_MS = 15 * 60 * 1000;
 /** Tags one member may take off photographs in one hour. The migration repeats it; remove-tags.integration.test.ts keeps them in step. */
 export const TAG_REMOVALS_PER_HOUR = 100;
 /** Photographs one person removed within an hour, from which it is reported. */
