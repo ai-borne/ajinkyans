@@ -29,27 +29,23 @@ The deploy command only deploys the newest commit of `main`.
 Supabase dashboard, project `Ajinkyans`, Authentication, URL Configuration:
 
 1. Site URL `https://ajinkyans.com`. Save.
-2. Redirect URLs, exactly these four:
+2. Redirect URLs, exactly these two:
    - `https://ajinkyans.com/auth/callback`
    - `https://ajinkyans.com/auth/connected`
-   - `http://localhost:5173/auth/callback`
-   - `http://localhost:5173/auth/connected`
 
-No `*` in any. The first of each pair is for signing in, the second for connecting another sign-in in Settings. Supabase compares the whole address, and sign-in sends exactly these. A `*` would let a sign-in code be sent to an address nobody chose.
-
-Undo: put the Site URL back to `http://localhost:5173`.
+No `*` in either, and no address on somebody's own computer: since 30 December 2026 nobody signs in at localhost. The first is for signing in, the second for connecting another sign-in in Settings. Supabase compares the whole address, and sign-in sends exactly these. A `*` would let a sign-in code be sent to an address nobody chose.
 
 ### 3. Google sign-in — [Chrome]
 
 Google Cloud console, the project that holds the "Ajinkyans Supabase" OAuth client:
 
-1. Google Auth Platform, Clients, "Ajinkyans Supabase". Authorized redirect URIs holds only the callback on [the database's project](database.md). Authorized JavaScript origins is not used, whatever it lists: the browser goes to Supabase, which talks to Google, so the site's own address is never a Google origin or redirect. **Change nothing here** if that is what it shows.
+1. Google Auth Platform, Clients, "Ajinkyans Supabase". Authorized redirect URIs holds only the callback on [the database's project](database.md). Authorized JavaScript origins is not used and lists `https://ajinkyans.com` only: the browser goes to Supabase, which talks to Google, so the site's own address is never a Google origin or redirect. **Change nothing here** if that is what it shows.
 2. Google Auth Platform, Audience. Publishing status must be **In production**. In "Testing", only listed test users can sign in. Press "Publish app" if needed. The app asks only for the name and email address, so Google needs no review for that.
-3. Google Auth Platform, Branding. Home page `https://ajinkyans.com`, privacy policy `https://ajinkyans.com/privacy`, authorized domain `ajinkyans.com`. Do not upload a logo now: a logo starts a review.
+3. Google Auth Platform, Branding. Home page `https://ajinkyans.com`, privacy policy `https://ajinkyans.com/privacy`, authorized domains `ajinkyans.com` and the database's project, nothing else. Do not upload a logo now: a logo starts a review.
 
 ### 4. Turnstile — [Chrome], only to check
 
-Cloudflare dashboard, Turnstile, widget "Ajinkyans", Hostname management lists `ajinkyans.com`, `localhost` and `127.0.0.1`. (Checked on 22 December 2026: it does.) The live Worker accepts a check made on `ajinkyans.com` only, whatever the widget lists. The other names redirect before any page is shown, so they need no entry.
+Cloudflare dashboard, Turnstile, widget "Ajinkyans", Edit Widget, Hostname Management lists `ajinkyans.com` only. (Checked on 30 December 2026: it does.) The live Worker accepts a check made on `ajinkyans.com` only, whatever the widget lists. The other names redirect before any page is shown, so they need no entry.
 
 ### 5. A key for the weekly backup that reaches only the backups — [Sunil]
 

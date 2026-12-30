@@ -91,15 +91,16 @@ describe("the deploy command", () => {
 describe("the sign-in addresses the runbooks give Supabase", () => {
   // Supabase compares the whole address, so sign-in sends exactly what is on its list and adds nothing. With a * there, a sign-in
   // code could be sent to an address nobody chose.
-  it("are the live site as the Site URL, and exact addresses with no wildcard, which is all that sign-in sends", () => {
+  // Nobody signs in on their own computer any more, and an address on the list that nobody uses is one more place for a code to go.
+  it("are the live site's own, exact and with no wildcard, and none on somebody's own computer", () => {
     assert.match(read("view-models/use-login.ts"), /redirectTo: `\$\{window\.location\.origin\}\/auth\/callback`/);
     assert.match(read("view-models/use-connect-sign-in.ts"), /CONNECTED_PATH = "\/auth\/connected"/);
     for (const path of ["../../docs/runbooks/first-deploy.md", "../../docs/runbooks/database.md"]) {
       const text = read(path);
-      for (const origin of [SITE_ORIGIN, "http://localhost:5173"]) assert.ok(text.includes(`\`${origin}/auth/connected\``), path);
+      assert.ok(text.includes(`\`${SITE_ORIGIN}/auth/connected\``), path);
       assert.ok(text.includes(`Site URL \`${SITE_ORIGIN}\``), path);
       assert.ok(text.includes(`\`${SITE_ORIGIN}/auth/callback\``), path);
-      assert.ok(text.includes("`http://localhost:5173/auth/callback`"), path);
+      assert.doesNotMatch(text, /https?:\/\/(localhost|127\.0\.0\.1)/, path);
       assert.doesNotMatch(text, /https?:\/\/[^\s`]*\*/, path);
     }
   });

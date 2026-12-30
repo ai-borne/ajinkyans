@@ -45,7 +45,7 @@ Sign in once. The global MCP server **playwright-profile** uses this directory.
 
 ## Ajinkyans app login
 
-Local dev uses Supabase **redirect** OAuth (`use-login.ts`), which works in real Chrome. Agents must use **`user-playwright`** for `/login` and localhost — **not** `cursor-ide-browser` (passkeys and Google OAuth fail in the IDE tab).
+Sign-in is Supabase **redirect** OAuth (`use-login.ts`), on `https://ajinkyans.com` only: nobody can sign in at localhost. Agents must use **`user-playwright`** for `/login` — **not** `cursor-ide-browser` (passkeys and Google OAuth fail in the IDE tab).
 
 ## Passkeys in the IDE browser tab
 
