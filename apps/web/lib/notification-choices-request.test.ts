@@ -10,7 +10,7 @@ function fetcher(answer: () => Promise<Response>) {
   return { calls, fetch: (path: string, init?: RequestInit) => (calls.push({ path, init }), answer()) };
 }
 const reply = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
-const broken = [reply({}), reply({ tagEmail: "yes" }), reply({ error: "no" }, 503), async () => new Response("<html>"), async () => { throw new TypeError("offline"); }];
+const broken = [reply({}), reply({ tagEmail: "yes" }), reply({ error: "no" }, 503), reply({ tagEmail: true }, 500), async () => new Response("<html>"), async () => { throw new TypeError("offline"); }];
 
 describe("the member's choices", () => {
   it("are read", async () => {

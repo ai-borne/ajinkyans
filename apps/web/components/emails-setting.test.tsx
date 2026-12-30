@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { copy } from "@/content/copy";
 import { readChoices, saveChoices } from "@/lib/notification-choices-request";
 import { axe } from "@/screen-test/axe";
 import { withProviders } from "@/screen-test/fake-supabase";
+import { useNotificationChoices } from "@/view-models/use-notification-choices";
 import { EmailsSetting } from "./emails-setting";
 
 // The page and its view-model together. Only the server's answers are made up.
@@ -71,12 +72,25 @@ describe("Emails, in Settings", () => {
     await waitFor(() => expect(theSwitch()).toBeEnabled());
     const user = userEvent.setup();
     await user.click(theSwitch());
+    expect(theSwitch()).toBeDisabled();
     await user.click(theSwitch());
     expect(saveChoices).toHaveBeenCalledTimes(1);
     expect(theSwitch()).not.toBeChecked();
     await act(async () => finish());
     await waitFor(() => expect(theSwitch()).toBeEnabled());
     expect(theSwitch()).not.toBeChecked();
+  });
+
+  it("sends one change even when it is asked for twice before the page has drawn", async () => {
+    vi.mocked(saveChoices).mockReturnValue(new Promise(() => undefined));
+    const { result } = renderHook(() => useNotificationChoices(), { wrapper: withProviders(null).Providers });
+    await waitFor(() => expect(result.current.canSwitch).toBe(true));
+    act(() => {
+      result.current.setTagEmail(false);
+      result.current.setTagEmail(true);
+    });
+    await waitFor(() => expect(saveChoices).toHaveBeenCalled());
+    expect(vi.mocked(saveChoices).mock.calls).toEqual([[{ tagEmail: false }]]);
   });
 
   it("says so when the choice could not be read, and offers no switch to press by mistake", async () => {
