@@ -11,10 +11,10 @@ const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const code = (path: string) => read(path).replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
 
-const FAST_ROUTES = ["app/api/v1/feed/route.ts", "app/api/v1/photos/[id]/image/[variant]/route.ts"];
+const FAST_ROUTES = ["app/api/v1/feed/route.ts", "app/api/v1/photos/[id]/image/[variant]/route.ts", "app/api/v1/photos/gone/route.ts"];
 
 describe("session check boundary", () => {
-  it("lets only the two routes that read photographs, a page of cards and one picture, use the fast local check", () => {
+  it("lets only the three routes that read photographs, a page of cards, one picture and which kept ones are to go, use the fast local check", () => {
     const users = appSourceFiles(root)
       .map((file) => relative(root, file))
       .filter((file) => /check:\s*"local"/.test(code(file)));

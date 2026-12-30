@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 import { CARD_LIST_ROOTS, photoIdPattern, photosGone, type FeedPost } from "@ajinkyans/core/client";
 import { devicePhotos } from "./device-photos";
 
@@ -26,16 +26,26 @@ export function noteGonePhoto(status: number, path: string, forget: Forget = for
 /** For the page of a photograph that was not found. Any other address means nothing. */
 export const forgetPhotoAt = (path: string, forget: Forget = forgetHere): void => forgetIn(PHOTO_PAGE, path, forget);
 
-/** Compares every list of posts with what it was, each time it is read again. */
-export function watchForGonePhotos(queries: QueryClient, forget: Forget = forgetHere): void {
+/** Compares every list of posts with what it was, each time it is read again, until it is told to stop. */
+export function whenPhotosGo(queries: QueryClient, tell: (photoIds: ReadonlySet<string>) => void): () => void {
   const lists: readonly unknown[] = CARD_LIST_ROOTS;
+  const cache = queries.getQueryCache();
   const seen = new WeakMap<object, readonly FeedPost[]>();
-  queries.getQueryCache().subscribe(({ query, type }) => {
-    const now: unknown = query.state.data;
-    if ((type !== "added" && type !== "updated") || !lists.includes(query.queryKey[0]) || !Array.isArray(now)) return;
+  const postsIn = ({ queryKey, state }: Query) => (lists.includes(queryKey[0]) && Array.isArray(state.data) ? (state.data as FeedPost[]) : null);
+  for (const query of cache.getAll()) {
+    const posts = postsIn(query);
+    if (posts) seen.set(query, posts);
+  }
+  return cache.subscribe(({ query, type }) => {
+    const now = type === "added" || type === "updated" ? postsIn(query) : null;
     const before = seen.get(query);
-    if (before === now) return;
-    seen.set(query, now as FeedPost[]);
-    if (before) for (const id of new Set(photosGone(before, now as FeedPost[]))) void forget(id);
+    if (!now || before === now) return;
+    seen.set(query, now);
+    const gone = new Set(before ? photosGone(before, now) : []);
+    if (gone.size > 0) tell(gone);
   });
 }
+
+/** Wipes from this device what the lists of a visit lose. */
+export const watchForGonePhotos = (queries: QueryClient, forget: Forget = forgetHere): void =>
+  void whenPhotosGo(queries, (photoIds) => photoIds.forEach((id) => void forget(id)));

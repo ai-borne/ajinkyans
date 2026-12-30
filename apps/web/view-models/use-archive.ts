@@ -15,6 +15,7 @@ import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
 import { usePagePlace, usePhotoPages } from "./use-photo-pages";
 import { useWhenAdded } from "./use-when-added";
+import { useWhenGone } from "./use-when-gone";
 
 /** One post with all its photographs, from the app's own server. */
 export const askForPost = (postId: string) => postsQueryOptions(memberFetch, { postId });
@@ -41,6 +42,9 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const filtered = sheetFilterCount(fields) > 0;
   const inHand = firstPosts && cursor == null && !filtered ? { posts: firstPosts, readAt: pageOpenedAt() } : undefined;
   const query = usePosts(ask, toPhotoFilters({ ...fields, cursor }), inHand);
+  // Further down, the first page is still read again when the app comes back: what has gone from it is on the screen too. It is watched
+  // from the start and not only from there on, or going on to the next page would read it again.
+  usePosts(ask, toPhotoFilters({ ...fields, cursor: null }));
   const { page, posts, last, canLoadMore, moreFailed, loadMore } = usePhotoPages(place, query);
   const next = useMemo(
     () => (ask && last ? postsQueryOptions(ask, toPhotoFilters({ batch, decade, house, occasion, schoolNumber, cursor: feedCursorFrom(last) })) : null),
@@ -69,6 +73,7 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
     place.startOver();
     void queries.invalidateQueries({ queryKey: photoFiltersKey(toPhotoFilters({ ...fields, cursor: null })) });
   }, grid.openPhoto != null);
+  useWhenGone({ earlier: place.earlier, shown: photos, open: grid.openPhoto, startOver: place.startOver });
 
   function clearPage() {
     place.startOver();

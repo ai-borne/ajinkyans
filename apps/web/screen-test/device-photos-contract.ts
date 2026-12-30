@@ -116,6 +116,15 @@ export function devicePhotosContract(version: string, makeWorld: () => DeviceWor
       assert.deepEqual([await has(photos, photo(2)), await has(photos, photo(2, "display")), await has(photos, photo(3))], [true, true, false]);
     });
 
+    it("says which photographs it has, each once, the one kept last before the others, and forgets several together", async () => {
+      const { photos } = await signedInAs(A);
+      assert.deepEqual(await photos.ids(), []);
+      for (const one of [photo(3), photo(1), photo(2), photo(1, "display")]) await photos.save(one);
+      assert.deepEqual(await photos.ids(), [photo(1).id, photo(2).id, photo(3).id]);
+      await photos.forget(photo(1).id, photo(2).id);
+      assert.deepEqual(await photos.ids(), [photo(3).id]);
+    });
+
     it("forgets every copy of a photograph that the server says is not there, and nothing else", async () => {
       const { world, photos } = await signedInAs(A);
       for (const variant of ["thumb", "display"] as const) for (const number of [1, 2]) await photos.save(photo(number, variant));
@@ -169,6 +178,7 @@ export function devicePhotosContract(version: string, makeWorld: () => DeviceWor
       world.refuse();
       await Promise.all([photos.openFor(A), photos.save(photo(1)), photos.forget(photo(1).id), photos.forgetAllBy(A), photos.turnOff(), photos.turnOn(A), photos.clear(), photos.clearOnSignOut()]);
       assert.equal(await photos.get(photo(1)), null);
+      assert.deepEqual(await photos.ids(), []);
       assert.deepEqual(await photos.used(), { photographs: 0, bytes: 0 });
     });
   });

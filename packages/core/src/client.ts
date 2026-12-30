@@ -3,6 +3,7 @@ export * from "./feed-query";
 export * from "./feed-page";
 export * from "./feed-post";
 export { photosGone } from "./feed-gone";
+export { askGonePhotos, GONE_PHOTOS_PATH } from "./kept-photos";
 export { CARD_LIST_ROOTS } from "./likes";
 export { photoIdPattern } from "./photo-image";
 export * from "./my-photos";
