@@ -92,7 +92,12 @@ export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
 // repeats the code, and account-deletion.integration.test.ts keeps the two in step), a post already holds all it may, and so
 // does a photograph with its tags (Phase 15; photo-tag-limit.integration.test.ts keeps that one in step), and a name with a word
 // that is kept for admins (names-apart.integration.test.ts).
-export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292", uploadCheck: "P4293", nameReserved: "P4031" } as const;
+export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292", uploadCheck: "P4293", nameReserved: "P4031", leaving: "P4032" } as const;
+// Once a member has begun to delete their account, no photograph is added to it for this long after each round of the deletion. The migration
+// repeats it; leaving.integration.test.ts keeps them in step.
+export const LEAVING_MINUTES = 15;
+/** The most photographs the server asks about at once, when it looks for those without a record. The migration repeats it; the same test looks. */
+export const RECORD_LOOKUP_MAX = 1000;
 // The ways to sign in, in the order they are shown (Phase 18). Each is the name Supabase knows it by.
 export const SIGN_IN_PROVIDERS = ["google", "apple"] as const;
 export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number];

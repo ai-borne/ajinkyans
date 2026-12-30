@@ -72,6 +72,8 @@ export default defineConfig({
       // The secret Supabase has too, made from Apple's key for six months at a time (docs/runbooks/security-settings.md). It switches a
       // member's Apple sign-in off before their account is deleted.
       APPLE_CLIENT_SECRET: bindings.secret(),
+      // "on" lets the daily job erase files that belong to no photograph; anything else only counts them (lib/stray-files.ts).
+      ERASE_STRAY_FILES: bindings.secret(),
       SERVER_TIMING: bindings.secret(),
       SENTRY_DSN: bindings.secret(),
       // How many error reports are passed on in a minute, from one address and in all. Sentry's free plan takes 5,000 a month.

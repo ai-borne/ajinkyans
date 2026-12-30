@@ -27,7 +27,7 @@ export type AccountDeletionWorld = {
 // One request may make about 50 subrequests on the Workers Free plan (10,000 on Paid). The bucket deletes up to
 // R2_DELETE_BATCH keys in one call, so a round is as many photographs as one call holds, each with photoFileKeys' files:
 // one storage subrequest, or R2_ATTEMPTS if it has to be tried again. The rest of the limit is kept for the other calls: the
-// session, Turnstile, the profile, the preview, the pages of ids, the admin delete, the sign-out.
+// session, Turnstile, the profile, the preview, the mark that they are leaving, the pages of ids, the admin delete, the sign-out.
 export const FREE_PLAN_SUBREQUESTS = 50;
 export const OTHER_SUBREQUESTS = 10;
 
@@ -91,6 +91,9 @@ export async function deleteAccount(request: Request, world: AccountDeletionWorl
   const preview = await fetchDeletionPreview(client);
   if (!preview) return unchanged();
   if (preview.lastAdmin) return json({ error: apiErrors.lastAdmin }, 409);
+
+  // From here on the database takes no new photograph for this account, so none can be stored behind the list that follows.
+  if ((await client.rpc("start_leaving")).error) return unchanged();
 
   // Sorted here too, so the cursor compares the way the list is ordered whatever order the pages came in.
   const ids = await ownPhotoIds(client).then((list) => list.sort(), () => null);

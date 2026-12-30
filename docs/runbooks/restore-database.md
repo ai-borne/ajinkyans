@@ -23,6 +23,8 @@ The program that copies the photographs also looks here once an hour, and Sentry
 
 ## The steps
 
+First of all, switch off the nightly erasing of files that have no record: set the secret `ERASE_STRAY_FILES` to `off` in Cloudflare (Workers, `ajinkyans`, Settings, Variables and Secrets) and in `apps/web/.dev.vars`. Photographs added after the backup have files and no record. Switch it on again when everything is back and its line in the log names no photograph you miss ([how it works](photo-copies.md#files-that-belong-to-no-photograph)).
+
 1. **Get the backup.** Cloudflare, R2, `ajinkyans-backups`, folder `weekly`: download the newest file that is from before the damage.
 2. **Make a new project** in Supabase with the region and the two ticks that [the database page](database.md#choosing-the-region) names. Save its database password in your password manager.
 3. **Find two names.** Project Settings, General: the project's reference. Connect, Session pooler: the host, which ends in `.pooler.supabase.com`.

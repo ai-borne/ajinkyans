@@ -17,6 +17,6 @@ describe("forgetting old lines of the admin record", () => {
 
   it("runs with the daily job, beside the erasing of photographs", () => {
     const worker = readFileSync(new URL("../worker.ts", import.meta.url), "utf8");
-    assert.match(worker, /Promise\.all\(\[runErasure\(erasureWorld\(env\), report\), runForgetting\(forgetOldActions\(env\), report\)\]\)/);
+    assert.match(worker, /Promise\.all\(\[runErasure\(erasureWorld\(env\), report\), runForgetting\(forgetOldActions\(env\), report\), runStrayTidy\(strayWorld\(env\), report\)\]\)/);
   });
 });

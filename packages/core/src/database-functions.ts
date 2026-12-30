@@ -124,7 +124,17 @@ export type DatabaseFunctions = {
     Args: { p_provider: SignInProvider };
     Returns: undefined;
   };
-  // Counts a photograph before it is stored, or refuses with DB_ERROR_CODES.uploadCheck (Phase 17).
+  // Notes that the signed-in member is deleting their account. No photograph is added to it for LEAVING_MINUTES.
+  start_leaving: {
+    Args: Record<string, never>;
+    Returns: undefined;
+  };
+  // Service role only: which of these photographs, at most RECORD_LOOKUP_MAX, have no row at all.
+  photos_without_record: {
+    Args: { p_ids: string[] };
+    Returns: { id: string }[];
+  };
+  // Counts each try to add a photograph before it is stored, or refuses with DB_ERROR_CODES.uploadCheck, or DB_ERROR_CODES.leaving.
   claim_upload: {
     Args: { p_upload_key: string };
     Returns: undefined;

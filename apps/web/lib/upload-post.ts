@@ -5,7 +5,7 @@ import { refusedForGood } from "./database-refusal";
 import { reportServerError } from "./diagnostics-server";
 import { savedUploadError } from "./upload-gate";
 
-type Refused = { ok: false; status: 400 | 429 | 503; error: string };
+type Refused = { ok: false; status: 400 | 409 | 429 | 503; error: string };
 
 /** The post an upload says it is in. A page opened before posts names none, and gets one of its own by `ownKey`; half of one is refused. */
 export function readUploadPost(form: FormData, ownKey: string): { ok: true; post: UploadPost } | { ok: false } {

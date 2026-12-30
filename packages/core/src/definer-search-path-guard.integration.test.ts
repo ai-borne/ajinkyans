@@ -224,6 +224,20 @@ describe("every security definer function in the migrations", () => {
     expect(rows.filter(({ server }) => server).map(({ proname }) => proname)).toEqual(["claim_tag_emails", "tag_emails_failed"]);
     expect(rows.filter(({ prosecdef }) => !prosecdef).map(({ proname }) => proname)).toEqual(["count_today", "used_today", "wants_tag_email"]);
   });
+
+  it("covers leaving and missing records: a member may only say that they leave, and only the server may ask what has no record", async () => {
+    const { rows } = await db.query<Record<string, unknown>>(
+      `select proname, prosecdef, proconfig = array['search_path=""'] as safe, has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+       from pg_proc where pronamespace = 'public'::regnamespace and proname in ('is_leaving', 'photos_without_record', 'start_leaving') order by proname`,
+    );
+    const closed = { safe: true, member: false, anon: false, server: false };
+    expect(rows).toEqual([
+      { proname: "is_leaving", prosecdef: false, ...closed },
+      { proname: "photos_without_record", prosecdef: true, ...closed, server: true },
+      { proname: "start_leaving", prosecdef: true, ...closed, member: true },
+    ]);
+  });
 });
 
 describe("every function in the migrations, whoever it runs as", () => {

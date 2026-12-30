@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { LEAVING_MINUTES } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import {
   FREE_PLAN_SUBREQUESTS,
@@ -67,6 +68,13 @@ describe("deleting an account in rounds", () => {
     const { world, log } = setup({ ids: photoIds(PHOTOS_PER_ROUND * 3) });
     await follow(world);
     assert.deepEqual(log.filter((line) => line.startsWith("human")), ["human human-token"]);
+  });
+
+  it("closes the account to new photographs again in every round, so it stays closed for as long as the deletion goes on", async () => {
+    const { world, log } = setup({ ids: photoIds(PHOTOS_PER_ROUND * 2 + 1) });
+    const answers = await follow(world);
+    assert.equal(log.filter((line) => line === "leaving").length, answers.length);
+    assert.ok(LEAVING_MINUTES * 60_000 > PROGRESS_LIFETIME_MS);
   });
 
   it("checks the typed number again in every round", async () => {

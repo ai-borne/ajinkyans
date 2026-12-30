@@ -12,7 +12,7 @@ import type { DiagnosticReport } from "./diagnostics";
 export type FailureKind = "tryAgain" | "wait" | "signIn" | "check" | "cannotWork";
 
 /** Said beside a refusal's words by the upload route, where the status alone does not tell what would help. */
-export const REFUSAL = { botCheck: "bot-check", details: "details" } as const;
+export const REFUSAL = { botCheck: "bot-check", details: "details", leaving: "leaving" } as const;
 export type Refusal = (typeof REFUSAL)[keyof typeof REFUSAL];
 
 /** Its message is for the member to read. The status it was answered with, or what was thrown, is for a report. */
@@ -35,7 +35,7 @@ const REQUEST_TIMEOUT = 408;
 function sort(status: number, reply: { error?: string; reason?: string } | null): FailureKind {
   if (status === 401) return "signIn";
   if (reply?.reason === REFUSAL.botCheck) return "check";
-  if (status === 429 || reply?.reason === REFUSAL.details) return "wait";
+  if (status === 429 || reply?.reason === REFUSAL.details || reply?.reason === REFUSAL.leaving) return "wait";
   if (status === REQUEST_TIMEOUT) return "tryAgain";
   // The app gives a reason in words whenever it refuses a photograph. Without one, something on the way answered in its place.
   return status >= 400 && status < 500 && reply?.error ? "cannotWork" : "tryAgain";

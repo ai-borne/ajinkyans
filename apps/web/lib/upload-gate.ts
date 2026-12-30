@@ -52,8 +52,9 @@ export function assessUpload(input: {
 }
 
 /** What a member is told when the database refuses a photograph, or the post it was to go in. Never the database's own words. */
-export function savedUploadError(code: string | undefined, detail?: string): { status: 400 | 429 | 503; error: string; reason?: Refusal } {
+export function savedUploadError(code: string | undefined, detail?: string): { status: 400 | 409 | 429 | 503; error: string; reason?: Refusal } {
   if (code === DB_ERROR_CODES.uploadCheck) return { status: 429, error: apiErrors.uploadNeedsCheck, reason: REFUSAL.botCheck };
+  if (code === DB_ERROR_CODES.leaving) return { status: 409, error: apiErrors.accountLeaving, reason: REFUSAL.leaving };
   if (code === DB_ERROR_CODES.tooMany || detail?.includes("burst limit reached")) {
     return { status: 429, error: apiErrors.burst };
   }

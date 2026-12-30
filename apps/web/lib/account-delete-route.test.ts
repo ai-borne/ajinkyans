@@ -129,7 +129,7 @@ describe("deleting an account: files, then the member, then the session", () => 
     const response = await deleteAccount(ask(confirmed), world);
     assert.deepEqual(await answer(response), { status: 200, body: { ok: true } });
     assert.deepEqual(removed.sort(), ids.flatMap(photoFileKeys).sort());
-    assert.deepEqual(log, ["human human-token", `files ${ids.length * photoFileKeys(ids[0]!).length}`, `delete user ${memberId}`, "end session"]);
+    assert.deepEqual(log, ["human human-token", "leaving", `files ${ids.length * photoFileKeys(ids[0]!).length}`, `delete user ${memberId}`, "end session"]);
   });
 
   // Not the cache: Chrome holds the answer back until its cache is empty, more than a minute on a phone.
@@ -138,6 +138,26 @@ describe("deleting an account: files, then the member, then the session", () => 
     const response = await deleteAccount(ask(confirmed), world);
     assert.equal(response.headers.get("clear-site-data"), '"cookies"');
     assert.equal(response.headers.get("cache-control"), "private, no-store");
+  });
+
+  it("closes the account to new photographs once every check has passed, and before it lists the ones there are", async () => {
+    const { world, log, reads } = setup();
+    await deleteAccount(ask(confirmed), world);
+    assert.equal(reads.filter((line) => line === "rpc start_leaving").length, 1);
+    assert.ok(reads.indexOf("rpc account_deletion_preview") < reads.indexOf("rpc start_leaving"));
+    assert.ok(reads.indexOf("rpc start_leaving") < reads.findIndex((line) => line.startsWith("rpc own_photo_ids")));
+    assert.ok(log.indexOf("leaving") < log.findIndex((line) => line.startsWith("files")));
+  });
+
+  it("deletes nothing when the account cannot be closed to new photographs, and closes none that is not being deleted", async () => {
+    const down = setup({ markFails: true });
+    const response = await deleteAccount(ask(confirmed), down.world);
+    assert.deepEqual([response.status, await response.json(), down.removed], [503, { error: apiErrors.accountUnchanged }, []]);
+    for (const scenario of [{ human: false }, { profileNumber: "9999" }, { apple: "on" as const }, { previewFails: true }]) {
+      const { world, log } = setup(scenario);
+      await deleteAccount(ask(confirmed), world);
+      assert.ok(!log.includes("leaving"), JSON.stringify(scenario));
+    }
   });
 
   it("lists the member's photographs with own_photo_ids(), every page, never by reading photos as the member", async () => {
@@ -163,13 +183,13 @@ describe("deleting an account: files, then the member, then the session", () => 
   it("deletes the member even when they posted nothing, without asking storage", async () => {
     const { world, log } = setup({ ids: [] });
     assert.equal((await deleteAccount(ask(confirmed), world)).status, 200);
-    assert.deepEqual(log, ["human human-token", `delete user ${memberId}`, "end session"]);
+    assert.deepEqual(log, ["human human-token", "leaving", `delete user ${memberId}`, "end session"]);
   });
 
   it("stops before the member is deleted when storage fails, keeps the session, and says so", async () => {
     const { world, log } = setup({ storageFails: true });
     assert.deepEqual(await answer(await deleteAccount(ask(confirmed), world)), { status: 502, body: { error: apiErrors.storageKept } });
-    assert.deepEqual(log, ["human human-token"]);
+    assert.deepEqual(log, ["human human-token", "leaving"]);
   });
 
   it("deletes nothing when the member's photographs cannot be listed, or a listed id is not an id", async () => {

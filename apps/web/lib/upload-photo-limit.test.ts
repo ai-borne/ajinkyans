@@ -59,6 +59,13 @@ describe("a member who has added a great many", () => {
     assert.ok(!JSON.stringify(sent).includes(memberId) && !JSON.stringify(sent).includes(uploadKey));
   });
 
+  it("is told so when their account is being deleted, and nothing is stored or left behind, at whichever step the database says it", async () => {
+    for (const scenario of [{ claimRefuses: DB_ERROR_CODES.leaving }, { insertRefuses: DB_ERROR_CODES.leaving }]) {
+      const { status, body, stored } = await send(scenario);
+      assert.deepEqual([status, body, stored.size], [409, { error: apiErrors.accountLeaving, reason: REFUSAL.leaving }, 0]);
+    }
+  });
+
   it("is let through by nothing but the database's yes: no answer to the question stores nothing, and the phone tries again", async () => {
     for (const claimRefuses of ["PGRST202", "XX000"]) {
       const { status, body, stored } = await send({ claimRefuses });

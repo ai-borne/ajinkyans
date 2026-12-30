@@ -26,6 +26,7 @@ export type Scenario = {
   previewFails?: boolean;
   profileFails?: boolean;
   listFails?: boolean;
+  markFails?: boolean;
   storageFails?: boolean;
   userError?: unknown;
   // For later rounds: how many calls of each kind succeed before the rest fail.
@@ -86,6 +87,10 @@ export function setup(scenario: Scenario = {}) {
   function rpc(name: string) {
     reads.push(`rpc ${name}`);
     if (name === "own_photo_ids") return ownIds;
+    if (name === "start_leaving") {
+      log.push("leaving");
+      return Promise.resolve({ data: null, error: scenario.markFails ? { message: "down" } : null });
+    }
     previews += 1;
     const fails = scenario.previewFails || (scenario.previewFailsAfter !== undefined && previews > scenario.previewFailsAfter);
     if (name !== "account_deletion_preview" || fails) return Promise.resolve({ data: null, error: { message: "down" } });

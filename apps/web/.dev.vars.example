@@ -19,6 +19,8 @@ PHOTO_LINK_SECRET=
 SERVER_TIMING=on
 # "on" shows "Continue with Apple". Anything else hides it (docs/runbooks/security-settings.md).
 APPLE_SIGN_IN=
+# "on" lets the daily job erase files that belong to no photograph. Anything else only counts them (docs/runbooks/photo-copies.md).
+ERASE_STRAY_FILES=
 # Made from Apple's key, for six months at most. Used only to switch Apple's sign-in off when an account is deleted.
 APPLE_CLIENT_SECRET=
 # Where the live site sends error reports. The deploy reads it here; nothing is ever sent from your own computer (docs/runbooks/diagnostics.md).

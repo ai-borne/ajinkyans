@@ -92,6 +92,18 @@ export async function getPhotoObject(env: CloudflareEnv, key: string): Promise<S
   return object ? { body: object.body, etag: object.httpEtag, size: object.size } : null;
 }
 
+/** Where every photograph's files are. */
+export const PHOTOS_FOLDER = "photos/";
+export type ListedObject = { key: string; uploaded: Date };
+
+/** The next page of photographs' files after a name, in the order of their names. */
+export async function listPhotoObjects(env: CloudflareEnv, after: string): Promise<{ objects: ListedObject[]; truncated: boolean }> {
+  const page = await timed<{ objects: ListedObject[]; truncated: boolean }>("r2-list", PATH_BINDING, () =>
+    attempt(() => env.PHOTOS_BUCKET.list({ prefix: PHOTOS_FOLDER, startAfter: after })),
+  );
+  return { objects: page.objects, truncated: page.truncated };
+}
+
 // Deletes every key, or fails. A key that is already gone counts as deleted, so a second try after a failure is safe.
 export async function deletePhotoObjects(env: CloudflareEnv, keys: string[]): Promise<void> {
   for (let from = 0; from < keys.length; from += R2_DELETE_BATCH) {
