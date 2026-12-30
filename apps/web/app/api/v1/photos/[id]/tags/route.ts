@@ -42,7 +42,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return json({ error: copy.photo.tagFailed }, 400);
   }
   const env = workerEnv();
-  await deliverTagEmails(tagEmailService(env), env, { photoId: id, tagger: auth, site: siteUrl(request, env) });
+  await deliverTagEmails(tagEmailService(env), env, { photoId: id, site: siteUrl(request, env) });
   const saved = new Set(added.map(({ school_number }) => school_number));
   return json({ saved: numbers.filter((number) => saved.has(number)), skipped: numbers.filter((number) => !saved.has(number)) } satisfies TagResult);
 }

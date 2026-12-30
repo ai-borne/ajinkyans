@@ -81,11 +81,8 @@ function removeTagAnswer({ p_photo_id: photoId, p_tag_id: tagId }: Record<string
   return answer(200, removableTags(photoId, memberId).find(({ id }) => id === tagId)?.id ?? null);
 }
 
-// What the server's own client asks after a tag: who to email. Nobody here has an address.
-function tagEmailAnswer(call: string): FakeAnswer | null {
-  if (call === "POST /rest/v1/rpc/tag_email_candidates") return answer(200, []);
-  return call === "POST /rest/v1/rpc/tag_emails_sent_today" ? answer(200, 0) : null;
-}
+// What the server's own client asks after a tag: which emails go. Nobody here has an address.
+const tagEmailAnswer = (call: string): FakeAnswer | null => (call === "POST /rest/v1/rpc/claim_tag_emails" ? answer(200, []) : null);
 
 // Family links are read by the server's own client, never by a member's session.
 const FAMILY_CALLS = ["GET /rest/v1/share_links", "POST /rest/v1/rpc/share_link_header", "POST /rest/v1/rpc/shared_posts", "POST /rest/v1/rpc/share_link_shows"];
@@ -144,6 +141,11 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
   const profile = profileOf(memberId);
   if (ADMIN_ONLY.includes(call)) return profile?.role === "admin" ? adminAnswer(call) : answer(403, { message: "Admins only" });
   switch (call) {
+    // Nothing is kept, so it is on again after a reload. A test that needs it off says so.
+    case "POST /rest/v1/rpc/my_notification_choices":
+      return answer(200, [{ tag_email: true }]);
+    case "POST /rest/v1/rpc/choose_notifications":
+      return typeof body.p_tag_email === "boolean" ? answer(200, null) : answer(400, { message: "no choice" });
     case "POST /rest/v1/rpc/viewer_context":
       return answer(200, [{ profile, vouching: true, unread: UNREAD }]);
     case "POST /rest/v1/rpc/feed_posts":

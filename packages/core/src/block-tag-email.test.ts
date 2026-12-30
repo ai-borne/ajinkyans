@@ -48,7 +48,7 @@ describe("no tag email to a member who has blocked the tagger", () => {
   });
 
   it("the email picker leaves out every member who has blocked the tagger, whenever the block was made", () => {
-    expect(latest("tag_email_candidates")).toMatch(blockedBy("n\\.user_id", "n\\.actor_id"));
+    for (const picker of ["tag_email_candidates", "claim_tag_emails"]) expect(latest(picker), picker).toMatch(blockedBy("n\\.user_id", "n\\.actor_id"));
   });
 
   it("only the service role picks, counts and records tag emails, for the tagger the server names", () => {

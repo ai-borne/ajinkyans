@@ -15,6 +15,7 @@ export default async function DirectoryPage() {
     <main className="grid gap-4">
       <PageTitle>{copy.directory.title}</PageTitle>
       <p className="max-w-reading text-text-muted">{copy.directory.lede}</p>
+      <p className="max-w-reading text-text-muted">{copy.directory.limits}</p>
       <DirectoryList siteKey={workerEnv().TURNSTILE_SITE_KEY ?? ""} />
     </main>
   );

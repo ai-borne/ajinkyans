@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { retiredFunctions } from "./archive-link-removal-fixture";
 import { openChainDb } from "./definer-chain-fixture";
 import { hardenedFunctions, unsafeDefinersSql } from "./definer-guard";
+import { retiredWithTagEmails } from "./daily-limits-fixture";
 import { droppedFunctions } from "./former-captain-fixture";
 import { retiredWithVouching } from "./phase-19b-fixture";
 import { retiredWithCaptions } from "./photo-caption-removal-fixture";
@@ -28,7 +29,7 @@ describe("every security definer function in the migrations", () => {
     const { rows } = await db.query<{ proname: string }>(
       `select proname from pg_proc p where prosecdef and pronamespace = 'public'::regnamespace`,
     );
-    const gone: readonly string[] = [...droppedFunctions, ...retiredFunctions, ...retiredWithCaptions, ...retiredWithVouching];
+    const gone: readonly string[] = [...droppedFunctions, ...retiredFunctions, ...retiredWithCaptions, ...retiredWithVouching, ...retiredWithTagEmails];
     const stillThere = hardenedFunctions.filter((name) => !gone.includes(name));
     expect(rows.map((row) => row.proname)).toEqual(expect.arrayContaining([...stillThere, "remove_photo"]));
   });
@@ -208,6 +209,32 @@ describe("every security definer function in the migrations", () => {
     expect(rows.filter(({ safe, member, anon }) => !safe || member || anon)).toEqual([]);
     expect(rows.filter(({ server }) => server).map(({ proname }) => proname)).toEqual(["forget_old_admin_actions", "vouch_by_server"]);
     expect(rows.filter(({ prosecdef }) => !prosecdef).map(({ proname }) => proname)).toEqual(["one_space_in_name", "who_acts"]);
+  });
+
+  it("covers the daily limits: every one has an empty search_path, members reach only their own choice, and only the server claims emails", async () => {
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; safe: boolean; member: boolean; anon: boolean; server: boolean }>(
+      `select proname, prosecdef, proconfig = array['search_path=""'] as safe, has_function_privilege('authenticated', oid, 'execute') as member,
+              has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+       from pg_proc where pronamespace = 'public'::regnamespace and proname = any($1) order by proname collate "C"`,
+      [["choose_notifications", "claim_tag_emails", "count_today", "guard_name", "my_notification_choices", "tag_emails_failed", "used_today", "wants_tag_email"]],
+    );
+    expect(rows).toHaveLength(8);
+    expect(rows.filter(({ safe, anon }) => !safe || anon)).toEqual([]);
+    expect(rows.filter(({ member }) => member).map(({ proname }) => proname)).toEqual(["choose_notifications", "my_notification_choices"]);
+    expect(rows.filter(({ server }) => server).map(({ proname }) => proname)).toEqual(["claim_tag_emails", "tag_emails_failed"]);
+    expect(rows.filter(({ prosecdef }) => !prosecdef).map(({ proname }) => proname)).toEqual(["count_today", "used_today", "wants_tag_email"]);
+  });
+});
+
+describe("every function in the migrations, whoever it runs as", () => {
+  it("has a fixed search_path, and utc_day_start an empty one", async () => {
+    const { rows } = await db.query<{ fn: string; path: string | null }>(
+      `select p.proname as fn, (select c.setting from unnest(coalesce(p.proconfig, '{}')) c(setting) where c.setting ~ '^search_path=') as path
+       from pg_proc p where p.pronamespace = 'public'::regnamespace and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')`,
+    );
+    expect(rows.length).toBeGreaterThan(40);
+    expect(rows.filter(({ path }) => path === null)).toEqual([]);
+    expect(rows.find(({ fn }) => fn === "utc_day_start")?.path).toBe('search_path=""');
   });
 });
 

@@ -23,6 +23,7 @@ export function archiveAccessAfterCreate(input: { vouchingEnabled?: boolean; fou
   return hasArchiveAccess("pending", readVouchingEnabled(input.vouchingEnabled));
 }
 
+/** What to tell the member, and whether it is their name that has to be another one: the box for it is shown then. */
 export function profileWriteError(error: {
   code?: string;
   message?: string;
@@ -34,5 +35,6 @@ export function profileWriteError(error: {
   if (error.code === DB_ERROR_CODES.duplicate && /username/i.test(text)) {
     return { message: copy.profile.nameTaken, nameTaken: true };
   }
+  if (error.code === DB_ERROR_CODES.nameReserved) return { message: copy.profile.nameReserved, nameTaken: true };
   return { message: copy.profile.check, nameTaken: false };
 }

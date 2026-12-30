@@ -76,7 +76,7 @@ Tag emails are on. Without `RESEND_API_KEY` and `RESEND_FROM` the site works and
 
 - **Tested** on 23 December 2026 with one tag between two accounts: Resend showed "Delivered", the email reached the inbox, not spam, and its link opened the photograph.
 - **Limits:** the Resend account also sends another project's mail, so the Free plan's 100 emails a day and 3,000 a month are shared. Do not change that project's domain or key.
-- **No setting turns tag emails off** for a member. Blocking the person who tags stops theirs.
+- **A member switches tag emails off** in Settings, under Emails; the last line of each email links there. Blocking the person who tags stops theirs. The daily limits are in the database (`claim_tag_emails`), with the numbers in `packages/core/src/constants.ts`.
 
 Undo: take the two `RESEND_` lines out of `apps/web/.dev.vars`, deploy again, and check that a new tag sends nothing. Then delete the key in Resend and, if wanted, the domain and the three records.
 

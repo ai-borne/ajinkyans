@@ -105,7 +105,7 @@ describe("components use the tokens", () => {
   it("styles the basic parts with role names only, never a raw palette name or hex value", () => {
     const dir = join(root, "components/ui");
     const files = readdirSync(dir).filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"));
-    assert.deepEqual(files.sort(), ["arrow.tsx", "button.tsx", "card.tsx", "choice.tsx", "disclosure.tsx", "input.tsx", "label.tsx", "page-title.tsx", "remove-chip.tsx", "section-title.tsx", "select.tsx", "sheet.tsx", "taken-over.tsx", "textarea.tsx"]);
+    assert.deepEqual(files.sort(), ["arrow.tsx", "button.tsx", "card.tsx", "choice.tsx", "disclosure.tsx", "input.tsx", "label.tsx", "page-title.tsx", "remove-chip.tsx", "section-title.tsx", "select.tsx", "sheet.tsx", "switch-row.tsx", "taken-over.tsx", "textarea.tsx"]);
     for (const file of files) {
       const source = readFileSync(join(dir, file), "utf8");
       assert.doesNotMatch(source, RAW_PALETTE, file);
@@ -189,10 +189,10 @@ describe("the shared look", () => {
 
   it("keeps the darker line for what a member presses, types in or drops a photograph on, and a progress bar's track", () => {
     assert.deepEqual(filesWith(/\bborder-border\b(?!-)/), [
-      "components/device-photos-setting.tsx",
       "components/ui/button.tsx",
       "components/ui/choice.tsx",
       "components/ui/input.tsx",
+      "components/ui/switch-row.tsx",
       "components/upload-photo-row.tsx",
       "components/upload-picker.tsx",
       "components/upload-progress-bar.tsx",

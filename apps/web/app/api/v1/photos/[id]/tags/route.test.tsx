@@ -10,7 +10,7 @@ import { DELETE, POST } from "./route";
 // refused, unless it asked for numbers already there to be passed over. That the database allows this to a member is proved in
 // packages/core (photo-tag-limit.integration.test.ts).
 const PHOTO = "7d3f5a52-0c2e-4f6e-9a55-1b6a2f0c9e01";
-const world = vi.hoisted(() => ({ tags: new Set<string>(), refusal: null as { code: string; message: string } | null, emailed: 0, tagger: "", saving: [] as string[],
+const world = vi.hoisted(() => ({ tags: new Set<string>(), refusal: null as { code: string; message: string } | null, emailed: [] as unknown[], saving: [] as string[],
   signedIn: true, member: { status: "vouched", role: "alumnus" } as { status: string; role: string } | null, vouching: true, asked: [] as [string, unknown][], removal: { body: null as unknown, status: 200 } }));
 
 const answer = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -45,7 +45,7 @@ vi.mock("@/lib/http", () => ({
 vi.mock("@/lib/env", () => ({ workerEnv: () => ({}), siteUrl: () => "https://example.test" }));
 vi.mock("@/lib/diagnostics-server", () => ({ reportServerError: vi.fn() }));
 vi.mock("@/lib/tag-email-service", () => ({ tagEmailService: () => null }));
-vi.mock("@/lib/tags", () => ({ deliverTagEmails: async (_service: unknown, _env: unknown, job: { tagger: { userId: string } }) => void Object.assign(world, { emailed: world.emailed + 1, tagger: job.tagger.userId }) }));
+vi.mock("@/lib/tags", () => ({ deliverTagEmails: async (_service: unknown, _env: unknown, job: unknown) => void world.emailed.push(job) }));
 
 async function tag(schoolNumbers: string) {
   const request = new Request(`http://localhost/api/v1/photos/${PHOTO}/tags`, { method: "POST", body: JSON.stringify({ schoolNumbers }) });
@@ -53,14 +53,13 @@ async function tag(schoolNumbers: string) {
   return { status: response.status, body: (await response.json()) as { saved?: string[]; skipped?: string[]; error?: string } };
 }
 
-beforeEach(() => Object.assign(world, { tags: new Set(["1204"]), refusal: null, emailed: 0, signedIn: true, member: { status: "vouched", role: "alumnus" }, vouching: true, asked: [], removal: { body: null, status: 200 } }));
+beforeEach(() => Object.assign(world, { tags: new Set(["1204"]), refusal: null, emailed: [], signedIn: true, member: { status: "vouched", role: "alumnus" }, vouching: true, asked: [], removal: { body: null, status: 200 } }));
 
 describe("adding school numbers to a photograph", () => {
   it("saves the new ones when one of those sent is already there, and says which were saved and which were already there", async () => {
     expect(await tag("1204, 1188, 1190")).toEqual({ status: 200, body: { saved: ["1188", "1190"], skipped: ["1204"] } });
     expect([...world.tags].sort()).toEqual(["1188", "1190", "1204"]);
-    expect(world.emailed).toBe(1);
-    expect(world.tagger).toBe("u1");
+    expect(world.emailed).toEqual([{ photoId: PHOTO, site: "https://example.test" }]);
   });
 
   it("says nothing was saved when every number sent is already there", async () => {
@@ -95,7 +94,7 @@ describe("adding school numbers to a photograph", () => {
       world.refusal = { code, message: 'new row violates row-level security policy for table "photo_tags"' };
       expect(await tag("1188")).toEqual({ status: 400, body: { error: copy.photo.tagFailed } });
     }
-    expect(world.emailed).toBe(0);
+    expect(world.emailed).toEqual([]);
   });
 
   it("reports numbers that could not be saved, with the database's code and none of its words, but not a full photograph", async () => {

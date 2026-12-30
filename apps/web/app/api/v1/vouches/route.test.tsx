@@ -59,9 +59,17 @@ describe("vouching for a member", () => {
     expect(await vouch(raised("you cannot vouch for yourself"))).toEqual({ status: 400, body: { error: apiErrors.vouchSelf } });
     expect(await vouch(raised("only a vouched alumnus can vouch"))).toEqual({ status: 400, body: { error: apiErrors.vouchNotYet } });
     expect(await vouch(raised("already vouched"))).toEqual({ status: 400, body: { error: apiErrors.vouchedAlready } });
+    expect(await vouch(raised("too many vouches today"))).toEqual({ status: 400, body: { error: apiErrors.vouchDayFull } });
+    expect(await vouch(raised("too soon to vouch"))).toEqual({ status: 400, body: { error: apiErrors.vouchTooSoon } });
     // Two members at the same moment: the second meets the table's own rule.
     expect(await vouch({ code: DB_ERROR_CODES.duplicate, message: "words" })).toEqual({ status: 400, body: { error: apiErrors.vouchedAlready } });
     expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it("says the limits in the numbers the database holds, in the words Sunil approved", () => {
+    expect(apiErrors.vouchDayFull).toBe("You have vouched for 5 members today. You can go on tomorrow.");
+    expect(apiErrors.vouchTooSoon).toBe("You can vouch for others 7 days after you were confirmed.");
+    expect(copy.directory.limits).toBe("You can vouch for up to 5 members a day, from 7 days after you were confirmed.");
   });
 
   it("answers any other failure in plain words, and reports it by its code alone", async () => {

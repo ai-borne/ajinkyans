@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { hasArchiveAccess } from "@ajinkyans/core";
+import { DB_ERROR_CODES, hasArchiveAccess } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { enterPath } from "./member-route.ts";
 import { afterCreatePath, archiveAccessAfterCreate, profileCreateFields, profileWriteError } from "./profile-create.ts";
@@ -78,6 +78,13 @@ describe("profile write errors", () => {
     });
     assert.equal(name.message, copy.profile.nameTaken);
     assert.equal(name.nameTaken, true);
+  });
+
+  it("says that a name which only looks different is taken, and that some words are kept for admins, and asks for another name", () => {
+    const alike = profileWriteError({ code: DB_ERROR_CODES.duplicate, message: "this username is taken" });
+    assert.deepEqual(alike, { message: "That name, or one that looks the same, is already taken. Add your surname or batch year so batchmates can tell you apart.", nameTaken: true });
+    const kept = profileWriteError({ code: DB_ERROR_CODES.nameReserved, message: "this username is kept for admins" });
+    assert.deepEqual(kept, { message: "Names with the words Ajinkyans, Admin, Founder, Moderator or Support are kept for the admins. Please choose another.", nameTaken: true });
   });
 
   it("maps every other database error to the check sentence and never returns the raw message", () => {

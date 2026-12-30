@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { PHOTO_PAGE_SIZE, SESSION_ENDED_CODE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPosts, fetchViewerContext, likePhoto, photoObjectKeys, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
+import { PHOTO_PAGE_SIZE, SESSION_ENDED_CODE, fetchBlockedMembers, fetchOpenReports, fetchShareHeader, fetchSharedPosts, fetchViewerContext, likePhoto, photoObjectKeys, readNotificationChoices, saveNotificationChoices, sharedPhotoShown, unlikePhoto, type Database } from "@ajinkyans/core";
 import { feedCursorFrom, fetchPhoto, fetchPosts, isWholePost } from "@ajinkyans/core/client";
 import { startFakeBackend, type FakeBackend } from "../e2e/fake-backend.ts";
 import { ACCOUNTS, ADMIN_EMAIL, NEWCOMER_EMAIL, TOGETHER_EMAIL, UNLUCKY_EMAIL } from "../e2e/fake-accounts.ts";
@@ -225,6 +225,14 @@ describe("the fake database, asked by the app's own queries", () => {
     const forSomeoneElse = { photo_id: id, profile_id: FEED_PHOTOS[1]!.uploader_id };
     assert.equal((await client.from("photo_likes").upsert(forSomeoneElse as never, { onConflict: "photo_id,profile_id" })).status, 403);
     assert.equal((await likePhoto(clientOf(backend), id)).ok, false);
+  });
+
+  it("reads and takes a member's choice about tag emails, and refuses one that is no choice", async () => {
+    const { client } = await signedIn(backend);
+    assert.deepEqual(await readNotificationChoices(client), { ok: true, choices: { tagEmail: true } });
+    assert.deepEqual(await saveNotificationChoices(client, { tagEmail: false }), { ok: true, choices: { tagEmail: false } });
+    assert.equal((await client.rpc("choose_notifications", { p_tag_email: "off" as never })).status, 400);
+    assert.equal((await readNotificationChoices(clientOf(backend))).ok, false);
   });
 
   it("refuses a session that has ended, with time left on its pass, in the real database's own words", async () => {

@@ -112,9 +112,9 @@ describe("the limits of the Workers Free plan", () => {
   it("stays under 50 subrequests with every tag used and every tagged member emailed", async () => {
     const { status, log } = await send({ tagged: MAX_TAGS_PER_PHOTO }, uploadRequest({ fields: { schoolNumbers: fullTags } }));
     assert.equal(status, 200);
-    assert.equal(log.filter((line) => line.endsWith("/complete_tag_email")).length, MAX_TAGS_PER_PHOTO);
+    assert.equal(log.filter((line) => line.endsWith("/claim_tag_emails")).length, 1);
     assert.equal(log.filter((line) => line.includes("resend")).length, 1);
-    assert.equal(log.length, 40, log.join("\n"));
+    assert.equal(log.length, 18, log.join("\n"));
     assert.ok(log.length < FREE_PLAN_SUBREQUESTS);
   });
 
@@ -250,6 +250,26 @@ describe("retries and failures", () => {
     const { status, body, stored } = await send({ insertFails: true });
     assert.deepEqual({ status, body }, { status: 503, body: { error: apiErrors.saveFailed } });
     assert.equal(stored.size, 0);
+  });
+});
+
+describe("the emails to those who are tagged", () => {
+  const sending = () => uploadRequest({ fields: { schoolNumbers: "1204, 1188" } });
+  const emailing = (line: string) => line.includes("tag_email") || line.includes("resend");
+
+  it("go only once the picture check has said clear, and that is saved", async () => {
+    const { body, log } = await send({ tagged: 2 }, sending());
+    assert.equal(body.moderation, "clear");
+    const [scored, marked, claimed, emailed] = [/^AI$/, /^PATCH .*\/photos$/, /claim_tag_emails$/, /resend/].map((step) => log.findLastIndex((line) => step.test(line)));
+    assert.ok(scored! >= 0 && scored! < marked! && marked! < claimed! && claimed! < emailed!, log.join("\n"));
+  });
+
+  it("do not go for a photograph that is held, or that nobody could check", async () => {
+    for (const nudity of [[1, 0, 0], [null, null, null]]) {
+      const { body, log } = await send({ tagged: 2, nudity }, sending());
+      assert.equal(body.moderation, "quarantined");
+      assert.ok(!log.some(emailing), log.join("\n"));
+    }
   });
 });
 

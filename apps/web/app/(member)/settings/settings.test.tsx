@@ -26,6 +26,7 @@ vi.mock("@/lib/placeholder-request-server", () => ({ isPlaceholderRequest: async
 vi.mock("@/lib/viewer", () => ({ requireVouched }));
 vi.mock("@/components/profile-edit-form", () => ({ ProfileEditForm: ({ profile }: { profile: { id: string } }) => <p>{`profile form ${profile.id}`}</p> }));
 vi.mock("@/components/theme-picker", () => ({ ThemePicker: () => <p>theme picker</p> }));
+vi.mock("@/components/emails-setting", () => ({ EmailsSetting: () => <p>emails switch</p> }));
 vi.mock("@/components/device-photos-setting", () => ({ DevicePhotosSetting: ({ memberId }: { memberId: string }) => <p>{`device photos ${memberId}`}</p> }));
 vi.mock("@/components/share-links-list", () => ({ ShareLinksList: () => <p>family links list</p> }));
 vi.mock("@/components/blocked-list", () => ({ BlockedList: () => <p>blocked list</p> }));
@@ -55,6 +56,7 @@ async function open(section: string) {
 const SECTIONS: [section: string, title: string, holds: string[]][] = [
   ["profile", copy.settings.profile, ["profile form member-1"]],
   ["appearance", copy.settings.appearance, ["theme picker"]],
+  ["emails", copy.settings.emails.title, ["emails switch"]],
   ["device-photos", copy.settings.devicePhotos.title, ["device photos member-1"]],
   ["blocked", copy.block.listTitle, ["blocked list"]],
   ["family-links", copy.shared.linksTitle, ["family links list"]],
@@ -128,7 +130,7 @@ describe("the Settings list", () => {
     ] as const) {
       signedInAs(role, vouching);
       const { unmount } = await openList();
-      expect(rows(), `${role} ${vouching}`).toEqual([...everyone.slice(0, 5), ...extra, ...everyone.slice(5)]);
+      expect(rows(), `${role} ${vouching}`).toEqual([...everyone.slice(0, 6), ...extra, ...everyone.slice(6)]);
       unmount();
     }
   });

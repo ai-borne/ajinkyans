@@ -1,6 +1,9 @@
+import { DAILY_VOUCH_LIMIT, VOUCH_WAIT_DAYS } from "@ajinkyans/core";
+
 export const directory = {
   title: "Waiting to be recognised",
   lede: "Confirm a school number only if you know that Ajinkyan.",
+  limits: `You can vouch for up to ${DAILY_VOUCH_LIMIT} members a day, from ${VOUCH_WAIT_DAYS} days after you were confirmed.`,
   schoolNumber: "School number",
   loading: "Loading…",
   empty: "No one is waiting on a vouch.",

@@ -4,11 +4,18 @@ export const YEAR_MIN = 1961;
 export const CAPTURE_YEAR_MIN = 1900;
 export const YEAR_MAX_ABSOLUTE = 2100;
 
+// What one member may do in a day, counted by the database under a lock: tag emails caused, tag emails received from everybody
+// together, and vouches. A new member vouches only after VOUCH_WAIT_DAYS, an admin at once. The migration repeats all four;
+// daily-limits.integration.test.ts and vouch-limits.integration.test.ts keep them in step.
 export const DAILY_TAG_EMAIL_LIMIT = 20;
+export const DAILY_TAG_EMAILS_RECEIVED = 5;
+export const DAILY_VOUCH_LIMIT = 5;
+export const VOUCH_WAIT_DAYS = 7;
+// Words in a name that only an admin may have. The migration repeats them; names-apart.integration.test.ts keeps them in step.
+export const RESERVED_NAME_WORDS = ["Ajinkyans", "Admin", "Founder", "Moderator", "Support"] as const;
 // Where a tag notice's email stands. The notifications table allows exactly these; block-tag-email.test.ts checks the SQL.
 // A notice for a member who has blocked the tagger is written as skipped, so no email ever goes for it.
 export const TAG_EMAIL_STATUS = { pending: "pending", sent: "sent", skipped: "skipped", failed: "failed" } as const;
-export type TagEmailStatus = (typeof TAG_EMAIL_STATUS)[keyof typeof TAG_EMAIL_STATUS];
 // The biggest original the phone will try to resize. Anything larger is refused before it is decoded.
 export const MAX_SHRINK_SOURCE_BYTES = 100 * 1024 * 1024;
 // A photograph with more pixels than this is refused before the phone draws it.
@@ -81,8 +88,9 @@ export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
 // The Postgres error codes the app acts on: a unique rule refused a row, one of the database's own rate limits (upload
 // bursts, daily reports) said "too many", the last admin tried to delete their account (Phase 14; the migration
 // repeats the code, and account-deletion.integration.test.ts keeps the two in step), a post already holds all it may, and so
-// does a photograph with its tags (Phase 15; photo-tag-limit.integration.test.ts keeps that one in step).
-export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292", uploadCheck: "P4293" } as const;
+// does a photograph with its tags (Phase 15; photo-tag-limit.integration.test.ts keeps that one in step), and a name with a word
+// that is kept for admins (names-apart.integration.test.ts).
+export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292", uploadCheck: "P4293", nameReserved: "P4031" } as const;
 // The ways to sign in, in the order they are shown (Phase 18). Each is the name Supabase knows it by.
 export const SIGN_IN_PROVIDERS = ["google", "apple"] as const;
 export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number];

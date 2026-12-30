@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { copy } from "../content/copy/index.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
+import { NOTIFICATION_CHOICES_PATH } from "../lib/notification-choices-request.ts";
 import { MEMBER } from "./fake-data.ts";
 import { avatar, expect, live, tab, test } from "./member.ts";
 import { at, changeCity, changesSent, city, openProfileFromMe as openProfile, save, SETTINGS_PAGES, settingsAddress, settingsList, settingsRow } from "./settings.ts";
@@ -40,6 +41,25 @@ test("every setting is found from the avatar, and Settings is no tab", async ({ 
       await expect(page.getByRole("link", { name: copy.settings.back })).toBeHidden();
     }
   }
+});
+
+test("tag emails are switched off with a tap and on again from the keyboard, each time by the server, and the whole row is the switch", async ({ memberPage: page }) => {
+  const saved: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT" && new URL(request.url()).pathname === NOTIFICATION_CHOICES_PATH) saved.push(request.postDataJSON());
+  });
+  // Straight to its own address, as the link in the email goes.
+  await page.goto(settingsAddress("emails"));
+  const emails = (checked: boolean) => page.getByRole("switch", { name: copy.settings.emails.tag, checked, disabled: false });
+  await expect(emails(true)).toBeVisible();
+  const row = page.getByText(copy.settings.emails.tag, { exact: true });
+  expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await row.click();
+  await expect(emails(false)).toBeVisible();
+  await emails(false).focus();
+  await page.keyboard.press("Space");
+  await expect(emails(true)).toBeVisible();
+  expect(saved).toEqual([{ tagEmail: false }, { tagEmail: true }]);
 });
 
 test("a phone has the list alone at first, and a wider screen has the profile beside it", async ({ memberPage: page }) => {

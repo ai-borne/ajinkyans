@@ -13,3 +13,12 @@ export function limitedBody(body: ReadableStream<Uint8Array>, most: number): Rea
 
 /** Whether a request says itself that its body is too large, so that none of it need be read. */
 export const saysTooLarge = (request: Request, most: number): boolean => Number(request.headers.get("content-length") ?? 0) > most;
+
+/** Room for any answer a member picks from a few. */
+const SMALL_BODY_BYTES = 1024;
+
+/** What a small request says, or null when it is too large or is no JSON. No more than its first bytes are ever read. */
+export async function smallJson(request: Request): Promise<unknown> {
+  if (!request.body || saysTooLarge(request, SMALL_BODY_BYTES)) return null;
+  return new Response(limitedBody(request.body, SMALL_BODY_BYTES)).json().catch(() => null);
+}

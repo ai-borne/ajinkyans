@@ -36,6 +36,14 @@ describe("privacy page", () => {
     );
   });
 
+  it("says that a member can switch the tag emails off, and where, in the words Sunil approved", () => {
+    expect(words.sections.find((section) => section.title === "Emails")?.body).toContain(
+      `You can switch these emails off in Settings, under ${copy.settings.emails.title}. We send no other emails and no marketing.`,
+    );
+    const kept = words.sections.find((section) => section.title === "What we keep")?.body ?? "";
+    expect(kept).toContain("Your likes, the notices sent to you, any reports you send or members you block, and whether you want tag emails.");
+  });
+
   it("names the visitor counter, what it notes, and where it does not run", () => {
     render(<Page />);
     const counter = words.sections.find((section) => section.title === "Counting visits");
@@ -100,7 +108,7 @@ describe("privacy page", () => {
       "When you take your own tag off a photograph, we keep a note so that nobody else can put it back; no other member can see it, and it goes when you tag yourself there again, when the photograph is deleted, or with your account.",
     );
     expect(kept).toContain(
-      "To prevent misuse, we also count the tags you remove in an hour and the tag emails you cause in a day; we keep only the latest counts, and they go with your account.",
+      "To prevent misuse, we also count the tags you remove in an hour, and the tag emails you cause, the tag emails you get and the members you vouch for in a day; we keep only the latest counts, and they go with your account.",
     );
   });
 

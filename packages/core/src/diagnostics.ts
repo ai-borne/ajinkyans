@@ -41,7 +41,7 @@ export const DIAGNOSTIC_AREAS = Object.keys(DIAGNOSTIC_FAILURES) as [DiagnosticA
 export const DIAGNOSTIC_STEPS = [
   "botCheck", "provider", "request", "exchange", "viewer", "ask", "token", "revoke",
   "uploadStarted", "uploadWaiting", "attempt", "answer", "limit", "heic",
-  "tagsSent", "save", "removable", "remove",
+  "tagsSent", "email", "save", "removable", "remove",
   "page", "route", "middleware",
   "list", "copy", "behind", "gone", "erase", "late",
 ] as const;

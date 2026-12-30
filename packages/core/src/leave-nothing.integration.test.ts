@@ -1,10 +1,10 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { openLimitWorld } from "./daily-limits-fixture";
 import { readSupabase } from "./definer-chain-fixture";
 import { failingAfter, openWorld } from "./phase-19b-fixture";
 import { people, photoNo, story, uploadSql } from "./posts-fixture";
 import { failing, keep, oks, onlyReads, runChecks } from "./read-only-checks";
-import { openTagWorld } from "./remove-tags-fixture";
 
 // A member who deletes their account is gone from every table: not only from their own rows, but from other members' photographs, from
 // the vouches they gave and from the record of what admins did. The search below looks at every column there is, so a table added
@@ -22,7 +22,7 @@ let after: PGlite;
 let now: PGlite;
 
 beforeAll(async () => {
-  [before, after, now] = await Promise.all([openWorld("close", { migrated: true }), openWorld("close", { migrated: true }), openTagWorld({ migrated: true })]);
+  [before, after, now] = await Promise.all([openWorld("close", { migrated: true }), openWorld("close", { migrated: true }), openLimitWorld("closed")]);
   await after.exec(up);
 }, 180_000);
 afterAll(async () => {
@@ -58,6 +58,8 @@ const everything = `
   insert into public.reading_pace (member_id, hour, pages) values ('${people.mira}', now(), 1);
   insert into public.tags_taken_off (photo_id, member_id) values ('${photoNo(1)}', '${people.mira}');
   insert into public.tag_pace (member_id, hour, removed) values ('${people.mira}', now(), 1) on conflict (member_id) do update set removed = 1;
+  insert into public.daily_counts (member_id, what, day, used) values ('${people.mira}', 'vouch', current_date, 1);
+  insert into public.notification_choices (member_id, tag_email) values ('${people.mira}', false);
   update public.photos set deleted_at = now(), deleted_by = '${people.mira}' where id = '${RAVIS}';
   update public.posts set deleted_at = now(), deleted_by = '${people.mira}' where uploader_id = '${people.ravi}';
 `;

@@ -14,6 +14,8 @@ type SectionId = SettingsPage["id"];
 const HOLDS: Record<SectionId, (page: Page) => Locator> = {
   profile: (page) => page.getByLabel(copy.profile.username),
   appearance: (page) => page.getByRole("radio").first(),
+  // On, as it is for somebody who never chose: only the server's answer switches it on.
+  emails: (page) => page.getByRole("switch", { name: copy.settings.emails.tag, checked: true }),
   "device-photos": (page) => page.getByRole("switch", { name: copy.settings.devicePhotos.keep }),
   blocked: (page) => page.getByText(BLOCKED[0]!.username!),
   "family-links": (page) => page.getByText(copy.shared.linksEmpty),

@@ -1,4 +1,4 @@
-import { MAX_PHOTOS_PER_POST, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
+import { DAILY_VOUCH_LIMIT, MAX_PHOTOS_PER_POST, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES, VOUCH_WAIT_DAYS } from "@ajinkyans/core";
 import { settings } from "./copy/settings.ts";
 
 export const apiErrors = {
@@ -23,6 +23,10 @@ export const apiErrors = {
   vouchSelf: "You cannot vouch for yourself",
   vouchNotYet: "You can vouch for others once somebody has vouched for you",
   vouchedAlready: "Somebody has already vouched for that person",
+  vouchDayFull: `You have vouched for ${DAILY_VOUCH_LIMIT} members today. You can go on tomorrow.`,
+  vouchTooSoon: `You can vouch for others ${VOUCH_WAIT_DAYS} days after you were confirmed.`,
+  choiceNotRead: settings.emails.loadFailed,
+  choiceNotSaved: settings.emails.saveFailed,
   saltMissing: "IP hash salt is not configured",
   badSchoolNumbers: "Enter school numbers as digits",
   cannotRemove: "You cannot remove this photograph",

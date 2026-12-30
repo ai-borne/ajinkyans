@@ -16,8 +16,7 @@ export async function POST(request: Request) {
       put: (key, bytes) => putPhotoObject(env, key, bytes),
       remove: (keys) => deletePhotoObjects(env, keys),
     },
-    sendTagEmails: (photoId, tagger) =>
-      deliverTagEmails(tagEmailService(env), env, { photoId, tagger, site: siteUrl(request, env) }),
+    sendTagEmails: (photoId) => deliverTagEmails(tagEmailService(env), env, { photoId, site: siteUrl(request, env) }),
     scorer: clefScorer(env.AI),
     mark: (photoId, status) => markPhotoModeration(env, photoId, status),
   });
