@@ -71,13 +71,13 @@ describe("a photograph's link", () => {
     }
   });
 
-  it("runs out after a quarter of an hour at the most, and lasts at least ten minutes", async () => {
-    assert.equal(PHOTO_LINK_SECONDS, 15 * 60);
-    for (const signedAt of [now, now + MINUTE, now + 2.99 * MINUTE, now + 3 * MINUTE, now + 4.5 * MINUTE]) {
+  it("runs out after five minutes at the most, and lasts at least four", async () => {
+    assert.equal(PHOTO_LINK_SECONDS, 5 * 60);
+    for (const signedAt of [now, now + 0.5 * MINUTE, now + 0.99 * MINUTE, now + MINUTE, now + 4.5 * MINUTE]) {
       const url = await address("thumb", signedAt);
       assert.ok(await read(url, { now: signedAt }));
-      assert.ok(await read(url, { now: signedAt + 10 * MINUTE - 1 }));
-      assert.equal(await read(url, { now: signedAt + 15 * MINUTE }), null);
+      assert.ok(await read(url, { now: signedAt + 4 * MINUTE - 1 }));
+      assert.equal(await read(url, { now: signedAt + 5 * MINUTE }), null);
     }
   });
 
@@ -85,9 +85,9 @@ describe("a photograph's link", () => {
     assert.equal(await read(await address("thumb", now + 30 * MINUTE)), null);
   });
 
-  it("is the same for a few minutes, so a list read again does not change its addresses", async () => {
-    assert.deepEqual(await linkOf({}, now), await linkOf({}, now + 2 * MINUTE));
-    assert.notDeepEqual(await linkOf({}, now), await linkOf({}, now + 5 * MINUTE));
+  it("is the same for a minute, so a list read again does not change its addresses", async () => {
+    assert.deepEqual(await linkOf({}, now), await linkOf({}, now + 0.9 * MINUTE));
+    assert.notDeepEqual(await linkOf({}, now), await linkOf({}, now + MINUTE));
   });
 
   it("is useless under any other secret, and nothing is signed or accepted without one", async () => {

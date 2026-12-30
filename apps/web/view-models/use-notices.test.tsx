@@ -6,11 +6,17 @@ import { NOTICE_KINDS } from "@ajinkyans/core";
 import type { CoreClient } from "@ajinkyans/core/client";
 import { SupabaseContext } from "@/components/providers-context";
 import { SHOWN_NOTICE_KINDS } from "@/lib/notice-kinds";
+import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { useNotices } from "./use-notices";
 
 const refresh = vi.hoisted(() => vi.fn());
+let photos = fakeDevicePhotos();
+vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-beforeEach(() => refresh.mockClear());
+beforeEach(() => {
+  refresh.mockClear();
+  photos = fakeDevicePhotos();
+});
 
 const user = "11111111-1111-4111-8111-111111111111";
 const liker = "22222222-2222-4222-8222-222222222222";
@@ -105,5 +111,13 @@ describe("useNotices", () => {
     expect(database.reads.notices).toBe(before + 1);
     // The tabs are kept for a while with the header they came with, which would bring back a count that is no longer true.
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("wipes the phone's copy of a photograph that a notice says cannot be opened any more, once, and no other", async () => {
+    const { client } = fakeClient([notice("n1", NOTICE_KINDS.like), notice("n2", NOTICE_KINDS.like, removed), notice("n3", NOTICE_KINDS.tag, removed), notice("n4", NOTICE_KINDS.like, null)]);
+    const { result, rerender } = renderHook(() => useNotices(user), { wrapper: wrapper(client) });
+    await waitFor(() => expect(result.current.rows).toHaveLength(4));
+    rerender();
+    expect(photos.forget.mock.calls).toEqual([[removed]]);
   });
 });

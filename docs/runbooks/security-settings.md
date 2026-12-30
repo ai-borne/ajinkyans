@@ -52,6 +52,17 @@ Read back in the dashboards on 27 December 2026, unless a row says otherwise.
 | Apple, Keys | "Ajinkyans Sign in with Apple" | made on 27 December 2026. The key file is in Sunil's password manager and nowhere else |
 | Apple, Services, email communication | `ajinkyans.com` and `send.ajinkyans.com` | registered, so that our emails reach members who hide their address |
 
+### The sign-in service's own log
+
+Supabase can write every sign-in and sign-out, with the email address, into a table of the database (`auth.audit_log_entries`). We want no such table of addresses, so the setting is off:
+
+1. Supabase dashboard, the project, then **Authentication** on the left.
+2. Under **Configuration**, open **Audit Logs**.
+3. Switch **Write audit logs to the database** off, and save.
+4. Load the page again and read the switch back.
+
+Sign-ins then appear only in the dashboard's own logs, which Supabase keeps for a short time. Supabase never clears the table by itself. ([Supabase's page about it](https://supabase.com/docs/guides/auth/audit-logs).)
+
 ### Switching Apple's button off
 
 1. Fast, with no deploy: Supabase, Authentication, Sign In / Providers, Apple, off. Nobody can sign in with Apple from that moment. The button still shows, and leads to a message that the sign-in did not finish.

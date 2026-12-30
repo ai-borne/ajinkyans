@@ -1,3 +1,4 @@
+import { noteGonePhoto } from "./gone-photos";
 import { leaveSession } from "./leave-session";
 
 type Ask = (path: string, init?: RequestInit) => Promise<Response>;
@@ -14,9 +15,10 @@ export function noteSessionEnd(status: number, sessionEnded: () => void = () => 
 export async function memberFetch(
   path: string,
   init?: RequestInit,
-  world: { fetch: Ask; sessionEnded?: () => void } = { fetch: (to, how) => fetch(to, how) },
+  world: { fetch: Ask; sessionEnded?: () => void; photoGone?: (status: number, path: string) => void } = { fetch: (to, how) => fetch(to, how) },
 ): Promise<Response> {
   const answer = await world.fetch(path, init);
   noteSessionEnd(answer.status, world.sessionEnded);
+  (world.photoGone ?? noteGonePhoto)(answer.status, path);
   return answer;
 }

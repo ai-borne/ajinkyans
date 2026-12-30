@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "@ajinkyans/core/client";
 import { useSupabase } from "@/components/providers";
+import { devicePhotos } from "@/lib/device-photos";
 import { shownNotices, SHOWN_NOTICE_KINDS } from "@/lib/notice-kinds";
 import { noticeLines } from "./notice-lines";
 
@@ -14,6 +16,12 @@ export function useNotices(userId: string) {
   const router = useRouter();
   const query = useNotifications(client, userId, SHOWN_NOTICE_KINDS);
   const rows = shownNotices(query.data ?? []);
+
+  // Those that can no longer be opened are wiped from this device too.
+  const gone = [...new Set(rows.flatMap(({ photo_id, photo_openable }) => (photo_id && photo_openable === false ? [photo_id] : [])))].join();
+  useEffect(() => {
+    for (const id of gone ? gone.split(",") : []) void devicePhotos().forget(id);
+  }, [gone]);
 
   async function markRead(id: string) {
     await client.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);

@@ -8,9 +8,10 @@ import { webDevicePhotos } from "./device-photos-web.ts";
 devicePhotosContract("the website's, with its service worker", () => {
   const device = fakeDevice();
   const server = { member: "", uploader: "" };
+  const gone = new Set<string>();
   const worker = startWorker(
     device,
-    () => new Response("picture", { headers: { "content-type": "image/jpeg", [DEVICE_PHOTO_FOR]: server.member, [DEVICE_PHOTO_BY]: server.uploader || server.member } }),
+    (address) => [...gone].some((id) => address.includes(id)) ? new Response(null, { status: 404 }) : new Response("picture", { headers: { "content-type": "image/jpeg", [DEVICE_PHOTO_FOR]: server.member, [DEVICE_PHOTO_BY]: server.uploader || server.member } }),
   );
   const load = async (address: string) => {
     const { answer, finished } = worker.load(address, { destination: "", mode: "cors" });
@@ -23,6 +24,7 @@ devicePhotosContract("the website's, with its service worker", () => {
   return {
     server,
     start: () => webDevicePhotos({ caches: device.caches, locks: device.locks, settings: device.settings, announce: () => void worker.run("message", { data: worker.read("PHOTOS_OPENED") }), load, now: () => worker.clock.now }),
+    remove: (photoId) => void gone.add(photoId),
     refuse: () => {
       const refused = () => Promise.reject(new Error("refused"));
       Object.assign(device.caches, { open: refused, keys: refused, match: refused, has: refused, delete: refused });

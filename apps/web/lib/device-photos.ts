@@ -16,7 +16,7 @@ export type DevicePhotos = {
   turnOff: () => Promise<void>;
   /** Opens the store for a signed-in member, if the switch is on. Whatever another member left goes first. */
   openFor: (memberId: string) => Promise<void>;
-  /** Loads a photograph and keeps it, if the store is open and the server marked it for this member. */
+  /** Loads a photograph and keeps it, if the store is open and the server marked it for this member. If the server says that it is not there, every copy goes. */
   save: (photo: DevicePhoto) => Promise<void>;
   /** The kept copy, or null. It never asks the server. */
   get: (photo: DevicePhoto) => Promise<Blob | null>;

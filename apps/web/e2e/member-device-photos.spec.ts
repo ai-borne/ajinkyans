@@ -81,6 +81,27 @@ test("the full-size copy a member zooms into is loaded and never kept, by the ap
   expect(await askedFor(again)).toEqual([opened.id]);
 });
 
+test("a photograph that the server no longer has leaves the phone, by its page or by its picture, and the others stay", async ({ memberPage: page }) => {
+  await seenByMember(page);
+  const GONE = "00000000-0000-4000-8000-00000000dead";
+  const copies = (["thumb", "display"] as const).map((variant) => devicePhotoName({ variant, id: GONE, version: "1" }));
+  const keepCopies = () =>
+    page.evaluate(async ([store, ...names]) => {
+      const cache = await caches.open(store!);
+      for (const name of names) await cache.put(name, new Response("a picture"));
+    }, [DEVICE_PHOTO_CACHES + MEMBER.id, ...copies]);
+
+  await keepCopies();
+  expect(await kept(page, MEMBER.id)).toEqual([...copies, ...THUMBNAILS].sort());
+  await page.goto(`/photo/${GONE}`);
+  await expect(heading(page, copy.notFound)).toBeVisible();
+  await expect.poll(() => kept(page, MEMBER.id)).toEqual(THUMBNAILS);
+
+  await keepCopies();
+  expect(await page.evaluate(async (path) => (await fetch(path)).status, photoImagePath(GONE, "display", "2"))).toBe(404);
+  await expect.poll(() => kept(page, MEMBER.id)).toEqual(THUMBNAILS);
+});
+
 test("after a sign-out nothing of the member's is left, for the browser's Back button or for the next member", async ({ memberPage: page, context }) => {
   await seenByMember(page);
   await signOut(page);
@@ -222,7 +243,8 @@ test("the browser's own cache holds no member photograph, and is emptied once of
       await expect.poll(() => inBrowserCache(page, FAMILY_PICTURE)).toBe(true);
     };
     await signIn(context, MEMBER_EMAIL);
-    await context.addCookies([{ name: SHARE_COOKIE, value: FAMILY_HASH, url: baseURL! }]);
+    const openFamilyLink = () => context.addCookies([{ name: SHARE_COOKIE, value: FAMILY_HASH, url: baseURL! }]);
+    await openFamilyLink();
     await page.goto("/icon.svg");
     await leaveACopy();
 
@@ -243,6 +265,9 @@ test("the browser's own cache holds no member photograph, and is emptied once of
     await signOut(page);
     expect(await photosKept(page)).toEqual({});
     await lookFromOutside();
+    // The family link that was open went with the sign-out.
+    expect((await context.cookies()).map(({ name }) => name)).not.toContain(SHARE_COOKIE);
+    await openFamilyLink();
     await leaveACopy();
     for (const address of addresses) expect(await inBrowserCache(page, address), address).toBe(false);
   } finally {

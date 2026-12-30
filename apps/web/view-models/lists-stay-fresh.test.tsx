@@ -8,7 +8,8 @@ import { ProfileEditForm } from "@/components/profile-edit-form";
 import { SupabaseContext } from "@/components/providers-context";
 import { copy } from "@/content/copy";
 import { makeQueryClient, queryClient } from "@/lib/query-client";
-import { FEED_PATH } from "@ajinkyans/core/client";
+import { FEED_PATH, photoFiltersKey } from "@ajinkyans/core/client";
+import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { fakeFeed } from "@/screen-test/fake-feed";
 import { fakeSupabase } from "@/screen-test/fake-supabase";
 import { useArchive } from "./use-archive";
@@ -19,6 +20,9 @@ import { useShareLinks } from "./use-share-links";
 // each action that changes a list must make the next look at it a fresh one.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
+
+const photos = fakeDevicePhotos();
+vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
 
 const PHOTO = "7d3f5a52-0c2e-4f6e-9a55-000000000001";
 const PROFILE = { id: "m1", username: "Asha", school_number: "1204", passout_year: 1998 } as never;
@@ -55,6 +59,16 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("the one memory of a visit", () => {
+  it("is watched, so a photograph that a list no longer has is wiped from the phone", () => {
+    const key = photoFiltersKey({});
+    const post = { id: "p1", created_at: "2026-12-01T00:00:00+00:00", photo_count: 1, photos: [{ id: PHOTO }] };
+    for (const posts of [[post], []]) queryClient().setQueryData(key, posts);
+    expect(photos.forget.mock.calls).toEqual([[PHOTO]]);
+    queryClient().removeQueries({ queryKey: key });
+  });
 });
 
 describe("lists kept in memory", () => {

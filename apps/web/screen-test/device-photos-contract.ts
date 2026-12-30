@@ -14,6 +14,8 @@ export type DeviceWorld = {
   start: () => DevicePhotos;
   /** Who the server says is signed in, and so whom it marks each photograph for, and who added the photographs it sends. */
   server: { member: string; uploader: string };
+  /** From now on the server says that this photograph is not there. */
+  remove: (photoId: string) => void;
   /** From now on the phone's storage refuses everything it is asked. */
   refuse: () => void;
   /** From now on the phone's storage never answers. */
@@ -112,6 +114,14 @@ export function devicePhotosContract(version: string, makeWorld: () => DeviceWor
       assert.deepEqual([await has(photos, photo(1)), await has(photos, photo(1, "display")), await has(photos, photo(2)), await has(photos, photo(3))], [false, false, true, true]);
       await photos.forgetAllBy(FRIEND);
       assert.deepEqual([await has(photos, photo(2)), await has(photos, photo(2, "display")), await has(photos, photo(3))], [true, true, false]);
+    });
+
+    it("forgets every copy of a photograph that the server says is not there, and nothing else", async () => {
+      const { world, photos } = await signedInAs(A);
+      for (const variant of ["thumb", "display"] as const) for (const number of [1, 2]) await photos.save(photo(number, variant));
+      world.remove(photo(1).id);
+      await photos.save(photo(1, "display", "2"));
+      assert.deepEqual([await has(photos, photo(1)), await has(photos, photo(1, "display")), await has(photos, photo(2)), await has(photos, photo(2, "display"))], [false, false, true, true]);
     });
 
     it("says how much it holds, counting a photograph in two sizes once", async () => {
