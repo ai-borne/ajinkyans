@@ -60,7 +60,40 @@
       "Edit(**/.env)",
       "Edit(**/.env.local)",
       "Edit(**/.env.production)",
-      "Edit(**/.dev.vars)"
+      "Edit(**/.dev.vars)",
+      "Read(~/.pgpass)",
+      "Edit(~/.pgpass)",
+      "Bash(node *deploy-*)",
+      "Bash(pnpm *node *deploy-*)",
+      "Bash(gh secret *)",
+      "Bash(cf *deploy)",
+      "Bash(cf *deploy *)",
+      "Bash(cf *deployments create*)",
+      "Bash(cf *delete*)",
+      "Bash(cf *secret*)",
+      "Bash(npx *cf *deploy)",
+      "Bash(npx *cf *deploy *)",
+      "Bash(npx *cf *deployments create*)",
+      "Bash(npx *cf *delete*)",
+      "Bash(npx *cf *secret*)",
+      "Bash(pnpm *cf *deploy)",
+      "Bash(pnpm *cf *deploy *)",
+      "Bash(pnpm *cf *deployments create*)",
+      "Bash(pnpm *cf *delete*)",
+      "Bash(pnpm *cf *secret*)",
+      "Bash(*bin/cf *deploy)",
+      "Bash(*bin/cf *deploy *)",
+      "Bash(*bin/cf *deployments create*)",
+      "Bash(*bin/cf *delete*)",
+      "Bash(*bin/cf *secret*)"
+    ],
+    "ask": [
+      "Bash(psql *)",
+      "Bash(*bin/psql *)",
+      "Bash(cf *)",
+      "Bash(npx *cf *)",
+      "Bash(pnpm *cf *)",
+      "Bash(*bin/cf *)"
     ]
   }
 }

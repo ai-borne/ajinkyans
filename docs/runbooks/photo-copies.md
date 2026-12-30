@@ -37,8 +37,8 @@ Cloudflare, R2, the bucket, Settings. Nothing in git sets them.
 ## Setting it up, or again from nothing
 
 1. Make the bucket with the settings above. Set the lock before anything is copied.
-2. Apply the migration `20261229120000_photo_erasure` with its two checks.
-3. Merge, then deploy the copying program: `pnpm --filter web deploy:vault` to check, and the same with `-- --deploy` for real. Deploy it again only when it changed.
+2. Apply the migration `20261229120000_photo_erasure` with its two checks. Claude Code asks Sunil before each `psql` command.
+3. Merge, then deploy the copying program. Sunil runs this in a terminal, because Claude Code refuses every deploy: `pnpm --filter web deploy:vault` to check, and the same with `-- --deploy` for real. Deploy it again only when it changed.
 4. After the next 23rd minute, look at Workers, `ajinkyans-vault`, Logs. The line says how many files were copied, and how many failed.
 5. Deploy the site, which starts the daily erasing. Do this last, so that everything has been copied before anything is erased.
 
