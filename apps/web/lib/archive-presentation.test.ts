@@ -163,7 +163,10 @@ describe("archive boundary", () => {
     assert.doesNotMatch(hook, /schoolNumberSchema/);
     assert.doesNotMatch(hook, /error\.message/);
     assert.doesNotMatch(hook, /YEAR_MIN/);
-    assert.equal((hook.match(/usePosts\(/g) ?? []).length, 2);
+    // The page the member is on, the first page, which is read again when they come back, and the look at the unfiltered list. No others.
+    assert.match(hook, /usePosts\(ask, toPhotoFilters\(\{ \.\.\.fields, cursor \}\), inHand\)/);
+    assert.match(hook, /usePosts\(ask, toPhotoFilters\(\{ \.\.\.fields, cursor: null \}\)\)/);
+    assert.equal((hook.match(/usePosts\(/g) ?? []).length, 3);
 
     assert.match(page, /enterPath\(viewer\)/);
     // Page and layout draw the one screen, so what a member may do on it is worked out in one place.
