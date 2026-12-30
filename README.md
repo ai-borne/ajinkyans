@@ -11,7 +11,7 @@ The app runs without these values, but sign-in, vouching, upload, and email stay
 1. Create a Supabase project in **South Asia (Mumbai), `ap-south-1`**, chosen by its code under "Need a specific region?" (never "Auto"; a project in Sydney made every call about 270 ms slower). Where it lives and how to rebuild it is in [`docs/runbooks/database.md`](docs/runbooks/database.md). Enable the Google provider and set the addresses in that runbook's "Settings that live only in the dashboard".
 2. In the Supabase SQL editor, run these files in order: [`20261206120000_schema.sql`](supabase/migrations/20261206120000_schema.sql), [`20261206120100_triggers.sql`](supabase/migrations/20261206120100_triggers.sql), [`20261206120200_membership.sql`](supabase/migrations/20261206120200_membership.sql), [`20261206120300_search.sql`](supabase/migrations/20261206120300_search.sql), [`20261206120400_rls.sql`](supabase/migrations/20261206120400_rls.sql), [`20261206120500_drop_upload_quota.sql`](supabase/migrations/20261206120500_drop_upload_quota.sql).
 3. Create two private R2 buckets: `ajinkyans-photos` and `ajinkyans-backups`. Do not enable public access. The Worker reaches the photos bucket only through its binding, `PHOTOS_BUCKET` in `apps/web/cloudflare.config.ts`, and needs no R2 key. Two things outside the Worker do need one, so create two R2 API tokens, each for one bucket: one that can write `ajinkyans-backups` for the weekly backup (GitHub secrets, step 7), and one that can read and write `ajinkyans-photos` for the repair command, kept only in your own `apps/web/.dev.vars` ([Photograph copies](#photograph-copies-and-thumbnails)).
-4. Create a Cloudflare Turnstile widget for `localhost`, `127.0.0.1`, and `ajinkyans.com`. Store the secret as `TURNSTILE_SECRET`. Local `TURNSTILE_HOSTNAMES` is `localhost,127.0.0.1`. Production must be `ajinkyans.com` only, not localhost.
+4. Create a Cloudflare Turnstile widget for `ajinkyans.com` only. Store the secret as `TURNSTILE_SECRET`. `TURNSTILE_HOSTNAMES` on the live site is `ajinkyans.com` only, which the deploy command sets.
 5. Set `FOUNDER_EMAILS` to the Google addresses that should become admins, comma-separated. Set `IP_HASH_SALT` to a long random string.
 6. Add a Resend API key and a verified `RESEND_FROM` address. Tag emails link back to the site and do not attach photographs.
 7. Put the direct Postgres URL (not the transaction pooler) in the GitHub secret `SUPABASE_DB_URL`. Also set `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BACKUP_BUCKET`. Use the token for the backups bucket here, not the one for photographs.
@@ -28,7 +28,9 @@ cp apps/web/.dev.vars.example apps/web/.dev.vars
 pnpm dev
 ```
 
-Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). A photograph added or removed on localhost is added or removed for real. Photographs load more slowly there than on the deployed site, because each read passes through a Cloudflare proxy. The browser tests and CI never connect to either.
+Nobody can sign in at localhost: neither Supabase, Google nor Turnstile accepts that address (since 30 December 2026). Only the pages for signed-out visitors can be looked at there. The members' pages are checked by the browser tests, which use a made-up backend.
+
+Local development reads and writes the real photos bucket and calls the real AI check, both through your Cloudflare sign-in (`dev: { remote: true }` in `apps/web/cloudflare.config.ts`). Photographs load more slowly there than on the deployed site, because each read passes through a Cloudflare proxy. The browser tests and CI never connect to either.
 
 ### The Cloudflare account
 

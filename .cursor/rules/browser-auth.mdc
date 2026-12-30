@@ -12,7 +12,7 @@ Never use **`cursor-ide-browser`** for authentication or anything that depends o
 The IDE tab is an Electron webview. It cannot open the macOS passkey sheet, breaks popup OAuth (`window.opener` is null), and often triggers Google “This browser or app may not be secure.” Do not navigate it to:
 
 - `accounts.google.com` or any Google / Microsoft / Supabase OAuth URL
-- Ajinkyans `/login`, `/auth/callback`, or localhost flows that use Turnstile + Google sign-in
+- Ajinkyans `/login` or `/auth/callback`
 - Meta, banking, or any site that requires passkeys, WebAuthn, or platform biometrics
 
 If a task needs a signed-in page, **start with `user-playwright`**. Do not “try IDE browser first.”
@@ -23,7 +23,7 @@ If a task needs a signed-in page, **start with `user-playwright`**. Do not “tr
 
 `~/Library/Application Support/Cursor/playwright-agent-profile`
 
-Use it for all Ajinkyans dev (`http://localhost:5173`), Google Account checks, and OAuth. Cookies and Supabase sessions persist across agent runs.
+Use it for Google Account checks and OAuth on `https://ajinkyans.com`. Nobody can sign in at localhost. Cookies and Supabase sessions persist across agent runs.
 
 Optional **`playwright-extension`** (same profile + Playwright Chrome extension) is for tab-bridge control; **`playwright-profile`** is the same persistent profile if named separately.
 
