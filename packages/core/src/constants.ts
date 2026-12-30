@@ -115,6 +115,8 @@ export const PHOTO_COPY_DAYS = 30;
 // The privacy page's promise: a photograph its member removed, or a deleted account's, has left the copies too by then. It holds the days
 // above, one for the daily job and one for Cloudflare to clear away, with a day to spare (apps/web/lib/photo-vault.test.ts).
 export const REMOVED_FOR_GOOD_DAYS = 40;
+// How long a sign-out that could not be finished is remembered on the device, to be tried again. The privacy page says it.
+export const UNFINISHED_SIGN_OUT_DAYS = 30;
 // The record of what admins do (Phase 19b): what gets a line, and for how many days a line is kept. The migration repeats both;
 // admin-actions.integration.test.ts keeps them in step.
 export const ADMIN_ACTIONS = [

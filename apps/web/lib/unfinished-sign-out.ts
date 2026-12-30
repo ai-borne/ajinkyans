@@ -1,3 +1,4 @@
+import { UNFINISHED_SIGN_OUT_DAYS } from "@ajinkyans/core";
 import { combineChunks, stringFromBase64URL } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -14,7 +15,7 @@ import { within } from "./sign-out-wait";
 
 export const UNFINISHED_COOKIE = "aj_sign_out";
 const PURPOSE = "ajinkyans unfinished sign-out v1";
-const KEPT_SECONDS = 30 * 24 * 60 * 60;
+const KEPT_SECONDS = UNFINISHED_SIGN_OUT_DAYS * 24 * 60 * 60;
 /** The longest a member waits for the sign-in service. */
 export const SERVICE_WAITS_MS = 5000;
 

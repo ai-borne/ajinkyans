@@ -27,6 +27,12 @@ describe("rules page", () => {
     );
   });
 
+  it("says that a photograph once seen can be kept, before anybody posts one, in the words Sunil approved", () => {
+    expect(words.sections.find((section) => section.title === "Keep it private")?.body).toBe(
+      "Photographs here are for members, and for families you share the family link with. Do not copy them elsewhere without the consent of the people in them. A member who has seen a photograph can keep a copy of it, even after it is removed, so post only what you are happy for other members to have.",
+    );
+  });
+
   it("offers the one contact address from content/contact.ts as a mailto: link", () => {
     render(<Page />);
     expect(screen.getByText(words.contact, { exact: false })).toBeInTheDocument();

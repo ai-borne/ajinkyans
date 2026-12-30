@@ -1,4 +1,4 @@
-import { DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, REMOVED_FOR_GOOD_DAYS, REMOVED_PHOTO_DAYS, TAKEN_DOWN_PHOTO_DAYS, UNSENT_PHOTO_DAYS } from "@ajinkyans/core";
+import { DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, REMOVED_FOR_GOOD_DAYS, REMOVED_PHOTO_DAYS, TAKEN_DOWN_PHOTO_DAYS, UNFINISHED_SIGN_OUT_DAYS, UNSENT_PHOTO_DAYS } from "@ajinkyans/core";
 import { settings } from "./settings";
 
 const amount = (count: number) => count.toLocaleString("en-IN");
@@ -16,7 +16,7 @@ export const privacy = {
     },
     {
       title: "Who can see it",
-      body: "Only verified members can see photographs, names, school numbers and tags. Reports are seen by the admins alone, and never with the name of who sent them. Your blocks are seen by nobody but you. Families see only what the family link shows them.",
+      body: "Only members who are signed in can see photographs, names, school numbers and tags. A new member can see them as soon as they have joined, before another member has confirmed that they were at the school. Reports are seen by the admins alone, and never with the name of who sent them. Your blocks are seen by nobody but you. Families see only what the family link shows them.",
     },
     {
       title: "Photographs",
@@ -32,7 +32,7 @@ export const privacy = {
     },
     {
       title: "Copies, and what happens when something is removed",
-      body: `So that a mistake or an attack cannot lose the archive, we keep locked copies of the photographs in a separate private place. Members cannot see them. When you remove a photograph, it disappears for everyone at once, and its files are deleted ${REMOVED_PHOTO_DAYS} days later. When you delete your account, the files of your photographs are deleted at once. Within ${REMOVED_FOR_GOOD_DAYS} days they have left the copies too. A photograph that an admin takes down is kept for ${TAKEN_DOWN_PHOTO_DAYS} days, where no member can see it, in case the law asks for it, and is then deleted in the same way, unless you delete your account, when it is deleted at once. Once a week we also make an encrypted copy of the archive's records, such as names, email addresses, tags and the words under photographs. When you delete your account, your details have left those copies too within ${REMOVED_FOR_GOOD_DAYS} days.`,
+      body: `So that a mistake or an attack cannot lose the archive, we keep locked copies of the photographs in a separate private place. Members cannot see them. When you remove a photograph, it leaves the archive at once, and its files are deleted ${REMOVED_PHOTO_DAYS} days later. A member who had just been looking at it may still be able to open it for a few minutes. A copy that the app kept on a member's phone or computer goes when the app there learns that the photograph is gone, or after ${DEVICE_PHOTO_DAYS} days at most. If a member saved a photograph for themselves, we cannot take that back. When you delete your account, the files of your photographs are deleted at once. Within ${REMOVED_FOR_GOOD_DAYS} days they have left the copies too. A photograph that an admin takes down is kept for ${TAKEN_DOWN_PHOTO_DAYS} days, where no member can see it, in case the law asks for it, and is then deleted in the same way, unless you delete your account, when it is deleted at once. Once a week we also make an encrypted copy of the archive's records, such as names, email addresses, tags and the words under photographs. When you delete your account, your details have left those copies too within ${REMOVED_FOR_GOOD_DAYS} days.`,
     },
     {
       title: "Emails",
@@ -48,7 +48,7 @@ export const privacy = {
     },
     {
       title: "Cookies",
-      body: "Cookies keep you signed in. One remembers a family link that has been opened, and one remembers whether you see photographs as a grid or one at a time. Your choice of light or dark appearance stays in your own browser, and so does a note that you have posted before, so that the full words about a photograph's location are shown only the first time. There are no tracking or advertising cookies.",
+      body: `Cookies keep you signed in. One remembers a family link that has been opened, and one remembers whether you see photographs as a grid or one at a time. If a sign-out could not be finished on all your devices, one remembers that for up to ${UNFINISHED_SIGN_OUT_DAYS} days, so that the app can try again. Your choice of light or dark appearance stays in your own browser, and so does a note that you have posted before, so that the full words about a photograph's location are shown only the first time. There are no tracking or advertising cookies.`,
     },
     {
       title: "Your choices",
