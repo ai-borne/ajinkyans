@@ -45,6 +45,7 @@ export const DIAGNOSTIC_STEPS = [
   "tagsSent", "email", "save", "removable", "remove",
   "page", "route", "middleware",
   "list", "copy", "behind", "gone", "erase", "late",
+  "keep", "finish",
 ] as const;
 export type DiagnosticStep = (typeof DIAGNOSTIC_STEPS)[number];
 

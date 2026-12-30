@@ -1,73 +1,93 @@
-import { UNFINISHED_SIGN_OUT_DAYS } from "@ajinkyans/core";
-import { combineChunks, stringFromBase64URL } from "@supabase/ssr";
+import { UNFINISHED_SIGN_OUTS, UNFINISHED_SIGN_OUT_DAYS } from "@ajinkyans/core";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { workerEnv } from "./env";
+import { reportServerError } from "./diagnostics-server";
+import { workerEnv, type CloudflareEnv } from "./env";
 import { openSealed, seal } from "./sealed-text";
 import { timedSupabaseFetch } from "./server-timing";
-import { couldNotCheck } from "./session-claims";
+import { createServiceClient } from "./service-client";
+import { readSignIn } from "./session-claims";
 import { sessionCookieOptions } from "./session-cookie";
 import { within } from "./sign-out-wait";
 
-// A sign-out that the sign-in service could not be told of. The device has forgotten the session by then, so what is needed to end it
-// elsewhere is kept in one cookie, sealed: neither a script nor whoever has the phone next can read it, and this server uses it for
-// nothing but ending that session. It is tried again when the app is next opened (view-models/use-unfinished-sign-out.ts).
+// A sign-out that the sign-in service did not confirm. The device has forgotten the session by then, so what is needed to finish it is kept
+// in a cookie: the member's sign-in, which that service signed itself, and when they pressed Sign out. It is sealed, so that neither a
+// script nor whoever has the phone next can read it. Finishing ends every sign-in of that member that began before that time, on every
+// device, and nothing else: whoever has signed in since, the same member too, is not touched, however often the cookie is used. It is tried
+// again each time the app is opened (view-models/use-unfinished-sign-out.ts), and stays until those sign-ins are really gone.
 
 export const UNFINISHED_COOKIE = "aj_sign_out";
-const PURPOSE = "ajinkyans unfinished sign-out v1";
+// Members can sign out on one phone one after the other, and each of them may be left unfinished.
+const NAMES = Array.from({ length: UNFINISHED_SIGN_OUTS }, (_, place) => (place === 0 ? UNFINISHED_COOKIE : `${UNFINISHED_COOKIE}_${place}`));
+const PURPOSE = "ajinkyans unfinished sign-out v2";
 const KEPT_SECONDS = UNFINISHED_SIGN_OUT_DAYS * 24 * 60 * 60;
+/** The most a browser keeps in one cookie, its name included. */
+const COOKIE_MOST = 4096;
 /** The longest a member waits for the sign-in service. */
 export const SERVICE_WAITS_MS = 5000;
 
-const SESSION = /^(sb-.+-auth-token)(?:\.0)?$/;
-const BASE64 = "base64-";
+type SignOut = { token: string; leftAt: number };
 
-/** What renews the session in these cookies, or null when they hold none that can be read. */
-async function refreshTokenIn(kept: readonly { name: string; value: string }[]): Promise<string | null> {
-  const key = kept.map(({ name }) => SESSION.exec(name)?.[1]).find(Boolean);
-  const whole = key && (await combineChunks(key, (name) => kept.find((cookie) => cookie.name === name)?.value));
-  try {
-    const session = JSON.parse(whole?.startsWith(BASE64) ? stringFromBase64URL(whole.slice(BASE64.length)) : (whole ?? "null")) as { refresh_token?: unknown } | null;
-    return typeof session?.refresh_token === "string" ? session.refresh_token : null;
-  } catch {
-    return null;
-  }
+/** What was sealed, or null when it was changed, is something else, or its days are over. */
+async function open(env: CloudflareEnv, sealed: string | undefined): Promise<SignOut | null> {
+  const text = await openSealed(env.SUPABASE_SERVICE_ROLE_KEY, PURPOSE, sealed);
+  if (text === null) return null;
+  const signOut = JSON.parse(text) as SignOut;
+  return Date.now() - signOut.leftAt < KEPT_SECONDS * 1000 ? signOut : null;
 }
 
-async function keep(refreshToken: string): Promise<void> {
+/** A free place, or the one that has waited longest. */
+async function placeFor(env: CloudflareEnv): Promise<{ name: string; free: boolean }> {
+  const store = await cookies();
+  const free = NAMES.find((name) => !store.get(name));
+  if (free) return { name: free, free: true };
+  const since = await Promise.all(NAMES.map(async (name) => ({ name, leftAt: (await open(env, store.get(name)?.value))?.leftAt ?? 0 })));
+  return { name: since.reduce((oldest, one) => (one.leftAt < oldest.leftAt ? one : oldest)).name, free: false };
+}
+
+/** Keeps what will finish this sign-out later. False when it, or an older one that made way for it, is lost. */
+export async function finishLater(signOut: SignOut): Promise<boolean> {
   const env = workerEnv();
-  const options = { ...sessionCookieOptions(env.SITE_URL), httpOnly: true, sameSite: "lax", path: "/", maxAge: KEPT_SECONDS } as const;
-  (await cookies()).set(UNFINISHED_COOKIE, await seal(env.SUPABASE_SERVICE_ROLE_KEY, PURPOSE, refreshToken), options);
+  const sealed = await seal(env.SUPABASE_SERVICE_ROLE_KEY, PURPOSE, JSON.stringify(signOut));
+  const { name, free } = await placeFor(env);
+  if (name.length + sealed.length > COOKIE_MOST) return false;
+  (await cookies()).set(name, sealed, { ...sessionCookieOptions(env.SITE_URL), httpOnly: true, sameSite: "lax", path: "/", maxAge: KEPT_SECONDS });
+  return free;
 }
 
-/** Before the session's cookies go: keeps what will end it later. */
-export async function finishLater(): Promise<void> {
-  const refreshToken = await refreshTokenIn((await cookies()).getAll());
-  if (refreshToken) await keep(refreshToken);
+export async function signOutIsUnfinished(): Promise<boolean> {
+  const store = await cookies();
+  return NAMES.some((name) => store.get(name) !== undefined);
 }
 
-export const signOutIsUnfinished = async (): Promise<boolean> => (await cookies()).get(UNFINISHED_COOKIE) !== undefined;
-
-/** Somebody has signed in since. What was kept must never end their new session. */
-export const forgetUnfinishedSignOut = async (): Promise<void> => void (await cookies()).delete(UNFINISHED_COOKIE);
-
-/**
- * Ends the session that was kept, wherever the member is still signed in with it or beside it. True when nothing is left to do, also when
- * the service no longer knows it. The client here keeps nothing, so nobody is signed in on the way.
- */
+/** Tries to finish every sign-out that is kept here. True when none is left: finished, out of its days, or never sealed by this server. */
 export async function finishSignOut(): Promise<boolean> {
   const env = workerEnv();
-  const refreshToken = await openSealed(env.SUPABASE_SERVICE_ROLE_KEY, PURPOSE, (await cookies()).get(UNFINISHED_COOKIE)?.value);
-  if (refreshToken && !(await within(SERVICE_WAITS_MS, endKept(env, refreshToken), false))) return false;
-  await forgetUnfinishedSignOut();
-  return true;
+  const store = await cookies();
+  const over = await Promise.all(
+    NAMES.filter((name) => store.get(name)).map(async (name) => {
+      const signOut = await open(env, store.get(name)?.value);
+      // Out of reach or out of time: nobody knows, so it stays.
+      const done = !signOut || (await within(SERVICE_WAITS_MS, endSignIns(env, signOut), false).catch(() => false));
+      if (done) store.delete(name);
+      return done;
+    }),
+  );
+  return over.every(Boolean);
 }
 
-async function endKept(env: ReturnType<typeof workerEnv>, refreshToken: string): Promise<boolean> {
+/** Whether the member's sign-ins from before that time are gone. Whose they are is what the sign-in service signed, never what a browser says. */
+async function endSignIns(env: CloudflareEnv, { token, leftAt }: SignOut): Promise<boolean> {
   const { auth } = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, { global: { fetch: timedSupabaseFetch }, auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await auth.refreshSession({ refresh_token: refreshToken });
-  if (error || !data.session) return !couldNotCheck(error);
-  // The old one works no more, so the next try goes on from this one.
-  await keep(data.session.refresh_token);
-  return !(await auth.signOut({ scope: "global" })).error;
+  const signIn = await readSignIn(auth, token);
+  if (!signIn) return false;
+  const { data, error, status } = await createServiceClient(env).rpc("end_sign_ins", {
+    p_member: signIn.memberId,
+    p_sign_in: signIn.signInId,
+    p_given_at: new Date(signIn.givenAt).toISOString(),
+    p_left_at: new Date(leftAt).toISOString(),
+  });
+  if (data === true) return true;
+  reportServerError({ area: "signOut", step: "finish", status, code: error?.code });
+  return false;
 }

@@ -31,7 +31,7 @@ export type SessionIdentity = {
 export type VerifiedIdentity = SessionIdentity & { googleEmail: string | null; appleSubject: string | null };
 
 type ClaimsAuth = {
-  getClaims: (token?: string) => Promise<{ data: { claims: unknown } | null; error: unknown }>;
+  getClaims: (token?: string, options?: { allowExpired?: boolean }) => Promise<{ data: { claims: unknown } | null; error: unknown }>;
 };
 
 type UserAuth = {
@@ -117,6 +117,22 @@ async function ask<Answer extends { error: unknown }>(question: () => Promise<An
 export async function readSessionIdentity(auth: ClaimsAuth, token?: string): Promise<SessionIdentity | null> {
   const answer = await ask(() => auth.getClaims(token));
   return answer?.data ? identityFromClaims(answer.data.claims) : null;
+}
+
+/** Whose sign-in a token is, which one, and when the token was given. */
+export type SignIn = { memberId: string; signInId: string; givenAt: number };
+
+/**
+ * For ending a sign-in only, never for letting anybody in: a token whose hour is over is read too. What it says still counts, since only the
+ * sign-in service can have signed it.
+ */
+export async function readSignIn(auth: ClaimsAuth, token: string): Promise<SignIn | null> {
+  const claims = (await ask(() => auth.getClaims(token, { allowExpired: true })))?.data?.claims;
+  const member = identityFromClaims(claims);
+  if (!member || !isRecord(claims)) return null;
+  const { session_id: signInId, iat } = claims;
+  if (typeof signInId !== "string" || !UUID.test(signInId) || typeof iat !== "number") return null;
+  return { memberId: member.userId, signInId, givenAt: iat * 1000 };
 }
 
 export async function verifySessionIdentity(auth: UserAuth, token?: string): Promise<VerifiedIdentity | null> {

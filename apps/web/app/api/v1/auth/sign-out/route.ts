@@ -1,8 +1,12 @@
+import { endSession } from "@/lib/end-session";
+import { bearerToken } from "@/lib/request-source";
 import { json } from "@/lib/responses";
 import { finishSignOut } from "@/lib/unfinished-sign-out";
 
-// Tries again to finish a sign-out that the sign-in service could not be told of. Nobody is signed in here any more, so there is no
-// session to ask for: it works from what this server sealed for itself, and does nothing without it.
-export async function POST() {
-  return json({ finished: await finishSignOut() });
+// With a sign-in in the header, as a phone app sends it: signs that member out everywhere. Without one: tries again to finish the
+// sign-outs that could not be finished before, from what this server sealed for itself in a cookie. That needs nobody to be signed in,
+// and touches nobody who is. The answer says only whether anything is left to do.
+export async function POST(request: Request) {
+  const token = bearerToken(request);
+  return json({ finished: await (token ? endSession("global", token) : finishSignOut()) });
 }

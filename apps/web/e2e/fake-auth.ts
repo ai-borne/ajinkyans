@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
-import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
-import { ACCOUNTS, UNANSWERED_EMAIL, type FakeAccount } from "./fake-accounts.ts";
+import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
+import { accountOf, accountWith, isUnanswered, type FakeAccount } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 
@@ -20,15 +20,17 @@ export type FakeAuth = {
   memberOf: (token: string | null) => string | null;
   /** Whether that token's session has been ended, with time left on the token itself. */
   ended: (token: string | null) => boolean;
+  /** The sign-ins of a member that are still open. */
+  signInsOf: (memberId: string) => string[];
 };
 
 export function fakeAuth(): FakeAuth {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const kid = randomUUID();
-  const live = new Set<string>();
-  // The sessions that can be renewed, by the token that renews each, and those that have been.
+  // The open sessions: whose each is, and when it began. Renewing one changes neither.
+  const live = new Map<string, { memberId: string; began: number }>();
+  // The sessions that can be renewed, by the token that renews each.
   const renewable = new Map<string, { account: FakeAccount; session_id: string }>();
-  const renewed = new Set<string>();
   const metadataOf = ({ signIns }: FakeAccount) => ({ provider: signIns[0], providers: signIns });
   const userOf = (account: FakeAccount) => ({
     id: account.id,
@@ -43,7 +45,7 @@ export function fakeAuth(): FakeAuth {
 
   function signIn(account: FakeAccount, session_id: string = randomUUID()) {
     const user = userOf(account);
-    live.add(session_id);
+    if (!live.has(session_id)) live.set(session_id, { memberId: account.id, began: Date.now() });
     const issued = seconds();
     const exp = issued + SESSION_SECONDS;
     const claims = { sub: user.id, aud: user.aud, role: user.role, email: user.email, user_metadata: {}, app_metadata: user.app_metadata, session_id, iat: issued, exp };
@@ -67,11 +69,19 @@ export function fakeAuth(): FakeAuth {
     const known = renewable.get(token);
     renewable.delete(token);
     if (!known || !live.has(known.session_id)) return answer(400, { error_code: "refresh_token_not_found", msg: "Signed out" });
-    renewed.add(known.session_id);
     return answer(200, signIn(known.account, known.session_id));
   }
 
+  // As public.end_sign_ins does (supabase/migrations/20270108120000_kept_photos_and_sign_outs.sql), for the server's own key alone.
+  function endSignIns({ p_member, p_sign_in, p_given_at, p_left_at }: Record<string, unknown>): FakeAnswer {
+    const left = Math.min(Date.parse(String(p_left_at)), Date.now());
+    const before = live.has(String(p_sign_in)) ? left : Math.min(left, Date.parse(String(p_given_at)));
+    for (const [id, { memberId, began }] of live) if (memberId === p_member && (began < before || id === p_sign_in)) live.delete(id);
+    return answer(200, true);
+  }
+
   return {
+    signInsOf: (memberId) => [...live].filter(([, session]) => session.memberId === memberId).map(([id]) => id),
     memberOf: (token) => read(token)?.sub ?? null,
     ended(token) {
       const claims = read(token);
@@ -87,12 +97,12 @@ export function fakeAuth(): FakeAuth {
           if (grant !== "password" && grant !== "pkce") return null;
           // Back from the Google stand-in (e2e/member-policy.spec.ts), the code is the member's email.
           const asked = grant === "password" ? body.email : body.code_verifier && body.auth_code;
-          const account = ACCOUNTS.find(({ email }) => email === asked);
+          const account = accountWith(asked);
           return account ? answer(200, signIn(account)) : answer(400, { error_code: "invalid_credentials", msg: "Not a made-up member" });
         }
         case "GET /auth/v1/user": {
           const claims = read(token);
-          const account = ACCOUNTS.find(({ id }) => id === claims?.sub);
+          const account = accountOf(claims?.sub);
           return claims && account && live.has(claims.session_id) ? answer(200, userOf(account)) : answer(403, { error_code: "session_not_found", msg: "Signed out" });
         }
         // Connecting a second sign-in: the address to open next, which the tests stand in for (e2e/stand-ins.ts).
@@ -100,10 +110,13 @@ export function fakeAuth(): FakeAuth {
           return read(token) ? answer(200, { url: `${E2E_ADDRESSES.backend}/auth/v1/authorize?${query}` }) : answer(401, { error_code: "no_authorization", msg: "Not signed in" });
         case "POST /auth/v1/logout": {
           const claims = read(token);
-          if (claims?.email === UNANSWERED_EMAIL && !renewed.has(claims.session_id)) return answer(503, {});
+          if (isUnanswered(claims?.email)) return answer(503, {});
+          // This one alone, whatever was asked: other tests are signed in as the same member at the same time.
           if (claims) live.delete(claims.session_id);
           return answer(204, null);
         }
+        case "POST /rest/v1/rpc/end_sign_ins":
+          return token === FAKE_KEYS.service ? endSignIns(body) : answer(403, { code: "42501", message: "denied" });
         default:
           return null;
       }

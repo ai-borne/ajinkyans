@@ -117,6 +117,8 @@ export const PHOTO_COPY_DAYS = 30;
 export const REMOVED_FOR_GOOD_DAYS = 40;
 // How long a sign-out that could not be finished is remembered on the device, to be tried again. The privacy page says it.
 export const UNFINISHED_SIGN_OUT_DAYS = 30;
+/** How many of them one phone remembers side by side, when members sign out on it one after the other. */
+export const UNFINISHED_SIGN_OUTS = 4;
 // The record of what admins do (Phase 19b): what gets a line, and for how many days a line is kept. The migration repeats both;
 // admin-actions.integration.test.ts keeps them in step.
 export const ADMIN_ACTIONS = [

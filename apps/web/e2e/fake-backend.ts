@@ -34,7 +34,7 @@ function respond(auth: FakeAuth, noted: Lookups, request: FakeRequest, key: unkn
   const toDatabase = !request.path.startsWith("/auth/");
   // As the real one does before every request (supabase/migrations/20270102120000_open_sessions_only.sql).
   if (toDatabase && auth.ended(request.token)) return answer(401, { code: SESSION_ENDED_CODE, message: "Signed out" });
-  const known = noted(request) ?? (toDatabase ? fakeRest(request, auth.memberOf(request.token)) : auth.handle(request));
+  const known = noted(request) ?? auth.handle(request) ?? (toDatabase ? fakeRest(request, auth.memberOf(request.token)) : null);
   if (known) return known;
   const call = `${request.method} ${request.path}`;
   console.error(`The fake backend does not know ${call}`);
