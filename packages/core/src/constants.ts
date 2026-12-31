@@ -134,8 +134,16 @@ export const READING_PACE = { alert: 300, limit: 600 } as const;
  * kept-photos.integration.test.ts keeps them in step.
  */
 export const KEPT_PHOTOS_QUESTION = { ids: 50, pages: 200 } as const;
-/** An app that was only put away asks again when it comes back, once the last clear answer is this old. */
+/** An app that was only put away asks again when it comes back, once the last clear answer is this old, or as many minutes as it took questions. */
 export const KEPT_PHOTOS_AGAIN_MS = 15 * 60 * 1000;
+export const KEPT_PHOTOS_REST_MS = 60 * 1000;
+/**
+ * A member who comes back to an open list: the app asks about every photograph the list has loaded, once the last such round is `allAgainMs`
+ * old. Before that it asks only about those on the screen, and nothing `screenAgainMs` after an answer. It has `atOnce` questions in hand
+ * and gets one back every `oneBackMs`. So somebody who switches between apps all day does not use up the pages of the hour, not with a
+ * full phone and a list read again every minute either (open-list-check.test.ts counts it).
+ */
+export const LIST_QUESTIONS = { screenAgainMs: 20 * 1000, allAgainMs: 60 * 1000, atOnce: 20, oneBackMs: 2 * 60 * 1000 } as const;
 /** Tags one member may take off photographs in one hour. The migration repeats it; remove-tags.integration.test.ts keeps them in step. */
 export const TAG_REMOVALS_PER_HOUR = 100;
 /** Photographs one person removed within an hour, from which it is reported. */

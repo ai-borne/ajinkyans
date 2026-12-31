@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { feedCursorFrom, photoFiltersKey, postsQueryOptions, usePosts, type FeedPost } from "@ajinkyans/core/client";
+import { feedCursorFrom, listOf, photoFiltersKey, postsQueryOptions, usePosts, type FeedPost } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
@@ -42,9 +42,6 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const filtered = sheetFilterCount(fields) > 0;
   const inHand = firstPosts && cursor == null && !filtered ? { posts: firstPosts, readAt: pageOpenedAt() } : undefined;
   const query = usePosts(ask, toPhotoFilters({ ...fields, cursor }), inHand);
-  // Further down, the first page is still read again when the app comes back: what has gone from it is on the screen too. It is watched
-  // from the start and not only from there on, or going on to the next page would read it again.
-  usePosts(ask, toPhotoFilters({ ...fields, cursor: null }));
   const { page, posts, last, canLoadMore, moreFailed, loadMore } = usePhotoPages(place, query);
   const next = useMemo(
     () => (ask && last ? postsQueryOptions(ask, toPhotoFilters({ batch, decade, house, occasion, schoolNumber, cursor: feedCursorFrom(last) })) : null),
@@ -69,11 +66,24 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const failed = query.isError || (needCensus && census.isError);
   const blocked: "loading" | "error" | null = posts.length > 0 ? null : waiting ? "loading" : failed ? "error" : null;
 
-  useWhenAdded(() => {
+  const first = photoFiltersKey(toPhotoFilters({ ...fields, cursor: null }));
+  function readFromTheStart() {
     place.startOver();
-    void queries.invalidateQueries({ queryKey: photoFiltersKey(toPhotoFilters({ ...fields, cursor: null })) });
-  }, grid.openPhoto != null);
-  useWhenGone({ earlier: place.earlier, shown: photos, open: grid.openPhoto, startOver: place.startOver });
+    void queries.invalidateQueries({ queryKey: first });
+  }
+  useWhenAdded(readFromTheStart, grid.openPhoto != null);
+  useWhenGone({
+    list: listOf(first),
+    earlier: place.earlier,
+    shown: photos,
+    open: grid.openPhoto,
+    startAgain: (gone) => {
+      // Out of sight at once, also while the first page is on its way.
+      gone.forEach(grid.removePhotograph);
+      grid.closePhotograph();
+      readFromTheStart();
+    },
+  });
 
   function clearPage() {
     place.startOver();

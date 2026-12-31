@@ -41,6 +41,10 @@ export function photoFiltersKey(filters: PhotoFilters) {
   ] as const;
 }
 
+const CURSOR_AT = [6, 7];
+/** Names the list that a page belongs to: the same for all its pages, and for no other list's. */
+export const listOf = (key: readonly unknown[]): string => JSON.stringify(key.filter((_, at) => !CURSOR_AT.includes(at)));
+
 // One page of the Feed (or of a Batch page, which is the Feed filtered to one year, or Me, which is it filtered to one
 // member), newest posted first. One call: each photograph already carries its files' time, its size and its likes. The server
 // calls it; a screen asks the server (feed-page.ts).

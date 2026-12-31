@@ -4,6 +4,7 @@ export * from "./feed-page";
 export * from "./feed-post";
 export { photosGone } from "./feed-gone";
 export { askGonePhotos, GONE_PHOTOS_PATH } from "./kept-photos";
+export { makeOpenListCheck, type OpenList, type OpenListCheck } from "./open-list-check";
 export { CARD_LIST_ROOTS } from "./likes";
 export { photoIdPattern } from "./photo-image";
 export * from "./my-photos";

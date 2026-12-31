@@ -86,4 +86,19 @@ describe("what may hold the page still", () => {
       .map((file) => relative(root, file));
     assert.deepEqual(holders, ["lib/page-hold.ts"]);
   });
+
+  it("tells whoever waits for the page each time one has let go, and whether another still holds it, until they stop waiting", () => {
+    const { hold, pageHeld, whenLetGo } = page();
+    const heard: boolean[] = [];
+    const stop = whenLetGo(() => heard.push(pageHeld()));
+    const [viewer, sheet] = [hold(), hold()];
+    sheet();
+    sheet();
+    assert.deepEqual(heard, [true]);
+    viewer();
+    assert.deepEqual(heard, [true, false]);
+    stop();
+    hold()();
+    assert.deepEqual(heard, [true, false]);
+  });
 });

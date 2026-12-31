@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KEPT_PHOTOS_AGAIN_MS, photoImagePath } from "@ajinkyans/core";
-
+import { KEPT_PHOTOS_AGAIN_MS, KEPT_PHOTOS_QUESTION, KEPT_PHOTOS_REST_MS, photoImagePath } from "@ajinkyans/core";
 import { FIRST_PICTURE_WAITS_MS } from "@/lib/first-picture";
 import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import { useKeptPhotosCheck } from "./use-kept-photos-check";
@@ -26,7 +25,7 @@ const go = (state: "hidden" | "visible") => {
 beforeEach(() => {
   vi.useFakeTimers();
   photos = fakeDevicePhotos({ ids: [GONE, STAYS] });
-  asked.mockClear();
+  asked.mockReset().mockImplementation(async () => Response.json({ gone: [GONE] }));
   vi.stubGlobal("fetch", asked);
 });
 afterEach(() => {
@@ -84,6 +83,22 @@ describe("the photographs kept on the phone, when the app comes back", () => {
     go("visible");
     await settle();
     expect(asked).toHaveBeenCalledTimes(2);
+  });
+
+  it("are left alone for as many minutes as they took questions, when these are many", async () => {
+    const questions = KEPT_PHOTOS_AGAIN_MS / KEPT_PHOTOS_REST_MS + 5;
+    photos = fakeDevicePhotos({ ids: Array.from({ length: questions * KEPT_PHOTOS_QUESTION.ids }, (_, n) => `7d3f5a52-0c2e-4f6e-9a55-${String(n).padStart(12, "0")}`) });
+    asked.mockImplementation(async () => Response.json({ gone: [] }));
+    await opened();
+    expect(asked).toHaveBeenCalledTimes(questions);
+    await settle(KEPT_PHOTOS_AGAIN_MS);
+    go("visible");
+    await settle();
+    expect(asked).toHaveBeenCalledTimes(questions);
+    await settle(questions * KEPT_PHOTOS_REST_MS - KEPT_PHOTOS_AGAIN_MS);
+    go("visible");
+    await settle();
+    expect(asked).toHaveBeenCalledTimes(questions * 2);
   });
 
   it("are asked about at the very next return when the last answer was not clear", async () => {

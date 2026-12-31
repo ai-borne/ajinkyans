@@ -12,6 +12,7 @@ Paths are under `apps/web` unless they start with `packages/`.
 | Posts, photographs, profiles, notices, the review queue | The database, read through the queries in `packages/core/src/queries.ts` and `/api/v1`, and remembered for the visit by TanStack Query (`lib/query-client.ts`) | The same |
 | When a list is read again | `view-models/use-lists-changed.ts`, called by whatever changed it | The same |
 | The pages of the Feed, Batch and Me, for 5 minutes, so that going back to one asks the server for nothing | The framework, told by `lib/kept-tabs.ts`. `router.refresh()` after a save drops them. A first tap asks for the page and its list together (`view-models/use-member-tabs.ts`) | Not needed where the screens are in the app itself |
+| Whether the photographs of an open Feed or Batch are still there when the member comes back to it | `packages/core/src/open-list-check.ts` decides when to ask, about which and how often; `view-models/use-when-gone.ts` asks `POST /api/v1/photos/gone` and starts the list again once nothing is open over it. What is in sight is `lib/photos-on-screen.ts` | The same rule and the same question. An app's own list knows what is in sight |
 | Pages of a list, and the rest of a long post | `view-models/use-photo-pages.ts`, `view-models/use-rest-of-posts.ts` | The same |
 | The member's own likes, before the server has answered | `view-models/use-likes.ts` | The same |
 | Who is signed in | The server, by the session cookie. A screen is told; it never works it out | The same cookie, through `/auth/callback` |
@@ -33,7 +34,7 @@ When a session ends, however it ends, both kinds of photograph go together, thro
 light, so it clears them through `lib/clear-device-photos.ts` and `lib/clear-unsent-photos.ts`, and not the whole interfaces.
 
 When the app opens, once the first photograph is on the screen, and when it comes back after a while, it asks the server which of the
-photographs it keeps the member may not see any more, and wipes those (`lib/kept-photos-check.ts`). Only a clear answer wipes anything.
+photographs it keeps the member may not see any more, and wipes those (`lib/kept-photos-check.ts`). After many questions it waits longer. Only a clear answer wipes anything.
 
 Photographs that are not sent yet are kept for `UNSENT_PHOTO_DAYS` (`packages/core/src/device-photos.ts`). Older ones, and any another
 member left, go the next time the store is opened. The store sends nothing, and neither does the service worker: only an open page
