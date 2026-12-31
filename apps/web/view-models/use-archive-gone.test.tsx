@@ -154,6 +154,20 @@ describe("coming back to the Feed when a photograph is gone", () => {
     await waitFor(() => expect(shown(feed)).not.toContain(cardId(2)));
   });
 
+  it("does not show it at the way back either, when the member went to another page before the Feed could start again", async () => {
+    const feed = open();
+    await readOn(feed, TOTAL);
+    act(() => feed.result.current.openPhotograph(cardId(30)));
+    gone.add(cardId(2));
+    await comesBack();
+    await waitFor(() => expect(photos.forget).toHaveBeenCalledWith(cardId(2)));
+    feed.unmount();
+    const back = open();
+    await quiet();
+    await waitFor(() => expect(back.result.current.tiles.length).toBeGreaterThan(0));
+    expect(shown(back)).not.toContain(cardId(2));
+  });
+
   it("closes a photograph that is gone itself, unless a sheet is open over it", async () => {
     const feed = open();
     await readOn(feed, TOTAL);

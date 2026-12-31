@@ -1,5 +1,6 @@
 import { UNFINISHED_SIGN_OUTS, UNFINISHED_SIGN_OUT_DAYS } from "@ajinkyans/core";
 import { SIGN_OUT_WAITS, UNFINISHED_COOKIE, type SignOutOutcome } from "@ajinkyans/core/sign-out";
+import { within } from "@ajinkyans/core/within";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { reportServerError } from "./diagnostics-server";
@@ -9,7 +10,6 @@ import { timedSupabaseFetch } from "./server-timing";
 import { createServiceClient } from "./service-client";
 import { readSignIn } from "./session-claims";
 import { sessionCookieOptions } from "./session-cookie";
-import { within } from "./sign-out-wait";
 
 // A sign-out that the sign-in service did not confirm. The device has forgotten the session by then, so what is needed to finish it is kept
 // in a cookie: the member's sign-in, which that service signed itself, and when they pressed Sign out. It is sealed, so that neither a

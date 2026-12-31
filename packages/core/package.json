@@ -9,7 +9,8 @@
     "./diagnostics": "./src/diagnostics.ts",
     "./heic": "./src/heic.ts",
     "./diagnostic-schema": "./src/diagnostic-schema.ts",
-    "./sign-out": "./src/sign-out.ts"
+    "./sign-out": "./src/sign-out.ts",
+    "./within": "./src/within.ts"
   },
   "scripts": {
     "test": "vitest run",

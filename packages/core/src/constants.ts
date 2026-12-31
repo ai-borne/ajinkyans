@@ -134,6 +134,8 @@ export const READING_PACE = { alert: 300, limit: 600 } as const;
  * kept-photos.integration.test.ts keeps them in step.
  */
 export const KEPT_PHOTOS_QUESTION = { ids: 50, pages: 200 } as const;
+/** How long the device waits for the answer. A phone that was put away meanwhile may never get it, and must be able to ask again. */
+export const KEPT_PHOTOS_ANSWER_MS = 10 * 1000;
 /** An app that was only put away asks again when it comes back, once the last clear answer is this old, or as many minutes as it took questions. */
 export const KEPT_PHOTOS_AGAIN_MS = 15 * 60 * 1000;
 export const KEPT_PHOTOS_REST_MS = 60 * 1000;

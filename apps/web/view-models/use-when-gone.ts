@@ -60,9 +60,9 @@ export function useWhenGone({ list, earlier, shown, open, startAgain }: List): v
 
   const told = useEffectEvent((gone: string[]) => {
     void devicePhotos().forget(...gone);
+    // Whatever is only in memory is read again before it is shown, also when the member leaves before this list could start again.
+    listsChanged();
     if (gone.some(isShown)) lose(gone);
-    // On a page that is only in memory: it is thrown away before it is shown.
-    else listsChanged();
   });
   const ask = useEffectEvent(() => {
     const onScreen = [...(open ? [open.id] : []), ...photosOnScreen()];

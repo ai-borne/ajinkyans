@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { KEPT_PHOTOS_QUESTION } from "./constants";
+import { KEPT_PHOTOS_ANSWER_MS, KEPT_PHOTOS_QUESTION } from "./constants";
 import { askGonePhotos, GONE_PHOTOS_PATH } from "./kept-photos";
 import { keptPhotosSchema } from "./schemas";
 
@@ -43,6 +43,22 @@ describe("asking which kept photographs are to go", () => {
 
 describe("the question the server takes", () => {
   const many = (count: number) => ({ photoIds: Array.from({ length: count }, (_, n) => id(n)) });
+  it("does not wait for ever: no answer in time, or half of one, is no answer, and the next question can be asked", async () => {
+    vi.useFakeTimers();
+    try {
+      for (const silent of [() => new Promise<Response>(() => {}), async () => new Response(new ReadableStream())]) {
+        const heard = vi.fn();
+        void askGonePhotos(silent, ASKED).then(heard);
+        await vi.advanceTimersByTimeAsync(KEPT_PHOTOS_ANSWER_MS - 1);
+        expect(heard).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(heard).toHaveBeenCalledWith(null);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("is a list of ids, one at least and no more than one question holds, and nothing else", () => {
     for (const good of [many(1), many(KEPT_PHOTOS_QUESTION.ids)]) expect(keptPhotosSchema.safeParse(good).success).toBe(true);
     for (const bad of [many(0), many(KEPT_PHOTOS_QUESTION.ids + 1), {}, { photoIds: ["x"] }, { photoIds: ONE }, { ...many(1), memberId: ONE }]) {

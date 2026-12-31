@@ -1,3 +1,6 @@
+import { KEPT_PHOTOS_ANSWER_MS } from "./constants";
+import { within } from "./within";
+
 // The website and a later Android or iPhone app keep copies of the photographs a member has seen (device-photos.ts). When the app opens it
 // asks the server which of them the member may not see any more, and wipes those. Why one is on the list is never said.
 export const GONE_PHOTOS_PATH = "/api/v1/photos/gone";
@@ -13,8 +16,7 @@ function goneAmong(asked: readonly string[], answer: unknown): string[] | null {
   return gone.every((id) => known.delete(id)) ? (gone as string[]) : null;
 }
 
-/** One question, about no more than KEPT_PHOTOS_QUESTION.ids photographs. Null when there was no clear answer: then nothing may be wiped. */
-export async function askGonePhotos(ask: Ask, photoIds: readonly string[]): Promise<string[] | null> {
+async function question(ask: Ask, photoIds: readonly string[]): Promise<string[] | null> {
   try {
     const answer = await ask(GONE_PHOTOS_PATH, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ photoIds }) });
     return answer.status === ANSWERED ? goneAmong(photoIds, await answer.json()) : null;
@@ -22,3 +24,6 @@ export async function askGonePhotos(ask: Ask, photoIds: readonly string[]): Prom
     return null;
   }
 }
+
+/** One question, about no more than KEPT_PHOTOS_QUESTION.ids photographs. Null when no clear answer came in time: then nothing may be wiped. */
+export const askGonePhotos = (ask: Ask, photoIds: readonly string[]): Promise<string[] | null> => within(KEPT_PHOTOS_ANSWER_MS, question(ask, photoIds), null);
