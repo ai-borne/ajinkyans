@@ -104,6 +104,7 @@ test.describe("the open Feed", () => {
     });
     await page.route(`**${GONE_PHOTOS_PATH}`, async (route) => {
       const { photoIds } = route.request().postDataJSON() as { photoIds: string[] };
+      await server.until;
       await route.fulfill(server.refuses ? { status: 429, json: { error: "made up" } } : { json: { gone: photoIds.filter((id) => server.gone.has(id)) } });
       server.questions.push(photoIds);
     });
