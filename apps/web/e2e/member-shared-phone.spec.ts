@@ -10,7 +10,7 @@ import { emptyStorage, fillStorage, photosKept, seeAll } from "./device-photos.t
 import { ACCOUNTS, ADMIN_EMAIL, AWAY, awayEmail, unansweredEmail } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
 import { expect, live, signIn, tab, test } from "./member.ts";
-import { changeCity, openAccount, openProfile, settingsAddress } from "./settings.ts";
+import { changeCity, openAccount, openProfile, settingsAddress, signOutButton } from "./settings.ts";
 import { heading } from "./taps.ts";
 import { standInForUploads } from "./upload-route.ts";
 
@@ -101,7 +101,7 @@ test("after a sign-out: with a half-made post open in a second tab, with Back, a
   await halfMadePost(second, picture);
 
   await openAccount(page);
-  await page.getByRole("button", { name: copy.signOut, exact: true }).click();
+  await signOutButton(page).click();
   await page.getByRole("dialog", { name: copy.leaving.title }).getByRole("button", { name: copy.leaving.remove }).click();
   await nobodyIsHere(page);
   await nobodyIsHere(second);
@@ -199,9 +199,10 @@ test.describe("a sign-out that the sign-in service did not answer", () => {
     await page.route(`**${FINISH_SIGN_OUT_PATH}`, (route) => route.abort(), { times: 1 });
     const firstTry = page.waitForEvent("requestfailed", (request) => request.url().endsWith(FINISH_SIGN_OUT_PATH));
     await openAccount(page);
+    await signOutButton(page).waitFor(); // The hours pass over a page that is all there.
     if (hoursLater) await signIn(context, email, { hoursAgo: true });
     const pressed = Date.now();
-    await page.getByRole("button", { name: copy.signOut, exact: true }).click();
+    await signOutButton(page).click();
     await firstTry;
     // With what this computer needs to draw a page while other tests run.
     expect(Date.now() - pressed).toBeLessThan(SIGN_OUT_WAITS.device + SIGN_OUT_WAITS.service + 4000);
@@ -261,7 +262,7 @@ test.describe("a sign-out that the sign-in service did not answer", () => {
       const reopened = await context.newPage();
       await reopened.goto(settingsAddress("account"));
       await expect(heading(reopened, copy.login.title)).toBeVisible();
-      await expect(reopened.getByRole("button", { name: copy.signOut, exact: true })).toHaveCount(0);
+      await expect(signOutButton(reopened)).toHaveCount(0);
     });
   }
 });
@@ -289,7 +290,7 @@ test("a sign-out that our own server does not answer: the member is told, stays 
     asked.push((await context.cookies(E2E_ADDRESSES.member)).some(({ name }) => name.startsWith("sb-")));
     if (asked.length > 1) await route.continue();
   });
-  await page.getByRole("button", { name: copy.signOut, exact: true }).click({ noWaitAfter: true });
+  await signOutButton(page).click({ noWaitAfter: true });
   await expect.poll(() => asked, { timeout: SIGN_OUT_WAITS.answer + 5000 }).toEqual([true, true]);
   await expect(page.locator("[data-home]")).toBeVisible();
   const shown = JSON.parse((await page.evaluate(() => sessionStorage.getItem("shown")))!) as [string, string | null][];

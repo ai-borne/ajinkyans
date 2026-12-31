@@ -104,6 +104,10 @@ describe("signed-out landing page, in the build", () => {
     assert.ok(containing(build, MEMBER_LIBRARIES["the Supabase browser client"]).some((chunk) => lazy.has(chunk)));
   });
 
+  it("does not load what finishes a sign-out: the server puts that into the page only for somebody who has one to finish", () => {
+    assert.ok(!landing.has(build.chunkOf("components/unfinished-sign-out.tsx")));
+  });
+
   it("stays under the script size limit", () => {
     const bytes = totalBytes(build, landing);
     assert.ok(bytes <= budget.landingScriptBytes, `the landing page loads ${bytes} bytes of script, over the ${budget.landingScriptBytes} limit`);

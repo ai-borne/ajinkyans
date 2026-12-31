@@ -1,10 +1,10 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { BrowserConfig } from "@/lib/browser-config";
 import { useLogin } from "@/view-models/use-login";
 import { ProviderButton, type SignInOffer } from "./provider-button";
 import { TurnstileField } from "./turnstile-field";
-import { UnfinishedSignOut, type UnfinishedWords } from "./unfinished-sign-out";
 import { WipeDevicePhotos } from "./wipe-device-photos";
 
 export function LoginForm({
@@ -16,14 +16,14 @@ export function LoginForm({
   siteKey: string;
   supabase: BrowserConfig | null;
   offers: readonly SignInOffer[];
-  // A sign-out here that is still to be finished, with what to say of it, if there is anything.
-  unfinished: { words: UnfinishedWords | null } | null;
+  // What finishes a sign-out from before, for somebody who has one. It comes from the server, so nobody else downloads its script.
+  unfinished: ReactNode;
 }) {
   const login = useLogin(supabase);
   return (
     <div className="grid w-full max-w-md gap-4">
       <WipeDevicePhotos />
-      {unfinished ? <UnfinishedSignOut words={unfinished.words} /> : null}
+      {unfinished}
       <TurnstileField
         siteKey={siteKey}
         action="login"
