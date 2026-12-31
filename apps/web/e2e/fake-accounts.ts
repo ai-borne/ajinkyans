@@ -19,9 +19,16 @@ export const TOGETHER_ID = uuid(1, 8);
 export const APPLE_EMAIL = "apple@example.org";
 
 const UNANSWERED = /^unanswered\+[a-z0-9-]+@example\.org$/;
+const nameOf = (test: string) => test.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 /** A member whose sign-outs the sign-in service never answers. Finishing one ends all their sign-ins, so every test has a member of its own. */
-export const unansweredEmail = (test: string) => `unanswered+${test.toLowerCase().replace(/[^a-z0-9]+/g, "-")}@example.org`;
+export const unansweredEmail = (test: string) => `unanswered+${nameOf(test)}@example.org`;
 export const isUnanswered = (email: string | undefined) => UNANSWERED.test(email ?? "");
+
+/** How the sign-in service is away for a member: it is broken, its line is cut, or it never answers. Neither a renewal nor a sign-out gets through. */
+export const AWAY = ["broken", "cut", "silent"] as const;
+export type Away = (typeof AWAY)[number];
+export const awayEmail = (how: Away, test: string) => `away-${how}+${nameOf(test)}@example.org`;
+export const awayFor = (email: string | undefined): Away | undefined => AWAY.find((how) => email?.startsWith(`away-${how}+`));
 
 const account = (email: string, id: string, changes: Partial<Profile> | null, signIns: readonly SignInProvider[] = ["google"]): FakeAccount => ({
   id,
@@ -40,15 +47,15 @@ export const ACCOUNTS: readonly FakeAccount[] = [
   account(APPLE_EMAIL, uuid(1, 9), { username: "Made Up Apple", school_number: "1303" }, ["google", "apple"]),
 ];
 
-const unanswered = new Map<string, FakeAccount>();
-function unansweredAccount(email: string): FakeAccount {
+const made = new Map<string, FakeAccount>();
+function ownAccount(email: string): FakeAccount {
   const id = `00000001-0000-4000-8000-${createHash("sha256").update(email).digest("hex").slice(0, 12)}`;
-  const found = unanswered.get(id) ?? account(email, id, { username: "Made Up Unanswered", school_number: "1304" });
-  unanswered.set(id, found);
+  const found = made.get(id) ?? account(email, id, { username: "Made Up Unanswered", school_number: "1304" });
+  made.set(id, found);
   return found;
 }
 
 export const accountWith = (email: unknown): FakeAccount | undefined =>
-  typeof email === "string" && isUnanswered(email) ? unansweredAccount(email) : ACCOUNTS.find((entry) => entry.email === email);
-export const accountOf = (id: string | undefined): FakeAccount | undefined => ACCOUNTS.find((entry) => entry.id === id) ?? unanswered.get(id ?? "");
+  typeof email === "string" && (isUnanswered(email) || awayFor(email)) ? ownAccount(email) : ACCOUNTS.find((entry) => entry.email === email);
+export const accountOf = (id: string | undefined): FakeAccount | undefined => ACCOUNTS.find((entry) => entry.id === id) ?? made.get(id ?? "");
 export const profileOf = (id: string): Profile | null => accountOf(id)?.profile ?? null;

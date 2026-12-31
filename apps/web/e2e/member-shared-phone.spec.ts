@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import type { BrowserContext, Page } from "@playwright/test";
+import { FINISH_SIGN_OUT_PATH, SIGN_OUT_PATH, SIGN_OUT_WAITS, UNFINISHED_COOKIE, signOutAnswer } from "@ajinkyans/core/sign-out";
 import { copy } from "../content/copy/index.ts";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { openAndAdd, post, uploadSheet } from "./adding.ts";
 import { emptyStorage, fillStorage, photosKept, seeAll } from "./device-photos.ts";
-import { ACCOUNTS, ADMIN_EMAIL, unansweredEmail } from "./fake-accounts.ts";
+import { ACCOUNTS, ADMIN_EMAIL, AWAY, awayEmail, unansweredEmail } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
 import { expect, live, signIn, tab, test } from "./member.ts";
 import { changeCity, openAccount, openProfile, settingsAddress } from "./settings.ts";
@@ -181,7 +182,6 @@ test.describe("the photographs a member has looked at", () => {
 });
 
 test.describe("a sign-out that the sign-in service did not answer", () => {
-  const FINISH = "/api/v1/auth/sign-out";
   const memory = async (context: BrowserContext) => (await context.cookies(E2E_ADDRESSES.member)).filter(({ httpOnly }) => httpOnly);
 
   /** Another device of the member's, which renews its sign-in with every step it takes. */
@@ -192,15 +192,19 @@ test.describe("a sign-out that the sign-in service did not answer", () => {
   }
 
   /** The member signs out here. The home page's own first try to finish it finds no line, as it would while the service is still away. */
-  async function leaves(page: Page, context: BrowserContext, email: string): Promise<void> {
+  async function leaves(page: Page, context: BrowserContext, email: string, { hoursLater = false } = {}): Promise<void> {
     await signIn(context, email);
     await page.goto(MEMBER_PATHS.feed);
     await live(page);
-    await page.route(`**${FINISH}`, (route) => route.abort(), { times: 1 });
-    const firstTry = page.waitForEvent("requestfailed", (request) => request.url().endsWith(FINISH));
+    await page.route(`**${FINISH_SIGN_OUT_PATH}`, (route) => route.abort(), { times: 1 });
+    const firstTry = page.waitForEvent("requestfailed", (request) => request.url().endsWith(FINISH_SIGN_OUT_PATH));
     await openAccount(page);
+    if (hoursLater) await signIn(context, email, { hoursAgo: true });
+    const pressed = Date.now();
     await page.getByRole("button", { name: copy.signOut, exact: true }).click();
     await firstTry;
+    // With what this computer needs to draw a page while other tests run.
+    expect(Date.now() - pressed).toBeLessThan(SIGN_OUT_WAITS.device + SIGN_OUT_WAITS.service + 4000);
     await expect(page.locator("[data-home]")).toBeVisible();
     await expect(page.getByRole("status")).toHaveText(copy.unfinishedSignOut.waiting);
     expect((await context.cookies(E2E_ADDRESSES.member)).filter(({ name }) => name.startsWith("sb-"))).toEqual([]);
@@ -237,4 +241,59 @@ test.describe("a sign-out that the sign-in service did not answer", () => {
     await page.goto(settingsAddress("profile"));
     await expect(page.getByLabel(copy.profile.username)).toHaveValue(NEXT.profile!.username);
   });
+
+  test("is thrown away when it cannot be opened, and nothing is said about other devices", async ({ page, context }) => {
+    for (const path of ["/", MEMBER_PATHS.settings]) {
+      await context.addCookies([{ name: UNFINISHED_COOKIE, value: "made-up", url: E2E_ADDRESSES.member, httpOnly: true }]);
+      const answered = page.waitForResponse((response) => response.url().endsWith(FINISH_SIGN_OUT_PATH));
+      await page.goto(path);
+      await expect(page.getByRole("status")).toHaveCount(0);
+      expect(await (await answered).json()).toEqual(signOutAnswer("lost"));
+      await expect(page.getByRole("status")).toHaveCount(0);
+      expect(await memory(context)).toEqual([]);
+    }
+  });
+
+  for (const how of AWAY) {
+    test(`clears the phone in time all the same for a member who last used the app hours ago (${how})`, async ({ page, context }, { project }) => {
+      await leaves(page, context, awayEmail(how, project.name), { hoursLater: true });
+      await page.close();
+      const reopened = await context.newPage();
+      await reopened.goto(settingsAddress("account"));
+      await expect(heading(reopened, copy.login.title)).toBeVisible();
+      await expect(reopened.getByRole("button", { name: copy.signOut, exact: true })).toHaveCount(0);
+    });
+  }
+});
+
+test("a sign-out that our own server does not answer: the member is told, stays where they are, and can press again", async ({ memberPage: page, context }) => {
+  // While a page is being left Playwright cannot look at it, so the page itself notes what it shows, and presses again once told.
+  await page.addInitScript((path) => {
+    const shown: (string | null)[][] = [];
+    setInterval(() => {
+      const button = document.querySelector<HTMLElement>(`form[action="${path}"] button`);
+      const told = document.querySelector('main [role="alert"]');
+      const now = [button?.textContent ?? null, told?.textContent ?? null];
+      if (!button || String(now) === String(shown.at(-1))) return;
+      shown.push(now);
+      sessionStorage.setItem("shown", JSON.stringify(shown));
+      if (told) button.click();
+    }, 50);
+  }, SIGN_OUT_PATH);
+  await page.goto(MEMBER_PATHS.settings);
+  await live(page);
+  await openAccount(page);
+  // The first press is never answered. The second goes through once the cookies have been looked at.
+  const asked: boolean[] = [];
+  await page.route(`**${SIGN_OUT_PATH}`, async (route) => {
+    asked.push((await context.cookies(E2E_ADDRESSES.member)).some(({ name }) => name.startsWith("sb-")));
+    if (asked.length > 1) await route.continue();
+  });
+  await page.getByRole("button", { name: copy.signOut, exact: true }).click({ noWaitAfter: true });
+  await expect.poll(() => asked, { timeout: SIGN_OUT_WAITS.answer + 5000 }).toEqual([true, true]);
+  await expect(page.locator("[data-home]")).toBeVisible();
+  const shown = JSON.parse((await page.evaluate(() => sessionStorage.getItem("shown")))!) as [string, string | null][];
+  const afterThePress = shown.slice(shown.findIndex(([button]) => button === copy.signingOut));
+  expect(afterThePress.slice(0, 2)).toEqual([[copy.signingOut, null], [copy.signOut, copy.signOutUnanswered]]);
+  expect((await context.cookies(E2E_ADDRESSES.member)).filter(({ name }) => name.startsWith("sb-"))).toEqual([]);
 });

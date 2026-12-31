@@ -1,4 +1,5 @@
 import { UNFINISHED_SIGN_OUTS, UNFINISHED_SIGN_OUT_DAYS } from "@ajinkyans/core";
+import { SIGN_OUT_WAITS, UNFINISHED_COOKIE, type SignOutOutcome } from "@ajinkyans/core/sign-out";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { reportServerError } from "./diagnostics-server";
@@ -16,15 +17,12 @@ import { within } from "./sign-out-wait";
 // device, and nothing else: whoever has signed in since, the same member too, is not touched, however often the cookie is used. It is tried
 // again each time the app is opened (view-models/use-unfinished-sign-out.ts), and stays until those sign-ins are really gone.
 
-export const UNFINISHED_COOKIE = "aj_sign_out";
 // Members can sign out on one phone one after the other, and each of them may be left unfinished.
 const NAMES = Array.from({ length: UNFINISHED_SIGN_OUTS }, (_, place) => (place === 0 ? UNFINISHED_COOKIE : `${UNFINISHED_COOKIE}_${place}`));
 const PURPOSE = "ajinkyans unfinished sign-out v2";
 const KEPT_SECONDS = UNFINISHED_SIGN_OUT_DAYS * 24 * 60 * 60;
 /** The most a browser keeps in one cookie, its name included. */
 const COOKIE_MOST = 4096;
-/** The longest a member waits for the sign-in service. */
-export const SERVICE_WAITS_MS = 5000;
 
 type SignOut = { token: string; leftAt: number };
 
@@ -55,25 +53,34 @@ export async function finishLater(signOut: SignOut): Promise<boolean> {
   return free;
 }
 
-export async function signOutIsUnfinished(): Promise<boolean> {
+type Outcome = Exclude<SignOutOutcome, "none">;
+/** One that is still to do comes before one that can never be done, and all are finished only when each of them is. */
+const together = (outcomes: readonly Outcome[]): SignOutOutcome => (["unfinished", "lost", "finished"] as const).find((outcome) => outcomes.includes(outcome)) ?? "none";
+
+/** What is kept here before anybody tries to finish it. "lost": all that is left cannot be opened, and only waits to be thrown away. */
+export type KeptSignOut = Exclude<SignOutOutcome, "finished">;
+export async function keptSignOut(): Promise<KeptSignOut> {
   const store = await cookies();
-  return NAMES.some((name) => store.get(name) !== undefined);
+  const sealed = NAMES.flatMap((name) => store.get(name) ?? []);
+  if (sealed.length === 0) return "none";
+  const opened = await Promise.all(sealed.map(({ value }) => open(workerEnv(), value)));
+  return opened.some(Boolean) ? "unfinished" : "lost";
 }
 
-/** Tries to finish every sign-out that is kept here. True when none is left: finished, out of its days, or never sealed by this server. */
-export async function finishSignOut(): Promise<boolean> {
+/** Tries to finish every sign-out that is kept here. What is done goes, and so does what cannot be opened: changed, of another version, or out of its days. */
+export async function finishSignOut(): Promise<SignOutOutcome> {
   const env = workerEnv();
   const store = await cookies();
-  const over = await Promise.all(
-    NAMES.filter((name) => store.get(name)).map(async (name) => {
+  const outcomes = await Promise.all(
+    NAMES.filter((name) => store.get(name)).map(async (name): Promise<Outcome> => {
       const signOut = await open(env, store.get(name)?.value);
       // Out of reach or out of time: nobody knows, so it stays.
-      const done = !signOut || (await within(SERVICE_WAITS_MS, endSignIns(env, signOut), false).catch(() => false));
-      if (done) store.delete(name);
-      return done;
+      if (signOut && !(await within(SIGN_OUT_WAITS.service, endSignIns(env, signOut), false).catch(() => false))) return "unfinished";
+      store.delete(name);
+      return signOut ? "finished" : "lost";
     }),
   );
-  return over.every(Boolean);
+  return together(outcomes);
 }
 
 /** Whether the member's sign-ins from before that time are gone. Whose they are is what the sign-in service signed, never what a browser says. */

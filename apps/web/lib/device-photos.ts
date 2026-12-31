@@ -28,7 +28,7 @@ export type DevicePhotos = {
   used: () => Promise<KeptPhotos>;
   /** Removes every photograph, whoever they were kept for, and keeps nothing more until the store is opened again. */
   clear: () => Promise<void>;
-  /** The same, for a member who is leaving: it never takes longer than SIGN_OUT_WAITS_MS (lib/sign-out-wait.ts). */
+  /** The same, for a member who is leaving: it never takes longer than SIGN_OUT_WAITS.device (lib/sign-out-wait.ts). */
   clearOnSignOut: () => Promise<void>;
 };
 /** A photograph kept in both sizes is one photograph. */

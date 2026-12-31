@@ -1,13 +1,15 @@
 import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
 import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
-import { accountOf, accountWith, isUnanswered, type FakeAccount } from "./fake-accounts.ts";
+import { accountOf, accountWith, awayFor, isUnanswered, type FakeAccount } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
-import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
+import { answer, noAnswer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 
 // The fake sign-in service: enough of Supabase Auth for a member to be signed in, checked and signed out. Its signing key
 // is made when it starts, lives only in memory and is gone when it stops, so its sessions are worth nothing anywhere else.
 
 const SESSION_SECONDS = 60 * 60;
+/** The password for a sign-in from hours ago, whose pass has run out. */
+export const HOURS_AGO = "made-up, hours ago";
 const SIGNATURE = "ieee-p1363";
 const seconds = () => Math.floor(Date.now() / 1000);
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -43,10 +45,10 @@ export function fakeAuth(): FakeAuth {
     created_at: MEMBER.created_at,
   });
 
-  function signIn(account: FakeAccount, session_id: string = randomUUID()) {
+  function signIn(account: FakeAccount, session_id: string = randomUUID(), hoursAgo = 0) {
     const user = userOf(account);
     if (!live.has(session_id)) live.set(session_id, { memberId: account.id, began: Date.now() });
-    const issued = seconds();
+    const issued = seconds() - hoursAgo * SESSION_SECONDS;
     const exp = issued + SESSION_SECONDS;
     const claims = { sub: user.id, aud: user.aud, role: user.role, email: user.email, user_metadata: {}, app_metadata: user.app_metadata, session_id, iat: issued, exp };
     const body = `${encode({ alg: "ES256", typ: "JWT", kid })}.${encode(claims)}`;
@@ -65,8 +67,15 @@ export function fakeAuth(): FakeAuth {
     return claims.exp > seconds() ? claims : null;
   }
 
+  function whileAway(email: string | undefined): FakeAnswer | null {
+    const how = awayFor(email);
+    return how ? (how === "broken" ? answer(500, {}) : noAnswer(how)) : null;
+  }
+
   function renew(token: string): FakeAnswer {
     const known = renewable.get(token);
+    const away = whileAway(known?.account.email);
+    if (away) return away;
     renewable.delete(token);
     if (!known || !live.has(known.session_id)) return answer(400, { error_code: "refresh_token_not_found", msg: "Signed out" });
     return answer(200, signIn(known.account, known.session_id));
@@ -98,7 +107,7 @@ export function fakeAuth(): FakeAuth {
           // Back from the Google stand-in (e2e/member-policy.spec.ts), the code is the member's email.
           const asked = grant === "password" ? body.email : body.code_verifier && body.auth_code;
           const account = accountWith(asked);
-          return account ? answer(200, signIn(account)) : answer(400, { error_code: "invalid_credentials", msg: "Not a made-up member" });
+          return account ? answer(200, signIn(account, undefined, body.password === HOURS_AGO ? 2 : 0)) : answer(400, { error_code: "invalid_credentials", msg: "Not a made-up member" });
         }
         case "GET /auth/v1/user": {
           const claims = read(token);
@@ -110,7 +119,8 @@ export function fakeAuth(): FakeAuth {
           return read(token) ? answer(200, { url: `${E2E_ADDRESSES.backend}/auth/v1/authorize?${query}` }) : answer(401, { error_code: "no_authorization", msg: "Not signed in" });
         case "POST /auth/v1/logout": {
           const claims = read(token);
-          if (isUnanswered(claims?.email)) return answer(503, {});
+          const away = isUnanswered(claims?.email) ? answer(503, {}) : whileAway(claims?.email);
+          if (away) return away;
           // This one alone, whatever was asked: other tests are signed in as the same member at the same time.
           if (claims) live.delete(claims.session_id);
           return answer(204, null);

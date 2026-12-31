@@ -24,18 +24,18 @@ afterEach(() => vi.clearAllMocks());
 
 describe("the sign-in buttons", () => {
   it("are one for each way that is offered, in the order of the shared list", () => {
-    render(<SignIn env={env} unfinished={false} />);
+    render(<SignIn env={env} signOut="none" />);
     expect(screen.getAllByRole("button").map((one) => one.textContent)).toEqual(SIGN_IN_PROVIDERS.map((provider) => copy.login.continue[provider]));
   });
 
   it("leave Apple out when it is switched off, and Google works on", () => {
-    render(<SignIn env={{ ...env, APPLE_SIGN_IN: "off" }} unfinished={false} />);
+    render(<SignIn env={{ ...env, APPLE_SIGN_IN: "off" }} signOut="none" />);
     expect(screen.queryByRole("button", { name: copy.login.continue.apple })).not.toBeInTheDocument();
     expect(button("google")).toBeEnabled();
   });
 
   it("are the same size, as Apple asks: only their colours differ", () => {
-    render(<SignIn env={env} unfinished={false} />);
+    render(<SignIn env={env} signOut="none" />);
     const shape = (provider: "google" | "apple") => [...button(provider).classList].filter((name) => !name.includes(provider)).sort();
     expect(shape("apple")).toEqual(shape("google"));
     // Its own colours are really on it, on top of the shared shape.
@@ -43,7 +43,7 @@ describe("the sign-in buttons", () => {
   });
 
   it("say which one is opening, and neither can be pressed meanwhile", async () => {
-    render(<SignIn env={env} unfinished={false} />);
+    render(<SignIn env={env} signOut="none" />);
     await userEvent.setup().click(button("apple"));
     expect(execute).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: copy.login.opening.apple })).toBeDisabled();
@@ -51,7 +51,7 @@ describe("the sign-in buttons", () => {
   });
 
   it("are named by their words alone, their marks being decoration, and pass the accessibility check", async () => {
-    const { container } = render(<SignIn env={env} unfinished={false} />);
+    const { container } = render(<SignIn env={env} signOut="none" />);
     for (const provider of SIGN_IN_PROVIDERS) expect(within(button(provider)).queryByRole("img")).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });

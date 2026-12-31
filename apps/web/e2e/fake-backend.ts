@@ -52,6 +52,8 @@ async function serve(auth: FakeAuth, noted: Lookups, asTogether: Together, mustF
     else if (!(await asTogether(request, memberId))) reply = answer(503, { message: "Asked for on its own" });
     else reply = respond(auth, noted, request, incoming.headers.apikey);
   }
+  if (reply.quiet === "silent") return;
+  if (reply.quiet === "cut") return void outgoing.destroy();
   outgoing.writeHead(reply.status, { ...CROSS_ORIGIN, "content-type": "application/json" });
   outgoing.end(reply.body === null ? undefined : JSON.stringify(reply.body));
 }

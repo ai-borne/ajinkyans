@@ -14,7 +14,7 @@ import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
 import { readPhotoLayout } from "@/lib/photo-layout-server";
 import { isPlaceholderRequest } from "@/lib/placeholder-request-server";
-import { signOutIsUnfinished } from "@/lib/unfinished-sign-out";
+import { keptSignOut } from "@/lib/unfinished-sign-out";
 import { getViewer } from "@/lib/viewer";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ async function memberFrame(): Promise<MemberFrame> {
     header: (
       <>
         <DevicePhotosKeeper memberId={memberId} />
-        {(await signOutIsUnfinished()) ? <SignOutFinisher /> : null}
+        {(await keptSignOut()) === "none" ? null : <SignOutFinisher />}
         <UploadsOf memberId={memberId} passoutYear={passoutYear} />
         {open && profile ? (
           <TopBar>

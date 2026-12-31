@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { FINISH_SIGN_OUT_PATH, SIGN_OUT_PATH } from "@ajinkyans/core/sign-out";
 import { SITE_ORIGIN } from "@/lib/site-origin";
 import { middleware } from "../middleware";
 
@@ -51,6 +52,32 @@ describe("a member's session cookie from before", () => {
   });
 });
 
+describe("a sign-out", () => {
+  const over = () => ({ cookie: `${COOKIE}=${written(session(now() - 60, "before"))}` });
+  const press = (path: string, headers: Record<string, string> = {}) => ask(path, { method: "POST", headers: { "sec-fetch-site": "same-origin", ...over(), ...headers } });
+
+  it.each([SIGN_OUT_PATH, FINISH_SIGN_OUT_PATH])("goes straight on to %s: no sign-in is checked or renewed for somebody who is leaving", async (path) => {
+    service.mockImplementation(() => new Promise(() => undefined));
+    const answer = await press(path);
+    expect(answer.status).toBe(200);
+    expect(service).not.toHaveBeenCalled();
+    expect(answer.headers.getSetCookie()).toEqual([]);
+  });
+
+  it.each([SIGN_OUT_PATH, FINISH_SIGN_OUT_PATH])("keeps everything else that is done in front of %s", async (path) => {
+    const { headers } = await press(path);
+    // The address under /api is private, and is marked so like every other one there.
+    const ofPrivate = path === FINISH_SIGN_OUT_PATH ? ["private, no-store", "noindex, noimageindex, noarchive"] : [null, null];
+    expect([headers.get("cache-control"), headers.get("x-robots-tag")]).toEqual(ofPrivate);
+    for (const site of ["cross-site", "same-site"]) expect((await press(path, { "sec-fetch-site": site })).status, site).toBe(403);
+  });
+
+  it.each(["/", "/login", "/archive", "/settings", "/auth/callback", "/auth/sign-out-of-here", "/api/v1/auth/sign-out/more", "/api/v1/photos/gone"])("is those two addresses alone: %s renews a sign-in as before", async (path) => {
+    await press(path);
+    expect(service.mock.calls.some(([address]) => String(address instanceof Request ? address.url : address).includes("grant_type=refresh_token"))).toBe(true);
+  });
+});
+
 describe("a cookie that cannot be read", () => {
   it.each(["%", "base64-%%%", "base64-e30", "base64-bnVsbA", "{", "null", '"x"', "base64-", "%E0%A4%A"])("%s is passed over", async (value) => {
     for (const name of [COOKIE, `${COOKIE}.0`, "aj_share", "aj_turnstile_login", "aj_layout"]) expect((await ask("/archive", { headers: { cookie: `${name}=${value}` } })).status, name).toBe(200);
@@ -61,7 +88,7 @@ describe("a request made by a page of another website", () => {
   const from = (site: string, method: string, headers: Record<string, string> = {}) => ask("/api/v1/shares", { method, headers: { "sec-fetch-site": site, cookie: `${COOKIE}=x`, ...headers } });
 
   it("changes nothing: it is refused before the session is looked at", async () => {
-    for (const path of ["/api/v1/shares", "/auth/sign-out", "/api/v1/photos/1/tags"]) expect((await ask(path, { method: "POST", headers: { "sec-fetch-site": "cross-site" } })).status, path).toBe(403);
+    for (const path of ["/api/v1/shares", SIGN_OUT_PATH, FINISH_SIGN_OUT_PATH, "/api/v1/photos/1/tags"]) expect((await ask(path, { method: "POST", headers: { "sec-fetch-site": "cross-site" } })).status, path).toBe(403);
     expect((await from("cross-site", "DELETE")).status).toBe(403);
     expect(service).not.toHaveBeenCalled();
   });

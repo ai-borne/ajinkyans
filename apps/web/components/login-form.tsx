@@ -16,13 +16,14 @@ export function LoginForm({
   siteKey: string;
   supabase: BrowserConfig | null;
   offers: readonly SignInOffer[];
-  unfinished: UnfinishedWords | null;
+  // A sign-out here that is still to be finished, with what to say of it, if there is anything.
+  unfinished: { words: UnfinishedWords | null } | null;
 }) {
   const login = useLogin(supabase);
   return (
     <div className="grid w-full max-w-md gap-4">
       <WipeDevicePhotos />
-      {unfinished ? <UnfinishedSignOut words={unfinished} /> : null}
+      {unfinished ? <UnfinishedSignOut words={unfinished.words} /> : null}
       <TurnstileField
         siteKey={siteKey}
         action="login"

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { DevicePhoto } from "@ajinkyans/core";
 import type { DevicePhotos } from "@/lib/device-photos";
-import { SIGN_OUT_WAITS_MS } from "@/lib/sign-out-wait";
+import { SIGN_OUT_WAITS } from "@ajinkyans/core/sign-out";
 
 // What every version of the store of photographs on a device (lib/device-photos.ts) owes the app, whichever phone or browser it is
 // for. The website's version passes it now, with the real service worker. An Android or iPhone version runs the very same tests:
@@ -166,7 +166,7 @@ export function devicePhotosContract(version: string, makeWorld: () => DeviceWor
       test.mock.timers.enable({ apis: ["setTimeout"] });
       let left = false;
       const leaving = photos.clearOnSignOut().then(() => (left = true));
-      test.mock.timers.tick(SIGN_OUT_WAITS_MS - 1);
+      test.mock.timers.tick(SIGN_OUT_WAITS.device - 1);
       await new Promise(setImmediate);
       assert.equal(left, false);
       test.mock.timers.tick(1);

@@ -8,7 +8,8 @@
     "./client": "./src/client.ts",
     "./diagnostics": "./src/diagnostics.ts",
     "./heic": "./src/heic.ts",
-    "./diagnostic-schema": "./src/diagnostic-schema.ts"
+    "./diagnostic-schema": "./src/diagnostic-schema.ts",
+    "./sign-out": "./src/sign-out.ts"
   },
   "scripts": {
     "test": "vitest run",

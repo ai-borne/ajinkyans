@@ -1,3 +1,4 @@
+import { SIGN_OUT_WAITS } from "@ajinkyans/core/sign-out";
 import { combineChunks, stringFromBase64URL } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { reportServerError } from "./diagnostics-server";
@@ -6,7 +7,7 @@ import { SHARE_COOKIE } from "./family-cookie";
 import { createSupabaseServer } from "./http";
 import { timedSupabaseFetch } from "./server-timing";
 import { within } from "./sign-out-wait";
-import { SERVICE_WAITS_MS, finishLater } from "./unfinished-sign-out";
+import { finishLater } from "./unfinished-sign-out";
 
 // Supabase keeps a browser's session in cookies named sb-<project>-auth-token (split into .0, .1 when long).
 const SESSION_COOKIE = /^sb-/;
@@ -60,7 +61,7 @@ export async function endSession(scope: Scope, token: string | null = null): Pro
   const leftAt = Date.now();
   const store = await cookies();
   const held = token ?? (await tokenIn(store.getAll()));
-  const failed = await within<Failure | null>(SERVICE_WAITS_MS, askToEnd(scope, token), {}).catch((): Failure => ({}));
+  const failed = await within<Failure | null>(SIGN_OUT_WAITS.service, askToEnd(scope, token), {}).catch((): Failure => ({}));
   if (failed && scope === "global") {
     const kept = held !== null && (await finishLater({ token: held, leftAt }));
     reportServerError({ area: "signOut", step: kept ? "request" : "keep", ...failed });

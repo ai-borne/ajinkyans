@@ -1,6 +1,6 @@
 -- Undo 20270108120000_kept_photos_and_sign_outs.sql. Not a migration: the Supabase CLI never applies this folder.
--- Roll the app back first, then run this. LOST: nothing. A sign-out that waits to be finished goes on waiting on its device, for 30 days at
--- most. Safe to run twice.
+-- Roll the app back first, then run this. Safe to run twice.
+-- LOST: a sign-out that is unfinished at that moment, and the older app says "finished" for it. Nothing else.
 
 drop function if exists public.photos_not_shown(uuid[]);
 drop function if exists public.end_sign_ins(uuid, uuid, timestamptz, timestamptz);

@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UNFINISHED_SIGN_OUTS, UNFINISHED_SIGN_OUT_DAYS } from "@ajinkyans/core";
+import { FINISH_SIGN_OUT_PATH, SIGN_OUT_PATH, SIGN_OUT_WAITS, UNFINISHED_COOKIE } from "@ajinkyans/core/sign-out";
 import { reportServerError } from "@/lib/diagnostics-server";
 import { SHARE_COOKIE } from "@/lib/family-cookie";
-import { UNFINISHED_COOKIE } from "@/lib/unfinished-sign-out";
+import { seal } from "@/lib/sealed-text";
+import { keptSignOut } from "@/lib/unfinished-sign-out";
 import { MEMBER_HERE, SOMEBODY_ELSE, jarOf, signOutWorld, type Cookie, type Trouble } from "@/screen-test/sign-out-world";
 import { POST as signOut } from "../../../../auth/sign-out/route";
 import { POST } from "./route";
@@ -21,12 +23,13 @@ vi.mock("@/lib/diagnostics-server", () => ({ reportServerError: vi.fn() }));
 let world: ReturnType<typeof signOutWorld>;
 let here: ReturnType<typeof world.signedIn>;
 const at = (path: string, token?: string) => new Request(`https://ajinkyans.com${path}`, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {} });
-const leave = () => signOut(at("/auth/sign-out"));
+const leave = () => signOut(at(SIGN_OUT_PATH));
 const finish = async (token?: string) => {
-  const response = await POST(at("/api/v1/auth/sign-out", token));
+  const response = await POST(at(FINISH_SIGN_OUT_PATH, token));
   expect(response.status).toBe(200);
   return response.json();
 };
+const [FINISHED, UNFINISHED, LOST, NONE] = [{ finished: true, outcome: "finished" }, { finished: false, outcome: "unfinished" }, { finished: false, outcome: "lost" }, { finished: true, outcome: "none" }];
 const later = (milliseconds: number) => vi.setSystemTime(Date.now() + milliseconds);
 const kept = () => [...cookies.keys()].filter((name) => name.startsWith(UNFINISHED_COOKIE));
 const reported = () => vi.mocked(reportServerError).mock.calls.map(([report]) => report);
@@ -78,10 +81,37 @@ describe("signing out", () => {
     vi.useFakeTimers();
     world.trouble.logout = "silent";
     const leaving = leave();
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(SIGN_OUT_WAITS.service);
     expect((await leaving).status).toBe(303);
     expect(kept()).toHaveLength(1);
     expect([...cookies.keys()].some((name) => name.startsWith("sb-"))).toBe(false);
+  });
+
+  describe("for a member who last used the app hours ago", () => {
+    beforeEach(() => {
+      vi.useRealTimers();
+      vi.useFakeTimers();
+      world.hold({ ...here, expires_at: Math.floor(Date.now() / 1000) - 60 * 60 });
+    });
+
+    it("renews the sign-in on the way, and ends it everywhere", async () => {
+      expect((await leave()).status).toBe(303);
+      expect([signIns(), kept(), reported()]).toEqual([[], [], []]);
+    });
+
+    it.each(["unreachable", "silent", "broken", "down", "page"] as const)("forgets everything here in time when the service is away for the renewal too (%s), and finishes the rest later", async (trouble) => {
+      Object.assign(world.trouble, { renewal: trouble, logout: trouble });
+      const leaving = leave();
+      await vi.advanceTimersByTimeAsync(SIGN_OUT_WAITS.service);
+      expect((await leaving).status).toBe(303);
+      expect([...cookies.keys()].sort()).toEqual(["aj_layout", UNFINISHED_COOKIE].sort());
+      Object.assign(world.trouble, { renewal: null, logout: null });
+      // What was still being waited for does not sign the phone in again.
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect([...cookies.keys()].some((name) => name.startsWith("sb-"))).toBe(false);
+      expect(await finish()).toEqual(FINISHED);
+      expect([signIns(), kept()]).toEqual([[], []]);
+    });
   });
 
   it("keeps it so that no script and no person can read or use it: sealed, for the server alone", async () => {
@@ -121,7 +151,7 @@ describe("a sign-out that is still to be finished", () => {
     const after = world.signedIn(MEMBER_HERE);
     later(1000);
     expect(signIns()).toHaveLength(3);
-    expect(await finish()).toEqual({ finished: true });
+    expect(await finish()).toEqual(FINISHED);
     expect(signIns()).toEqual([after.id]);
     expect(signIns(SOMEBODY_ELSE)).toEqual([nextDoor.id]);
     expect([...cookies.keys()]).toEqual(["aj_layout"]);
@@ -131,11 +161,11 @@ describe("a sign-out that is still to be finished", () => {
     await leaveWhile("down");
     vi.mocked(reportServerError).mockClear();
     world.trouble.database = trouble;
-    expect(await finish()).toEqual({ finished: false });
+    expect(await finish()).toEqual(UNFINISHED);
     expect(kept()).toHaveLength(1);
     expect(reported()).toMatchObject([{ area: "signOut", step: "finish" }]);
     world.trouble.database = null;
-    expect(await finish()).toEqual({ finished: true });
+    expect(await finish()).toEqual(FINISHED);
     expect([kept(), signIns()]).toEqual([[], []]);
   });
 
@@ -147,28 +177,47 @@ describe("a sign-out that is still to be finished", () => {
     later(1000);
     for (let time = 0; time < 2; time += 1) {
       cookies.set(UNFINISHED_COOKIE, copy);
-      expect(await finish()).toEqual({ finished: true });
+      expect(await finish()).toEqual(FINISHED);
       expect(signIns()).toEqual([again.id]);
     }
   });
 
-  it("is over after its days, and then ends nothing", async () => {
+  it.each([UNFINISHED_SIGN_OUT_DAYS, UNFINISHED_SIGN_OUT_DAYS + 1])("is over after its days (%s), and then ends nothing and does not say that it did", async (days) => {
     await leaveWhile("down");
-    later(UNFINISHED_SIGN_OUT_DAYS * 24 * 60 * 60 * 1000);
+    later(days * 24 * 60 * 60 * 1000);
     world.asked.length = 0;
-    expect(await finish()).toEqual({ finished: true });
+    expect(await keptSignOut()).toBe("lost");
+    expect(await finish()).toEqual(LOST);
     expect([world.asked, kept(), signIns()]).toEqual([[], [], [here.id]]);
   });
 
-  it("is over when somebody has changed what was kept, and nobody is asked", async () => {
+  it("is thrown away when it cannot be opened, whoever made it: nobody is asked, and nobody is told that it is finished", async () => {
     await leaveWhile("down");
     const { value } = cookies.get(UNFINISHED_COOKIE)!;
     world.asked.length = 0;
-    for (const spoiled of ["made-up", "", "%", `${value.slice(0, -4)}AAAA`, value.slice(0, 40)]) {
+    const ofAnotherVersion = await seal(env.SUPABASE_SERVICE_ROLE_KEY, "ajinkyans unfinished sign-out v1", here.refresh_token);
+    for (const spoiled of [ofAnotherVersion, "made-up", "", "%", `${value.slice(0, -4)}AAAA`, value.slice(0, 40)]) {
       cookies.set(UNFINISHED_COOKIE, { value: spoiled });
-      expect(await finish()).toEqual({ finished: true });
+      expect(await keptSignOut()).toBe("lost");
+      expect(await finish()).toEqual(LOST);
+      expect(await finish()).toEqual(NONE);
       expect([world.asked, kept(), signIns()]).toEqual([[], [], [here.id]]);
     }
+  });
+
+  it("is said to be finished only when every one of them really is", async () => {
+    await leaveWhile("down");
+    expect(await keptSignOut()).toBe("unfinished");
+    cookies.set(`${UNFINISHED_COOKIE}_1`, { value: "made-up" });
+    world.trouble.database = "down";
+    expect(await keptSignOut()).toBe("unfinished");
+    expect(await finish()).toEqual(UNFINISHED);
+    expect(kept()).toEqual([UNFINISHED_COOKIE]);
+    cookies.set(`${UNFINISHED_COOKIE}_1`, { value: "made-up" });
+    world.trouble.database = null;
+    expect(await finish()).toEqual(LOST);
+    expect([kept(), signIns()]).toEqual([[], []]);
+    expect(await keptSignOut()).toBe("none");
   });
 
   it("goes by whom the sign-in service signed in, not by what a browser says", async () => {
@@ -178,7 +227,7 @@ describe("a sign-out that is still to be finished", () => {
     const forged = Buffer.from(JSON.stringify({ ...claims, sub: SOMEBODY_ELSE.id, session_id: victim.id })).toString("base64url");
     world.hold({ ...here, access_token: [head, forged, signature].join("."), user: { id: SOMEBODY_ELSE.id } });
     await leaveWhile("down");
-    expect(await finish()).toEqual({ finished: false });
+    expect(await finish()).toEqual(UNFINISHED);
     expect(signIns(SOMEBODY_ELSE)).toEqual([victim.id]);
   });
 });
@@ -192,7 +241,7 @@ describe("another member on the same phone", () => {
     world.hold(next);
     const held = cookiesOf();
     later(1000);
-    expect(await finish()).toEqual({ finished: true });
+    expect(await finish()).toEqual(FINISHED);
     expect([signIns(), signIns(SOMEBODY_ELSE), kept()]).toEqual([[], [next.id], []]);
     expect(cookiesOf()).toEqual(held);
   });
@@ -203,7 +252,7 @@ describe("another member on the same phone", () => {
     later(1000);
     await leaveWhile("page");
     expect(kept()).toHaveLength(2);
-    expect(await finish()).toEqual({ finished: true });
+    expect(await finish()).toEqual(FINISHED);
     expect([signIns(), signIns(SOMEBODY_ELSE), kept()]).toEqual([[], [], []]);
   });
 
@@ -229,19 +278,19 @@ describe("a phone app, which has its sign-in in the header", () => {
   beforeEach(() => cookies.clear());
 
   it("signs out everywhere with it", async () => {
-    expect(await finish(here.access_token)).toEqual({ finished: true });
+    expect(await finish(here.access_token)).toEqual(FINISHED);
     expect(world.loggedOut()).toEqual([{ path: "/auth/v1/logout?scope=global", token: here.access_token }]);
     expect([signIns(), kept()]).toEqual([[], []]);
   });
 
   it("is told that it is not finished, keeps the same sealed cookie, and finishes it by asking again without a sign-in", async () => {
     world.trouble.logout = "page";
-    expect(await finish(here.access_token)).toEqual({ finished: false });
+    expect(await finish(here.access_token)).toEqual(UNFINISHED);
     expect(kept()).toHaveLength(1);
     later(1000);
     const after = world.signedIn(MEMBER_HERE);
     later(1000);
-    expect(await finish()).toEqual({ finished: true });
+    expect(await finish()).toEqual(FINISHED);
     expect([signIns(), kept()]).toEqual([[after.id], []]);
   });
 });

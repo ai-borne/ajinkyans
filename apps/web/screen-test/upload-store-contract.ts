@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { UNSENT_PHOTO_DAYS, type PhotoCopies } from "@ajinkyans/core";
-import { SIGN_OUT_WAITS_MS } from "@/lib/sign-out-wait";
+import { SIGN_OUT_WAITS } from "@ajinkyans/core/sign-out";
 import type { UnsentPhoto, UploadStore } from "@/lib/upload-store";
 
 // What every version of the store of photographs still to be sent (lib/upload-store.ts) owes the app. The website's version passes it
@@ -197,7 +197,7 @@ export function uploadStoreContract(version: string, makeWorld: () => UnsentWorl
       const counting = store.count().then((count) => (counted = count));
       await Promise.resolve();
       assert.equal(left, false);
-      t.mock.timers.tick(SIGN_OUT_WAITS_MS);
+      t.mock.timers.tick(SIGN_OUT_WAITS.device);
       await Promise.all([leaving, counting]);
       assert.deepEqual([left, counted], [true, 0]);
     });

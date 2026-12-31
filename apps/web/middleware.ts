@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "cloudflare:workers";
+import { isSignOutPath } from "@ajinkyans/core/sign-out";
 import { FAMILY_LINK_PREFIX, isPrivatePath } from "./lib/private-paths";
 import { refuseOtherSites } from "./lib/request-source";
 import { retiredLinkResponse } from "./lib/retired-links";
@@ -27,7 +28,8 @@ export async function middleware(request: NextRequest) {
     response.headers.set("Cache-Control", "private, no-store");
   }
   if (isFamily(request.nextUrl.pathname)) response.headers.set("Referrer-Policy", "no-referrer");
-  if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY) {
+  // Somebody who signs out needs no fresh sign-in, and must not wait for one: the two routes read the cookie themselves.
+  if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY && !isSignOutPath(request.nextUrl.pathname)) {
     const supabase = createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
       global: { fetch: timedSupabaseFetch },
       cookieOptions: sessionCookieOptions(env.SITE_URL),

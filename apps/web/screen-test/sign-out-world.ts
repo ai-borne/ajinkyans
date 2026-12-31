@@ -31,12 +31,12 @@ export const TROUBLE = {
   silent: () => new Promise<Response>(() => undefined),
 };
 export type Trouble = keyof typeof TROUBLE;
-const [LOGOUT, END] = ["/auth/v1/logout", "/rest/v1/rpc/end_sign_ins"];
+const [LOGOUT, RENEW, END] = ["/auth/v1/logout", "/auth/v1/token", "/rest/v1/rpc/end_sign_ins"];
 
 export function signOutWorld(cookies: Map<string, Cookie>) {
   const service = fakeAuth();
   const asked: { path: string; token: string | null }[] = [];
-  const trouble: { logout: Trouble | null; database: Trouble | null } = { logout: null, database: null };
+  const trouble: { logout: Trouble | null; renewal: Trouble | null; database: Trouble | null } = { logout: null, renewal: null, database: null };
 
   const toResponse = ({ status, body }: FakeAnswer) => (body === null ? new Response(null, { status }) : Response.json(body, { status }));
   async function fetched(input: string | URL | Request, init?: RequestInit): Promise<Response> {
@@ -44,7 +44,7 @@ export function signOutWorld(cookies: Map<string, Cookie>) {
     const { pathname: path, search, searchParams: query } = new URL(request.url);
     const token = /^bearer (.+)$/i.exec(request.headers.get("authorization") ?? "")?.[1] ?? null;
     asked.push({ path: `${path}${search}`, token });
-    const wrong = path === LOGOUT ? trouble.logout : path === END ? trouble.database : null;
+    const wrong = path === LOGOUT ? trouble.logout : path === RENEW ? trouble.renewal : path === END ? trouble.database : null;
     if (wrong) return TROUBLE[wrong]();
     const text = await request.text();
     return toResponse(service.handle({ method: request.method, path, query, body: text ? JSON.parse(text) : {}, token }) ?? answer(501, null));
