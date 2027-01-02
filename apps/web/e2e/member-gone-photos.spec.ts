@@ -30,6 +30,8 @@ test.describe("the copies on the phone", () => {
       },
       { store: DEVICE_PHOTO_CACHES + MEMBER.id, names, by: DEVICE_PHOTO_BY },
     );
+  let holder: Page | null = null;
+  test.afterEach(async () => void (await holder?.close()));
   /** The app is open once, so that the store is this member's, and is then closed with these photographs in it. */
   async function closedWith(page: Page, names: string[]): Promise<Page> {
     await page.goto(MEMBER_PATHS.settings);
@@ -37,6 +39,11 @@ test.describe("the copies on the phone", () => {
     await workerReady(page);
     await expect.poll(async () => Object.keys(await photosKept(page))).toEqual([MEMBER.id]);
     await keep(page, names);
+    // A phone keeps its stores on the disk. This browser has them in memory, and may drop them once no page and no service worker has them
+    // open. So another page, at a picture that starts nothing of the app, holds them open from here to the end of the test.
+    holder = await page.context().newPage();
+    await holder.goto("/icon.svg");
+    await holder.evaluate(async () => void Object.assign(window, { held: await Promise.all((await caches.keys()).map((name) => caches.open(name))) }));
     const next = await page.context().newPage();
     await page.close();
     return next;
