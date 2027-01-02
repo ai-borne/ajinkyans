@@ -24,7 +24,7 @@ export type UploadStore = {
   reword: (photo: Pick<UnsentPhoto, "id" | "details" | "post">) => Promise<void>;
   /** What is sent for one, or null if it is no longer here. */
   copies: (id: string) => Promise<PhotoCopies<Blob> | null>;
-  /** How many there are, whichever page is sending them. It never takes longer than SIGN_OUT_WAITS_MS (lib/sign-out-wait.ts). */
+  /** How many there are, whichever page is sending them. It never takes longer than SIGN_OUT_WAITS.device (lib/sign-out-wait.ts). */
   count: () => Promise<number>;
   /** It was sent, or taken out. */
   forget: (id: string) => Promise<void>;
@@ -32,7 +32,7 @@ export type UploadStore = {
   letGo: () => Promise<void>;
   /** Removes everything, whoever it was kept for, and keeps nothing more until the store is opened again. */
   clear: () => Promise<void>;
-  /** The same, for a member who is leaving: it never takes longer than SIGN_OUT_WAITS_MS. */
+  /** The same, for a member who is leaving: it never takes longer than SIGN_OUT_WAITS.device. */
   clearOnSignOut: () => Promise<void>;
 };
 

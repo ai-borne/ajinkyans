@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { profileRoles } from "@ajinkyans/core";
+import { SIGN_OUT_PATH } from "@ajinkyans/core/sign-out";
 import { reviewPath } from "./member-route.ts";
 import * as nav from "./member-nav.ts";
 
@@ -30,7 +31,8 @@ describe("the member header", () => {
 
   it("keeps the sign-out button in its own file, as a POST form, used by the signed-out header and Settings", () => {
     const button = read("components/sign-out-button.tsx");
-    assert.match(button, /action="\/auth\/sign-out"/);
+    assert.match(button, /action=\{SIGN_OUT_PATH\}/);
+    assert.equal(SIGN_OUT_PATH, "/auth/sign-out");
     assert.match(button, /method="post"/);
     assert.match(read("components/site-header.tsx"), /<SignOutButton/);
     assert.match(read("components/settings-section.tsx"), /<SignOutButton/);

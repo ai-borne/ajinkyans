@@ -36,6 +36,9 @@ export async function openAccount(page: Page): Promise<void> {
   await settingsRow(page, copy.settings.account).click();
 }
 
+/** In the account section, once that is all there. */
+export const signOutButton = (page: Page): Locator => page.getByRole("button", { name: copy.signOut, exact: true });
+
 /** To the profile form, from any member page, as a member goes there. */
 export async function openProfile(page: Page): Promise<void> {
   await avatar(page).click();

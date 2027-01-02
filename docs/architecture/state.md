@@ -12,6 +12,7 @@ Paths are under `apps/web` unless they start with `packages/`.
 | Posts, photographs, profiles, notices, the review queue | The database, read through the queries in `packages/core/src/queries.ts` and `/api/v1`, and remembered for the visit by TanStack Query (`lib/query-client.ts`) | The same |
 | When a list is read again | `view-models/use-lists-changed.ts`, called by whatever changed it | The same |
 | The pages of the Feed, Batch and Me, for 5 minutes, so that going back to one asks the server for nothing | The framework, told by `lib/kept-tabs.ts`. `router.refresh()` after a save drops them. A first tap asks for the page and its list together (`view-models/use-member-tabs.ts`) | Not needed where the screens are in the app itself |
+| Whether the photographs of an open Feed or Batch are still there when the member comes back to it | `packages/core/src/open-list-check.ts` decides when to ask, about which and how often; `view-models/use-when-gone.ts` asks `POST /api/v1/photos/gone` and starts the list again once nothing is open over it. What is in sight is `lib/photos-on-screen.ts` | The same rule and the same question. An app's own list knows what is in sight |
 | Pages of a list, and the rest of a long post | `view-models/use-photo-pages.ts`, `view-models/use-rest-of-posts.ts` | The same |
 | The member's own likes, before the server has answered | `view-models/use-likes.ts` | The same |
 | Who is signed in | The server, by the session cookie. A screen is told; it never works it out | The same cookie, through `/auth/callback` |
@@ -22,14 +23,18 @@ Each is behind one interface. The website's version is in a file of its own, and
 
 | State | Interface | Website | Apps |
 | --- | --- | --- | --- |
-| Photographs already seen | `lib/device-photos.ts`: open, save, get, forget, clear, clear on sign-out | `lib/device-photos-web.ts`, with the service worker (`public/sw.js`) keeping and answering | Their own version on the phone's file storage. An iPhone app's screens cannot count on a service worker |
+| Photographs already seen | `lib/device-photos.ts`: open, save, get, ids, forget, clear, clear on sign-out | `lib/device-photos-web.ts`, with the service worker (`public/sw.js`) keeping and answering | Their own version on the phone's file storage. An iPhone app's screens cannot count on a service worker |
 | The member's own photographs that are not sent yet: the smaller copies, with the location already removed, the words typed with them, and the key and post each belongs to | `lib/upload-store.ts`: open, keep, reword, copies, count, forget, let go, clear, clear on sign-out | `lib/upload-store-web.ts`, on the browser's database and locks (`lib/unsent-records.ts`). It holds a lock for each photograph a page is sending, so two open pages never send the same one | Their own version on the phone's file storage |
+| A sign-out that the sign-in service did not confirm, for `UNFINISHED_SIGN_OUT_DAYS` | `POST /api/v1/auth/sign-out`: with a sign-in in the header it signs out, without one it finishes what is left. Its two addresses, its waits and what the server answers are in `packages/core/src/sign-out.ts` | A cookie only the server can read (`lib/unfinished-sign-out.ts`). The page knows only that there is one, and whether it can still be opened | The same cookie, kept by the app's own requests. Asked without a sign-in, or it would sign out whoever is there now |
 | Grid or Single | `lib/photo-layout-store.ts`: read, write | `lib/photo-layout-cookie.ts`. A cookie, so the server draws the right layout first (`lib/photo-layout-server.ts`) | The phone's own settings. A packaged app draws its first screen on the device and asks `read()` before it does |
 | Whether the member has been told in full how photographs are kept | `lib/privacy-note.ts`, which is handed the storage it uses | The browser's local storage: only that it was told, and nothing about the member | The same |
 | Light, Dark or System | `lib/theme.ts`, which is handed the storage it uses | The browser's local storage, read before the first paint by `lib/theme-script.ts` | The same: an app's screens have local storage too |
 
 When a session ends, however it ends, both kinds of photograph go together, through `lib/clear-device.ts`. A signed-out page must stay
 light, so it clears them through `lib/clear-device-photos.ts` and `lib/clear-unsent-photos.ts`, and not the whole interfaces.
+
+When the app opens, once the first photograph is on the screen, and when it comes back after a while, it asks the server which of the
+photographs it keeps the member may not see any more, and wipes those (`lib/kept-photos-check.ts`). After many questions it waits longer. Only a clear answer wipes anything.
 
 Photographs that are not sent yet are kept for `UNSENT_PHOTO_DAYS` (`packages/core/src/device-photos.ts`). Older ones, and any another
 member left, go the next time the store is opened. The store sends nothing, and neither does the service worker: only an open page

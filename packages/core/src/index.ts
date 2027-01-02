@@ -8,6 +8,7 @@ export * from "./capture-year";
 export * from "./photograph-order";
 export * from "./photo-image";
 export * from "./device-photos";
+export * from "./kept-photos";
 export * from "./image-sizes";
 export * from "./photo-files";
 export * from "./heic";

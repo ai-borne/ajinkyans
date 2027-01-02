@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/app-header";
 import { BottomTabs } from "@/components/bottom-tabs";
 import { DevicePhotosKeeper } from "@/components/device-photos-keeper";
 import { type MemberFrame, MemberShell } from "@/components/member-shell";
+import { SignOutFinisher } from "@/components/sign-out-finisher";
 import { SiteHeader } from "@/components/site-header";
 import { StatusRibbon } from "@/components/status-ribbon";
 import { TopBar } from "@/components/top-bar";
@@ -13,6 +14,7 @@ import { browserConfig } from "@/lib/browser-config";
 import { workerEnv } from "@/lib/env";
 import { readPhotoLayout } from "@/lib/photo-layout-server";
 import { isPlaceholderRequest } from "@/lib/placeholder-request-server";
+import { keptSignOut } from "@/lib/unfinished-sign-out";
 import { getViewer } from "@/lib/viewer";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +36,7 @@ async function memberFrame(): Promise<MemberFrame> {
     header: (
       <>
         <DevicePhotosKeeper memberId={memberId} />
+        {(await keptSignOut()) === "none" ? null : <SignOutFinisher />}
         <UploadsOf memberId={memberId} passoutYear={passoutYear} />
         {open && profile ? (
           <TopBar>

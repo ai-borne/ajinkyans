@@ -5,7 +5,6 @@ import { workerEnv } from "@/lib/env";
 import { createSupabaseServer } from "@/lib/http";
 import type { MemberViewer } from "@/lib/member-route";
 import { loginClearanceValid, turnstileCookieName } from "@/lib/turnstile";
-import { finishSignOut, forgetUnfinishedSignOut, signOutIsUnfinished } from "@/lib/unfinished-sign-out";
 import { loadViewer } from "@/lib/viewer";
 
 export async function GET(request: Request) {
@@ -23,8 +22,6 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createSupabaseServer();
     if (supabase) {
-      // What is left of an earlier sign-out comes first, so that it cannot end the session that begins here.
-      if (await signOutIsUnfinished()) await finishSignOut().catch(() => false);
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       // The same client now holds the new session, so one read says where this member goes. If it fails for any reason,
       // the member is sent to the entry alias, which decides again.
@@ -32,7 +29,6 @@ export async function GET(request: Request) {
         reportServerError({ area: "signIn", step: "exchange", status: error.status, code: error.code });
         return failed();
       }
-      await forgetUnfinishedSignOut();
       viewer = await loadViewer(supabase).catch((problem: unknown) => {
         reportServerError({ area: "signIn", step: "viewer", error: problem });
         return null;

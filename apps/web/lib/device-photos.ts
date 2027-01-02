@@ -20,12 +20,15 @@ export type DevicePhotos = {
   save: (photo: DevicePhoto) => Promise<void>;
   /** The kept copy, or null. It never asks the server. */
   get: (photo: DevicePhoto) => Promise<Blob | null>;
-  forget: (photoId: string) => Promise<void>;
+  /** The photographs there is any copy of, the one kept last first. */
+  ids: () => Promise<string[]>;
+  /** Wipes every copy of these, in every size and version. */
+  forget: (...photoIds: string[]) => Promise<void>;
   forgetAllBy: (uploaderId: string) => Promise<void>;
   used: () => Promise<KeptPhotos>;
   /** Removes every photograph, whoever they were kept for, and keeps nothing more until the store is opened again. */
   clear: () => Promise<void>;
-  /** The same, for a member who is leaving: it never takes longer than SIGN_OUT_WAITS_MS (lib/sign-out-wait.ts). */
+  /** The same, for a member who is leaving: it never takes longer than SIGN_OUT_WAITS.device (lib/sign-out-wait.ts). */
   clearOnSignOut: () => Promise<void>;
 };
 /** A photograph kept in both sizes is one photograph. */
@@ -41,6 +44,7 @@ export const noDevicePhotos: DevicePhotos = {
   openFor: doNothing,
   save: doNothing,
   get: async () => null,
+  ids: async () => [],
   forget: doNothing,
   forgetAllBy: doNothing,
   used: async () => ({ photographs: 0, bytes: 0 }),

@@ -27,6 +27,12 @@ export const TOGETHER_IDS: readonly string[] = [TOGETHER_COVER, ...others].map((
 /** Every photograph there is a file for. */
 export const ALL_PHOTOS: readonly FeedRow[] = [...FEED_PHOTOS, ...others];
 
+const STILL_THERE = 9;
+/** Photographs that a phone may keep though no list here shows them: the server still has them. */
+export const stillThere = (index: number) => uuid(STILL_THERE, index);
+/** Whether the member may see it, as public.photos_not_shown looks at it. */
+export const isShown = (id: string) => ALL_PHOTOS.some((photo) => photo.id === id) || id.startsWith(stillThere(0).slice(0, 8));
+
 const photoOf = ({ id, capture_year, capture_on, updated_at, width, height, moderation_status, tagged_usernames, like_count, liked_by_me }: FeedRow) => ({
   id, capture_year, capture_on, updated_at, width, height, moderation_status, tagged_usernames, like_count, liked_by_me,
 });

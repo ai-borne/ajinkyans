@@ -7,6 +7,8 @@ export const common = {
   signIn: "Sign in",
   signOut: "Sign out",
   signingOut: "Signing out…",
+  // Our own server gave no answer, so nobody knows whether it was told.
+  signOutUnanswered: "Ajinkyans did not answer, so you may still be signed in on this device. Please try again.",
   any: "Any",
   none: "None",
   notFound: "Not found",

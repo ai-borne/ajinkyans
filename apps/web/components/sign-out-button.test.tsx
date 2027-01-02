@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SIGN_OUT_PATH, SIGN_OUT_WAITS } from "@ajinkyans/core/sign-out";
 import { copy } from "@/content/copy";
-import { SIGN_OUT_WAITS_MS, withinSignOutWait } from "@/lib/sign-out-wait";
+import { withinSignOutWait } from "@/lib/sign-out-wait";
 import { NOTHING_SENDING, uploadStatus } from "@/lib/upload-status";
 import { axe } from "@/screen-test/axe";
 import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
@@ -28,14 +29,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 // By its place, not its name, which changes once it is pressed.
-const button = () => document.querySelector<HTMLButtonElement>('form[action="/auth/sign-out"] button')!;
+const button = () => document.querySelector<HTMLButtonElement>(`form[action="${SIGN_OUT_PATH}"] button`)!;
 const press = () => fireEvent.click(button());
 
 describe("signing out", () => {
   it("is a plain form that posts to the sign-out route, so it works before the script does", () => {
     render(<SignOutButton label="Out" />);
     const form = screen.getByRole("button", { name: "Out" }).closest("form");
-    expect(form).toHaveAttribute("action", "/auth/sign-out");
+    expect(form).toHaveAttribute("action", SIGN_OUT_PATH);
     expect(form).toHaveAttribute("method", "post");
   });
 
@@ -58,7 +59,7 @@ describe("signing out", () => {
     photos.clearOnSignOut.mockReturnValue(withinSignOutWait(new Promise<undefined>(() => undefined), undefined));
     render(<SignOutButton label="Out" />);
     press();
-    await act(() => vi.advanceTimersByTimeAsync(SIGN_OUT_WAITS_MS - 1));
+    await act(() => vi.advanceTimersByTimeAsync(SIGN_OUT_WAITS.device - 1));
     expect(submit).not.toHaveBeenCalled();
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(submit).toHaveBeenCalledTimes(1);
@@ -74,13 +75,48 @@ describe("signing out", () => {
     expect(button()).toHaveTextContent(copy.signingOut);
   });
 
-  it("can be pressed again if leaving the page failed", async () => {
-    render(<SignOutButton label="Out" />);
-    press();
-    await act(async () => undefined);
-    press();
-    await act(async () => undefined);
-    expect(submit).toHaveBeenCalledTimes(2);
+  describe("while our own server does not answer", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const unanswered = () => screen.queryByRole("alert");
+
+    it("asks once, however often it is pressed, and then says that the member may still be signed in", async () => {
+      const { container } = render(<SignOutButton label="Out" />);
+      press();
+      await wait(SIGN_OUT_WAITS.answer - 1);
+      press();
+      await wait(0);
+      expect(submit).toHaveBeenCalledTimes(1);
+      expect(unanswered()).toBeNull();
+      expect(button()).toHaveTextContent(copy.signingOut);
+      await wait(1);
+      expect(unanswered()).toHaveTextContent(copy.signOutUnanswered);
+      expect(button()).toHaveTextContent(/^Out$/);
+      vi.useRealTimers();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it("can then be pressed again, and says so afresh", async () => {
+      render(<SignOutButton label="Out" />);
+      press();
+      await wait(SIGN_OUT_WAITS.answer);
+      press();
+      await wait(0);
+      expect(submit).toHaveBeenCalledTimes(2);
+      expect(photos.clearOnSignOut).toHaveBeenCalledTimes(2);
+      expect(unanswered()).toBeNull();
+      expect(button()).toHaveTextContent(copy.signingOut);
+      await wait(SIGN_OUT_WAITS.answer);
+      expect(unanswered()).toHaveTextContent(copy.signOutUnanswered);
+    });
+
+    it("says nothing more once the page is gone", async () => {
+      const { unmount } = render(<SignOutButton label="Out" />);
+      press();
+      await wait(0);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });
 
@@ -142,6 +178,18 @@ describe("signing out with photographs that are not sent yet", () => {
     expect(submit).not.toHaveBeenCalled();
     await act(async () => removing.release(undefined));
     expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in the same sheet that there was no answer, where the member can press again", async () => {
+    const { dialog } = await pressWith(1);
+    vi.useFakeTimers();
+    fireEvent.click(within(dialog).getByRole("button", { name: words.remove }));
+    await act(() => vi.advanceTimersByTimeAsync(SIGN_OUT_WAITS.answer));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(copy.signOutUnanswered);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole("button", { name: words.remove }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(submit).toHaveBeenCalledTimes(2);
   });
 
   it("counts them down as they are sent, and closes by itself when all of them are", async () => {

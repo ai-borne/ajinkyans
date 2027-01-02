@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FINISH_SIGN_OUT_PATH } from "@ajinkyans/core/sign-out";
 import { copy, DISCLAIMER } from "@/content/copy";
+import type { KeptSignOut } from "@/lib/unfinished-sign-out";
 import { axe } from "@/screen-test/axe";
 import HomeLayout from "./layout";
 import HomePage from "./page";
@@ -18,8 +20,8 @@ const turnstile = { render: vi.fn(), execute: vi.fn(), reset: vi.fn(), remove: v
 let challengePassed: (token: string) => void = () => undefined;
 
 vi.mock("@/lib/viewer", () => ({ getSignedIn: async () => viewer }));
-let unfinished = false;
-vi.mock("@/lib/unfinished-sign-out", () => ({ signOutIsUnfinished: async () => unfinished }));
+let signOut: KeptSignOut = "none";
+vi.mock("@/lib/unfinished-sign-out", () => ({ keptSignOut: async () => signOut }));
 vi.mock("@/lib/env", () => ({ workerEnv: () => environment }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -32,7 +34,7 @@ vi.mock("@/lib/public-facts-server", () => ({ readPublicCounts: async () => null
 
 beforeEach(() => {
   viewer = null;
-  unfinished = false;
+  signOut = "none";
   environment = { SUPABASE_URL: "https://project.supabase.test", SUPABASE_ANON_KEY: "public-anon-key", TURNSTILE_SITE_KEY: "site-key" };
   signInWithOAuth.mockResolvedValue({ error: null });
   fetchMock.mockResolvedValue({ ok: true });
@@ -66,7 +68,13 @@ describe("landing page", () => {
     const { unmount } = await open();
     expect(screen.queryByRole("status")).toBeNull();
     unmount();
-    unfinished = true;
+    signOut = "lost";
+    const lost = await open();
+    expect(screen.queryByRole("status")).toBeNull();
+    // It is thrown away all the same, which only an answer of the server's can do.
+    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path)).toContain(FINISH_SIGN_OUT_PATH));
+    lost.unmount();
+    signOut = "unfinished";
     await open();
     expect(screen.getByRole("status")).toHaveTextContent(copy.unfinishedSignOut.waiting);
   });

@@ -7,6 +7,7 @@ export function pageHolder(page: () => { overflow: string }) {
   let holds = 0;
   let before = "";
   const listeners = new Set<() => void>();
+  const waiting = new Set<() => void>();
 
   /** Holds the page still, and gives what lets go of it again. */
   function holdPage(): () => void {
@@ -22,6 +23,7 @@ export function pageHolder(page: () => { overflow: string }) {
       holding = false;
       holds -= 1;
       if (holds === 0) page().overflow = before;
+      for (const letGo of [...waiting]) letGo();
     };
   }
 
@@ -34,7 +36,13 @@ export function pageHolder(page: () => { overflow: string }) {
     return () => void listeners.delete(opened);
   }
 
-  return { holdPage, pageHeld, whenHeld };
+  /** Calls back each time something over the page is closed, until it is told to stop. More may still be open (pageHeld). */
+  function whenLetGo(closed: () => void): () => void {
+    waiting.add(closed);
+    return () => void waiting.delete(closed);
+  }
+
+  return { holdPage, pageHeld, whenHeld, whenLetGo };
 }
 
-export const { holdPage, pageHeld, whenHeld } = pageHolder(() => document.body.style);
+export const { holdPage, pageHeld, whenHeld, whenLetGo } = pageHolder(() => document.body.style);

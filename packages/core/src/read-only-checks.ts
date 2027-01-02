@@ -11,9 +11,10 @@ export const failing = (rows: CheckRow[]) => oks(rows).filter((row) => !row.ok).
 export const keep = (rows: CheckRow[]) =>
   rows.filter((row) => row.check.startsWith("KEEP")).map((row) => `${row.check}: ${row.detail}`);
 
-// Any statement that could change something. A check file must contain none of them outside its comments.
+// Any statement that could change something. A check file must contain none of them outside its comments, but it may ask whether
+// somebody has the right to one.
 export const writes = /\b(insert|update|delete|alter|drop|create|grant|revoke|truncate|comment|set)\b/i;
-export const onlyReads = (sql: string) => expect(sql.replace(/--.*$/gm, "")).not.toMatch(writes);
+export const onlyReads = (sql: string) => expect(sql.replace(/--.*$/gm, "").replace(/has_table_privilege\([^()]*\)/g, "")).not.toMatch(writes);
 
 /** Runs one check file in a read-only transaction that is always rolled back, so a check can never change anything. */
 export async function runChecks(db: PGlite, sql: string) {

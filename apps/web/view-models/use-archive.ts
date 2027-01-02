@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { feedCursorFrom, photoFiltersKey, postsQueryOptions, usePosts, type FeedPost } from "@ajinkyans/core/client";
+import { feedCursorFrom, listOf, photoFiltersKey, postsQueryOptions, usePosts, type FeedPost } from "@ajinkyans/core/client";
 import { useOptionalSupabase } from "@/components/providers";
 import { copy } from "@/content/copy";
 import { decadeOptions, toPhotoFilters } from "@/lib/archive-filters";
@@ -15,6 +15,7 @@ import { useLikes } from "./use-likes";
 import { usePhotoGrid } from "./use-photo-grid";
 import { usePagePlace, usePhotoPages } from "./use-photo-pages";
 import { useWhenAdded } from "./use-when-added";
+import { useWhenGone } from "./use-when-gone";
 
 /** One post with all its photographs, from the app's own server. */
 export const askForPost = (postId: string) => postsQueryOptions(memberFetch, { postId });
@@ -65,10 +66,24 @@ export function useArchive(presetBatch: number | undefined, passoutYear: number 
   const failed = query.isError || (needCensus && census.isError);
   const blocked: "loading" | "error" | null = posts.length > 0 ? null : waiting ? "loading" : failed ? "error" : null;
 
-  useWhenAdded(() => {
+  const first = photoFiltersKey(toPhotoFilters({ ...fields, cursor: null }));
+  function readFromTheStart() {
     place.startOver();
-    void queries.invalidateQueries({ queryKey: photoFiltersKey(toPhotoFilters({ ...fields, cursor: null })) });
-  }, grid.openPhoto != null);
+    void queries.invalidateQueries({ queryKey: first });
+  }
+  useWhenAdded(readFromTheStart, grid.openPhoto != null);
+  useWhenGone({
+    list: listOf(first),
+    earlier: place.earlier,
+    shown: photos,
+    open: grid.openPhoto,
+    startAgain: (gone) => {
+      // Out of sight at once, also while the first page is on its way.
+      gone.forEach(grid.removePhotograph);
+      grid.closePhotograph();
+      readFromTheStart();
+    },
+  });
 
   function clearPage() {
     place.startOver();

@@ -10,6 +10,7 @@ import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import type { PhotoLayout } from "../lib/photo-layout.ts";
 import { PHOTO_LAYOUT_COOKIE } from "../lib/photo-layout-cookie.ts";
 import { PHOTO_BAR } from "../lib/photo-place.ts";
+import { HOURS_AGO } from "./fake-auth.ts";
 import { FEED_PHOTOS, MEMBER_EMAIL } from "./fake-data.ts";
 import { expect, test as base } from "./policy-reports.ts";
 
@@ -19,7 +20,7 @@ import { expect, test as base } from "./policy-reports.ts";
 type SessionCookie = { name: string; value: string };
 
 // Signs in through the library the app itself uses, so the cookies are exactly the ones the app reads.
-async function sessionCookies(email: string): Promise<SessionCookie[]> {
+async function sessionCookies(email: string, password: string): Promise<SessionCookie[]> {
   const kept: SessionCookie[] = [];
   const client = createServerClient(E2E_ADDRESSES.backend, FAKE_KEYS.anon, {
     cookies: {
@@ -29,14 +30,14 @@ async function sessionCookies(email: string): Promise<SessionCookie[]> {
       },
     },
   });
-  const { error } = await client.auth.signInWithPassword({ email, password: "made-up" });
+  const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return kept;
 }
 
-/** Signs a browser in as a made-up member, in place of whoever was. */
-export async function signIn(context: BrowserContext, email: string): Promise<void> {
-  await context.addCookies((await sessionCookies(email)).map((cookie) => ({ ...cookie, url: E2E_ADDRESSES.member })));
+/** Signs a browser in as a made-up member, in place of whoever was: now, or hours ago, so that the sign-in has to be renewed first. */
+export async function signIn(context: BrowserContext, email: string, { hoursAgo = false } = {}): Promise<void> {
+  await context.addCookies((await sessionCookies(email, hoursAgo ? HOURS_AGO : "made-up")).map((cookie) => ({ ...cookie, url: E2E_ADDRESSES.member })));
 }
 
 const LOCAL = new Set<string>([E2E_ADDRESSES.member, E2E_ADDRESSES.backend]);

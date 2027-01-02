@@ -4,6 +4,7 @@ import {
   BOT_CHECK_TOKEN_MAX,
   CAPTURE_YEAR_MIN,
   JUNIOR_HOUSES,
+  KEPT_PHOTOS_QUESTION,
   MAX_PHOTOS_PER_POST,
   MAX_TAGS_PER_PHOTO,
   OCCASION_NOTE_MAX,
@@ -189,6 +190,9 @@ export const addTagsSchema = z.strictObject({ schoolNumbers: z.union([z.string()
 
 /** Which tag to take off. The photograph is in the address. */
 export const removeTagSchema = z.strictObject({ tagId: z.uuid() });
+
+/** The photographs a device keeps and asks about, one question's worth (kept-photos.ts). */
+export const keptPhotosSchema = z.strictObject({ photoIds: z.array(photoIdSchema).min(1).max(KEPT_PHOTOS_QUESTION.ids) });
 
 // How long the token is that carries a deletion on (apps/web/lib/account-delete-progress.ts), at most.
 export const PROGRESS_TOKEN_MAX = 400;

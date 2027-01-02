@@ -19,7 +19,7 @@ export type AccountDeletionWorld = {
   human: (token: unknown) => Promise<boolean>;
   removeFiles: (keys: string[]) => Promise<void>;
   deleteUser: ((userId: string) => Promise<{ error: unknown }>) | null;
-  endSession: () => Promise<void>;
+  endSession: () => Promise<unknown>;
   secret: string;
   now: () => number;
 };

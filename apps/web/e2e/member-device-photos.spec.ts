@@ -9,7 +9,7 @@ import { OLD_COPIES_CLEARED } from "../lib/old-copies.ts";
 import { FULL_SIZE_PAST } from "../lib/viewer-gestures.ts";
 import { ACCOUNTS, ADMIN_EMAIL } from "./fake-accounts.ts";
 import { FEED_PHOTOS, MEMBER, MEMBER_EMAIL } from "./fake-data.ts";
-import { FAMILY_PHOTO_IDS } from "./fake-posts.ts";
+import { FAMILY_PHOTO_IDS, stillThere } from "./fake-posts.ts";
 import { FAMILY_HASH } from "./fake-screens.ts";
 import { askedFor, emptyStorage, everythingKept, fillStorage, inBrowserCache, photosKept, seeAll, timeToPhoto, workerReady } from "./device-photos.ts";
 import { expect, live, signIn, test } from "./member.ts";
@@ -186,7 +186,7 @@ test("the limits hold, the oldest going first", async ({ memberPage: page }) => 
   const over = 20;
   for (const [variant, limit] of Object.entries(DEVICE_PHOTO_LIMITS) as [DevicePhotoVariant, number][]) {
     const names = Array.from({ length: limit + over }, (_, index) =>
-      devicePhotoName({ variant, id: `00000009-0000-4000-8000-${String(index).padStart(12, "0")}`, version: "1" }),
+      devicePhotoName({ variant, id: stillThere(index), version: "1" }),
     );
     await page.evaluate(
       async ({ store, names, by }) => {

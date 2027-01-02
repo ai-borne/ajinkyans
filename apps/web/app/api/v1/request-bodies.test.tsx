@@ -46,6 +46,7 @@ const SENT: Record<string, object> = {
   "/app/api/v1/notification-choices/route.ts PUT": { tagEmail: true },
   "/app/api/v1/photos/[id]/tags/route.ts DELETE": { tagId: ID },
   "/app/api/v1/photos/[id]/tags/route.ts POST": { schoolNumbers: "1204, 1205" },
+  "/app/api/v1/photos/gone/route.ts POST": { photoIds: [ID] },
   "/app/api/v1/shares/route.ts POST": { kind: "batch", batchYear: 1998 },
   "/app/api/v1/uploads/check/route.ts POST": { token: "proof" },
   "/app/api/v1/vouches/route.ts POST": { subjectId: ID, turnstileToken: "proof" },

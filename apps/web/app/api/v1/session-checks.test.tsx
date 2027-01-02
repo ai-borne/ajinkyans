@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, schemaMessages } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { memberFetch } from "@/lib/member-fetch";
@@ -9,7 +9,7 @@ import { POST as tag } from "./photos/[id]/tags/route";
 
 // The real routes and the real session check. Only the sign-in service, the database and the browser's cookies are made up.
 const { auth, cookies, inserted, refusal } = vi.hoisted(() => ({
-  auth: { getUser: vi.fn(), signOut: vi.fn() },
+  auth: { getUser: vi.fn(), getSession: vi.fn() },
   cookies: new Map<string, string>(),
   inserted: vi.fn(),
   refusal: { now: null as { code: string; message: string } | null },
@@ -40,7 +40,7 @@ const askToTag = (schoolNumbers: string[]) =>
 
 beforeEach(() => {
   auth.getUser.mockReset().mockResolvedValue(signedIn);
-  auth.signOut.mockReset().mockResolvedValue({ error: null });
+  auth.getSession.mockReset().mockResolvedValue({ data: { session: { access_token: "made-up" } }, error: null });
   inserted.mockReset();
   refusal.now = null;
   cookies.clear();
@@ -90,19 +90,26 @@ describe("tagging a photograph", () => {
 
 describe("signing out", () => {
   const ask = () => signOut(new Request("https://ajinkyans.test/auth/sign-out", { method: "POST" }));
+  const service = vi.fn<typeof fetch>();
+  beforeEach(() => {
+    service.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", service);
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it("leaves no session in the browser even when the sign-in service does not answer, and touches no other cookie", async () => {
-    for (const failure of [() => Promise.resolve({ error: new AuthRetryableFetchError("down", 503) }), () => Promise.reject(new Error("down"))]) {
+    for (const failure of [() => Promise.resolve(Response.json({}, { status: 503 })), () => Promise.reject(new Error("down"))]) {
       cookies.set("sb-db-auth-token.0", "x");
-      auth.signOut.mockImplementationOnce(failure);
+      service.mockImplementationOnce(failure);
       const answer = await ask();
       expect(answer.status).toBe(303);
       expect([...cookies.keys()]).toEqual(["theme"]);
     }
+    expect(service).toHaveBeenCalledTimes(2);
   });
 
   it("still ends the member's sessions everywhere, as before", async () => {
     await ask();
-    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "global" });
+    expect(service.mock.calls).toEqual([["https://db.test/auth/v1/logout?scope=global", { method: "POST", headers: { apikey: "anon", authorization: "Bearer made-up" } }]]);
   });
 });

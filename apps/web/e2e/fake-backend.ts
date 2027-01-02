@@ -34,7 +34,7 @@ function respond(auth: FakeAuth, noted: Lookups, request: FakeRequest, key: unkn
   const toDatabase = !request.path.startsWith("/auth/");
   // As the real one does before every request (supabase/migrations/20270102120000_open_sessions_only.sql).
   if (toDatabase && auth.ended(request.token)) return answer(401, { code: SESSION_ENDED_CODE, message: "Signed out" });
-  const known = noted(request) ?? (toDatabase ? fakeRest(request, auth.memberOf(request.token)) : auth.handle(request));
+  const known = noted(request) ?? auth.handle(request) ?? (toDatabase ? fakeRest(request, auth.memberOf(request.token)) : null);
   if (known) return known;
   const call = `${request.method} ${request.path}`;
   console.error(`The fake backend does not know ${call}`);
@@ -52,6 +52,8 @@ async function serve(auth: FakeAuth, noted: Lookups, asTogether: Together, mustF
     else if (!(await asTogether(request, memberId))) reply = answer(503, { message: "Asked for on its own" });
     else reply = respond(auth, noted, request, incoming.headers.apikey);
   }
+  if (reply.quiet === "silent") return;
+  if (reply.quiet === "cut") return void outgoing.destroy();
   outgoing.writeHead(reply.status, { ...CROSS_ORIGIN, "content-type": "application/json" });
   outgoing.end(reply.body === null ? undefined : JSON.stringify(reply.body));
 }

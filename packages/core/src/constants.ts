@@ -117,6 +117,8 @@ export const PHOTO_COPY_DAYS = 30;
 export const REMOVED_FOR_GOOD_DAYS = 40;
 // How long a sign-out that could not be finished is remembered on the device, to be tried again. The privacy page says it.
 export const UNFINISHED_SIGN_OUT_DAYS = 30;
+/** How many of them one phone remembers side by side, when members sign out on it one after the other. */
+export const UNFINISHED_SIGN_OUTS = 4;
 // The record of what admins do (Phase 19b): what gets a line, and for how many days a line is kept. The migration repeats both;
 // admin-actions.integration.test.ts keeps them in step.
 export const ADMIN_ACTIONS = [
@@ -126,6 +128,24 @@ export const ADMIN_RECORD_DAYS = 365;
 // Pages of the lists that name other members, for one member in one hour: reported at the first number, refused past the second. The
 // migration repeats both; reading-pace.integration.test.ts keeps them in step.
 export const READING_PACE = { alert: 300, limit: 600 } as const;
+/**
+ * How a device asks which of the photographs it keeps the member may not see any more: this many at a time. Each question is a page of
+ * the count above, and is refused past `pages`, so that asking never takes the lists away from a member. The migration repeats both;
+ * kept-photos.integration.test.ts keeps them in step.
+ */
+export const KEPT_PHOTOS_QUESTION = { ids: 50, pages: 200 } as const;
+/** How long the device waits for the answer. A phone that was put away meanwhile may never get it, and must be able to ask again. */
+export const KEPT_PHOTOS_ANSWER_MS = 10 * 1000;
+/** An app that was only put away asks again when it comes back, once the last clear answer is this old, or as many minutes as it took questions. */
+export const KEPT_PHOTOS_AGAIN_MS = 15 * 60 * 1000;
+export const KEPT_PHOTOS_REST_MS = 60 * 1000;
+/**
+ * A member who comes back to an open list: the app asks about every photograph the list has loaded, once the last such round is `allAgainMs`
+ * old. Before that it asks only about those on the screen, and nothing `screenAgainMs` after an answer. It has `atOnce` questions in hand
+ * and gets one back every `oneBackMs`. So somebody who switches between apps all day does not use up the pages of the hour, not with a
+ * full phone and a list read again every minute either (open-list-check.test.ts counts it).
+ */
+export const LIST_QUESTIONS = { screenAgainMs: 20 * 1000, allAgainMs: 60 * 1000, atOnce: 20, oneBackMs: 2 * 60 * 1000 } as const;
 /** Tags one member may take off photographs in one hour. The migration repeats it; remove-tags.integration.test.ts keeps them in step. */
 export const TAG_REMOVALS_PER_HOUR = 100;
 /** Photographs one person removed within an hour, from which it is reported. */

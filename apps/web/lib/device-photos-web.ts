@@ -114,7 +114,15 @@ export function webDevicePhotos({ caches, locks, settings, announce, load, now }
         return null;
       }
     },
-    forget: (photoId) => change(async () => each((await everyKept()).filter(({ photo }) => photo.id === photoId), (one) => one.remove())),
+    ids: async () => {
+      try {
+        // A cache lists its names oldest first.
+        return [...new Set((await look(everyKept)).reverse().map(({ photo }) => photo.id))];
+      } catch {
+        return [];
+      }
+    },
+    forget: (...photoIds) => change(async () => each((await everyKept()).filter(({ photo }) => photoIds.includes(photo.id)), (one) => one.remove())),
     forgetAllBy: (uploaderId) =>
       change(async () => each(await everyKept(), async (one) => ((await one.headers())?.get(DEVICE_PHOTO_BY) === uploaderId ? one.remove() : undefined))),
     used: async () => {

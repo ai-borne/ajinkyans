@@ -134,6 +134,16 @@ export type DatabaseFunctions = {
     Args: { p_ids: string[] };
     Returns: { id: string }[];
   };
+  // Which of these photographs, at most KEPT_PHOTOS_QUESTION.ids, the signed-in member may not see, for whatever reason. A page of READING_PACE.
+  photos_not_shown: {
+    Args: { p_ids: string[] };
+    Returns: { id: string }[];
+  };
+  // Service role only: ends a member's sign-ins from before they signed out. True when none of them is left.
+  end_sign_ins: {
+    Args: { p_member: string; p_sign_in: string; p_given_at: string; p_left_at: string };
+    Returns: boolean;
+  };
   // Counts each try to add a photograph before it is stored, or refuses with DB_ERROR_CODES.uploadCheck, or DB_ERROR_CODES.leaving.
   claim_upload: {
     Args: { p_upload_key: string };

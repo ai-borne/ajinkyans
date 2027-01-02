@@ -5,5 +5,5 @@ import { uploadStore } from "./upload-store";
 // session ends, however it ends, both go. A page for somebody signed out does the same with lib/clear-device-photos.ts and
 // lib/clear-unsent-photos.ts, to stay light.
 
-/** It never takes longer than SIGN_OUT_WAITS_MS (lib/sign-out-wait.ts). */
+/** It never takes longer than SIGN_OUT_WAITS.device (lib/sign-out-wait.ts). */
 export const clearDeviceOnSignOut = async (): Promise<void> => void (await Promise.all([devicePhotos().clearOnSignOut(), uploadStore().clearOnSignOut()]));

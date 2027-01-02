@@ -4,7 +4,7 @@ import { profileOf } from "./fake-accounts.ts";
 import { BLOCKED, DELETION, JOINED, UNREAD } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 import { onePhoto } from "./fake-lookups.ts";
-import { ALL_PHOTOS, FAMILY_PHOTO_IDS, FAMILY_POSTS, FEED_POSTS, inAList } from "./fake-posts.ts";
+import { ALL_PHOTOS, FAMILY_PHOTO_IDS, FAMILY_POSTS, FEED_POSTS, inAList, isShown } from "./fake-posts.ts";
 import { FAMILY_HASH, FAMILY_HEADER, HELD, NOTICES, PENDING, REPORTS } from "./fake-screens.ts";
 
 // The fake database: the calls the member screens make when they open, answered from e2e/fake-data.ts and e2e/fake-posts.ts. Anything else gets
@@ -152,6 +152,8 @@ export function fakeRest(request: FakeRequest, memberId: string | null): FakeAns
       return feedPage(body);
     case "POST /rest/v1/rpc/feed_photos":
       return onePhotoCard(body);
+    case "POST /rest/v1/rpc/photos_not_shown":
+      return answer(200, (body.p_ids as string[]).filter((id) => !isShown(id)).map((id) => ({ id })));
     case "POST /rest/v1/rpc/pending_members":
       return answer(200, PENDING);
     case "POST /rest/v1/rpc/blocked_members":

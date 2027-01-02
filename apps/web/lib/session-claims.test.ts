@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AuthApiError, AuthInvalidJwtError, AuthRetryableFetchError, AuthUnknownError } from "@supabase/supabase-js";
-import { SessionNotChecked, appleSubjectOf, googleEmailOf, identityFromClaims, readSessionIdentity, verifySessionIdentity } from "./session-claims.ts";
+import { SessionNotChecked, appleSubjectOf, googleEmailOf, identityFromClaims, readSessionIdentity, readSignIn, verifySessionIdentity } from "./session-claims.ts";
 
 const ID = "0b0e8b2c-0000-4000-8000-000000000001";
 
@@ -187,5 +187,27 @@ describe("a session that could not be checked", () => {
     for (const error of [new AuthApiError("revoked", 403, "session_not_found"), new AuthApiError("bad", 401, "bad_jwt")]) {
       assert.equal(await verifySessionIdentity({ getUser: async () => ({ data: { user: null }, error }) }), null);
     }
+  });
+});
+
+describe("readSignIn (whose sign-in a token is, also after its time)", () => {
+  const signIn = { ...claims, session_id: "0b0e8b2c-0000-4000-8000-000000000002", iat: 1_800_000_000, exp: 1_800_003_600 };
+  const authWith = (answer: unknown, asked: unknown[] = []) => ({ getClaims: async (...question: unknown[]) => (asked.push(question), answer as never) });
+
+  it("gives the member, the sign-in and when the token was given, and says that its time may be over", async () => {
+    const asked: unknown[] = [];
+    assert.deepEqual(await readSignIn(authWith({ data: { claims: signIn }, error: null }, asked), "token"), { memberId: ID, signInId: signIn.session_id, givenAt: 1_800_000_000_000 });
+    assert.deepEqual(asked, [["token", { allowExpired: true }]]);
+  });
+
+  it("is nobody's when the signature is not the service's own, or anything in it is not as it should be", async () => {
+    assert.equal(await readSignIn(authWith({ data: null, error: new AuthInvalidJwtError("no") }), "token"), null);
+    for (const wrong of [{ sub: "x" }, { role: "service_role" }, { session_id: undefined }, { session_id: "x" }, { iat: undefined }, { iat: "1" }]) {
+      assert.equal(await readSignIn(authWith({ data: { claims: { ...signIn, ...wrong } }, error: null }), "token"), null, JSON.stringify(wrong));
+    }
+  });
+
+  it("does not know, rather than nobody's, while the service is out of reach", async () => {
+    await assert.rejects(readSignIn(authWith({ data: null, error: new AuthRetryableFetchError("down", 503) }), "token"), SessionNotChecked);
   });
 });

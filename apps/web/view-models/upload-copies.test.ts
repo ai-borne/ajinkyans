@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 import { copy } from "../content/copy/index.ts";
-import { SIGN_OUT_WAITS_MS } from "../lib/sign-out-wait.ts";
+import { SIGN_OUT_WAITS } from "@ajinkyans/core/sign-out";
 import { UploadFailure } from "../lib/upload-failure.ts";
 import { noUploadStore } from "../lib/upload-store.ts";
 import { settle } from "../screen-test/fake-line.ts";
@@ -169,7 +169,7 @@ describe("making photographs ready and keeping them until they are sent", () => 
     mock.timers.enable({ apis: ["setTimeout"] });
     t.after(() => mock.timers.reset());
     const waiting = copies.forgotten();
-    mock.timers.tick(SIGN_OUT_WAITS_MS);
+    mock.timers.tick(SIGN_OUT_WAITS.device);
     await waiting;
   });
 
