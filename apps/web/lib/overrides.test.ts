@@ -9,16 +9,18 @@ const lock = readFileSync(join(repo, "pnpm-lock.yaml"), "utf8");
 const overrides = manifest.pnpm.overrides;
 
 // Every override must still be doing something. Each one below was checked by taking it out, rebuilding the lockfile and
-// running pnpm audit: without it the named package comes back in its vulnerable version. When a dependency no longer asks for the
-// old version, take the override out and delete its line here; a new override needs a line here saying what asks for the old one.
+// running pnpm audit: without it the named package comes back in its vulnerable version, unless its line says otherwise.
+// When a dependency no longer asks for the old version, take the override out and delete its line here; a new override
+// needs a line here saying what asks for the old one.
 const STILL_NEEDED: Record<string, string> = {
   typescript: "one compiler version for every package",
-  "ws@<8.23.0": "an older miniflare, reached through the cf package, pins ws 8.21.0 (memory exhaustion advisory)",
+  "ws@<8.23.4": "@cloudflare/vite-plugin and its miniflare pin ws 8.23.1 (memory exhaustion and blocked event loop advisories)",
+  "minimatch@<11.0.25": "a floor only: eslint asks for ^11.0.5, which still allows the versions with advisories, but a rebuilt lockfile is clean without it",
   "fflate@<0.7.5": "satori (used by @vercel/og, reached through vinext) pins fflate 0.7.3 (infinite loop advisory)",
 };
 
 // The first version of each package without its advisory. Nothing in the lockfile may be older.
-const PATCHED: Record<string, string> = { ws: "8.23.0", fflate: "0.7.5", zod: "4.6.6" };
+const PATCHED: Record<string, string> = { ws: "8.23.4", minimatch: "11.0.25", fflate: "0.7.5", zod: "4.6.6" };
 
 const parts = (version: string) => version.split(".").map(Number) as [number, number, number];
 function isOlder(version: string, than: string): boolean {
