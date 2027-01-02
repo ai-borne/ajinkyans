@@ -41,17 +41,20 @@ async function answer(address: string | URL | Request, init?: RequestInit): Prom
 }
 const at = (path: string) => new Request(`https://ajinkyans.com${path}`, { method: "POST" });
 const leave = () => signOut(at("/auth/sign-out"));
-/** The library asks a service that does not answer again and again, so time is made to pass. */
+/**
+ * The library asks a service that does not answer again and again, so then time is made to pass, once the service has been asked. While it
+ * answers, time is real: sealing what is kept takes as long as this computer needs, and a made-up clock would run ahead of it.
+ */
 async function tryAgain(): Promise<unknown> {
+  if (service !== "down" && service !== "unreachable") return (await finish()).json();
+  const before = asked.length;
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  let answered: Response | undefined;
-  void finish().then((answer) => (answered = answer));
-  for (let waited = 0; !answered && waited <= SERVICE_WAITS_MS * 4; waited += 100) {
-    await new Promise((resolve) => setImmediate(resolve));
-    await vi.advanceTimersByTimeAsync(100);
-  }
+  let answered = false;
+  const answer = finish().finally(() => (answered = true));
+  while (!answered && asked.length === before) await new Promise((resolve) => setImmediate(resolve));
+  await vi.advanceTimersByTimeAsync(SERVICE_WAITS_MS);
   vi.useRealTimers();
-  return answered?.json();
+  return (await answer).json();
 }
 const loggedOut = () => asked.filter((line) => line.startsWith("/auth/v1/logout"));
 
