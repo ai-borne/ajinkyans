@@ -56,4 +56,4 @@ The browser tests are shared between the machines by recorded times. A new test 
 
 # Permissions
 
-- `.claude/settings.json` pre-approves only the pnpm checks and ordinary feature-branch git. It denies deploys, `rm -rf`, force pushes, pushes to `main`, merges and secret files. Widen it only with Sunil's say-so.
+- `.claude/settings.json` pre-approves only the pnpm checks and ordinary feature-branch git. It denies deploys, `rm -rf`, force pushes, pushes to `main`, merges, secret files (`~/.pgpass` too), `gh secret`, and `cf`'s deploy, delete and secret commands. It asks Sunil before `psql` and the rest of `cf`. Write these commands out plainly, never through a variable, a script or `sh -c`, so that the rules see them. Widen it only with Sunil's say-so.

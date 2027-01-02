@@ -32,6 +32,8 @@ for file in supabase/migrations/*.sql; do
 done
 ```
 
+Sunil runs this in a terminal, because it asks for the password. When Claude Code applies a single migration or check instead, it stops and asks before each command with `psql` in it (`.claude/settings.json`). Say yes only if the command names the file you agreed to. Claude Code may not open `~/.pgpass`, where `psql` can find the password by itself.
+
 Compare a new project with an old one by running the same read-only query on both, hashing columns, constraints, indexes, policies, functions with their grants, triggers, table and column rights, default grants and flags, and comparing the hashes.
 
 ## Settings that live only in the dashboard

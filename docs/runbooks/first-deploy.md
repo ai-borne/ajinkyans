@@ -4,7 +4,7 @@ How `ajinkyans.com` goes live, in order, and how to undo each step. `apps/web/li
 
 **Who does what.** Each step is marked:
 
-- **[Claude]** runs from the terminal, with nothing needed from Sunil.
+- **[Claude]** runs from the terminal. Claude Code stops and asks Sunil before each `cf` or `psql` command, and refuses to run a deploy, `gh secret`, or `cf`'s deploy, delete and secret commands (`.claude/settings.json`).
 - **[Chrome]** is clicks in a dashboard Sunil is already signed in to. Claude in Chrome can do them. It never types a password or a key.
 - **[Sunil]** needs Sunil's own hands, because it involves a secret or the live deploy.
 - **[Yes first]** does not start until Sunil has said yes to that step.
@@ -50,7 +50,7 @@ Cloudflare dashboard, Turnstile, widget "Ajinkyans", Edit Widget, Hostname Manag
 ### 5. A key for the weekly backup that reaches only the backups — [Sunil]
 
 1. **[Chrome]** Cloudflare dashboard, R2 Object Storage, Overview, "Manage API tokens", "Create Account API token". Name `ajinkyans-backup-github`, permission **Object Read & Write**, "Apply to specific buckets only": `ajinkyans-backups`. Stop before "Create".
-2. **[Sunil]** Press Create. The page shows an Access Key ID and a Secret Access Key once. In a terminal in this repository run these, and paste each value when asked (it is not shown):
+2. **[Sunil]** Press Create. The page shows an Access Key ID and a Secret Access Key once. In a terminal of your own, not through Claude Code, in this repository, run these, and paste each value when asked (it is not shown):
 
    ```sh
    gh secret set R2_ACCESS_KEY_ID
@@ -159,7 +159,7 @@ Against [Fix 1](../audits/speed-fix-1-results.md), [Fix 2](../audits/speed-fix-2
 - `r2-save` and `r2-write;desc="binding x3"` on the upload from step 10;
 - the Worker's **CPU time**, which the plan limits to 30 seconds a request ([what the first day showed](../audits/first-deploy-results.md)).
 
-The dashboard's Metrics page was empty on the first day: Cloudflare had recorded the requests under the name `__unknown__`, and the page looks for `ajinkyans`. The records can be read by version instead, from `apps/web`:
+The dashboard's Metrics page was empty on the first day: Cloudflare had recorded the requests under the name `__unknown__`, and the page looks for `ajinkyans`. The records can be read by version instead, from `apps/web`. Both commands only read, so Sunil can say yes when Claude Code asks:
 
 ```sh
 pnpm exec cf workers versions list --worker ajinkyans    # the ids of the versions
