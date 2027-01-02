@@ -92,6 +92,20 @@ describe("Claude Code project settings", () => {
     }
   });
 
+  it("refuses a deploy script started by its name, with or without run, from any folder", () => {
+    for (const script of ["deploy:production", "deploy:vault"]) {
+      for (const start of ["pnpm", "pnpm run", "pnpm --filter web", "pnpm --filter web run", "pnpm -C apps/web", "pnpm -C apps/web run"]) {
+        for (const command of [`${start} ${script}`, `${start} ${script} --deploy`]) assert.equal(outcome(command), "refused", command);
+      }
+    }
+  });
+
+  it("keeps every pre-approved pnpm check allowed: no refusal reaches one", () => {
+    const checks = allow.flatMap((rule) => /^Bash\((pnpm [^*]+)\)$/.exec(rule)?.[1] ?? []);
+    assert.ok(checks.length > 0);
+    for (const command of checks) assert.equal(outcome(command), "allowed", command);
+  });
+
   it("refuses GitHub's secrets", () => {
     for (const command of ["gh secret", "gh secret list", "gh secret set NAME"]) assert.equal(outcome(command), "refused", command);
   });

@@ -32,6 +32,8 @@
     "deny": [
       "Bash(pnpm deploy*)",
       "Bash(pnpm --filter web deploy*)",
+      "Bash(pnpm *deploy:production*)",
+      "Bash(pnpm *deploy:vault*)",
       "Bash(vinext-cloudflare *)",
       "Bash(wrangler *)",
       "Bash(npx wrangler *)",
