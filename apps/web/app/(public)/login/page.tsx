@@ -3,6 +3,7 @@ import { SignIn } from "@/components/sign-in";
 import { copy } from "@/content/copy";
 import { workerEnv } from "@/lib/env";
 import { homePath, loginErrorCopy } from "@/lib/member-route";
+import { signOutIsUnfinished } from "@/lib/unfinished-sign-out";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/ui/page-title";
 
@@ -23,7 +24,7 @@ export default async function LoginPage({
       <PageTitle>{copy.login.title}</PageTitle>
       <p className="max-w-reading text-text-muted">{copy.login.lede}</p>
       {notice ? <p className="max-w-reading text-base text-error">{notice}</p> : null}
-      <SignIn env={workerEnv()} />
+      <SignIn env={workerEnv()} unfinished={await signOutIsUnfinished()} />
     </main>
   );
 }

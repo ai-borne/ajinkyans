@@ -2,9 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "cloudflare:workers";
 import { FAMILY_LINK_PREFIX, isPrivatePath } from "./lib/private-paths";
+import { refuseOtherSites } from "./lib/request-source";
 import { retiredLinkResponse } from "./lib/retired-links";
 import { timedSupabaseFetch } from "./lib/server-timing";
 import { readSessionIdentity } from "./lib/session-claims";
+import { sessionCookieOptions } from "./lib/session-cookie";
 
 // Where a batch family link opens and where it is shown (Phase 11).
 const FAMILY_PREFIXES = [FAMILY_LINK_PREFIX, "/shared"];
@@ -17,6 +19,8 @@ export async function middleware(request: NextRequest) {
   // A retired link is turned away before anything else, so it costs no session check.
   const retired = retiredLinkResponse(request.nextUrl);
   if (retired) return retired;
+  const refused = refuseOtherSites(request);
+  if (refused) return refused;
   const response = NextResponse.next();
   if (isPrivatePath(request.nextUrl.pathname)) {
     response.headers.set("X-Robots-Tag", "noindex, noimageindex, noarchive");
@@ -26,6 +30,7 @@ export async function middleware(request: NextRequest) {
   if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY) {
     const supabase = createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
       global: { fetch: timedSupabaseFetch },
+      cookieOptions: sessionCookieOptions(env.SITE_URL),
       cookies: {
         getAll() {
           return request.cookies.getAll();

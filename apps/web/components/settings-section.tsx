@@ -9,6 +9,7 @@ import { ConnectSignIns } from "./connect-sign-ins";
 import { ContactLine } from "./contact-line";
 import { DeleteAccount } from "./delete-account";
 import { DevicePhotosSetting } from "./device-photos-setting";
+import { EmailsSetting } from "./emails-setting";
 import { ProfileEditForm } from "./profile-edit-form";
 import { ShareLinksList } from "./share-links-list";
 import { SignOutButton } from "./sign-out-button";
@@ -23,6 +24,8 @@ export function SettingsSection({ section, profile, signIns, back = null }: Prop
       return <ProfileEditForm profile={profile} />;
     case "appearance":
       return <ThemePicker />;
+    case "emails":
+      return <EmailsSetting />;
     case "device-photos":
       return <DevicePhotosSetting memberId={profile.id} />;
     case "blocked":

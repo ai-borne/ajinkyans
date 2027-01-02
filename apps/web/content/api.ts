@@ -1,4 +1,4 @@
-import { MAX_PHOTOS_PER_POST, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES } from "@ajinkyans/core";
+import { DAILY_VOUCH_LIMIT, LEAVING_MINUTES, MAX_PHOTOS_PER_POST, UPLOAD_BURST_LIMIT, UPLOAD_BURST_WINDOW_MINUTES, VOUCH_WAIT_DAYS } from "@ajinkyans/core";
 import { settings } from "./copy/settings.ts";
 
 export const apiErrors = {
@@ -6,6 +6,7 @@ export const apiErrors = {
   uploadNeedsCheck: "That is a lot of photographs. Reload the page and pass a quick check to add the rest",
   checkNotPassed: "The check did not go through",
   burst: `That is ${UPLOAD_BURST_LIMIT} photographs in ${UPLOAD_BURST_WINDOW_MINUTES} minutes. Wait and try the rest.`,
+  accountLeaving: `Your account is being deleted, so no photographs can be added. If the deletion stopped, you can add them again after ${LEAVING_MINUTES} minutes.`,
   saveFailed: "Could not save that photograph",
   badUploadKey: "Could not tell which photograph this is. Reload the page and try again",
   postFull: `One post holds up to ${MAX_PHOTOS_PER_POST} photographs. Add this one in a post of its own`,
@@ -23,6 +24,10 @@ export const apiErrors = {
   vouchSelf: "You cannot vouch for yourself",
   vouchNotYet: "You can vouch for others once somebody has vouched for you",
   vouchedAlready: "Somebody has already vouched for that person",
+  vouchDayFull: `You have vouched for ${DAILY_VOUCH_LIMIT} members today. You can go on tomorrow.`,
+  vouchTooSoon: `You can vouch for others ${VOUCH_WAIT_DAYS} days after you were confirmed.`,
+  choiceNotRead: settings.emails.loadFailed,
+  choiceNotSaved: settings.emails.saveFailed,
   saltMissing: "IP hash salt is not configured",
   badSchoolNumbers: "Enter school numbers as digits",
   cannotRemove: "You cannot remove this photograph",

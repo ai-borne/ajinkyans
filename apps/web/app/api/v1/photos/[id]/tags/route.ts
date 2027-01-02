@@ -1,10 +1,11 @@
-import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, parseSchoolNumberList, photoTagsSchema, removeTag, removeTagSchema, schemaMessages, schoolNumberSchema, type TagResult } from "@ajinkyans/core";
+import { DB_ERROR_CODES, MAX_TAGS_PER_PHOTO, addTagsSchema, parseSchoolNumberList, photoIdSchema, photoTagsSchema, removeTag, removeTagSchema, schemaMessages, schoolNumberSchema, type TagResult } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import { copy } from "@/content/copy";
 import { archiveRole } from "@/lib/archive-role";
 import { reportServerError } from "@/lib/diagnostics-server";
 import { siteUrl, workerEnv } from "@/lib/env";
 import { authedClient, json } from "@/lib/http";
+import { readJson } from "@/lib/limited-body";
 import { tagEmailService } from "@/lib/tag-email-service";
 import { deliverTagEmails } from "@/lib/tags";
 
@@ -14,9 +15,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const auth = await authedClient(request);
   if ("error" in auth) return auth.error;
-  const body = (await request.json().catch(() => null)) as { schoolNumbers?: unknown } | null;
-  const raw = Array.isArray(body?.schoolNumbers) ? body.schoolNumbers.join(",") : String(body?.schoolNumbers ?? "");
-  const numbers = parseSchoolNumberList(raw);
+  const body = await readJson(request, addTagsSchema);
+  if (!body.ok) return json({ error: apiErrors.badSchoolNumbers }, body.status);
+  const numbers = parseSchoolNumberList([body.data.schoolNumbers].flat().join(","));
   if (numbers.length === 0 || numbers.some((number) => !schoolNumberSchema.safeParse(number).success)) {
     return json({ error: apiErrors.badSchoolNumbers }, 400);
   }
@@ -42,7 +43,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return json({ error: copy.photo.tagFailed }, 400);
   }
   const env = workerEnv();
-  await deliverTagEmails(tagEmailService(env), env, { photoId: id, tagger: auth, site: siteUrl(request, env) });
+  await deliverTagEmails(tagEmailService(env), env, { photoId: id, site: siteUrl(request, env) });
   const saved = new Set(added.map(({ school_number }) => school_number));
   return json({ saved: numbers.filter((number) => saved.has(number)), skipped: numbers.filter((number) => !saved.has(number)) } satisfies TagResult);
 }
@@ -54,10 +55,10 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   const auth = await authedClient(request);
   if ("error" in auth) return auth.error;
   if ((await archiveRole(auth)) === null) return json({ error: apiErrors.forbidden }, 403);
-  const body = (await request.json().catch(() => null)) as { tagId?: unknown } | null;
-  const asked = removeTagSchema.safeParse({ photoId, tagId: body?.tagId });
-  if (!asked.success) return json({ error: copy.photo.tagRemoveFailed }, 400);
-  const removed = await removeTag(auth.client, asked.data);
+  const asked = await readJson(request, removeTagSchema);
+  if (!asked.ok) return json({ error: copy.photo.tagRemoveFailed }, asked.status);
+  if (!photoIdSchema.safeParse(photoId).success) return json({ error: copy.photo.tagRemoveFailed }, 400);
+  const removed = await removeTag(auth.client, { photoId, tagId: asked.data.tagId });
   if (removed.ok) return json({ ok: true });
   if (removed.reason === "tooMany") return json({ error: apiErrors.tooManyTagRemovals }, 429);
   if (removed.reason === "refused") return json({ error: copy.photo.tagRemoveFailed }, 403);

@@ -1,3 +1,7 @@
+import { RESERVED_NAME_WORDS } from "@ajinkyans/core";
+
+const keptWords = `${RESERVED_NAME_WORDS.slice(0, -1).join(", ")} or ${RESERVED_NAME_WORDS.at(-1)}`;
+
 export const profile = {
   username: "Username",
   schoolNumber: "School number",
@@ -32,7 +36,8 @@ export const profile = {
   numberLocks: "The school number locks once you save it.",
   addPhotograph: "Add a photograph",
   numberTaken: "That school number already belongs to a profile.",
-  nameTaken: "That name is already taken. Change it slightly so batchmates can tell you apart.",
+  nameTaken: "That name, or one that looks the same, is already taken. Add your surname or batch year so batchmates can tell you apart.",
+  nameReserved: `Names with the words ${keptWords} are kept for the admins. Please choose another.`,
   meTitle: "Your photographs",
   meEmpty: "Nothing posted yet. Your photographs will show here, newest first, with any still waiting for review marked.",
   locked: (schoolNumber: string) => `School No. ${schoolNumber} is locked.`,

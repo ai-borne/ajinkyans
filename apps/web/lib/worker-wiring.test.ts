@@ -28,6 +28,12 @@ describe("the worker entry and its timing wrapper", () => {
     assert.match(readFileSync(join(root, ".dev.vars.example"), "utf8"), /^SERVER_TIMING=on$/m);
   });
 
+  it("only counts stray files unless ERASE_STRAY_FILES says otherwise, which is declared everywhere a secret is and off in the example", () => {
+    assert.equal((config.worker.env as Record<string, { type: string }>).ERASE_STRAY_FILES?.type, "secret");
+    assert.match(code("cloudflare-workers.d.ts"), /ERASE_STRAY_FILES\?: string/);
+    assert.match(readFileSync(join(root, ".dev.vars.example"), "utf8"), /^ERASE_STRAY_FILES=$/m);
+  });
+
   it("gives the safety headers this deployment's own database address, and hands on the request they made", () => {
     const worker = code("worker.ts");
     assert.match(worker, /withSecurityHeaders\([\s\S]*\{\s*supabaseUrl: env\.SUPABASE_URL,\s*devServer: DEV_SERVER,?\s*\}/);

@@ -6,7 +6,7 @@ import { PUBLIC_PATHS } from "./public-paths";
 
 export type HelpLink = { id: "rules" | "privacy"; title: string; href: string };
 
-type PlainId = "profile" | "appearance" | "device-photos" | "blocked" | "family-links";
+type PlainId = "profile" | "appearance" | "emails" | "device-photos" | "blocked" | "family-links";
 type Row<Id extends string> = { id: Id; title: string; href: string };
 
 /** A section with a page of its own under /settings. */
@@ -23,12 +23,15 @@ export type SettingsPage =
 
 export type SettingsSection = SettingsPage | ({ kind: "link" } & Row<"directory" | "review">);
 
-const page = <Id extends SettingsPage["id"]>(id: Id, title: string) => ({ kind: id, id, title, href: `${MEMBER_PATHS.settings}/${id}` });
+/** The address of one section, for a link from elsewhere, such as an email. */
+export const settingsHref = (id: SettingsPage["id"]): string => `${MEMBER_PATHS.settings}/${id}`;
+const page = <Id extends SettingsPage["id"]>(id: Id, title: string) => ({ kind: id, id, title, href: settingsHref(id) });
 
 // Every member has all of these.
 const PAGES: readonly SettingsPage[] = [
   page("profile", copy.settings.profile),
   page("appearance", copy.settings.appearance),
+  page("emails", copy.settings.emails.title),
   page("device-photos", copy.settings.devicePhotos.title),
   page("blocked", copy.block.listTitle),
   page("family-links", copy.shared.linksTitle),
@@ -48,7 +51,7 @@ const PAGES: readonly SettingsPage[] = [
 type Member = { profile: { role: string } | null; vouchingEnabled: boolean };
 
 /**
- * What Settings holds, in order: the member's profile, the theme, the photographs kept on this device, the members they have
+ * What Settings holds, in order: the member's profile, the theme, their emails, the photographs kept on this device, the members they have
  * blocked, their own family links (Phase 11), the pages their role opens, help (the rules, privacy and contact), and last the
  * account with Sign out. The one source of the list, of each section's address and of which addresses exist. Presentation
  * only: /directory and /review check the member again on the server, and so do the family-link routes and the block rules.

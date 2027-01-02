@@ -40,8 +40,10 @@ describe("vouching for a member", () => {
     expect(await vouch()).toEqual({ status: 200, body: { ok: true } });
   });
 
-  it("is written by the server, for whoever is signed in and with the address it saw, whatever the request says", async () => {
-    await vouch(null, { subjectId: SOMEONE, turnstileToken: "token", p_voucher: SOMEONE, ip_hash: "made-up" });
+  it("is written by the server, for whoever is signed in and with the address it saw: a request that names another is refused", async () => {
+    for (const named of [{ p_voucher: SOMEONE }, { ip_hash: "made-up" }]) expect((await vouch(null, { subjectId: SOMEONE, turnstileToken: "token", ...named })).status).toBe(400);
+    expect(world.asked).toEqual([]);
+    await vouch();
     expect(world.asked).toEqual([["vouch_by_server", { p_voucher: MEMBER, p_subject: SOMEONE, p_ip_hash: await hashIp("203.0.113.7", "a-salt-for-the-tests") }]]);
   });
 
@@ -59,9 +61,17 @@ describe("vouching for a member", () => {
     expect(await vouch(raised("you cannot vouch for yourself"))).toEqual({ status: 400, body: { error: apiErrors.vouchSelf } });
     expect(await vouch(raised("only a vouched alumnus can vouch"))).toEqual({ status: 400, body: { error: apiErrors.vouchNotYet } });
     expect(await vouch(raised("already vouched"))).toEqual({ status: 400, body: { error: apiErrors.vouchedAlready } });
+    expect(await vouch(raised("too many vouches today"))).toEqual({ status: 400, body: { error: apiErrors.vouchDayFull } });
+    expect(await vouch(raised("too soon to vouch"))).toEqual({ status: 400, body: { error: apiErrors.vouchTooSoon } });
     // Two members at the same moment: the second meets the table's own rule.
     expect(await vouch({ code: DB_ERROR_CODES.duplicate, message: "words" })).toEqual({ status: 400, body: { error: apiErrors.vouchedAlready } });
     expect(reportServerError).not.toHaveBeenCalled();
+  });
+
+  it("says the limits in the numbers the database holds, in the words Sunil approved", () => {
+    expect(apiErrors.vouchDayFull).toBe("You have vouched for 5 members today. You can go on tomorrow.");
+    expect(apiErrors.vouchTooSoon).toBe("You can vouch for others 7 days after you were confirmed.");
+    expect(copy.directory.limits).toBe("You can vouch for up to 5 members a day, from 7 days after you were confirmed.");
   });
 
   it("answers any other failure in plain words, and reports it by its code alone", async () => {

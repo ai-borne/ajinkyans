@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import type { CloudflareEnv } from "./env.ts";
 import {
+  PHOTOS_FOLDER,
   deletePhotoObjects,
+  listPhotoObjects,
   getPhotoObject,
   imageContentType,
   legacyDisplayKey,
@@ -209,6 +211,16 @@ describe("every file a photograph may have", () => {
     for (const key of [...Object.values(photoObjectKeys("abc")), legacyDisplayKey("abc"), legacyMasterKey("abc"), orientationFixKey("abc")]) {
       assert.ok(photoFileKeys("abc").includes(key), key);
     }
+  });
+});
+
+describe("listing stored files", () => {
+  it("asks for photographs' files alone, after a name, and tries once more when the bucket fails", async () => {
+    const asked: unknown[] = [];
+    const objects = [{ key: "photos/p1/thumb.jpg", uploaded: new Date(0) }];
+    const bucket = { list: async (which: object) => (asked.push(which), asked.length === 1 ? Promise.reject(new Error("down")) : { objects, truncated: true }) };
+    assert.deepEqual(await listPhotoObjects(bound(bucket), "photos/p0"), { objects, truncated: true });
+    assert.deepEqual(asked[1], { prefix: PHOTOS_FOLDER, startAfter: "photos/p0" });
   });
 });
 

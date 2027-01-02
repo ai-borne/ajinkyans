@@ -16,7 +16,9 @@ const LIVE: Values = { SITE_URL: SITE_ORIGIN, TURNSTILE_HOSTNAMES: SITE_HOST, SE
 const EMAIL: readonly string[] = ["RESEND_API_KEY", "RESEND_FROM"];
 const REPORTS = "SENTRY_DSN";
 const APPLE = { button: "APPLE_SIGN_IN", secret: "APPLE_CLIENT_SECRET" } as const;
-const OPTIONAL: readonly string[] = [...EMAIL, REPORTS, APPLE.button, APPLE.secret];
+const TIDY = "ERASE_STRAY_FILES";
+const OPTIONAL: readonly string[] = [...EMAIL, REPORTS, APPLE.button, APPLE.secret, TIDY];
+const onOrOff = (value: string) => (value === "on" || value === "off" ? null : 'is neither "on" nor "off"');
 const MIN_SECRET_LENGTH = 16;
 // Cloudflare's published test keys, which let everybody through.
 const TURNSTILE_TEST_KEY = /^[123]x0{10}/;
@@ -30,7 +32,8 @@ const CHECKS: Readonly<Record<string, (value: string) => string | null>> = {
   IP_HASH_SALT: tooShort,
   GLANCE_TOKEN_SECRET: tooShort,
   PHOTO_LINK_SECRET: tooShort,
-  [APPLE.button]: (value) => (value === "on" || value === "off" ? null : 'is neither "on" nor "off"'),
+  [APPLE.button]: onOrOff,
+  [TIDY]: onOrOff,
   [REPORTS]: (value) => (sentryRelay(value) ? null : "is not the address of a Sentry project"),
 };
 
@@ -48,6 +51,8 @@ function emailNotes(secrets: Record<string, string>): string[] {
 }
 
 const reportNotes = (secrets: Record<string, string>): string[] => (secrets[REPORTS] === "" ? [`Error reports stay off: ${REPORTS} is empty.`] : []);
+
+const tidyNotes = (secrets: Record<string, string>): string[] => (TIDY in secrets && secrets[TIDY] !== "on" ? [`Files that belong to no photograph are only counted: ${TIDY} is not "on".`] : []);
 
 // With Apple's button on, a deploy needs a secret that works: without one nobody could sign in with Apple, or delete such an account.
 function appleSays(secrets: Record<string, string>, now: number): { problems: string[]; notes: string[] } {
@@ -72,7 +77,7 @@ export function planSecrets(names: readonly string[], local: Values, now = Date.
   });
   const apple = APPLE.button in secrets ? appleSays(secrets, now) : { problems: [], notes: [] };
   problems.push(...apple.problems);
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, secrets, notes: [...emailNotes(secrets), ...reportNotes(secrets), ...apple.notes] };
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, secrets, notes: [...emailNotes(secrets), ...reportNotes(secrets), ...tidyNotes(secrets), ...apple.notes] };
 }
 
 /** Lends the secrets to one step as a file only this user can read, and deletes it whatever happens. JSON, so a $ stays a $. */

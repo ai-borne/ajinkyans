@@ -15,7 +15,7 @@ export const rules = {
     },
     {
       title: "Keep it private",
-      body: "Photographs here are for members, and for families you share the family link with. Do not copy them elsewhere without the consent of the people in them.",
+      body: "Photographs here are for members, and for families you share the family link with. Do not copy them elsewhere without the consent of the people in them. A member who has seen a photograph can keep a copy of it, even after it is removed, so post only what you are happy for other members to have.",
     },
     {
       title: "Tag carefully",

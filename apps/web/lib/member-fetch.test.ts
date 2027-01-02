@@ -21,6 +21,13 @@ describe("a member's call to the app's own routes", () => {
     for (const status of [200, 202, 400, 403, 404, 409, 429, 503]) assert.equal(await call(status), 0, String(status));
   });
 
+  it("has the phone's copy wiped of a photograph that the answer says is not there", async () => {
+    const told: unknown[] = [];
+    const path = "/api/v1/photos/7d3f5a52-0c2e-4f6e-9a55-000000000001/tags";
+    for (const status of [404, 200]) await memberFetch(path, {}, { fetch: async () => new Response(null, { status }), photoGone: (...said) => void told.push(said) });
+    assert.deepEqual(told, [[404, path], [200, path]]);
+  });
+
   it("is how every member screen calls them; the calls made by people who are not signed in are the exceptions", () => {
     const direct = appSourceFiles(root)
       .filter((path) => /\bfetch\(\s*(?:[`"']\/api\/|\w+Path\()|: Fetch = fetch\b|fetcher = fetch\b/.test(readFileSync(path, "utf8")))

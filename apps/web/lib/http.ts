@@ -4,8 +4,10 @@ import { cookies } from "next/headers";
 import type { Database } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { configured, workerEnv } from "./env";
+import { bearerToken } from "./request-source";
 import { json, signInRequired } from "./responses";
 import { SessionNotChecked, readSessionIdentity, verifySessionIdentity, type SessionCheck, type SessionIdentity, type VerifiedIdentity } from "./session-claims";
+import { sessionCookieOptions } from "./session-cookie";
 import { timedSupabaseFetch } from "./server-timing";
 import { createServiceClient } from "./service-client";
 
@@ -25,6 +27,7 @@ export async function createSupabaseServer() {
   const cookieStore = await cookies();
   return createServerClient<Database>(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
     global: { fetch: timedSupabaseFetch },
+    cookieOptions: sessionCookieOptions(env.SITE_URL),
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -67,9 +70,8 @@ export async function authedClient(
 ): Promise<SignedInClient | { error: Response }> {
   const env = workerEnv();
   if (!configured(env)) return { error: json({ error: copy.errors.supabaseMissing }, 503) };
-  const header = request.headers.get("authorization");
-  if (header?.toLowerCase().startsWith("bearer ")) {
-    const token = header.slice(7).trim();
+  const token = bearerToken(request);
+  if (token) {
     const client = createClient<Database>(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${token}` }, fetch: timedSupabaseFetch },
       auth: { persistSession: false, autoRefreshToken: false },

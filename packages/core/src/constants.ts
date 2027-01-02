@@ -4,11 +4,18 @@ export const YEAR_MIN = 1961;
 export const CAPTURE_YEAR_MIN = 1900;
 export const YEAR_MAX_ABSOLUTE = 2100;
 
+// What one member may do in a day, counted by the database under a lock: tag emails caused, tag emails received from everybody
+// together, and vouches. A new member vouches only after VOUCH_WAIT_DAYS, an admin at once. The migration repeats all four;
+// daily-limits.integration.test.ts and vouch-limits.integration.test.ts keep them in step.
 export const DAILY_TAG_EMAIL_LIMIT = 20;
+export const DAILY_TAG_EMAILS_RECEIVED = 5;
+export const DAILY_VOUCH_LIMIT = 5;
+export const VOUCH_WAIT_DAYS = 7;
+// Words in a name that only an admin may have. The migration repeats them; names-apart.integration.test.ts keeps them in step.
+export const RESERVED_NAME_WORDS = ["Ajinkyans", "Admin", "Founder", "Moderator", "Support"] as const;
 // Where a tag notice's email stands. The notifications table allows exactly these; block-tag-email.test.ts checks the SQL.
 // A notice for a member who has blocked the tagger is written as skipped, so no email ever goes for it.
 export const TAG_EMAIL_STATUS = { pending: "pending", sent: "sent", skipped: "skipped", failed: "failed" } as const;
-export type TagEmailStatus = (typeof TAG_EMAIL_STATUS)[keyof typeof TAG_EMAIL_STATUS];
 // The biggest original the phone will try to resize. Anything larger is refused before it is decoded.
 export const MAX_SHRINK_SOURCE_BYTES = 100 * 1024 * 1024;
 // A photograph with more pixels than this is refused before the phone draws it.
@@ -36,6 +43,8 @@ export const MASTER_JPEG_QUALITY = 92;
 export const MAX_COPY_BYTES = { master: 4 * 1024 * 1024, display: 1024 * 1024, thumb: 128 * 1024 } as const;
 // The most bytes one upload request may have: the three copies, and room for its details and the form around them.
 export const MAX_UPLOAD_REQUEST_BYTES = MAX_COPY_BYTES.master + MAX_COPY_BYTES.display + MAX_COPY_BYTES.thumb + 64 * 1024;
+// The most bytes of JSON any request may carry. The longest one there is, a bot check with a few short fields, has under 3 KB.
+export const JSON_BODY_MAX_BYTES = 16 * 1024;
 // The form field the day a photograph was taken is sent in. The copies are sent under the names of PHOTO_IMAGE_VARIANTS.
 export const CAPTURE_DAY_FIELD = "captureDay";
 // Every copy is sent as this type, and nothing else is accepted.
@@ -81,8 +90,14 @@ export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS];
 // The Postgres error codes the app acts on: a unique rule refused a row, one of the database's own rate limits (upload
 // bursts, daily reports) said "too many", the last admin tried to delete their account (Phase 14; the migration
 // repeats the code, and account-deletion.integration.test.ts keeps the two in step), a post already holds all it may, and so
-// does a photograph with its tags (Phase 15; photo-tag-limit.integration.test.ts keeps that one in step).
-export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292", uploadCheck: "P4293" } as const;
+// does a photograph with its tags (Phase 15; photo-tag-limit.integration.test.ts keeps that one in step), and a name with a word
+// that is kept for admins (names-apart.integration.test.ts).
+export const DB_ERROR_CODES = { duplicate: "23505", tooMany: "P4290", lastAdmin: "P4030", postFull: "P4291", tagsFull: "P4292", uploadCheck: "P4293", nameReserved: "P4031", leaving: "P4032" } as const;
+// Once a member has begun to delete their account, no photograph is added to it for this long after each round of the deletion. The migration
+// repeats it; leaving.integration.test.ts keeps them in step.
+export const LEAVING_MINUTES = 15;
+/** The most photographs the server asks about at once, when it looks for those without a record. The migration repeats it; the same test looks. */
+export const RECORD_LOOKUP_MAX = 1000;
 // The ways to sign in, in the order they are shown (Phase 18). Each is the name Supabase knows it by.
 export const SIGN_IN_PROVIDERS = ["google", "apple"] as const;
 export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number];
@@ -100,6 +115,8 @@ export const PHOTO_COPY_DAYS = 30;
 // The privacy page's promise: a photograph its member removed, or a deleted account's, has left the copies too by then. It holds the days
 // above, one for the daily job and one for Cloudflare to clear away, with a day to spare (apps/web/lib/photo-vault.test.ts).
 export const REMOVED_FOR_GOOD_DAYS = 40;
+// How long a sign-out that could not be finished is remembered on the device, to be tried again. The privacy page says it.
+export const UNFINISHED_SIGN_OUT_DAYS = 30;
 // The record of what admins do (Phase 19b): what gets a line, and for how many days a line is kept. The migration repeats both;
 // admin-actions.integration.test.ts keeps them in step.
 export const ADMIN_ACTIONS = [

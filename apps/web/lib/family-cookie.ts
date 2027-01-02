@@ -9,9 +9,18 @@ export function readCookie(header: string | null, name: string): string | null {
   if (!header) return null;
   for (const part of header.split(";")) {
     const [rawKey, ...rest] = part.trim().split("=");
-    if (rawKey === name) return decodeURIComponent(rest.join("="));
+    if (rawKey === name) return decoded(rest.join("="));
   }
   return null;
+}
+
+// A browser sends back what we wrote. Anything that cannot be read is not ours, and counts as no cookie.
+function decoded(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
 }
 
 export function familyCookieOptions(protocol: string, maxAge: number) {

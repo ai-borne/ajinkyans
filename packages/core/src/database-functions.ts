@@ -1,4 +1,4 @@
-import type { SignInProvider, TagEmailStatus } from "./constants";
+import type { SignInProvider } from "./constants";
 import type { HeldPhoto, Occasion, PhotoHouse } from "./database";
 import type { ShareHeaderRow } from "./database-family-links";
 import type { BlockedRow, FeedRow, NoticeRow, PostRow, SharedPostRow, ViewerContextRow } from "./database-screens";
@@ -100,25 +100,41 @@ export type DatabaseFunctions = {
     Args: { target: string };
     Returns: undefined;
   };
-  tag_email_candidates: {
-    Args: { p_photo_id: string; p_tagger: string };
-    Returns: {
-      notification_id: string;
-      to_email: string;
-      school_number: string;
-      photo_id: string;
-    }[];
+  // Service role only: the tag emails of one photograph that are to be sent now, already marked and counted. Each is handed out once.
+  claim_tag_emails: {
+    Args: { p_photo_id: string };
+    Returns: { notification_id: string; to_email: string; tagger_name: string }[];
   };
-  tag_emails_sent_today: {
-    Args: { p_tagger: string };
-    Returns: number;
+  // Service role only: the ones the email service did not take.
+  tag_emails_failed: {
+    Args: { p_ids: string[] };
+    Returns: undefined;
+  };
+  // The signed-in member's own choices about notices outside the bell.
+  my_notification_choices: {
+    Args: Record<string, never>;
+    Returns: { tag_email: boolean }[];
+  };
+  choose_notifications: {
+    Args: { p_tag_email: boolean };
+    Returns: undefined;
   };
   // Notes that the signed-in member is about to connect this sign-in in Settings (Phase 18a). It counts for SIGN_IN_LINK_MINUTES.
   ask_sign_in_link: {
     Args: { p_provider: SignInProvider };
     Returns: undefined;
   };
-  // Counts a photograph before it is stored, or refuses with DB_ERROR_CODES.uploadCheck (Phase 17).
+  // Notes that the signed-in member is deleting their account. No photograph is added to it for LEAVING_MINUTES.
+  start_leaving: {
+    Args: Record<string, never>;
+    Returns: undefined;
+  };
+  // Service role only: which of these photographs, at most RECORD_LOOKUP_MAX, have no row at all.
+  photos_without_record: {
+    Args: { p_ids: string[] };
+    Returns: { id: string }[];
+  };
+  // Counts each try to add a photograph before it is stored, or refuses with DB_ERROR_CODES.uploadCheck, or DB_ERROR_CODES.leaving.
   claim_upload: {
     Args: { p_upload_key: string };
     Returns: undefined;
@@ -159,10 +175,6 @@ export type DatabaseFunctions = {
   held_photos: {
     Args: Record<string, never>;
     Returns: HeldPhoto[];
-  };
-  complete_tag_email: {
-    Args: { notification_id: string; p_tagger: string; status: TagEmailStatus };
-    Returns: undefined;
   };
   resolve_photo_report: {
     Args: { p_photo_id: string; p_remove: boolean };

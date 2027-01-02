@@ -1,16 +1,18 @@
+import { loginCheckSchema } from "@ajinkyans/core";
 import { cookies } from "next/headers";
 import { apiErrors } from "@/content/api";
 import { json, clientIp } from "@/lib/http";
 import { workerEnv } from "@/lib/env";
+import { readJson } from "@/lib/limited-body";
 import { signLoginClearance, turnstileCookieName, verifyTurnstile } from "@/lib/turnstile";
 
 export async function POST(request: Request) {
   const env = workerEnv();
-  const body = (await request.json().catch(() => null)) as { token?: unknown; action?: unknown } | null;
-  if (body?.action !== "login") return json({ error: apiErrors.forbidden }, 403);
+  const body = await readJson(request, loginCheckSchema);
+  if (!body.ok) return json({ error: apiErrors.forbidden }, body.status);
   const ok = await verifyTurnstile({
-    token: body.token,
-    action: "login",
+    token: body.data.token,
+    action: body.data.action,
     secret: env.TURNSTILE_SECRET ?? "",
     hostnames: env.TURNSTILE_HOSTNAMES ?? "",
     remoteIp: clientIp(request),

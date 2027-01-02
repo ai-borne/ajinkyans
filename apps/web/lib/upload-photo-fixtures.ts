@@ -67,11 +67,10 @@ export function setup(scenario: Scenario = {}) {
   let lookups = 0;
 
   const rows = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } });
-  const candidates = Array.from({ length: scenario.tagged ?? 0 }, (_, index) => ({
+  const claimedEmails = Array.from({ length: scenario.tagged ?? 0 }, (_, index) => ({
     notification_id: `note-${index}`,
     to_email: `member${index}@example.test`,
-    school_number: String(4000 + index),
-    photo_id: "photo",
+    tagger_name: "Meera",
   }));
 
   async function database(method: string, path: string, body: string): Promise<Response> {
@@ -89,8 +88,7 @@ export function setup(scenario: Scenario = {}) {
       joined.push(JSON.parse(body) as Record<string, unknown>);
       return rows(scenario.postGone ? null : postId);
     }
-    if (path === "/rest/v1/rpc/tag_email_candidates") return rows(candidates);
-    if (path === "/rest/v1/rpc/tag_emails_sent_today") return rows(0);
+    if (path === "/rest/v1/rpc/claim_tag_emails") return rows(claimedEmails);
     if (path === "/rest/v1/photos" && method === "GET") {
       lookups += 1;
       const found = scenario.saved || (scenario.raced && lookups > 1);
@@ -154,7 +152,7 @@ export function setup(scenario: Scenario = {}) {
       return identity ? { client, userId: identity.userId } : { error: Response.json({ error: "sign in" }, { status: 401 }) };
     },
     store: { put: (key, bytes) => putPhotoObject(env, key, bytes), remove: (keys) => deletePhotoObjects(env, keys) },
-    sendTagEmails: (photoId, tagger) => deliverTagEmails(client, env, { photoId, tagger, site: "https://example.test" }),
+    sendTagEmails: (photoId) => deliverTagEmails(client, env, { photoId, site: "https://example.test" }),
     scorer: clefScorer(ai, () => undefined),
     mark: async (id, status) => {
       await client.from("photos").update({ moderation_status: status }).eq("id", id);

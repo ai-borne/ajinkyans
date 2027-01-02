@@ -8,10 +8,10 @@ import { signText, textSigned } from "./signing-key";
 // the image route first checks who is asking, and a proof made for anybody else counts for nothing. The original has none, ever.
 // A proof that is missing, spoiled or run out is not an error. The route then asks the database, as it always did.
 
-/** The longest a link works. Kept short on purpose. */
-export const PHOTO_LINK_SECONDS = 15 * 60;
-// Links made in the same five minutes run out together, so a list read again soon after brings the same addresses.
-const STEP_SECONDS = 5 * 60;
+/** The longest a link works. Kept short on purpose: until then a photograph that was removed can still be sent by it. */
+export const PHOTO_LINK_SECONDS = 5 * 60;
+// Links made in the same minute run out together, so a list read again at once brings the same addresses.
+const STEP_SECONDS = 60;
 
 const PURPOSE = "ajinkyans photograph link v1";
 const WHOLE = /^[0-9]{1,12}$/;

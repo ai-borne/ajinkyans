@@ -6,6 +6,8 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   "you cannot vouch for yourself": apiErrors.vouchSelf,
   "only a vouched alumnus can vouch": apiErrors.vouchNotYet,
   "already vouched": apiErrors.vouchedAlready,
+  "too many vouches today": apiErrors.vouchDayFull,
+  "too soon to vouch": apiErrors.vouchTooSoon,
 };
 
 /** What to tell the member, or null when it is no reason of theirs and something broke. */

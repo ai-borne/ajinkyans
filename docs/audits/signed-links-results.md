@@ -28,7 +28,7 @@ Three of the 9 thumbnails were over the aim: 62.1, 71.6 and 75.7 KB.
 | The file is read from storage (R2) | every picture | not when this data centre already has a copy |
 | The next page of the list is read | when "Load more" is tapped | once the page before it is drawn |
 
-- **Signed links.** The Feed, a Batch page and Me read their pages from `/api/v1/feed`. The database decides what is in a page, and each card then gets a link signed for that member, photograph and version, which works for 10 to 15 minutes. It opens the thumbnail and the screen copy, never the original. With any other address the database is asked, as before, so an old link still shows its photograph to a member who may see it.
+- **Signed links.** The Feed, a Batch page and Me read their pages from `/api/v1/feed`. The database decides what is in a page, and each card then gets a link signed for that member, photograph and version, which works for a few minutes (`PHOTO_LINK_SECONDS` in `lib/photo-link.ts`). It opens the thumbnail and the screen copy, never the original. With any other address the database is asked, as before, so an old link still shows its photograph to a member who may see it.
 - **Copies at the edge.** A thumbnail or screen copy that one member was sent is kept in that Cloudflare data centre for up to a day and sent to the next member from there. Its name is its size, photograph and version, with no member and no link in it. It is looked for only after a good link or the database's yes.
 - **Reading ahead.** Only the next page's cards are read, not their pictures, and only one page ahead. It does not happen offline, with data-saver on, or on a line the browser calls 2G. Safari does not report the last two. What the browser calls "3g" is not counted as slow: Chrome goes by the time a round trip takes, and called a Pixel 9 in India "3g" in 3 loads of 6 on ordinary Wi-Fi and in 5 of 6 on mobile data.
 
@@ -123,3 +123,16 @@ It reads only times and names of steps. It does not read or show the sign-in or 
 `withoutTheDatabase` should equal `pictures`. If it is 0, the links are not being made: check that `PHOTO_LINK_SECRET` was sent with the deploy.
 
 **How to judge it.** The mobile network varies a great deal from day to day, so `serverPerPicture` is the surest sign: it leaves the phone's network out. It was 373 ms before and 4 ms after. Then compare the middle of 6 loads.
+
+## A shorter life for the links, 30 December 2026
+
+The links ran for 10 to 15 minutes when the numbers above were taken. They are shorter now, so that a removed photograph stops being sent sooner. Measured on this computer before the change: the real build on the made-up database, each look-up of a photograph made to take 120 ms as on the live site, the middle of 12 loads of the Feed.
+
+| | Longer links | Shorter links | Links that have run out |
+|---|---|---|---|
+| First picture here | 57 ms | 58 ms | 181 ms |
+| Tenth picture here | 86 ms | 84 ms | 336 ms |
+| Database look-ups in 13 loads | 0 | 0 | 390 |
+| Pictures of 24 not there as they scrolled into view | 0 | 0 | 0 |
+
+Opening the Feed is as fast as before. Somebody who stays on one screen past the life of its links has each further picture looked up in the database, and the browser fetches those early enough that none came late. Not measured on a phone.

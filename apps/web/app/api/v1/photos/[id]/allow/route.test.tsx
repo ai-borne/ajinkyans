@@ -11,7 +11,11 @@ let updates: unknown[] = [];
 let tables: string[] = [];
 let functions: string[] = [];
 let signedIn = true;
+const emailed = vi.hoisted(() => vi.fn(async (_service: unknown, _env: unknown, _job: unknown) => undefined));
 
+vi.mock("@/lib/env", () => ({ workerEnv: () => ({}), siteUrl: () => "https://example.test" }));
+vi.mock("@/lib/tag-email-service", () => ({ tagEmailService: () => "the server's own client" }));
+vi.mock("@/lib/tags", () => ({ deliverTagEmails: emailed }));
 vi.mock("@/lib/http", () => ({
   json: (body: unknown, status = 200) => Response.json(body, { status }),
   authedClient: async () => {
@@ -61,6 +65,17 @@ describe("allow route", () => {
     expect(await response.json()).toEqual({ ok: true });
     expect(updates).toEqual([{ moderation_status: "clear" }]);
     expect(functions).toEqual([]);
+  });
+
+  it("then sends the tag emails that waited for it, and none for a photograph that was not let through", async () => {
+    await call();
+    expect(emailed.mock.calls).toEqual([["the server's own client", {}, { photoId: id, site: "https://example.test" }]]);
+    emailed.mockClear();
+    rows = [];
+    await call();
+    role = "alumnus";
+    await call();
+    expect(emailed).not.toHaveBeenCalled();
   });
 
   it("refuses every other role on the server, a former batch role included, and never touches the photograph", async () => {

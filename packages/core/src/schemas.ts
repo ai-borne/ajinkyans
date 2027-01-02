@@ -149,8 +149,14 @@ export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 // One random key per photograph, made by the phone and kept across retries. The server saves a key once per uploader.
 export const uploadKeySchema = z.uuid();
 
+// The proof that a person is there, as Cloudflare's check gives it. Whether it holds is Cloudflare's to say, and an empty one never does.
+const botCheckToken = z.string().max(BOT_CHECK_TOKEN_MAX);
+
+/** What is sent before anybody signs in. */
+export const loginCheckSchema = z.strictObject({ action: z.literal("login"), token: botCheckToken });
+
 /** What is sent once a member has passed the check that lets them go on adding photographs. Whose it is comes from the session alone. */
-export const uploadCheckSchema = z.strictObject({ token: z.string().min(1).max(BOT_CHECK_TOKEN_MAX) });
+export const uploadCheckSchema = z.strictObject({ token: botCheckToken.min(1) });
 
 // Which post a photograph goes in: the key the phone made for this upload, and the photograph's place in it (Phase 8b).
 export const uploadPostSchema = z.object({
@@ -163,7 +169,7 @@ export type UploadPost = z.infer<typeof uploadPostSchema>;
 export const photoIdSchema = z.uuid();
 
 /** What the vouch route is asked: whom for, and the proof that a person is there. */
-export const vouchInputSchema = z.object({ subjectId: z.uuid(), turnstileToken: z.unknown() });
+export const vouchInputSchema = z.strictObject({ subjectId: z.uuid(), turnstileToken: botCheckToken });
 
 // What a member may ask the server to share with family (Phase 11): a batch, by its pass-out year, and nothing else.
 export const shareRequestSchema = z.strictObject({
@@ -178,8 +184,21 @@ export function emptyToNull(value: FormDataEntryValue | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/** Which tag to take off which photograph. */
-export const removeTagSchema = z.object({ photoId: photoIdSchema, tagId: z.uuid() });
+/** The school numbers to tag in a photograph: as they were typed into one box, or as a list. Which are real numbers is looked at after. */
+export const addTagsSchema = z.strictObject({ schoolNumbers: z.union([z.string(), z.array(z.string())]) });
+
+/** Which tag to take off. The photograph is in the address. */
+export const removeTagSchema = z.strictObject({ tagId: z.uuid() });
+
+// How long the token is that carries a deletion on (apps/web/lib/account-delete-progress.ts), at most.
+export const PROGRESS_TOKEN_MAX = 400;
+/** What a member sends to delete their own account: first with a bot check, then with the token the server gave back. */
+export const deleteAccountSchema = z.strictObject({
+  schoolNumber: z.string(),
+  turnstileToken: botCheckToken.optional(),
+  progress: z.string().max(PROGRESS_TOKEN_MAX).optional(),
+  withoutApple: z.literal(true).optional(),
+});
 
 /** What adding school numbers to a photograph did: the ones saved now, and the ones that were not added. */
 export type TagResult = { saved: string[]; skipped: string[] };

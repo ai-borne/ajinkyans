@@ -1,4 +1,4 @@
-import { photoIdPattern } from "@ajinkyans/core";
+import { PROGRESS_TOKEN_MAX, photoIdPattern } from "@ajinkyans/core";
 import { HEX_64, signText, textSigned, toHex } from "./signing-key";
 
 // Account deletion runs in rounds (lib/account-delete.ts): each deletes a few photographs' files, then the server hands
@@ -35,7 +35,7 @@ export async function signProgress(secret: string, userId: string, progress: Pro
 
 /** What a token says, if this server signed it for this member and it is still fresh; otherwise null. */
 export async function readProgress(secret: string, userId: string, token: unknown, now: number): Promise<Progress | null> {
-  if (!secret || typeof token !== "string" || token.length > 400) return null;
+  if (!secret || typeof token !== "string" || token.length > PROGRESS_TOKEN_MAX) return null;
   const [after, done, expires, signature, ...rest] = token.split(".");
   if (rest.length > 0 || !after || !done || !expires || !signature) return null;
   if (!photoIdPattern.test(after) || !HEX_64.test(done) || !WHOLE.test(expires) || !HEX_64.test(signature)) return null;

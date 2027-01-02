@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { LEAVING_MINUTES } from "@ajinkyans/core";
 import { apiErrors } from "@/content/api";
 import {
   FREE_PLAN_SUBREQUESTS,
@@ -69,6 +70,13 @@ describe("deleting an account in rounds", () => {
     assert.deepEqual(log.filter((line) => line.startsWith("human")), ["human human-token"]);
   });
 
+  it("closes the account to new photographs again in every round, so it stays closed for as long as the deletion goes on", async () => {
+    const { world, log } = setup({ ids: photoIds(PHOTOS_PER_ROUND * 2 + 1) });
+    const answers = await follow(world);
+    assert.equal(log.filter((line) => line === "leaving").length, answers.length);
+    assert.ok(LEAVING_MINUTES * 60_000 > PROGRESS_LIFETIME_MS);
+  });
+
   it("checks the typed number again in every round", async () => {
     const { world, log } = setup({ ids: photoIds(PHOTOS_PER_ROUND + 1) });
     const [first] = await follow(world, confirmed, 1);
@@ -82,10 +90,11 @@ describe("deleting an account in rounds", () => {
     const [first] = await follow(world, confirmed, 1);
     const token = String(first?.body.progress);
     const filesSoFar = log.filter((line) => line.startsWith("files")).length;
-    for (const progress of [`${token}x`, token.replace(/^.{8}/, "ffffffff"), "", 42]) {
+    for (const progress of [`${token}x`, token.replace(/^.{8}/, "ffffffff"), ""]) {
       const refused = await answer(await deleteAccount(ask({ schoolNumber, progress }), world));
       assert.deepEqual(refused, { status: 403, body: { error: apiErrors.accountCheckFailed } }, String(progress));
     }
+    assert.equal((await deleteAccount(ask({ schoolNumber, progress: 42 }), world)).status, 400);
     clock.now += PROGRESS_LIFETIME_MS + 1;
     assert.equal((await deleteAccount(ask({ schoolNumber, progress: token }), world)).status, 403);
     clock.now -= PROGRESS_LIFETIME_MS + 1;

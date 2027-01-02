@@ -5,7 +5,7 @@ import { E2E_ADDRESSES, FAKE_KEYS } from "../lib/e2e-env.ts";
 import { MEMBER_PATHS } from "../lib/member-nav.ts";
 import { openAndAdd, post, uploadSheet } from "./adding.ts";
 import { emptyStorage, fillStorage, photosKept, seeAll } from "./device-photos.ts";
-import { ACCOUNTS, ADMIN_EMAIL } from "./fake-accounts.ts";
+import { ACCOUNTS, ADMIN_EMAIL, UNANSWERED_EMAIL } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
 import { expect, live, signIn, tab, test } from "./member.ts";
 import { changeCity, openAccount, openProfile, settingsAddress } from "./settings.ts";
@@ -177,4 +177,32 @@ test.describe("the photographs a member has looked at", () => {
     await reopened.goto(MEMBER_PATHS.settings);
     await expect.poll(() => membersKept(reopened)).toEqual([NEXT.id]);
   });
+});
+
+test("after a sign-out that the sign-in service did not answer: nothing is left, the member is told, and it is finished", async ({ page, context }) => {
+  await signIn(context, UNANSWERED_EMAIL);
+  const before = await context.cookies(E2E_ADDRESSES.member);
+  await page.goto(MEMBER_PATHS.feed);
+  await live(page);
+  // The first try from the home page finds no line, as it would while the service is still away.
+  await page.route("**/api/v1/auth/sign-out", (route) => route.abort(), { times: 1 });
+  const firstTry = page.waitForEvent("requestfailed", (request) => request.url().endsWith("/api/v1/auth/sign-out"));
+  await openAccount(page);
+  await page.getByRole("button", { name: copy.signOut, exact: true }).click();
+  await firstTry;
+  await expect(page.locator("[data-home]")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText(copy.unfinishedSignOut.waiting);
+  const kept = await context.cookies(E2E_ADDRESSES.member);
+  expect(kept.filter(({ name }) => name.startsWith("sb-"))).toEqual([]);
+  expect(kept.filter(({ httpOnly }) => httpOnly)).toHaveLength(1);
+
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(copy.unfinishedSignOut.done);
+  expect((await context.cookies(E2E_ADDRESSES.member)).filter(({ httpOnly }) => httpOnly)).toEqual([]);
+  // The session as another device would still hold it.
+  await context.addCookies(before);
+  await page.goto(MEMBER_PATHS.me);
+  await expect(heading(page, copy.login.title)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveCount(0);
 });

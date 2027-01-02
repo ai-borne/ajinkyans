@@ -9,6 +9,15 @@ export const settings = {
   profile: "Profile",
   appearance: "Appearance",
   account: "Account",
+  // The tag email, on or off. Phone notices will be a second switch beside it.
+  emails: {
+    title: "Emails",
+    tag: "Email me when I am tagged",
+    bell: "The bell shows every tag, also when this is off.",
+    loading: "Checking your choice…",
+    loadFailed: "Your choice could not be read. Please try again later.",
+    saveFailed: "That was not saved. Please try again.",
+  },
   // The photographs kept on this device (lib/device-photos.ts). How long they are kept is passed in (DEVICE_PHOTO_DAYS in
   // @ajinkyans/core). The four sentences that take turns as the status are each short enough for one line on a phone.
   devicePhotos: {

@@ -9,6 +9,7 @@ This file holds settings only. Never put a key or token in it: the repository is
 - A program of its own, the Worker `ajinkyans-vault` (`apps/web/vault`, `apps/web/lib/photo-vault.ts`), runs at 23 minutes past every hour and copies what is new. It has no address, so nobody can call it. The site itself is not given the second bucket and cannot reach it. The same program also looks whether the database's weekly backup is there ([restoring the database](restore-database.md)).
 - Each week has a full set of its own, in a folder named by its Monday: `sets/2026-12-28/photos/…`. On Monday the program starts the next one.
 - Cloudflare locks every copy for 30 days: until then no key and no program can change or delete it. After 30 days Cloudflare deletes it. The program has no code that deletes.
+- The site reaches the live bucket through its own binding and holds no key. The key `ajinkyans-photos`, for programs outside Cloudflare, reaches the live bucket only and never the second one (set on 30 December 2026). Nothing below needs a key.
 - So at any moment four or five sets are there, and a photograph that disappears from live storage can be brought back for at least 23 days.
 
 ### Deleted means deleted
@@ -20,6 +21,15 @@ This file holds settings only. Never put a key or token in it: the repository is
 | An admin takes a photograph down | at once | after 180 days (India's IT Rules, 2021, rule 3(1)(g)) | within 40 days after that |
 
 The days are in `packages/core/src/constants.ts` and, for the database, in the migration `20261229120000_photo_erasure`. The privacy page is made from the same numbers.
+
+### Files that belong to no photograph
+
+An upload that is cut off can leave files behind that no record names. The site's daily job (2:47 at night in India, `apps/web/lib/stray-files.ts`) looks for them: files in the live bucket older than a day, whose photograph the database says it has no row for. A removed or held photograph has a row, so its files are never among them.
+
+- **It starts by only counting.** In Cloudflare open Workers, `ajinkyans`, Logs, and look for the line with `strayFiles` in it. `photographs` is how many it looked at, `strays` are the ids with no record, and `erased` is how many it erased.
+- **To let it erase:** set `ERASE_STRAY_FILES=on` in `apps/web/.dev.vars` and deploy. It then erases the files of at most 8 photographs a night. To stop it: `off`, and deploy. In a hurry, change the secret in Cloudflare (Workers, `ajinkyans`, Settings, Variables and Secrets), which needs no deploy.
+- **When 25 or more have no record, it erases nothing** and Sentry writes `PhotoErasureError`, step `behind`. Then it is rather the records that are missing: see [restoring the database](restore-database.md).
+- **Before the database is restored from a backup, switch it off.** Photographs added after the backup have files and no record. The copies still hold those files for at least 23 days.
 
 ## Settings of the bucket `ajinkyans-photo-vault`
 

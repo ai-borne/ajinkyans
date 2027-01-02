@@ -89,6 +89,7 @@ async function answerPhoto(event, name) {
   // "reload" goes past the browser's own cache, and replaces the year-long copies older versions of the app left there.
   const response = await fetch(event.request, { cache: "reload" });
   if (response.status === 401) event.waitUntil(wipePhotos());
+  else if (response.status === 404) event.waitUntil(forgetPhoto(name));
   else if (response.status === 200 && response.headers.has(PHOTO_FOR)) event.waitUntil(keepPhoto(name, response.clone()).catch(() => undefined));
   return response;
 }
@@ -155,6 +156,19 @@ function storeOpened() {
     });
   }
   return opening.told;
+}
+
+// The server says that this photograph is not there: no size or version of it stays.
+function forgetPhoto(name) {
+  const [, , , gone] = name.split("/");
+  const forget = async () => {
+    for (const store of await photoStores()) {
+      const cache = await caches.open(store);
+      const copies = (await cache.keys()).filter(({ url }) => new URL(url).pathname.split("/")[3] === gone);
+      await Promise.all(copies.map(({ url }) => cache.delete(url)));
+    }
+  };
+  return navigator.locks.request(PHOTO_LOCK, forget).catch(() => undefined);
 }
 
 const wipePhotos = () =>

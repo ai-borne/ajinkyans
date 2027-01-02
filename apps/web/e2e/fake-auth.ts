@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
 import { E2E_ADDRESSES } from "../lib/e2e-env.ts";
-import { ACCOUNTS, type FakeAccount } from "./fake-accounts.ts";
+import { ACCOUNTS, UNANSWERED_EMAIL, type FakeAccount } from "./fake-accounts.ts";
 import { MEMBER } from "./fake-data.ts";
 import { answer, type FakeAnswer, type FakeRequest } from "./fake-http.ts";
 
@@ -12,7 +12,7 @@ const SIGNATURE = "ieee-p1363";
 const seconds = () => Math.floor(Date.now() / 1000);
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
-type Claims = { sub: string; session_id: string; exp: number };
+type Claims = { sub: string; email: string; session_id: string; exp: number };
 
 export type FakeAuth = {
   handle: (request: FakeRequest) => FakeAnswer | null;
@@ -26,6 +26,9 @@ export function fakeAuth(): FakeAuth {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const kid = randomUUID();
   const live = new Set<string>();
+  // The sessions that can be renewed, by the token that renews each, and those that have been.
+  const renewable = new Map<string, { account: FakeAccount; session_id: string }>();
+  const renewed = new Set<string>();
   const metadataOf = ({ signIns }: FakeAccount) => ({ provider: signIns[0], providers: signIns });
   const userOf = (account: FakeAccount) => ({
     id: account.id,
@@ -38,16 +41,17 @@ export function fakeAuth(): FakeAuth {
     created_at: MEMBER.created_at,
   });
 
-  function signIn(account: FakeAccount) {
+  function signIn(account: FakeAccount, session_id: string = randomUUID()) {
     const user = userOf(account);
-    const session_id = randomUUID();
     live.add(session_id);
     const issued = seconds();
     const exp = issued + SESSION_SECONDS;
     const claims = { sub: user.id, aud: user.aud, role: user.role, email: user.email, user_metadata: {}, app_metadata: user.app_metadata, session_id, iat: issued, exp };
     const body = `${encode({ alg: "ES256", typ: "JWT", kid })}.${encode(claims)}`;
     const signature = sign("sha256", Buffer.from(body), { key: privateKey, dsaEncoding: SIGNATURE }).toString("base64url");
-    return { access_token: `${body}.${signature}`, token_type: "bearer", expires_in: SESSION_SECONDS, expires_at: exp, refresh_token: randomUUID(), user };
+    const refresh_token = randomUUID();
+    renewable.set(refresh_token, { account, session_id });
+    return { access_token: `${body}.${signature}`, token_type: "bearer", expires_in: SESSION_SECONDS, expires_at: exp, refresh_token, user };
   }
 
   function read(token: string | null): Claims | null {
@@ -57,6 +61,14 @@ export function fakeAuth(): FakeAuth {
     if (!verify("sha256", Buffer.from(`${header}.${payload}`), key, Buffer.from(signature, "base64url"))) return null;
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Claims;
     return claims.exp > seconds() ? claims : null;
+  }
+
+  function renew(token: string): FakeAnswer {
+    const known = renewable.get(token);
+    renewable.delete(token);
+    if (!known || !live.has(known.session_id)) return answer(400, { error_code: "refresh_token_not_found", msg: "Signed out" });
+    renewed.add(known.session_id);
+    return answer(200, signIn(known.account, known.session_id));
   }
 
   return {
@@ -71,6 +83,7 @@ export function fakeAuth(): FakeAuth {
           return answer(200, { keys: [{ ...publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig", key_ops: ["verify"] }] });
         case "POST /auth/v1/token": {
           const grant = query.get("grant_type");
+          if (grant === "refresh_token") return renew(String(body.refresh_token));
           if (grant !== "password" && grant !== "pkce") return null;
           // Back from the Google stand-in (e2e/member-policy.spec.ts), the code is the member's email.
           const asked = grant === "password" ? body.email : body.code_verifier && body.auth_code;
@@ -87,6 +100,7 @@ export function fakeAuth(): FakeAuth {
           return read(token) ? answer(200, { url: `${E2E_ADDRESSES.backend}/auth/v1/authorize?${query}` }) : answer(401, { error_code: "no_authorization", msg: "Not signed in" });
         case "POST /auth/v1/logout": {
           const claims = read(token);
+          if (claims?.email === UNANSWERED_EMAIL && !renewed.has(claims.session_id)) return answer(503, {});
           if (claims) live.delete(claims.session_id);
           return answer(204, null);
         }

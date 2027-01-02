@@ -7,7 +7,8 @@ import { tableRightsSql } from "./table-rights";
 import { claimsDown, claimsOf, claimsUp, claimSql, counted, openClaimsWorld, passedSql, refusalAfter as refusal } from "./upload-claims-fixture";
 
 // A photograph no longer carries a bot check of its own. What holds a stolen session back is this count, so it has to hold for
-// every way in: the app, two tabs at once, and a request sent straight to the database.
+// every way in: the app, two tabs at once, and a request sent straight to the database. Since 20270107120000_uploads_and_leaving.sql a key
+// that is sent again counts again (leaving.integration.test.ts); here the database is as it was before that.
 let before: PGlite;
 let after: PGlite;
 let undone: PGlite;

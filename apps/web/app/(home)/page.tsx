@@ -5,6 +5,7 @@ import { PageTitle } from "@/components/ui/page-title";
 import { workerEnv } from "@/lib/env";
 import { homePath } from "@/lib/member-route";
 import { readPublicCounts } from "@/lib/public-facts-server";
+import { signOutIsUnfinished } from "@/lib/unfinished-sign-out";
 import { getSignedIn } from "@/lib/viewer";
 import { homeScreen } from "@/view-models/home-screen";
 
@@ -29,7 +30,7 @@ export default async function HomePage() {
               {screen.counts}
             </p>
           ) : null}
-          <SignIn env={workerEnv()} />
+          <SignIn env={workerEnv()} unfinished={await signOutIsUnfinished()} />
         </div>
       </div>
       <p className="mt-auto text-lg text-text-muted">{screen.line}</p>

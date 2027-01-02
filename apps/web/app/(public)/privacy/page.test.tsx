@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EDGE_PHOTO_SECONDS } from "@/lib/edge-photos";
-import { ADMIN_RECORD_DAYS, DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, FAMILY_IMAGE_SECONDS } from "@ajinkyans/core";
+import { PHOTO_LINK_SECONDS } from "@/lib/photo-link";
+import { ADMIN_RECORD_DAYS, DEVICE_PHOTO_DAYS, DEVICE_PHOTO_LIMITS, FAMILY_IMAGE_SECONDS, UNFINISHED_SIGN_OUT_DAYS } from "@ajinkyans/core";
 import { copy } from "@/content/copy";
 import { CONTACT_EMAIL, contactHref } from "@/content/contact";
 import { axe } from "@/screen-test/axe";
@@ -34,6 +35,14 @@ describe("privacy page", () => {
     expect(words.sections.find((section) => section.title === "Emails")?.body).toContain(
       "When someone tags your school number we may email you to say so, with the name of the member who tagged you, unless you have blocked them.",
     );
+  });
+
+  it("says that a member can switch the tag emails off, and where, in the words Sunil approved", () => {
+    expect(words.sections.find((section) => section.title === "Emails")?.body).toContain(
+      `You can switch these emails off in Settings, under ${copy.settings.emails.title}. We send no other emails and no marketing.`,
+    );
+    const kept = words.sections.find((section) => section.title === "What we keep")?.body ?? "";
+    expect(kept).toContain("Your likes, the notices sent to you, any reports you send or members you block, and whether you want tag emails.");
   });
 
   it("names the visitor counter, what it notes, and where it does not run", () => {
@@ -100,7 +109,29 @@ describe("privacy page", () => {
       "When you take your own tag off a photograph, we keep a note so that nobody else can put it back; no other member can see it, and it goes when you tag yourself there again, when the photograph is deleted, or with your account.",
     );
     expect(kept).toContain(
-      "To prevent misuse, we also count the tags you remove in an hour and the tag emails you cause in a day; we keep only the latest counts, and they go with your account.",
+      "To prevent misuse, we also count the tags you remove in an hour, and the tag emails you cause, the tag emails you get and the members you vouch for in a day; we keep only the latest counts, and they go with your account.",
+    );
+  });
+
+  it("says who can see the archive, and from when, in the words Sunil approved", () => {
+    expect(words.sections.find((section) => section.title === "Who can see it")?.body).toContain(
+      "Only members who are signed in can see photographs, names, school numbers and tags. A new member can see them as soon as they have joined, before another member has confirmed that they were at the school.",
+    );
+  });
+
+  it("says what can be left of a photograph that was removed, and for how long, in the words Sunil approved", () => {
+    const copies = words.sections.find((section) => section.title.startsWith("Copies"))?.body ?? "";
+    expect(copies).toContain(
+      "When you remove a photograph, it leaves the archive at once, and its files are deleted 7 days later. A member who had just been looking at it may still be able to open it for a few minutes. A copy that the app kept on a member's phone or computer goes when the app there learns that the photograph is gone, or after 30 days at most. If a member saved a photograph for themselves, we cannot take that back.",
+    );
+    // "A few minutes" is the life of a photograph's signed address.
+    expect(PHOTO_LINK_SECONDS).toBeLessThanOrEqual(5 * 60);
+  });
+
+  it("names the cookie of a sign-out that could not be finished, for as long as it is really kept, in the words Sunil approved", () => {
+    expect(UNFINISHED_SIGN_OUT_DAYS).toBe(30);
+    expect(words.sections.find((section) => section.title === "Cookies")?.body).toContain(
+      "If a sign-out could not be finished on all your devices, one remembers that for up to 30 days, so that the app can try again.",
     );
   });
 

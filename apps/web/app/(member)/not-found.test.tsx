@@ -1,10 +1,20 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import RootNotFound from "@/app/not-found";
 import { PageShell } from "@/components/page-shell";
 import { copy, DISCLAIMER } from "@/content/copy";
 import { axe } from "@/screen-test/axe";
+import { fakeDevicePhotos } from "@/screen-test/fake-device-photos";
 import NotFound from "./not-found";
+
+let path = "/batch/3000";
+let photos = fakeDevicePhotos();
+vi.mock("next/navigation", () => ({ usePathname: () => path }));
+vi.mock("@/lib/device-photos", () => ({ devicePhotos: () => photos }));
+beforeEach(() => {
+  path = "/batch/3000";
+  photos = fakeDevicePhotos();
+});
 
 // A missing photograph, or a batch that cannot be. The member layout has already drawn the header and the tabs.
 const inTheMemberFrame = () =>
@@ -22,6 +32,15 @@ describe("the member screens' not-found page", () => {
     const main = within(screen.getByRole("main"));
     expect(main.getByRole("heading", { level: 1, name: copy.notFound })).toBeInTheDocument();
     expect(main.getByRole("link", { name: copy.returnHome })).toHaveAttribute("href", "/");
+  });
+
+  it("wipes the phone's copy of a photograph whose page is not there", () => {
+    const { unmount } = inTheMemberFrame();
+    expect(photos.forget).not.toHaveBeenCalled();
+    unmount();
+    path = "/photo/7d3f5a52-0c2e-4f6e-9a55-000000000001";
+    inTheMemberFrame();
+    expect(photos.forget.mock.calls).toEqual([["7d3f5a52-0c2e-4f6e-9a55-000000000001"]]);
   });
 
   it("offers nobody a sign-in, since whoever sees it is most likely signed in", () => {

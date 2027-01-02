@@ -28,6 +28,7 @@ describe("SettingsShell", () => {
     expect(within(list()).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       [copy.settings.profile, "/settings/profile"],
       [copy.settings.appearance, "/settings/appearance"],
+      [copy.settings.emails.title, "/settings/emails"],
       [copy.settings.devicePhotos.title, "/settings/device-photos"],
       [copy.block.listTitle, "/settings/blocked"],
       [copy.shared.linksTitle, "/settings/family-links"],
@@ -62,7 +63,7 @@ describe("SettingsShell", () => {
     const { rerender } = render(shell(rows("admin")));
     pathname = "/settings/help";
     rerender(shell(null));
-    expect(within(list()).getAllByRole("link")).toHaveLength(9);
+    expect(within(list()).getAllByRole("link")).toHaveLength(10);
     expect(within(list()).getByRole("link", { name: copy.settings.help })).toHaveAttribute("aria-current", "page");
   });
 

@@ -27,7 +27,7 @@ import { errors } from "./errors.ts";
 import { theme } from "./theme.ts";
 import { settings } from "./settings.ts";
 import { dates } from "./dates.ts";
-import { leaving, status } from "./status.ts";
+import { leaving, status, unfinishedSignOut } from "./status.ts";
 
 export { DISCLAIMER } from "./common.ts";
 
@@ -64,4 +64,5 @@ export const copy = {
   dates,
   status,
   leaving,
+  unfinishedSignOut,
 } as const;

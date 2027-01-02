@@ -25,6 +25,7 @@ const local: Record<string, string> = {
   SERVER_TIMING: "on",
   R2_SECRET_ACCESS_KEY: "never-sent",
   APPLE_SIGN_IN: "on",
+  ERASE_STRAY_FILES: "on",
   APPLE_CLIENT_SECRET: appleSecret(),
 };
 
@@ -68,6 +69,15 @@ describe("the secrets a production deploy sends", () => {
     assert.ok(plan.ok);
     assert.equal(plan.secrets.SENTRY_DSN, "");
     assert.equal(plan.notes[0], "Error reports stay off: SENTRY_DSN is empty.");
+  });
+
+  it("say that files without a photograph are only counted, until the switch is a plain on", () => {
+    const said = (value?: string) => {
+      const plan = planned({ ERASE_STRAY_FILES: value });
+      return plan.ok ? plan.notes.filter((note) => note.includes("ERASE_STRAY_FILES")).length : plan.problems;
+    };
+    assert.deepEqual([undefined, "", "off", "on"].map(said), [1, 1, 1, 0]);
+    assert.deepEqual(said("yes"), ['ERASE_STRAY_FILES is neither "on" nor "off".']);
   });
 
   it("say when Apple's secret stops working, and to renew it when that is near", () => {

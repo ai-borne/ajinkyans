@@ -46,4 +46,9 @@ describe("a newcomer's first form", () => {
     const { result } = await signUp("Sunil Pawar", { error: { code: "23505", message: "username" } });
     expect([result.current.error, result.current.showUsername, reported]).toEqual([copy.profile.nameTaken, true, []]);
   });
+
+  it("nor when it has a word that is kept for admins: it says so, and asks for another", async () => {
+    const { result } = await signUp("Support Team", { error: { code: "P4031", message: "this username is kept for admins" } });
+    expect([result.current.error, result.current.showUsername, reported]).toEqual([copy.profile.nameReserved, true, []]);
+  });
 });

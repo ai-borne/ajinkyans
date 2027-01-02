@@ -26,6 +26,7 @@ describe("sorting what went wrong with an upload", () => {
     assert.equal(kindOf(429, { error: apiErrors.burst }), "wait");
     assert.equal(kindOf(429, null), "wait");
     assert.equal(kindOf(400, { error: apiErrors.checkDetails, reason: REFUSAL.details }), "wait");
+    assert.equal(kindOf(409, { error: apiErrors.accountLeaving, reason: REFUSAL.leaving }), "wait");
   });
 
   it("asks a member whose session has ended to sign in, in words that say so", () => {

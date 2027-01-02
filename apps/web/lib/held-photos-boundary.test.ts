@@ -86,6 +86,13 @@ function assertRemovingTagsOnlyAsksReadRule(sql: string, name: string) {
   assert.doesNotMatch(sql.replace(readRuleCall, ""), /can_read_photo|moderation_status/i, name);
 }
 
+// The daily limits hand out a photograph's tag emails only once everybody may see it, and touch no rule about photographs.
+function assertLimitsOnlyClear(sql: string, name: string) {
+  assert.doesNotMatch(sql, /can_read_photo|photos_select|(create|alter|drop) policy|(update|delete from|alter table) public\.photos\b/i, name);
+  assert.equal(sql.match(/moderation_status/gi)?.length, 1, name);
+  assert.match(sql, /if not exists \(select 1 from public\.photos p where p\.id = p_photo_id and p\.moderation_status = 'clear' and p\.deleted_at is null\) then/, name);
+}
+
 // The least-privilege migration after Phase 11 only revokes and grants rights. It names moderation_status only in the
 // column lists of its grants, so it can change no row rule, function or trigger, and so no one's view of a photograph.
 function assertOnlyRights(sql: string, name: string) {
@@ -194,6 +201,7 @@ describe("held photographs boundary", () => {
       else if (name.startsWith("20270102140000_")) assertPaceOnlyNarrows(sql, name);
       else if (name.startsWith("20270103120000_")) assertTagNumbersOnlyNameTags(sql, name);
       else if (name.startsWith("20270104120000_")) assertRemovingTagsOnlyAsksReadRule(sql, name);
+      else if (name.startsWith("20270105120000_")) assertLimitsOnlyClear(sql, name);
       else assert.doesNotMatch(sql, /can_read_photo|photos_select|moderation_status/i, name);
     }
     // The one read rule after Phase 4: clear, or the caller's own, or the caller is an admin. Nothing else lets a row through.

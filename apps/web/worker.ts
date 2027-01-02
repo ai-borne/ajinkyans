@@ -8,6 +8,7 @@ import { liveRelay } from "./lib/diagnostics-relay";
 import { reportFromJob, withDiagnostics } from "./lib/diagnostics-server";
 import type { CloudflareEnv } from "./lib/env";
 import { erasureWorld, runErasure } from "./lib/photo-erasure";
+import { runStrayTidy, strayWorld } from "./lib/stray-files";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { withServerTiming } from "./lib/server-timing";
 import { canonicalRedirect } from "./lib/site-origin";
@@ -48,11 +49,11 @@ export default {
     });
     return watched(request);
   },
-  // With no request, by the timers in cloudflare.config.ts. Once an hour: what was unusual is told. Once a day: the files of photographs removed a while ago are erased, and old lines of the
-  // admin record are forgotten. Each reports for itself, so one that fails never stops the other.
+  // With no request, by the timers in cloudflare.config.ts. Once an hour: what was unusual is told. Once a day: the files of photographs removed a while ago are erased, files
+  // that belong to no photograph are tidied up, and old lines of the admin record are forgotten. Each reports for itself, so one that fails never stops the others.
   async scheduled(when: { cron: string }, env: CloudflareEnv): Promise<void> {
     const report = (what: DiagnosticReport) => reportFromJob(what, { relay: liveRelay(env.SENTRY_DSN), release: APP_RELEASE });
     if (when.cron === WATCH_SCHEDULE) return runWatch(countUnusual(env), report);
-    await Promise.all([runErasure(erasureWorld(env), report), runForgetting(forgetOldActions(env), report)]);
+    await Promise.all([runErasure(erasureWorld(env), report), runForgetting(forgetOldActions(env), report), runStrayTidy(strayWorld(env), report)]);
   },
 };

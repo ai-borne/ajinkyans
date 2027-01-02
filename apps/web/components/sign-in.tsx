@@ -14,7 +14,8 @@ const LOOKS: Readonly<Record<SignInProvider, string>> = {
 
 // The ways to sign in, for the home page and the sign-in page. Drawn on the server, which knows what is offered and draws the marks,
 // so a first visit downloads no script for what makes them differ.
-export function SignIn({ env }: { env: Partial<CloudflareEnv> }) {
+// `unfinished` is for a member whose sign-out here could not be finished everywhere; its words go to nobody else.
+export function SignIn({ env, unfinished }: { env: Partial<CloudflareEnv>; unfinished: boolean }) {
   const offers = offeredProviders(env).map((provider) => ({
     provider,
     mark: <ProviderMark provider={provider} />,
@@ -22,5 +23,5 @@ export function SignIn({ env }: { env: Partial<CloudflareEnv> }) {
     label: copy.login.continue[provider],
     opening: copy.login.opening[provider],
   }));
-  return <LoginForm offers={offers} siteKey={env.TURNSTILE_SITE_KEY ?? ""} supabase={browserConfig(env)} />;
+  return <LoginForm offers={offers} siteKey={env.TURNSTILE_SITE_KEY ?? ""} supabase={browserConfig(env)} unfinished={unfinished ? copy.unfinishedSignOut : null} />;
 }
